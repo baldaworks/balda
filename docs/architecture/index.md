@@ -42,6 +42,7 @@ These records are active architecture contracts.
 
 ## Proposed decisions
 
+- [Balda Role product specification](balda-role.md) covers persistent agents, mailbox delivery and session turn boundaries.
 - [ADR 0004: Balda Unit — remote ACP provider](adr/0004-balda-unit.md) —
   proposed remote ACP execution contract where one Unit owns one ACP process
   serving multiple ACP sessions, with Backoffice-issued digest-only bearer
