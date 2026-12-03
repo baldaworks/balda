@@ -17,6 +17,7 @@ export default defineConfig({
     },
     plugins: lazyPlugins(() => [
         laravel({
+            buildDirectory: 'v2/build',
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: false,
             detectTls: false,

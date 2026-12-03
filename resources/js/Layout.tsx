@@ -1,17 +1,27 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const navigation = [
-    { group: 'Overview', label: 'Overview', href: '/', icon: 'bi-speedometer2' },
-    { group: 'Operations', label: 'Schedules', href: '/schedules', icon: 'bi-calendar3' },
-];
+type Viewer = {
+    username: string;
+    navigation: {
+        label: string;
+        id: string;
+        items: { label: string; href: string; icon: string }[];
+    }[];
+};
 
-export default function Layout({ title, children }: { title: string; children: ReactNode }) {
-    const { url } = usePage();
+export default function Layout({ title, description, action, children }: {
+    title: string; description?: string; action?: ReactNode; children: ReactNode;
+}) {
+    const { url, props: { viewer } } = usePage<{ viewer?: Viewer }>();
+    const currentPath = url.split('?')[0].replace(/\/$/, '');
     const desktop = '(min-width: 992px)';
     const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
     const [expanded, setExpanded] = useState(wide);
     const button = useRef<HTMLButtonElement>(null);
+    const sidebar = useRef<HTMLElement>(null);
+    const brand = useRef<HTMLAnchorElement>(null);
+    const drawerOpen = expanded && !wide;
 
     useEffect(() => {
         const media = window.matchMedia(desktop);
@@ -27,24 +37,41 @@ export default function Layout({ title, children }: { title: string; children: R
         document.body.classList.toggle('sidebar-collapse', !expanded);
         return () => document.body.classList.remove('sidebar-open', 'sidebar-collapse');
     }, [expanded, wide]);
+    useEffect(() => {
+        if (drawerOpen) brand.current?.focus();
+    }, [drawerOpen]);
+
     function dismiss() {
         setExpanded(false);
-        button.current?.focus();
+        window.requestAnimationFrame(() => button.current?.focus());
     }
 
     return (
         <>
             <Head title={title + ' · Balda Backoffice'} />
-            <a className="skip-link" href="#main-content">
+            <a className="skip-link" href="#main-content" inert={drawerOpen}>
                 Skip to main content
             </a>
             <div
                 className="app-wrapper"
                 onKeyDown={(e) => {
-                    if (e.key === 'Escape' && expanded && !wide) dismiss();
+                    if (!drawerOpen) return;
+                    if (e.key === 'Escape') dismiss();
+                    if (e.key !== 'Tab') return;
+                    const controls = sidebar.current?.querySelectorAll<HTMLElement>('a[href], button');
+                    if (!controls?.length) return;
+                    const first = controls[0];
+                    const last = controls[controls.length - 1];
+                    if (e.shiftKey && e.target === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && e.target === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
                 }}
             >
-                <header className="app-header navbar navbar-expand">
+                <header className="app-header navbar navbar-expand" inert={drawerOpen}>
                     <div className="container-fluid">
                         <button
                             ref={button}
@@ -58,71 +85,85 @@ export default function Layout({ title, children }: { title: string; children: R
                             <i aria-hidden="true" className="bi bi-list" />
                         </button>
                         <div className="viewer-actions ms-auto">
-                            <span className="viewer">Local preview · Sample data</span>
+                            {viewer && <>
+                                <span className="viewer" title={viewer.username}>
+                                    <i aria-hidden="true" className="bi bi-person-circle me-1" />
+                                    <strong>{viewer.username}</strong>
+                                </span>
+                                <Link href="/v2/account" className="btn btn-outline-secondary">
+                                    <i aria-hidden="true" className="bi bi-person me-1" />Account
+                                </Link>
+                                <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">
+                                    <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />Sign out
+                                </Link>
+                            </>}
                         </div>
                     </div>
                 </header>
-                <aside id="primary-sidebar" className="app-sidebar shadow" inert={!expanded}>
+                <aside id="primary-sidebar" ref={sidebar} className="app-sidebar shadow" inert={!expanded}
+                    role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label="Navigation">
                     <div className="sidebar-brand">
-                        <Link href="/" className="brand-link">
-                            <img className="brand-logo" src="/theme/baldaworks-logo.png" alt="" />
+                        <Link href="/v2" ref={brand} className="brand-link" onClick={() => { if (drawerOpen) dismiss(); }}>
+                            <img className="brand-logo" src="/v2/theme/baldaworks-logo.png" alt="" />
                             <span className="brand-text">Balda</span>
                         </Link>
                     </div>
+                    {drawerOpen && <button type="button" className="btn btn-link text-white visually-hidden-focusable" onClick={dismiss}>
+                        Close navigation
+                    </button>}
                     <div className="sidebar-wrapper">
                         <nav aria-label="Primary navigation">
                             <ul className="nav sidebar-menu flex-column">
-                                {navigation.map((item) => {
-                                    const active =
-                                        item.href === '/'
-                                            ? url.split('?')[0] === '/'
-                                            : url.split('?')[0].startsWith(item.href);
-                                    return (
-                                        <li className="nav-section" key={item.href}>
-                                            <h2 className="nav-section-title">{item.group}</h2>
-                                            <ul className="nav flex-column">
-                                                <li className="nav-item">
-                                                    <Link
-                                                        href={item.href}
-                                                        className={'nav-link' + (active ? ' active' : '')}
-                                                        aria-current={active ? 'page' : undefined}
-                                                        onClick={() => {
-                                                            if (!wide) setExpanded(false);
-                                                        }}
-                                                    >
-                                                        <i aria-hidden="true" className={'nav-icon bi ' + item.icon} />
-                                                        <p>{item.label}</p>
-                                                    </Link>
-                                                </li>
-                                            </ul>
-                                        </li>
-                                    );
-                                })}
+                                {viewer?.navigation.map(group => (
+                                    <li key={group.id} className="nav-section">
+                                        <h2 className="nav-section-title">{group.label}</h2>
+                                        <ul className="nav flex-column">
+                                            {group.items.map(item => {
+                                                const active = currentPath === item.href ||
+                                                    (item.href !== '/v2' && currentPath.startsWith(item.href + '/'));
+                                                return (
+                                                    <li className="nav-item" key={item.href}>
+                                                        <Link href={item.href}
+                                                            className={'nav-link' + (active ? ' active' : '')}
+                                                            aria-current={active ? 'page' : undefined}
+                                                            onClick={() => { if (!wide) dismiss(); }}>
+                                                            <i aria-hidden="true" className={'nav-icon bi ' + item.icon} />
+                                                            <p>{item.label}</p>
+                                                        </Link>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </li>
+                                ))}
                             </ul>
                         </nav>
                     </div>
                 </aside>
-                {expanded && !wide && (
+                {drawerOpen && (
                     <button
                         type="button"
-                        aria-label="Close navigation"
+                        aria-hidden="true"
+                        tabIndex={-1}
                         className="sidebar-overlay border-0"
                         onClick={dismiss}
                     />
                 )}
-                <div className="app-main">
+                <div className="app-main" inert={drawerOpen}>
                     <main className="app-content" id="main-content" tabIndex={-1}>
                         <div className="container-fluid">
                             <header className="content-header">
                                 <div>
                                     <h1>{title}</h1>
+                                    {description && <p>{description}</p>}
                                 </div>
+                                {action && <div className="action-row">{action}</div>}
                             </header>
                             {children}
                         </div>
                     </main>
                 </div>
-                <footer className="app-footer">
+                <footer className="app-footer" inert={drawerOpen}>
                     <span>Balda Backoffice</span>
                     <span className="d-none d-sm-inline">Internal operations</span>
                 </footer>

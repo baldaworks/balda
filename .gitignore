@@ -1,6 +1,6 @@
 .env
 bin/
 node_modules/
-public/build/
+public/v2/build/
 public/hot
 storage/

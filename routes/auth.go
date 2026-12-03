@@ -1,0 +1,115 @@
+package routes
+
+import (
+	"encoding/json"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"go.laravel.com/inertia"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+func (b backend) authRoutes(router *routing.Router) {
+	router.Get("/login", func(r *web.Request) *web.Response { return loginPage(r, "") })
+	router.Post("/login", b.login)
+	router.Post("/login/verify", b.verify)
+	router.Post("/logout", b.logout)
+	router.Get("/auth/session/refresh", b.refreshSessionPage)
+	router.Post("/auth/session/refresh", b.restoreSession)
+}
+func loginPage(r *web.Request, message string) *web.Response {
+	var options json.RawMessage
+	if raw := sessionString(r, "mfaOptions"); raw != "" {
+		options = json.RawMessage(raw)
+	}
+	return inertia.Render("Login", inertia.Props{"message": message, "options": options})
+}
+func finishLogin(r *web.Request, c *coreapi.SessionCredentials) *web.Response {
+	r.Session().Invalidate()
+	saveCredentials(r, c)
+	inertia.ClearHistory(r)
+	if restrictedSession(r) {
+		return web.Redirect(passwordPath)
+	}
+	return web.Redirect("/v2")
+}
+func (b backend) login(r *web.Request) *web.Response {
+	var input struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return web.Abort(400)
+	}
+	r.Session().Forget("transaction", "mfaOptions")
+	client, err := b.client("")
+	if err != nil {
+		return web.Abort(503)
+	}
+	res, err := client.LoginSession(r, &coreapi.LoginRequest{Username: input.Username, Password: input.Password, Browser: r.Session().ID(), Csrf: r.Session().Token()})
+	if err != nil {
+		return web.Abort(503)
+	}
+	switch result := res.(type) {
+	case *coreapi.SessionCredentials:
+		return finishLogin(r, result)
+	case *coreapi.PendingLogin:
+		raw, err := json.Marshal(result.Options)
+		if err != nil {
+			return web.Abort(503)
+		}
+		r.Session().Put("transaction", result.Transaction)
+		r.Session().Put("mfaOptions", string(raw))
+		return web.Redirect("/v2/login")
+	case *coreapi.LoginSessionUnauthorized:
+		return loginPage(r, "Incorrect username or password.")
+	default:
+		return web.Abort(503)
+	}
+}
+func (b backend) verify(r *web.Request) *web.Response {
+	var input struct {
+		Assertion string `json:"assertion"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return web.Abort(400)
+	}
+	client, err := b.client("")
+	if err != nil {
+		return web.Abort(503)
+	}
+	var assertion coreapi.VerifyRequestAssertion
+	if len(input.Assertion) > 128<<10 || json.Unmarshal([]byte(input.Assertion), &assertion) != nil || len(assertion) == 0 {
+		return web.Abort(400)
+	}
+	req := &coreapi.VerifyRequest{Browser: r.Session().ID(), Csrf: r.Session().Token(), Transaction: sessionString(r, "transaction"), Assertion: assertion}
+	r.Session().Forget("transaction", "mfaOptions")
+	res, err := client.VerifySession(r, req)
+	if err != nil {
+		return web.Abort(503)
+	}
+	switch result := res.(type) {
+	case *coreapi.SessionCredentials:
+		return finishLogin(r, result)
+	case *coreapi.VerifySessionUnauthorized, *coreapi.VerifySessionForbidden:
+		return loginPage(r, "Verification failed. Sign in again.")
+	default:
+		return web.Abort(503)
+	}
+}
+func (b backend) logout(r *web.Request) *web.Response {
+	client, fail := b.sessionClient(r)
+	if fail != nil {
+		return fail
+	}
+	res, err := client.LogoutSession(r)
+	if err != nil {
+		return web.Abort(503)
+	}
+	switch res.(type) {
+	case *coreapi.LogoutSessionNoContent, *coreapi.LogoutSessionUnauthorized:
+		return unauthorized(r)
+	default:
+		return web.Abort(503)
+	}
+}
