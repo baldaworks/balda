@@ -22,6 +22,7 @@ var navigationRoutes = map[string]string{
 	"/plugins":       pluginsPath,
 	"/memory":        memoryPath,
 	"/chat-sessions": archivePath,
+	"/audit":         auditPath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {
