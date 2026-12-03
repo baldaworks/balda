@@ -13,6 +13,65 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
+func decodeAcceptSkillResponse(resp *http.Response) (res AcceptSkillRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillOutcome
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &AcceptSkillBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &AcceptSkillUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &AcceptSkillForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &AcceptSkillNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &AcceptSkillConflict{}, nil
+	case 503:
+		// Code 503.
+		return &AcceptSkillServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeBeginMCPAuthorizationResponse(resp *http.Response) (res BeginMCPAuthorizationRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -163,6 +222,65 @@ func decodeCancelMCPAuthorizationResponse(resp *http.Response) (res CancelMCPAut
 	case 503:
 		// Code 503.
 		return &CancelMCPAuthorizationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeChangeSkillResponse(resp *http.Response) (res ChangeSkillRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillOutcome
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ChangeSkillBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ChangeSkillUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ChangeSkillForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ChangeSkillNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ChangeSkillConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ChangeSkillServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1505,6 +1623,74 @@ func decodeGetMCPDeviceAuthorizationResponse(resp *http.Response) (res GetMCPDev
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetManagedSkillResponse(resp *http.Response) (res GetManagedSkillRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetManagedSkillBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetManagedSkillUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetManagedSkillForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetManagedSkillNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetManagedSkillConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetManagedSkillServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetOverviewResponse(resp *http.Response) (res GetOverviewRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -1752,6 +1938,74 @@ func decodeGetScheduleRunResponse(resp *http.Response) (res GetScheduleRunRes, _
 	case 503:
 		// Code 503.
 		return &GetScheduleRunServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetSkillContributionResponse(resp *http.Response) (res GetSkillContributionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetSkillContributionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetSkillContributionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetSkillContributionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetSkillContributionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetSkillContributionConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetSkillContributionServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -2474,6 +2728,74 @@ func decodeListSchedulesResponse(resp *http.Response) (res ListSchedulesRes, _ e
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeListSkillsResponse(resp *http.Response) (res ListSkillsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListSkillsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListSkillsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListSkillsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListSkillsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListSkillsConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListSkillsServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeListWebhookHistoryResponse(resp *http.Response) (res ListWebhookHistoryRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -2820,6 +3142,65 @@ func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeRefreshSkillsResponse(resp *http.Response) (res RefreshSkillsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillOutcome
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RefreshSkillsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RefreshSkillsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RefreshSkillsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RefreshSkillsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RefreshSkillsConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RefreshSkillsServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRemoveAccessBindingResponse(resp *http.Response) (res RemoveAccessBindingRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -3036,6 +3417,124 @@ func decodeRetryMCPAuthorizationResponse(resp *http.Response) (res RetryMCPAutho
 	case 503:
 		// Code 503.
 		return &RetryMCPAuthorizationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRetrySkillPublicationResponse(resp *http.Response) (res RetrySkillPublicationRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillOutcome
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RetrySkillPublicationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RetrySkillPublicationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RetrySkillPublicationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RetrySkillPublicationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RetrySkillPublicationConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RetrySkillPublicationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeReviewSkillResponse(resp *http.Response) (res ReviewSkillRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SkillCandidate
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ReviewSkillBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ReviewSkillUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ReviewSkillForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ReviewSkillNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ReviewSkillConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ReviewSkillServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

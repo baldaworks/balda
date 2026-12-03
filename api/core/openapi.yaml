@@ -683,6 +683,261 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /skills:
+    get:
+      operationId: listSkills
+      parameters:
+        - name: ownership
+          in: query
+          schema:
+            type: string
+            enum: [all, managed, plugin, unmanaged]
+            default: all
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillPage'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/managed/{id}:
+    get:
+      operationId: getManagedSkill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/contributions/{id}:
+    get:
+      operationId: getSkillContribution
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/review:
+    post:
+      operationId: reviewSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillReviewRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillCandidate'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/accept:
+    post:
+      operationId: acceptSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillAcceptRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/managed/{id}/selection:
+    post:
+      operationId: changeSkill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillChangeRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/refresh:
+    post:
+      operationId: refreshSkills
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillExpectedState'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/retry-publication:
+    post:
+      operationId: retrySkillPublication
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
   /webhooks:
     get:
       operationId: listWebhooks
@@ -2804,6 +3059,131 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    SkillRow:
+      type: object
+      required: [name, qualified_id, description, ownership, source_label, revision, current_revision, enabled, pending, detail_path, plugin_path, managed_id]
+      properties:
+        name:
+          type: string
+        qualified_id:
+          type: string
+        description:
+          type: string
+        ownership:
+          type: string
+        source_label:
+          type: string
+        revision:
+          type: string
+        current_revision:
+          type: string
+        enabled:
+          type: boolean
+        pending:
+          type: boolean
+        detail_path:
+          type: string
+        plugin_path:
+          type: string
+        managed_id:
+          type: string
+    SkillMetadata:
+      type: object
+      required: [expected_state, pending, diagnostics]
+      properties:
+        expected_state:
+          type: string
+        pending:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            type: string
+    SkillPage:
+      type: object
+      required: [items, total, metadata]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRow'
+        total:
+          type: integer
+        metadata:
+          $ref: '#/components/schemas/SkillMetadata'
+    SkillDetail:
+      type: object
+      required: [row, metadata]
+      properties:
+        row:
+          $ref: '#/components/schemas/SkillRow'
+        metadata:
+          $ref: '#/components/schemas/SkillMetadata'
+    SkillReviewRequest:
+      type: object
+      required: [expected_state]
+      properties:
+        expected_state:
+          type: string
+        managed_id:
+          type: string
+          maxLength: 4096
+        source:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+        ref:
+          type: string
+          maxLength: 4096
+        path:
+          type: string
+          maxLength: 4096
+    SkillCandidate:
+      type: object
+      required: [handle, entry, skill_path, resolved_commit, expires_at]
+      properties:
+        handle:
+          type: string
+        entry:
+          $ref: '#/components/schemas/SkillRow'
+        skill_path:
+          type: string
+        resolved_commit:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    SkillAcceptRequest:
+      type: object
+      required: [handle]
+      properties:
+        handle:
+          type: string
+    SkillChangeRequest:
+      type: object
+      required: [expected_state, operation, confirm]
+      properties:
+        expected_state:
+          type: string
+        operation:
+          type: string
+          enum: [enable, disable, remove]
+        confirm:
+          type: boolean
+    SkillExpectedState:
+      type: object
+      required: [expected_state]
+      properties:
+        expected_state:
+          type: string
+    SkillOutcome:
+      type: object
+      required: [path, pending]
+      properties:
+        path:
+          type: string
+        pending:
+          type: boolean
     WebhookVersion:
       type: string
       pattern: '^(0|[1-9][0-9]{0,19})$'

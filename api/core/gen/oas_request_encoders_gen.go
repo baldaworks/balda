@@ -10,6 +10,20 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 )
 
+func encodeAcceptSkillRequest(
+	req *SkillAcceptRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeBeginMCPAuthorizationRequest(
 	req *MCPBeginAuthorization,
 	r *http.Request,
@@ -26,6 +40,20 @@ func encodeBeginMCPAuthorizationRequest(
 
 func encodeCancelAccessInvitationRequest(
 	req *CancelAccessInvitationRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeChangeSkillRequest(
+	req *SkillChangeRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -290,6 +318,20 @@ func encodeRefreshSessionRequest(
 	return nil
 }
 
+func encodeRefreshSkillsRequest(
+	req *SkillExpectedState,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeRemoveAccessBindingRequest(
 	req *RemoveAccessBindingRequest,
 	r *http.Request,
@@ -348,6 +390,20 @@ func encodeRetargetAliasRequest(
 
 func encodeRetryMCPAuthorizationRequest(
 	req *MCPRetryAuthorization,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeReviewSkillRequest(
+	req *SkillReviewRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

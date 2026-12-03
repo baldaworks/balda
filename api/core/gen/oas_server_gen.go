@@ -8,6 +8,10 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// AcceptSkill implements acceptSkill operation.
+	//
+	// POST /skills/accept
+	AcceptSkill(ctx context.Context, req *SkillAcceptRequest) (AcceptSkillRes, error)
 	// BeginMCPAuthorization implements beginMCPAuthorization operation.
 	//
 	// POST /mcp/oauth/attempts
@@ -20,6 +24,10 @@ type Handler interface {
 	//
 	// DELETE /mcp/oauth/attempts/{id}
 	CancelMCPAuthorization(ctx context.Context, params CancelMCPAuthorizationParams) (CancelMCPAuthorizationRes, error)
+	// ChangeSkill implements changeSkill operation.
+	//
+	// POST /skills/managed/{id}/selection
+	ChangeSkill(ctx context.Context, req *SkillChangeRequest, params ChangeSkillParams) (ChangeSkillRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -116,6 +124,10 @@ type Handler interface {
 	//
 	// GET /mcp/oauth/device/{id}
 	GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (GetMCPDeviceAuthorizationRes, error)
+	// GetManagedSkill implements getManagedSkill operation.
+	//
+	// GET /skills/managed/{id}
+	GetManagedSkill(ctx context.Context, params GetManagedSkillParams) (GetManagedSkillRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -132,6 +144,10 @@ type Handler interface {
 	//
 	// GET /schedules/{id}/runs/{run_id}
 	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// GetSkillContribution implements getSkillContribution operation.
+	//
+	// GET /skills/contributions/{id}
+	GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (GetSkillContributionRes, error)
 	// GetViewer implements getViewer operation.
 	//
 	// GET /viewer
@@ -176,6 +192,10 @@ type Handler interface {
 	//
 	// GET /schedules
 	ListSchedules(ctx context.Context, params ListSchedulesParams) (ListSchedulesRes, error)
+	// ListSkills implements listSkills operation.
+	//
+	// GET /skills
+	ListSkills(ctx context.Context, params ListSkillsParams) (ListSkillsRes, error)
 	// ListWebhookHistory implements listWebhookHistory operation.
 	//
 	// GET /webhooks/{name}/history
@@ -206,6 +226,10 @@ type Handler interface {
 	//
 	// POST /auth/refresh
 	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// RefreshSkills implements refreshSkills operation.
+	//
+	// POST /skills/refresh
+	RefreshSkills(ctx context.Context, req *SkillExpectedState) (RefreshSkillsRes, error)
 	// RemoveAccessBinding implements removeAccessBinding operation.
 	//
 	// DELETE /access/users/{user_id}/bindings/{binding_id}
@@ -226,6 +250,14 @@ type Handler interface {
 	//
 	// POST /mcp/connections/{id}/oauth/retry
 	RetryMCPAuthorization(ctx context.Context, req *MCPRetryAuthorization, params RetryMCPAuthorizationParams) (RetryMCPAuthorizationRes, error)
+	// RetrySkillPublication implements retrySkillPublication operation.
+	//
+	// POST /skills/retry-publication
+	RetrySkillPublication(ctx context.Context) (RetrySkillPublicationRes, error)
+	// ReviewSkill implements reviewSkill operation.
+	//
+	// POST /skills/review
+	ReviewSkill(ctx context.Context, req *SkillReviewRequest) (ReviewSkillRes, error)
 	// RevokeAccessSession implements revokeAccessSession operation.
 	//
 	// DELETE /access/users/{user_id}/sessions/{session_id}

@@ -9,6 +9,36 @@ import (
 	"github.com/go-faster/jx"
 )
 
+// AcceptSkillBadRequest is response for AcceptSkill operation.
+type AcceptSkillBadRequest struct{}
+
+func (*AcceptSkillBadRequest) acceptSkillRes() {}
+
+// AcceptSkillConflict is response for AcceptSkill operation.
+type AcceptSkillConflict struct{}
+
+func (*AcceptSkillConflict) acceptSkillRes() {}
+
+// AcceptSkillForbidden is response for AcceptSkill operation.
+type AcceptSkillForbidden struct{}
+
+func (*AcceptSkillForbidden) acceptSkillRes() {}
+
+// AcceptSkillNotFound is response for AcceptSkill operation.
+type AcceptSkillNotFound struct{}
+
+func (*AcceptSkillNotFound) acceptSkillRes() {}
+
+// AcceptSkillServiceUnavailable is response for AcceptSkill operation.
+type AcceptSkillServiceUnavailable struct{}
+
+func (*AcceptSkillServiceUnavailable) acceptSkillRes() {}
+
+// AcceptSkillUnauthorized is response for AcceptSkill operation.
+type AcceptSkillUnauthorized struct{}
+
+func (*AcceptSkillUnauthorized) acceptSkillRes() {}
+
 // Ref: #/components/schemas/AccessBinding
 type AccessBinding struct {
 	ID                string `json:"id"`
@@ -1352,6 +1382,36 @@ type CancelMCPAuthorizationUnprocessableEntity struct{}
 
 func (*CancelMCPAuthorizationUnprocessableEntity) cancelMCPAuthorizationRes() {}
 
+// ChangeSkillBadRequest is response for ChangeSkill operation.
+type ChangeSkillBadRequest struct{}
+
+func (*ChangeSkillBadRequest) changeSkillRes() {}
+
+// ChangeSkillConflict is response for ChangeSkill operation.
+type ChangeSkillConflict struct{}
+
+func (*ChangeSkillConflict) changeSkillRes() {}
+
+// ChangeSkillForbidden is response for ChangeSkill operation.
+type ChangeSkillForbidden struct{}
+
+func (*ChangeSkillForbidden) changeSkillRes() {}
+
+// ChangeSkillNotFound is response for ChangeSkill operation.
+type ChangeSkillNotFound struct{}
+
+func (*ChangeSkillNotFound) changeSkillRes() {}
+
+// ChangeSkillServiceUnavailable is response for ChangeSkill operation.
+type ChangeSkillServiceUnavailable struct{}
+
+func (*ChangeSkillServiceUnavailable) changeSkillRes() {}
+
+// ChangeSkillUnauthorized is response for ChangeSkill operation.
+type ChangeSkillUnauthorized struct{}
+
+func (*ChangeSkillUnauthorized) changeSkillRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -2341,6 +2401,36 @@ type GetMCPDeviceAuthorizationUnprocessableEntity struct{}
 
 func (*GetMCPDeviceAuthorizationUnprocessableEntity) getMCPDeviceAuthorizationRes() {}
 
+// GetManagedSkillBadRequest is response for GetManagedSkill operation.
+type GetManagedSkillBadRequest struct{}
+
+func (*GetManagedSkillBadRequest) getManagedSkillRes() {}
+
+// GetManagedSkillConflict is response for GetManagedSkill operation.
+type GetManagedSkillConflict struct{}
+
+func (*GetManagedSkillConflict) getManagedSkillRes() {}
+
+// GetManagedSkillForbidden is response for GetManagedSkill operation.
+type GetManagedSkillForbidden struct{}
+
+func (*GetManagedSkillForbidden) getManagedSkillRes() {}
+
+// GetManagedSkillNotFound is response for GetManagedSkill operation.
+type GetManagedSkillNotFound struct{}
+
+func (*GetManagedSkillNotFound) getManagedSkillRes() {}
+
+// GetManagedSkillServiceUnavailable is response for GetManagedSkill operation.
+type GetManagedSkillServiceUnavailable struct{}
+
+func (*GetManagedSkillServiceUnavailable) getManagedSkillRes() {}
+
+// GetManagedSkillUnauthorized is response for GetManagedSkill operation.
+type GetManagedSkillUnauthorized struct{}
+
+func (*GetManagedSkillUnauthorized) getManagedSkillRes() {}
+
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
 
@@ -2440,6 +2530,36 @@ func (*GetScheduleServiceUnavailable) getScheduleRes() {}
 type GetScheduleUnauthorized struct{}
 
 func (*GetScheduleUnauthorized) getScheduleRes() {}
+
+// GetSkillContributionBadRequest is response for GetSkillContribution operation.
+type GetSkillContributionBadRequest struct{}
+
+func (*GetSkillContributionBadRequest) getSkillContributionRes() {}
+
+// GetSkillContributionConflict is response for GetSkillContribution operation.
+type GetSkillContributionConflict struct{}
+
+func (*GetSkillContributionConflict) getSkillContributionRes() {}
+
+// GetSkillContributionForbidden is response for GetSkillContribution operation.
+type GetSkillContributionForbidden struct{}
+
+func (*GetSkillContributionForbidden) getSkillContributionRes() {}
+
+// GetSkillContributionNotFound is response for GetSkillContribution operation.
+type GetSkillContributionNotFound struct{}
+
+func (*GetSkillContributionNotFound) getSkillContributionRes() {}
+
+// GetSkillContributionServiceUnavailable is response for GetSkillContribution operation.
+type GetSkillContributionServiceUnavailable struct{}
+
+func (*GetSkillContributionServiceUnavailable) getSkillContributionRes() {}
+
+// GetSkillContributionUnauthorized is response for GetSkillContribution operation.
+type GetSkillContributionUnauthorized struct{}
+
+func (*GetSkillContributionUnauthorized) getSkillContributionRes() {}
 
 // GetViewerForbidden is response for GetViewer operation.
 type GetViewerForbidden struct{}
@@ -3643,6 +3763,132 @@ func (s *ListSchedulesState) UnmarshalText(data []byte) error {
 type ListSchedulesUnauthorized struct{}
 
 func (*ListSchedulesUnauthorized) listSchedulesRes() {}
+
+// ListSkillsBadRequest is response for ListSkills operation.
+type ListSkillsBadRequest struct{}
+
+func (*ListSkillsBadRequest) listSkillsRes() {}
+
+// ListSkillsConflict is response for ListSkills operation.
+type ListSkillsConflict struct{}
+
+func (*ListSkillsConflict) listSkillsRes() {}
+
+// ListSkillsForbidden is response for ListSkills operation.
+type ListSkillsForbidden struct{}
+
+func (*ListSkillsForbidden) listSkillsRes() {}
+
+// ListSkillsNotFound is response for ListSkills operation.
+type ListSkillsNotFound struct{}
+
+func (*ListSkillsNotFound) listSkillsRes() {}
+
+type ListSkillsOwnership string
+
+const (
+	ListSkillsOwnershipAll       ListSkillsOwnership = "all"
+	ListSkillsOwnershipManaged   ListSkillsOwnership = "managed"
+	ListSkillsOwnershipPlugin    ListSkillsOwnership = "plugin"
+	ListSkillsOwnershipUnmanaged ListSkillsOwnership = "unmanaged"
+)
+
+// AllValues returns all ListSkillsOwnership values.
+func (ListSkillsOwnership) AllValues() []ListSkillsOwnership {
+	return []ListSkillsOwnership{
+		ListSkillsOwnershipAll,
+		ListSkillsOwnershipManaged,
+		ListSkillsOwnershipPlugin,
+		ListSkillsOwnershipUnmanaged,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListSkillsOwnership) MarshalText() ([]byte, error) {
+	switch s {
+	case ListSkillsOwnershipAll:
+		return []byte(s), nil
+	case ListSkillsOwnershipManaged:
+		return []byte(s), nil
+	case ListSkillsOwnershipPlugin:
+		return []byte(s), nil
+	case ListSkillsOwnershipUnmanaged:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListSkillsOwnership) UnmarshalText(data []byte) error {
+	switch ListSkillsOwnership(data) {
+	case ListSkillsOwnershipAll:
+		*s = ListSkillsOwnershipAll
+		return nil
+	case ListSkillsOwnershipManaged:
+		*s = ListSkillsOwnershipManaged
+		return nil
+	case ListSkillsOwnershipPlugin:
+		*s = ListSkillsOwnershipPlugin
+		return nil
+	case ListSkillsOwnershipUnmanaged:
+		*s = ListSkillsOwnershipUnmanaged
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListSkillsServiceUnavailable is response for ListSkills operation.
+type ListSkillsServiceUnavailable struct{}
+
+func (*ListSkillsServiceUnavailable) listSkillsRes() {}
+
+type ListSkillsSort string
+
+const (
+	ListSkillsSortAsc  ListSkillsSort = "asc"
+	ListSkillsSortDesc ListSkillsSort = "desc"
+)
+
+// AllValues returns all ListSkillsSort values.
+func (ListSkillsSort) AllValues() []ListSkillsSort {
+	return []ListSkillsSort{
+		ListSkillsSortAsc,
+		ListSkillsSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListSkillsSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListSkillsSortAsc:
+		return []byte(s), nil
+	case ListSkillsSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListSkillsSort) UnmarshalText(data []byte) error {
+	switch ListSkillsSort(data) {
+	case ListSkillsSortAsc:
+		*s = ListSkillsSortAsc
+		return nil
+	case ListSkillsSortDesc:
+		*s = ListSkillsSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListSkillsUnauthorized is response for ListSkills operation.
+type ListSkillsUnauthorized struct{}
+
+func (*ListSkillsUnauthorized) listSkillsRes() {}
 
 // ListWebhookHistoryBadRequest is response for ListWebhookHistory operation.
 type ListWebhookHistoryBadRequest struct{}
@@ -6145,6 +6391,98 @@ func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
 	return d
 }
 
+// NewOptListSkillsOwnership returns new OptListSkillsOwnership with value set to v.
+func NewOptListSkillsOwnership(v ListSkillsOwnership) OptListSkillsOwnership {
+	return OptListSkillsOwnership{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListSkillsOwnership is optional ListSkillsOwnership.
+type OptListSkillsOwnership struct {
+	Value ListSkillsOwnership
+	Set   bool
+}
+
+// IsSet returns true if OptListSkillsOwnership was set.
+func (o OptListSkillsOwnership) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListSkillsOwnership) Reset() {
+	var v ListSkillsOwnership
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListSkillsOwnership) SetTo(v ListSkillsOwnership) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListSkillsOwnership) Get() (v ListSkillsOwnership, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListSkillsOwnership) Or(d ListSkillsOwnership) ListSkillsOwnership {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListSkillsSort returns new OptListSkillsSort with value set to v.
+func NewOptListSkillsSort(v ListSkillsSort) OptListSkillsSort {
+	return OptListSkillsSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListSkillsSort is optional ListSkillsSort.
+type OptListSkillsSort struct {
+	Value ListSkillsSort
+	Set   bool
+}
+
+// IsSet returns true if OptListSkillsSort was set.
+func (o OptListSkillsSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListSkillsSort) Reset() {
+	var v ListSkillsSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListSkillsSort) SetTo(v ListSkillsSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListSkillsSort) Get() (v ListSkillsSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListSkillsSort) Or(d ListSkillsSort) ListSkillsSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListWebhooksLifecycle returns new OptListWebhooksLifecycle with value set to v.
 func NewOptListWebhooksLifecycle(v ListWebhooksLifecycle) OptListWebhooksLifecycle {
 	return OptListWebhooksLifecycle{
@@ -7856,6 +8194,36 @@ type RefreshSessionUnauthorized struct{}
 
 func (*RefreshSessionUnauthorized) refreshSessionRes() {}
 
+// RefreshSkillsBadRequest is response for RefreshSkills operation.
+type RefreshSkillsBadRequest struct{}
+
+func (*RefreshSkillsBadRequest) refreshSkillsRes() {}
+
+// RefreshSkillsConflict is response for RefreshSkills operation.
+type RefreshSkillsConflict struct{}
+
+func (*RefreshSkillsConflict) refreshSkillsRes() {}
+
+// RefreshSkillsForbidden is response for RefreshSkills operation.
+type RefreshSkillsForbidden struct{}
+
+func (*RefreshSkillsForbidden) refreshSkillsRes() {}
+
+// RefreshSkillsNotFound is response for RefreshSkills operation.
+type RefreshSkillsNotFound struct{}
+
+func (*RefreshSkillsNotFound) refreshSkillsRes() {}
+
+// RefreshSkillsServiceUnavailable is response for RefreshSkills operation.
+type RefreshSkillsServiceUnavailable struct{}
+
+func (*RefreshSkillsServiceUnavailable) refreshSkillsRes() {}
+
+// RefreshSkillsUnauthorized is response for RefreshSkills operation.
+type RefreshSkillsUnauthorized struct{}
+
+func (*RefreshSkillsUnauthorized) refreshSkillsRes() {}
+
 // RemoveAccessBindingBadRequest is response for RemoveAccessBinding operation.
 type RemoveAccessBindingBadRequest struct{}
 
@@ -8099,6 +8467,66 @@ func (*RetryMCPAuthorizationUnauthorized) retryMCPAuthorizationRes() {}
 type RetryMCPAuthorizationUnprocessableEntity struct{}
 
 func (*RetryMCPAuthorizationUnprocessableEntity) retryMCPAuthorizationRes() {}
+
+// RetrySkillPublicationBadRequest is response for RetrySkillPublication operation.
+type RetrySkillPublicationBadRequest struct{}
+
+func (*RetrySkillPublicationBadRequest) retrySkillPublicationRes() {}
+
+// RetrySkillPublicationConflict is response for RetrySkillPublication operation.
+type RetrySkillPublicationConflict struct{}
+
+func (*RetrySkillPublicationConflict) retrySkillPublicationRes() {}
+
+// RetrySkillPublicationForbidden is response for RetrySkillPublication operation.
+type RetrySkillPublicationForbidden struct{}
+
+func (*RetrySkillPublicationForbidden) retrySkillPublicationRes() {}
+
+// RetrySkillPublicationNotFound is response for RetrySkillPublication operation.
+type RetrySkillPublicationNotFound struct{}
+
+func (*RetrySkillPublicationNotFound) retrySkillPublicationRes() {}
+
+// RetrySkillPublicationServiceUnavailable is response for RetrySkillPublication operation.
+type RetrySkillPublicationServiceUnavailable struct{}
+
+func (*RetrySkillPublicationServiceUnavailable) retrySkillPublicationRes() {}
+
+// RetrySkillPublicationUnauthorized is response for RetrySkillPublication operation.
+type RetrySkillPublicationUnauthorized struct{}
+
+func (*RetrySkillPublicationUnauthorized) retrySkillPublicationRes() {}
+
+// ReviewSkillBadRequest is response for ReviewSkill operation.
+type ReviewSkillBadRequest struct{}
+
+func (*ReviewSkillBadRequest) reviewSkillRes() {}
+
+// ReviewSkillConflict is response for ReviewSkill operation.
+type ReviewSkillConflict struct{}
+
+func (*ReviewSkillConflict) reviewSkillRes() {}
+
+// ReviewSkillForbidden is response for ReviewSkill operation.
+type ReviewSkillForbidden struct{}
+
+func (*ReviewSkillForbidden) reviewSkillRes() {}
+
+// ReviewSkillNotFound is response for ReviewSkill operation.
+type ReviewSkillNotFound struct{}
+
+func (*ReviewSkillNotFound) reviewSkillRes() {}
+
+// ReviewSkillServiceUnavailable is response for ReviewSkill operation.
+type ReviewSkillServiceUnavailable struct{}
+
+func (*ReviewSkillServiceUnavailable) reviewSkillRes() {}
+
+// ReviewSkillUnauthorized is response for ReviewSkill operation.
+type ReviewSkillUnauthorized struct{}
+
+func (*ReviewSkillUnauthorized) reviewSkillRes() {}
 
 // RevokeAccessSessionBadRequest is response for RevokeAccessSession operation.
 type RevokeAccessSessionBadRequest struct{}
@@ -8884,6 +9312,513 @@ func (*SetScheduleEnabledServiceUnavailable) setScheduleEnabledRes() {}
 type SetScheduleEnabledUnauthorized struct{}
 
 func (*SetScheduleEnabledUnauthorized) setScheduleEnabledRes() {}
+
+// Ref: #/components/schemas/SkillAcceptRequest
+type SkillAcceptRequest struct {
+	Handle string `json:"handle"`
+}
+
+// GetHandle returns the value of Handle.
+func (s *SkillAcceptRequest) GetHandle() string {
+	return s.Handle
+}
+
+// SetHandle sets the value of Handle.
+func (s *SkillAcceptRequest) SetHandle(val string) {
+	s.Handle = val
+}
+
+// Ref: #/components/schemas/SkillCandidate
+type SkillCandidate struct {
+	Handle         string    `json:"handle"`
+	Entry          SkillRow  `json:"entry"`
+	SkillPath      string    `json:"skill_path"`
+	ResolvedCommit string    `json:"resolved_commit"`
+	ExpiresAt      time.Time `json:"expires_at"`
+}
+
+// GetHandle returns the value of Handle.
+func (s *SkillCandidate) GetHandle() string {
+	return s.Handle
+}
+
+// GetEntry returns the value of Entry.
+func (s *SkillCandidate) GetEntry() SkillRow {
+	return s.Entry
+}
+
+// GetSkillPath returns the value of SkillPath.
+func (s *SkillCandidate) GetSkillPath() string {
+	return s.SkillPath
+}
+
+// GetResolvedCommit returns the value of ResolvedCommit.
+func (s *SkillCandidate) GetResolvedCommit() string {
+	return s.ResolvedCommit
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *SkillCandidate) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// SetHandle sets the value of Handle.
+func (s *SkillCandidate) SetHandle(val string) {
+	s.Handle = val
+}
+
+// SetEntry sets the value of Entry.
+func (s *SkillCandidate) SetEntry(val SkillRow) {
+	s.Entry = val
+}
+
+// SetSkillPath sets the value of SkillPath.
+func (s *SkillCandidate) SetSkillPath(val string) {
+	s.SkillPath = val
+}
+
+// SetResolvedCommit sets the value of ResolvedCommit.
+func (s *SkillCandidate) SetResolvedCommit(val string) {
+	s.ResolvedCommit = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *SkillCandidate) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+func (*SkillCandidate) reviewSkillRes() {}
+
+// Ref: #/components/schemas/SkillChangeRequest
+type SkillChangeRequest struct {
+	ExpectedState string                      `json:"expected_state"`
+	Operation     SkillChangeRequestOperation `json:"operation"`
+	Confirm       bool                        `json:"confirm"`
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *SkillChangeRequest) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetOperation returns the value of Operation.
+func (s *SkillChangeRequest) GetOperation() SkillChangeRequestOperation {
+	return s.Operation
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *SkillChangeRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *SkillChangeRequest) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetOperation sets the value of Operation.
+func (s *SkillChangeRequest) SetOperation(val SkillChangeRequestOperation) {
+	s.Operation = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *SkillChangeRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+type SkillChangeRequestOperation string
+
+const (
+	SkillChangeRequestOperationEnable  SkillChangeRequestOperation = "enable"
+	SkillChangeRequestOperationDisable SkillChangeRequestOperation = "disable"
+	SkillChangeRequestOperationRemove  SkillChangeRequestOperation = "remove"
+)
+
+// AllValues returns all SkillChangeRequestOperation values.
+func (SkillChangeRequestOperation) AllValues() []SkillChangeRequestOperation {
+	return []SkillChangeRequestOperation{
+		SkillChangeRequestOperationEnable,
+		SkillChangeRequestOperationDisable,
+		SkillChangeRequestOperationRemove,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SkillChangeRequestOperation) MarshalText() ([]byte, error) {
+	switch s {
+	case SkillChangeRequestOperationEnable:
+		return []byte(s), nil
+	case SkillChangeRequestOperationDisable:
+		return []byte(s), nil
+	case SkillChangeRequestOperationRemove:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SkillChangeRequestOperation) UnmarshalText(data []byte) error {
+	switch SkillChangeRequestOperation(data) {
+	case SkillChangeRequestOperationEnable:
+		*s = SkillChangeRequestOperationEnable
+		return nil
+	case SkillChangeRequestOperationDisable:
+		*s = SkillChangeRequestOperationDisable
+		return nil
+	case SkillChangeRequestOperationRemove:
+		*s = SkillChangeRequestOperationRemove
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/SkillDetail
+type SkillDetail struct {
+	Row      SkillRow      `json:"row"`
+	Metadata SkillMetadata `json:"metadata"`
+}
+
+// GetRow returns the value of Row.
+func (s *SkillDetail) GetRow() SkillRow {
+	return s.Row
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *SkillDetail) GetMetadata() SkillMetadata {
+	return s.Metadata
+}
+
+// SetRow sets the value of Row.
+func (s *SkillDetail) SetRow(val SkillRow) {
+	s.Row = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *SkillDetail) SetMetadata(val SkillMetadata) {
+	s.Metadata = val
+}
+
+func (*SkillDetail) getManagedSkillRes()      {}
+func (*SkillDetail) getSkillContributionRes() {}
+
+// Ref: #/components/schemas/SkillExpectedState
+type SkillExpectedState struct {
+	ExpectedState string `json:"expected_state"`
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *SkillExpectedState) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *SkillExpectedState) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// Ref: #/components/schemas/SkillMetadata
+type SkillMetadata struct {
+	ExpectedState string   `json:"expected_state"`
+	Pending       bool     `json:"pending"`
+	Diagnostics   []string `json:"diagnostics"`
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *SkillMetadata) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetPending returns the value of Pending.
+func (s *SkillMetadata) GetPending() bool {
+	return s.Pending
+}
+
+// GetDiagnostics returns the value of Diagnostics.
+func (s *SkillMetadata) GetDiagnostics() []string {
+	return s.Diagnostics
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *SkillMetadata) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetPending sets the value of Pending.
+func (s *SkillMetadata) SetPending(val bool) {
+	s.Pending = val
+}
+
+// SetDiagnostics sets the value of Diagnostics.
+func (s *SkillMetadata) SetDiagnostics(val []string) {
+	s.Diagnostics = val
+}
+
+// Ref: #/components/schemas/SkillOutcome
+type SkillOutcome struct {
+	Path    string `json:"path"`
+	Pending bool   `json:"pending"`
+}
+
+// GetPath returns the value of Path.
+func (s *SkillOutcome) GetPath() string {
+	return s.Path
+}
+
+// GetPending returns the value of Pending.
+func (s *SkillOutcome) GetPending() bool {
+	return s.Pending
+}
+
+// SetPath sets the value of Path.
+func (s *SkillOutcome) SetPath(val string) {
+	s.Path = val
+}
+
+// SetPending sets the value of Pending.
+func (s *SkillOutcome) SetPending(val bool) {
+	s.Pending = val
+}
+
+func (*SkillOutcome) acceptSkillRes()           {}
+func (*SkillOutcome) changeSkillRes()           {}
+func (*SkillOutcome) refreshSkillsRes()         {}
+func (*SkillOutcome) retrySkillPublicationRes() {}
+
+// Ref: #/components/schemas/SkillPage
+type SkillPage struct {
+	Items    []SkillRow    `json:"items"`
+	Total    int           `json:"total"`
+	Metadata SkillMetadata `json:"metadata"`
+}
+
+// GetItems returns the value of Items.
+func (s *SkillPage) GetItems() []SkillRow {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *SkillPage) GetTotal() int {
+	return s.Total
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *SkillPage) GetMetadata() SkillMetadata {
+	return s.Metadata
+}
+
+// SetItems sets the value of Items.
+func (s *SkillPage) SetItems(val []SkillRow) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *SkillPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *SkillPage) SetMetadata(val SkillMetadata) {
+	s.Metadata = val
+}
+
+func (*SkillPage) listSkillsRes() {}
+
+// Ref: #/components/schemas/SkillReviewRequest
+type SkillReviewRequest struct {
+	ExpectedState string    `json:"expected_state"`
+	ManagedID     OptString `json:"managed_id"`
+	Source        OptString `json:"source"`
+	Ref           OptString `json:"ref"`
+	Path          OptString `json:"path"`
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *SkillReviewRequest) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetManagedID returns the value of ManagedID.
+func (s *SkillReviewRequest) GetManagedID() OptString {
+	return s.ManagedID
+}
+
+// GetSource returns the value of Source.
+func (s *SkillReviewRequest) GetSource() OptString {
+	return s.Source
+}
+
+// GetRef returns the value of Ref.
+func (s *SkillReviewRequest) GetRef() OptString {
+	return s.Ref
+}
+
+// GetPath returns the value of Path.
+func (s *SkillReviewRequest) GetPath() OptString {
+	return s.Path
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *SkillReviewRequest) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetManagedID sets the value of ManagedID.
+func (s *SkillReviewRequest) SetManagedID(val OptString) {
+	s.ManagedID = val
+}
+
+// SetSource sets the value of Source.
+func (s *SkillReviewRequest) SetSource(val OptString) {
+	s.Source = val
+}
+
+// SetRef sets the value of Ref.
+func (s *SkillReviewRequest) SetRef(val OptString) {
+	s.Ref = val
+}
+
+// SetPath sets the value of Path.
+func (s *SkillReviewRequest) SetPath(val OptString) {
+	s.Path = val
+}
+
+// Ref: #/components/schemas/SkillRow
+type SkillRow struct {
+	Name            string `json:"name"`
+	QualifiedID     string `json:"qualified_id"`
+	Description     string `json:"description"`
+	Ownership       string `json:"ownership"`
+	SourceLabel     string `json:"source_label"`
+	Revision        string `json:"revision"`
+	CurrentRevision string `json:"current_revision"`
+	Enabled         bool   `json:"enabled"`
+	Pending         bool   `json:"pending"`
+	DetailPath      string `json:"detail_path"`
+	PluginPath      string `json:"plugin_path"`
+	ManagedID       string `json:"managed_id"`
+}
+
+// GetName returns the value of Name.
+func (s *SkillRow) GetName() string {
+	return s.Name
+}
+
+// GetQualifiedID returns the value of QualifiedID.
+func (s *SkillRow) GetQualifiedID() string {
+	return s.QualifiedID
+}
+
+// GetDescription returns the value of Description.
+func (s *SkillRow) GetDescription() string {
+	return s.Description
+}
+
+// GetOwnership returns the value of Ownership.
+func (s *SkillRow) GetOwnership() string {
+	return s.Ownership
+}
+
+// GetSourceLabel returns the value of SourceLabel.
+func (s *SkillRow) GetSourceLabel() string {
+	return s.SourceLabel
+}
+
+// GetRevision returns the value of Revision.
+func (s *SkillRow) GetRevision() string {
+	return s.Revision
+}
+
+// GetCurrentRevision returns the value of CurrentRevision.
+func (s *SkillRow) GetCurrentRevision() string {
+	return s.CurrentRevision
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *SkillRow) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetPending returns the value of Pending.
+func (s *SkillRow) GetPending() bool {
+	return s.Pending
+}
+
+// GetDetailPath returns the value of DetailPath.
+func (s *SkillRow) GetDetailPath() string {
+	return s.DetailPath
+}
+
+// GetPluginPath returns the value of PluginPath.
+func (s *SkillRow) GetPluginPath() string {
+	return s.PluginPath
+}
+
+// GetManagedID returns the value of ManagedID.
+func (s *SkillRow) GetManagedID() string {
+	return s.ManagedID
+}
+
+// SetName sets the value of Name.
+func (s *SkillRow) SetName(val string) {
+	s.Name = val
+}
+
+// SetQualifiedID sets the value of QualifiedID.
+func (s *SkillRow) SetQualifiedID(val string) {
+	s.QualifiedID = val
+}
+
+// SetDescription sets the value of Description.
+func (s *SkillRow) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetOwnership sets the value of Ownership.
+func (s *SkillRow) SetOwnership(val string) {
+	s.Ownership = val
+}
+
+// SetSourceLabel sets the value of SourceLabel.
+func (s *SkillRow) SetSourceLabel(val string) {
+	s.SourceLabel = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *SkillRow) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetCurrentRevision sets the value of CurrentRevision.
+func (s *SkillRow) SetCurrentRevision(val string) {
+	s.CurrentRevision = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *SkillRow) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetPending sets the value of Pending.
+func (s *SkillRow) SetPending(val bool) {
+	s.Pending = val
+}
+
+// SetDetailPath sets the value of DetailPath.
+func (s *SkillRow) SetDetailPath(val string) {
+	s.DetailPath = val
+}
+
+// SetPluginPath sets the value of PluginPath.
+func (s *SkillRow) SetPluginPath(val string) {
+	s.PluginPath = val
+}
+
+// SetManagedID sets the value of ManagedID.
+func (s *SkillRow) SetManagedID(val string) {
+	s.ManagedID = val
+}
 
 // StartAccountPasskeyBadRequest is response for StartAccountPasskey operation.
 type StartAccountPasskeyBadRequest struct{}

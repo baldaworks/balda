@@ -11,6 +11,56 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+func encodeAcceptSkillResponse(response AcceptSkillRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillOutcome:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *AcceptSkillBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *AcceptSkillUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *AcceptSkillForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *AcceptSkillNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *AcceptSkillConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *AcceptSkillServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeBeginMCPAuthorizationResponse(response BeginMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPAuthorizationStarted:
@@ -159,6 +209,56 @@ func encodeCancelMCPAuthorizationResponse(response CancelMCPAuthorizationRes, w 
 		return nil
 
 	case *CancelMCPAuthorizationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeChangeSkillResponse(response ChangeSkillRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillOutcome:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ChangeSkillBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ChangeSkillUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ChangeSkillForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ChangeSkillNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ChangeSkillConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ChangeSkillServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1352,6 +1452,56 @@ func encodeGetMCPDeviceAuthorizationResponse(response GetMCPDeviceAuthorizationR
 	}
 }
 
+func encodeGetManagedSkillResponse(response GetManagedSkillRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetManagedSkillBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetManagedSkillUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetManagedSkillForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetManagedSkillNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetManagedSkillConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetManagedSkillServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Overview:
@@ -1522,6 +1672,56 @@ func encodeGetScheduleRunResponse(response GetScheduleRunRes, w http.ResponseWri
 		return nil
 
 	case *GetScheduleRunServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetSkillContributionResponse(response GetSkillContributionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetSkillContributionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetSkillContributionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetSkillContributionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetSkillContributionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetSkillContributionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetSkillContributionServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -2062,6 +2262,56 @@ func encodeListSchedulesResponse(response ListSchedulesRes, w http.ResponseWrite
 	}
 }
 
+func encodeListSkillsResponse(response ListSkillsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListSkillsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListSkillsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListSkillsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListSkillsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListSkillsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListSkillsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListWebhookHistoryResponse(response ListWebhookHistoryRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *WebhookHistoryPage:
@@ -2320,6 +2570,56 @@ func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWri
 	}
 }
 
+func encodeRefreshSkillsResponse(response RefreshSkillsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillOutcome:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RefreshSkillsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RefreshSkillsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RefreshSkillsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RefreshSkillsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RefreshSkillsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RefreshSkillsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRemoveAccessBindingResponse(response RemoveAccessBindingRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *RemoveAccessBindingNoContent:
@@ -2544,6 +2844,106 @@ func encodeRetryMCPAuthorizationResponse(response RetryMCPAuthorizationRes, w ht
 		return nil
 
 	case *RetryMCPAuthorizationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRetrySkillPublicationResponse(response RetrySkillPublicationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillOutcome:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RetrySkillPublicationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RetrySkillPublicationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RetrySkillPublicationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RetrySkillPublicationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RetrySkillPublicationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RetrySkillPublicationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeReviewSkillResponse(response ReviewSkillRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SkillCandidate:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReviewSkillBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ReviewSkillUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ReviewSkillForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ReviewSkillNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ReviewSkillConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ReviewSkillServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

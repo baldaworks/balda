@@ -23,8 +23,10 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
+	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
+	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookbackofficeapp"
@@ -796,4 +798,20 @@ func TestCoreWebhookSecretWriteOnly(t *testing.T) {
 	require.NotEqual(t, created.Secret, rotated.Secret)
 	request(http.MethodPost, "/fixtures/rotate", &change, http.StatusConflict)
 	require.NotContains(t, string(request(http.MethodGet, "/fixtures", nil, http.StatusOK)), rotated.Secret)
+}
+
+func TestCoreSkillOutcomePreservesAcceptedPending(t *testing.T) {
+	outcome := skillcmd.Outcome{Accepted: true, Pending: true, Entry: &skillcmd.Entry{
+		Ownership: skillcmd.OwnershipManaged,
+		ID: runtimecatalogcmd.ContributionID{
+			Source: runtimecatalogcmd.SourceID{Kind: runtimecatalogcmd.SourceKindUserSkill, Name: "fixture"},
+		},
+	}}
+	result, err := coreSkillOutcome(outcome, skillcmd.ErrUnavailable)
+	require.NoError(t, err)
+	require.Equal(t, &coreapi.SkillOutcome{Path: "/skills/managed/fixture", Pending: true}, result)
+
+	result, err = coreSkillOutcome(skillcmd.Outcome{}, skillcmd.ErrUnavailable)
+	require.ErrorIs(t, err, skillcmd.ErrUnavailable)
+	require.Nil(t, result)
 }

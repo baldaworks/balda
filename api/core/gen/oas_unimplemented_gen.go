@@ -13,6 +13,13 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// AcceptSkill implements acceptSkill operation.
+//
+// POST /skills/accept
+func (UnimplementedHandler) AcceptSkill(ctx context.Context, req *SkillAcceptRequest) (r AcceptSkillRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // BeginMCPAuthorization implements beginMCPAuthorization operation.
 //
 // POST /mcp/oauth/attempts
@@ -31,6 +38,13 @@ func (UnimplementedHandler) CancelAccessInvitation(ctx context.Context, req *Can
 //
 // DELETE /mcp/oauth/attempts/{id}
 func (UnimplementedHandler) CancelMCPAuthorization(ctx context.Context, params CancelMCPAuthorizationParams) (r CancelMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ChangeSkill implements changeSkill operation.
+//
+// POST /skills/managed/{id}/selection
+func (UnimplementedHandler) ChangeSkill(ctx context.Context, req *SkillChangeRequest, params ChangeSkillParams) (r ChangeSkillRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -202,6 +216,13 @@ func (UnimplementedHandler) GetMCPDeviceAuthorization(ctx context.Context, param
 	return r, ht.ErrNotImplemented
 }
 
+// GetManagedSkill implements getManagedSkill operation.
+//
+// GET /skills/managed/{id}
+func (UnimplementedHandler) GetManagedSkill(ctx context.Context, params GetManagedSkillParams) (r GetManagedSkillRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetOverview implements getOverview operation.
 //
 // GET /overview
@@ -227,6 +248,13 @@ func (UnimplementedHandler) GetSchedule(ctx context.Context, params GetScheduleP
 //
 // GET /schedules/{id}/runs/{run_id}
 func (UnimplementedHandler) GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (r GetScheduleRunRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetSkillContribution implements getSkillContribution operation.
+//
+// GET /skills/contributions/{id}
+func (UnimplementedHandler) GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (r GetSkillContributionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -307,6 +335,13 @@ func (UnimplementedHandler) ListSchedules(ctx context.Context, params ListSchedu
 	return r, ht.ErrNotImplemented
 }
 
+// ListSkills implements listSkills operation.
+//
+// GET /skills
+func (UnimplementedHandler) ListSkills(ctx context.Context, params ListSkillsParams) (r ListSkillsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListWebhookHistory implements listWebhookHistory operation.
 //
 // GET /webhooks/{name}/history
@@ -355,6 +390,13 @@ func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequ
 	return r, ht.ErrNotImplemented
 }
 
+// RefreshSkills implements refreshSkills operation.
+//
+// POST /skills/refresh
+func (UnimplementedHandler) RefreshSkills(ctx context.Context, req *SkillExpectedState) (r RefreshSkillsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RemoveAccessBinding implements removeAccessBinding operation.
 //
 // DELETE /access/users/{user_id}/bindings/{binding_id}
@@ -387,6 +429,20 @@ func (UnimplementedHandler) RetargetAlias(ctx context.Context, req *AliasRetarge
 //
 // POST /mcp/connections/{id}/oauth/retry
 func (UnimplementedHandler) RetryMCPAuthorization(ctx context.Context, req *MCPRetryAuthorization, params RetryMCPAuthorizationParams) (r RetryMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RetrySkillPublication implements retrySkillPublication operation.
+//
+// POST /skills/retry-publication
+func (UnimplementedHandler) RetrySkillPublication(ctx context.Context) (r RetrySkillPublicationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReviewSkill implements reviewSkill operation.
+//
+// POST /skills/review
+func (UnimplementedHandler) ReviewSkill(ctx context.Context, req *SkillReviewRequest) (r ReviewSkillRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
