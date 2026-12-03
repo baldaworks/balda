@@ -7,7 +7,7 @@ ignore ./node_modules
 require go.laravel.com v0.1.1
 
 require (
-	github.com/baldaworks/balda v0.9.1-0.20261203111537-87c81609ba47 // indirect
+	github.com/baldaworks/balda v0.9.1-0.20261203114528-01d14d910de5 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.13.3 // indirect

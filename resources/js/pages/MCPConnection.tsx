@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { Fragment } from 'react';
 import Layout from '../Layout';
+import MCPAuthorization from '../MCPAuthorization';
 import MCPForm, { transportLabels, type MCPEditor } from '../MCPForm';
 
 function Confirmation({ path, version, title, enabled, danger, conflict }: {
@@ -22,8 +23,8 @@ function Confirmation({ path, version, title, enabled, danger, conflict }: {
     </Form>;
 }
 
-export default function MCPConnection({ connection, providerChoices, list, formPath, selectPath, deletePath, diagnosticPath, probeMessage }: {
-    connection?: MCPEditor; providerChoices: string[]; list: string; formPath: string; probeMessage: string;
+export default function MCPConnection({ connection, providerChoices, list, formPath, selectPath, deletePath, diagnosticPath, probeMessage, authorizationEnabled = false, csrf }: {
+    connection?: MCPEditor; providerChoices: string[]; list: string; formPath: string; probeMessage: string; authorizationEnabled?: boolean; csrf: string;
     selectPath?: string; deletePath?: string; diagnosticPath?: string;
 }) {
     const row = connection?.row;
@@ -83,11 +84,13 @@ export default function MCPConnection({ connection, providerChoices, list, formP
                     </dl>
                 </div>
             </section>}
+            {row && connection?.authorization_available && <MCPAuthorization settings={connection}
+                id={row.id} revision={row.revision} csrf={csrf} conflict={!!conflict} />}
             {editable && <section className="card mb-4">
                 <header className="card-header"><h2 className="card-title">Connection definition</h2></header>
                 <div className="card-body">
                     <MCPForm key={row?.id} connection={connection} providerChoices={providerChoices} path={formPath}
-                        list={list} conflict={!!conflict} describedBy={message && 'mcp-error'} />
+                        authorizationEnabled={authorizationEnabled} csrf={csrf} list={list} conflict={!!conflict} describedBy={message && 'mcp-error'} />
                 </div>
             </section>}
             {editable && row && selectPath && deletePath && <section className="card">

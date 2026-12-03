@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { AuthorizationFields, AuthorizationResult, useMCPAuthorization, type AuthorizationSettings } from './MCPAuthorization';
 
 export const transportLabels = { stdio: 'Local process (stdio)', http: 'Streamable HTTP', sse: 'SSE' };
 type Transport = keyof typeof transportLabels;
@@ -13,7 +14,7 @@ export type MCPRow = {
     deleted: boolean; version: string; revision: string; tool_count: number;
     last_diagnostic?: { succeeded: boolean; tool_count: number; checked_at: string };
 };
-export type MCPEditor = {
+export type MCPEditor = AuthorizationSettings & {
     row: MCPRow; command: string; directory: string; args: string; url: string; targets_all: boolean; providers: string[];
     env: Binding[]; headers: Binding[]; diagnostic_available: boolean;
 };
@@ -98,10 +99,11 @@ function fieldsFor(connection?: MCPEditor) {
     };
 }
 
-export default function MCPForm({ connection, providerChoices, path, list, conflict, describedBy }: {
-    connection?: MCPEditor; providerChoices: string[]; path: string; list: string; conflict: boolean; describedBy?: string;
+export default function MCPForm({ connection, providerChoices, path, list, conflict, describedBy, authorizationEnabled, csrf }: {
+    connection?: MCPEditor; providerChoices: string[]; path: string; list: string; conflict: boolean; describedBy?: string; authorizationEnabled: boolean; csrf: string;
 }) {
     const form = useForm(fieldsFor(connection));
+    const authorization = useMCPAuthorization(csrf);
     const local = form.data.transport === 'stdio';
     const providerIDs = Array.from(new Set([...providerChoices, ...form.data.providers]));
 
@@ -110,12 +112,23 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
         const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
         const probe = submitter?.value === 'probe';
         const target = probe ? path + (path.includes('?') ? '&' : '?') + 'probe=1' : path;
-        form.transform(fields => ({
+        const transform = (fields: ReturnType<typeof fieldsFor>) => ({
             ...fields,
             command: local ? fields.command : '', directory: local ? fields.directory : '', args: local ? fields.args : '',
             url: local ? '' : fields.url, providers: fields.targets_all ? [] : fields.providers,
             env: fields.env.filter(row => row.key || row.value), headers: fields.headers.filter(row => row.key || row.value),
+        });
+        const clearValues = () => form.setData(fields => ({
+            ...fields,
+            env: fields.env.map(row => ({ ...row, value: '' })),
+            headers: fields.headers.map(row => ({ ...row, value: '' })),
         }));
+        if (submitter?.value === 'browser' || submitter?.value === 'device') {
+            void authorization.start(event.currentTarget, submitter.value, { definition: transform(form.data) });
+            clearValues();
+            return;
+        }
+        form.transform(transform);
         form.post(target, {
             onSuccess: page => {
                 if (!probe && page.props.connection) {
@@ -124,17 +137,13 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
                     form.setData(saved);
                 }
             },
-            onFinish: () => form.setData(fields => ({
-                ...fields,
-                env: fields.env.map(row => ({ ...row, value: '' })),
-                headers: fields.headers.map(row => ({ ...row, value: '' })),
-            })),
+            onFinish: clearValues,
         });
     }
 
-    return (
+    return (<>
         <form onSubmit={submit} autoComplete="off" aria-describedby={describedBy}>
-            <fieldset disabled={form.processing || conflict}>
+            <fieldset disabled={form.processing || conflict || authorization.busy || !!authorization.device || !!authorization.savedConnection}>
                 <div className="row g-3">
                     <div className="col-md-6">
                         <label className="form-label" htmlFor="mcp-id">Server ID</label>
@@ -197,7 +206,16 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
                     <button type="submit" className="btn btn-outline-secondary" value="probe">Probe candidate</button>
                     <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
                 </div>
+                {!connection && !local && authorizationEnabled && <fieldset className="mt-4">
+                    <legend className="h5">Worker authorization</legend>
+                    <AuthorizationFields />
+                    <div className="action-row">
+                        <button className="btn btn-primary" type="submit" value="browser">Create and authorize in browser</button>
+                        <button className="btn btn-outline-secondary" type="submit" value="device">Create with device code</button>
+                    </div>
+                </fieldset>}
             </fieldset>
         </form>
-    );
+        <AuthorizationResult result={authorization} />
+    </>);
 }

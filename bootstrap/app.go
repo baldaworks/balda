@@ -39,7 +39,7 @@ func Options() laravel.Options {
 				}
 				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment"}}
 				m.Global[index] = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-					if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/v2/mcp/connections") {
+					if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/v2/mcp/connections") || r.URL.Path == "/v2/mcp/oauth/attempts") {
 						// MCP arguments and binding values are passed verbatim.
 						return next(r)
 					}
@@ -47,6 +47,7 @@ func Options() laravel.Options {
 				})
 				break
 			}
+			m.Replace(middleware.EncryptCookies{Except: []string{routes.MCPOAuthCallbackCookie}})
 			serializeSessions(&m.Web)
 			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})
 		},

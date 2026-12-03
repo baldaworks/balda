@@ -1,4 +1,4 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 import { transportLabels, type MCPRow } from '../MCPForm';
 
@@ -8,8 +8,10 @@ type Props = {
 };
 
 export default function MCP({ rows, total, filters, query, newPath, previous, next }: Props) {
+    const error = usePage().props.errors.mcp;
     return (
         <Layout title="MCP servers" action={<Link href={newPath} className="btn btn-primary">Add MCP server</Link>}>
+            {error && <p role="alert" className="alert alert-danger">{error}</p>}
             <section className="card">
                 <header className="card-header">
                     <h2 className="card-title" id="mcp-inventory">Connection inventory</h2><span className="count-badge">{total}</span>

@@ -72,6 +72,7 @@ func (b backend) mcpMutationClient(r *web.Request) (*coreapi.Client, *web.Respon
 }
 
 func (b backend) mcpRoutes(router *routing.Router) {
+	b.mcpAuthorizationRoutes(router)
 	router.Get("/mcp", b.mcpList)
 	router.Get("/mcp/new", b.mcpList)
 	router.Post("/mcp/connections", b.mcpWrite)
@@ -100,7 +101,7 @@ func (b backend) mcpList(r *web.Request) *web.Response {
 	if page, ok := res.(*coreapi.MCPConnectionPage); ok && err == nil {
 		if r.URL.Path == mcpPath+"/new" {
 			return inertia.Render("MCPConnection", inertia.Props{"providerChoices": page.Providers, "list": f.location(mcpPath),
-				"formPath": f.location(mcpPath + "/connections"), "probeMessage": sessionString(r, "mcpProbe")})
+				"formPath": f.location(mcpPath + "/connections"), "authorizationEnabled": page.AuthorizationEnabled, "csrf": r.Session().Token(), "probeMessage": sessionString(r, "mcpProbe")})
 		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: mcpPath}, Number: f.Page, Size: size,
@@ -134,7 +135,7 @@ func (b backend) mcpDetail(r *web.Request) *web.Response {
 	if editor, ok := res.(*coreapi.MCPConnectionEditor); ok && err == nil {
 		path := mcpConnectionPath(id)
 		return inertia.Render("MCPConnection", inertia.Props{"connection": editor, "providerChoices": editor.ProviderChoices,
-			"list": f.location(mcpPath), "formPath": f.location(path), "selectPath": f.location(path + "/selection"),
+			"list": f.location(mcpPath), "formPath": f.location(path), "csrf": r.Session().Token(), "selectPath": f.location(path + "/selection"),
 			"deletePath": f.location(path + "/delete"), "diagnosticPath": f.location(path + "/diagnostic"),
 			"probeMessage": sessionString(r, "mcpProbe")})
 	}
