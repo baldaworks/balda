@@ -516,6 +516,25 @@ func TestServiceRestoresExactManagedRevisionAndRejectsChangedConfiguredDefinitio
 	if _, err := changed.Restore(ctx, before.Binding); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("changed configured restore error = %v", err)
 	}
+	raw, err := json.Marshal(before.Binding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := changed.RefreshConfiguredBinding(string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var successor Binding
+	if err := json.Unmarshal([]byte(updated), &successor); err != nil {
+		t.Fatal(err)
+	}
+	reset, err := changed.Restore(ctx, successor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reset.Configs["managed"].CodexACP.Model != "old" || reset.Configs["yaml"].CodexACP.Model != "second" {
+		t.Fatal("reset must preserve the pinned managed revision and use the current configured provider")
+	}
 }
 
 func TestServiceRejectsUnsafeManagedDefinitionsAndBrokenGraphs(t *testing.T) {

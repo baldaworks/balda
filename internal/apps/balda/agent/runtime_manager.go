@@ -632,6 +632,17 @@ func (m *RuntimeManager) CurrentSessionSnapshot(ctx context.Context, workspaceDi
 	return selector.CurrentSessionSnapshot(ctx, workspaceDir)
 }
 
+// FreshLifetimeBinding selects configured revisions for an explicit cold reset.
+func (m *RuntimeManager) FreshLifetimeBinding(binding string) (string, error) {
+	m.mu.RLock()
+	service := m.providerService
+	m.mu.RUnlock()
+	if service == nil {
+		return "", ErrProviderUnavailable
+	}
+	return service.RefreshConfiguredBinding(binding)
+}
+
 // DescribeSessionConfiguration returns public retained configuration without
 // building a provider runtime or acquiring MCP registrations.
 func (m *RuntimeManager) DescribeSessionConfiguration(ctx context.Context, request SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {

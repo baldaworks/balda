@@ -373,6 +373,8 @@ type RuntimeOperationRecord struct {
 	State                          RuntimeOperationState
 	ExpectedArchiveID              string
 	ExpectedGeneration             uint64
+	ExpectedProviderBindingJSON    string
+	ExpectedEffectiveModel         string
 	TargetArchiveID                string
 	TargetSnapshotID               string
 	TargetProviderBindingJSON      string

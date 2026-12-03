@@ -95,9 +95,18 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	if err != nil || snapshotID == "" {
 		return nil, freshLifetimeUnavailable(), err
 	}
+	targetBinding := record.ProviderBindingJSON
+	if resolver, ok := m.runtimeManager.(interface {
+		FreshLifetimeBinding(binding string) (string, error)
+	}); ok {
+		targetBinding, err = resolver.FreshLifetimeBinding(targetBinding)
+		if err != nil {
+			return nil, freshLifetimeUnavailable(), err
+		}
+	}
 	configuration, err := m.describeSessionConfiguration(ctx, SessionRuntimeRequest{
 		WorkspaceDir: workspaceDir, RuntimeSnapshotID: snapshotID,
-		ProviderBindingJSON: record.ProviderBindingJSON, ModelOverride: cloneOptionalModel(record.RequestedModel),
+		ProviderBindingJSON: targetBinding, ModelOverride: cloneOptionalModel(record.RequestedModel),
 	})
 	if err != nil {
 		return nil, freshLifetimeUnavailable(), err
@@ -112,9 +121,14 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 		Kind: string(baldastate.RuntimeOperationKindLifetimePreference), State: baldastate.RuntimeOperationPrepared,
 		ExpectedArchiveID: record.ArchiveID, ExpectedGeneration: record.RuntimeGeneration,
 		TargetArchiveID: deterministicFreshLifetimeID(request), TargetSnapshotID: snapshotID,
-		TargetProviderBindingJSON: record.ProviderBindingJSON, TargetConfigurationSummaryJSON: configurationJSON,
+		TargetProviderBindingJSON: targetBinding, TargetConfigurationSummaryJSON: configurationJSON,
 		TargetModel:          record.EffectiveModel,
 		TargetRequestedModel: cloneOptionalModel(record.RequestedModel), CreatedAt: m.currentTime().UTC(),
+	}
+	if targetBinding != record.ProviderBindingJSON {
+		operation.ExpectedProviderBindingJSON = record.ProviderBindingJSON
+		operation.ExpectedEffectiveModel = record.EffectiveModel
+		operation.TargetModel, _ = restoreFallbackModelProjection(record.RequestedModel, configuration.ConfiguredModel)
 	}
 	operation.UpdatedAt = operation.CreatedAt
 	expected := operation

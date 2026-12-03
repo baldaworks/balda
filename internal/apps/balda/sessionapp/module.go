@@ -189,6 +189,11 @@ func (a SessionRuntimeManagerAdapter) CurrentSessionSnapshot(ctx context.Context
 	return a.Manager.CurrentSessionSnapshot(ctx, workspaceDir)
 }
 
+// FreshLifetimeBinding resolves the graph for a new lifetime.
+func (a SessionRuntimeManagerAdapter) FreshLifetimeBinding(binding string) (string, error) {
+	return a.Manager.FreshLifetimeBinding(binding)
+}
+
 // DescribeSessionConfiguration forwards the metadata-only retained descriptor.
 func (a SessionRuntimeManagerAdapter) DescribeSessionConfiguration(ctx context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
 	return a.Manager.DescribeSessionConfiguration(ctx, baldaagent.SessionRuntimeRequest{

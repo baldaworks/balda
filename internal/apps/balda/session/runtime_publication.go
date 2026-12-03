@@ -299,6 +299,7 @@ func samePublicationIntent(got, want baldastate.RuntimeOperationRecord) bool {
 	return got.OperationID == want.OperationID && got.SessionID == want.SessionID && got.InputHash == want.InputHash &&
 		got.Kind == want.Kind && got.ExpectedArchiveID == want.ExpectedArchiveID && got.ExpectedGeneration == want.ExpectedGeneration &&
 		got.TargetArchiveID == want.TargetArchiveID && got.TargetSnapshotID == want.TargetSnapshotID &&
+		got.ExpectedProviderBindingJSON == want.ExpectedProviderBindingJSON && got.ExpectedEffectiveModel == want.ExpectedEffectiveModel &&
 		got.TargetProviderBindingJSON == want.TargetProviderBindingJSON &&
 		got.TargetConfigurationSummaryJSON == want.TargetConfigurationSummaryJSON && got.TargetModel == want.TargetModel &&
 		sameOptionalModel(got.TargetRequestedModel, want.TargetRequestedModel)

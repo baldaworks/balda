@@ -332,10 +332,14 @@ func (m *Manager) freshLifetimeRecoveryService(sessionID string, record baldasta
 }
 
 func freshLifetimeIncumbentRecordMatches(record baldastate.SessionRecord, operation baldastate.RuntimeOperationRecord) bool {
+	expectedBinding, expectedModel := operation.TargetProviderBindingJSON, operation.TargetModel
+	if operation.ExpectedProviderBindingJSON != "" {
+		expectedBinding, expectedModel = operation.ExpectedProviderBindingJSON, operation.ExpectedEffectiveModel
+	}
 	return record.SessionID == operation.SessionID && record.ArchiveID == operation.ExpectedArchiveID &&
 		record.RuntimeGeneration == operation.ExpectedGeneration && record.RuntimeSnapshotID != "" &&
 		(operation.Kind == string(baldastate.RuntimeOperationKindLifetimePreference) || record.RuntimeSnapshotID == operation.TargetSnapshotID) &&
-		record.ProviderBindingJSON == operation.TargetProviderBindingJSON && record.EffectiveModel == operation.TargetModel &&
+		record.ProviderBindingJSON == expectedBinding && record.EffectiveModel == expectedModel &&
 		(operation.Kind != string(baldastate.RuntimeOperationKindLifetimePreference) || sameOptionalModel(record.RequestedModel, operation.TargetRequestedModel))
 }
 
