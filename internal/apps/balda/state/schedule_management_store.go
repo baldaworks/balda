@@ -108,6 +108,11 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 	}
 	audit := m.Audit
 	audit.Reason = scheduleMutationReason(m)
+	if authority.serviceAccount != "" {
+		// The identity comes from the locked credential row, never from the request.
+		audit.ActorUserID = "service-account:" + authority.serviceAccount
+		audit.Source = "core-service-account"
+	}
 	if err := s.users.insertAudit(ctx, tx, audit); err != nil {
 		return schedulecmd.ErrUnavailable
 	}
@@ -237,8 +242,12 @@ func scheduleMutationReason(m ScheduleMutation) string {
 
 func validateScheduleMutation(m ScheduleMutation) error {
 	r, a := m.Record, m.Authority
-	if err := validateScheduleAuthority(a); err != nil {
-		return err
+	if a.ServiceAccountDigest == "" {
+		if err := validateScheduleAuthority(a); err != nil {
+			return err
+		}
+	} else if a.At.IsZero() || a.UserID != "" || a.SessionID != "" || m.Kind == ScheduleSelection {
+		return schedulecmd.ErrInvalid
 	}
 	if strings.TrimSpace(r.JobID) == "" || len(r.JobID) > 128 || r.Source != ScheduledJobSourceManaged ||
 		m.ExpectedVersion >= math.MaxInt64 ||
@@ -273,7 +282,7 @@ func validateScheduleMutation(m ScheduleMutation) error {
 }
 
 func validateScheduleAuthority(a schedulecmd.Authority) error {
-	if a.UserID == "" || a.UserVersion == 0 || a.CredentialVersion == 0 ||
+	if a.ServiceAccountDigest != "" || a.UserID == "" || a.UserVersion == 0 || a.CredentialVersion == 0 ||
 		a.SessionID == "" || a.SessionVersion == 0 || a.At.IsZero() {
 		return schedulecmd.ErrInvalid
 	}
@@ -281,10 +290,26 @@ func validateScheduleAuthority(a schedulecmd.Authority) error {
 }
 
 type lockedScheduleAuthority struct {
-	browser lockedBrowserAuthority
+	browser        lockedBrowserAuthority
+	serviceAccount string
 }
 
 func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql.Tx, a schedulecmd.Authority) (lockedScheduleAuthority, error) {
+	if a.ServiceAccountDigest != "" {
+		var name string
+		var role usercmd.Role
+		err := tx.QueryRowContext(ctx, s.users.bind(`SELECT name, role FROM balda_core_service_accounts
+			WHERE token_digest = ?`)+s.users.forUpdate, a.ServiceAccountDigest).Scan(&name, &role)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
+		case err != nil:
+			return lockedScheduleAuthority{}, schedulecmd.ErrUnavailable
+		case role != usercmd.RoleAdministrator:
+			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
+		}
+		return lockedScheduleAuthority{serviceAccount: name}, nil
+	}
 	locked, err := s.users.checkBrowserAuthority(ctx, tx, scheduleBrowserAuthority(a))
 	if err != nil {
 		return lockedScheduleAuthority{}, scheduleAuthorityError(err)
@@ -293,6 +318,9 @@ func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql
 }
 
 func (a lockedScheduleAuthority) checkTime(request schedulecmd.Authority) error {
+	if a.serviceAccount != "" {
+		return nil
+	}
 	if err := a.browser.checkTime(scheduleBrowserAuthority(request)); err != nil {
 		return scheduleAuthorityError(err)
 	}

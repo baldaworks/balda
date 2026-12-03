@@ -8,6 +8,14 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// CreateSchedule implements createSchedule operation.
+	//
+	// POST /schedules
+	CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (CreateScheduleRes, error)
+	// DeleteSchedule implements deleteSchedule operation.
+	//
+	// DELETE /schedules/{id}
+	DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (DeleteScheduleRes, error)
 	// GetSchedule implements getSchedule operation.
 	//
 	// GET /schedules/{id}
@@ -34,6 +42,10 @@ type Handler interface {
 	//
 	// POST /auth/refresh
 	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// UpdateSchedule implements updateSchedule operation.
+	//
+	// PUT /schedules/{id}
+	UpdateSchedule(ctx context.Context, req *UpdateScheduleRequest, params UpdateScheduleParams) (UpdateScheduleRes, error)
 	// VerifySession implements verifySession operation.
 	//
 	// Complete a pending WebAuthn login.

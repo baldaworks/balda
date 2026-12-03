@@ -34,6 +34,125 @@ func (s *Bearer) SetRoles(val []string) {
 	s.Roles = val
 }
 
+// CreateScheduleBadRequest is response for CreateSchedule operation.
+type CreateScheduleBadRequest struct{}
+
+func (*CreateScheduleBadRequest) createScheduleRes() {}
+
+// CreateScheduleConflict is response for CreateSchedule operation.
+type CreateScheduleConflict struct{}
+
+func (*CreateScheduleConflict) createScheduleRes() {}
+
+// CreateScheduleForbidden is response for CreateSchedule operation.
+type CreateScheduleForbidden struct{}
+
+func (*CreateScheduleForbidden) createScheduleRes() {}
+
+// Ref: #/components/schemas/CreateScheduleRequest
+type CreateScheduleRequest struct {
+	ID          string `json:"id"`
+	Cron        string `json:"cron"`
+	ReportTo    string `json:"report_to"`
+	Content     string `json:"content"`
+	KeepSession bool   `json:"keep_session"`
+}
+
+// GetID returns the value of ID.
+func (s *CreateScheduleRequest) GetID() string {
+	return s.ID
+}
+
+// GetCron returns the value of Cron.
+func (s *CreateScheduleRequest) GetCron() string {
+	return s.Cron
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *CreateScheduleRequest) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetContent returns the value of Content.
+func (s *CreateScheduleRequest) GetContent() string {
+	return s.Content
+}
+
+// GetKeepSession returns the value of KeepSession.
+func (s *CreateScheduleRequest) GetKeepSession() bool {
+	return s.KeepSession
+}
+
+// SetID sets the value of ID.
+func (s *CreateScheduleRequest) SetID(val string) {
+	s.ID = val
+}
+
+// SetCron sets the value of Cron.
+func (s *CreateScheduleRequest) SetCron(val string) {
+	s.Cron = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *CreateScheduleRequest) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetContent sets the value of Content.
+func (s *CreateScheduleRequest) SetContent(val string) {
+	s.Content = val
+}
+
+// SetKeepSession sets the value of KeepSession.
+func (s *CreateScheduleRequest) SetKeepSession(val bool) {
+	s.KeepSession = val
+}
+
+// CreateScheduleServiceUnavailable is response for CreateSchedule operation.
+type CreateScheduleServiceUnavailable struct{}
+
+func (*CreateScheduleServiceUnavailable) createScheduleRes() {}
+
+// CreateScheduleUnauthorized is response for CreateSchedule operation.
+type CreateScheduleUnauthorized struct{}
+
+func (*CreateScheduleUnauthorized) createScheduleRes() {}
+
+// DeleteScheduleBadRequest is response for DeleteSchedule operation.
+type DeleteScheduleBadRequest struct{}
+
+func (*DeleteScheduleBadRequest) deleteScheduleRes() {}
+
+// DeleteScheduleConflict is response for DeleteSchedule operation.
+type DeleteScheduleConflict struct{}
+
+func (*DeleteScheduleConflict) deleteScheduleRes() {}
+
+// DeleteScheduleForbidden is response for DeleteSchedule operation.
+type DeleteScheduleForbidden struct{}
+
+func (*DeleteScheduleForbidden) deleteScheduleRes() {}
+
+// DeleteScheduleNoContent is response for DeleteSchedule operation.
+type DeleteScheduleNoContent struct{}
+
+func (*DeleteScheduleNoContent) deleteScheduleRes() {}
+
+// DeleteScheduleNotFound is response for DeleteSchedule operation.
+type DeleteScheduleNotFound struct{}
+
+func (*DeleteScheduleNotFound) deleteScheduleRes() {}
+
+// DeleteScheduleServiceUnavailable is response for DeleteSchedule operation.
+type DeleteScheduleServiceUnavailable struct{}
+
+func (*DeleteScheduleServiceUnavailable) deleteScheduleRes() {}
+
+// DeleteScheduleUnauthorized is response for DeleteSchedule operation.
+type DeleteScheduleUnauthorized struct{}
+
+func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
+
 // GetScheduleForbidden is response for GetSchedule operation.
 type GetScheduleForbidden struct{}
 
@@ -412,6 +531,52 @@ func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
 	return d
 }
 
+// NewOptScheduleDefinition returns new OptScheduleDefinition with value set to v.
+func NewOptScheduleDefinition(v ScheduleDefinition) OptScheduleDefinition {
+	return OptScheduleDefinition{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptScheduleDefinition is optional ScheduleDefinition.
+type OptScheduleDefinition struct {
+	Value ScheduleDefinition
+	Set   bool
+}
+
+// IsSet returns true if OptScheduleDefinition was set.
+func (o OptScheduleDefinition) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptScheduleDefinition) Reset() {
+	var v ScheduleDefinition
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptScheduleDefinition) SetTo(v ScheduleDefinition) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptScheduleDefinition) Get() (v ScheduleDefinition, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptScheduleDefinition) Or(d ScheduleDefinition) ScheduleDefinition {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // Ref: #/components/schemas/PendingLogin
 type PendingLogin struct {
 	Transaction string              `json:"transaction"`
@@ -499,9 +664,10 @@ func (*RefreshSessionUnauthorized) refreshSessionRes() {}
 
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
-	ID    string        `json:"id"`
-	Cron  string        `json:"cron"`
-	State ScheduleState `json:"state"`
+	ID         string                `json:"id"`
+	Cron       string                `json:"cron"`
+	State      ScheduleState         `json:"state"`
+	Definition OptScheduleDefinition `json:"definition"`
 }
 
 // GetID returns the value of ID.
@@ -519,6 +685,11 @@ func (s *Schedule) GetState() ScheduleState {
 	return s.State
 }
 
+// GetDefinition returns the value of Definition.
+func (s *Schedule) GetDefinition() OptScheduleDefinition {
+	return s.Definition
+}
+
 // SetID sets the value of ID.
 func (s *Schedule) SetID(val string) {
 	s.ID = val
@@ -534,7 +705,73 @@ func (s *Schedule) SetState(val ScheduleState) {
 	s.State = val
 }
 
-func (*Schedule) getScheduleRes() {}
+// SetDefinition sets the value of Definition.
+func (s *Schedule) SetDefinition(val OptScheduleDefinition) {
+	s.Definition = val
+}
+
+func (*Schedule) createScheduleRes() {}
+func (*Schedule) getScheduleRes()    {}
+func (*Schedule) updateScheduleRes() {}
+
+// Ref: #/components/schemas/ScheduleDefinition
+type ScheduleDefinition struct {
+	Source      string `json:"source"`
+	Version     string `json:"version"`
+	ReportTo    string `json:"report_to"`
+	Content     string `json:"content"`
+	KeepSession bool   `json:"keep_session"`
+}
+
+// GetSource returns the value of Source.
+func (s *ScheduleDefinition) GetSource() string {
+	return s.Source
+}
+
+// GetVersion returns the value of Version.
+func (s *ScheduleDefinition) GetVersion() string {
+	return s.Version
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *ScheduleDefinition) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetContent returns the value of Content.
+func (s *ScheduleDefinition) GetContent() string {
+	return s.Content
+}
+
+// GetKeepSession returns the value of KeepSession.
+func (s *ScheduleDefinition) GetKeepSession() bool {
+	return s.KeepSession
+}
+
+// SetSource sets the value of Source.
+func (s *ScheduleDefinition) SetSource(val string) {
+	s.Source = val
+}
+
+// SetVersion sets the value of Version.
+func (s *ScheduleDefinition) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *ScheduleDefinition) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetContent sets the value of Content.
+func (s *ScheduleDefinition) SetContent(val string) {
+	s.Content = val
+}
+
+// SetKeepSession sets the value of KeepSession.
+func (s *ScheduleDefinition) SetKeepSession(val bool) {
+	s.KeepSession = val
+}
 
 type ScheduleState string
 
@@ -576,6 +813,8 @@ func (s *ScheduleState) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+type ScheduleVersion string
 
 // Ref: #/components/schemas/SessionCredentials
 type SessionCredentials struct {
@@ -650,6 +889,95 @@ func (s *SessionCredentials) SetAssurance(val string) {
 func (*SessionCredentials) loginSessionRes()   {}
 func (*SessionCredentials) refreshSessionRes() {}
 func (*SessionCredentials) verifySessionRes()  {}
+
+// UpdateScheduleBadRequest is response for UpdateSchedule operation.
+type UpdateScheduleBadRequest struct{}
+
+func (*UpdateScheduleBadRequest) updateScheduleRes() {}
+
+// UpdateScheduleConflict is response for UpdateSchedule operation.
+type UpdateScheduleConflict struct{}
+
+func (*UpdateScheduleConflict) updateScheduleRes() {}
+
+// UpdateScheduleForbidden is response for UpdateSchedule operation.
+type UpdateScheduleForbidden struct{}
+
+func (*UpdateScheduleForbidden) updateScheduleRes() {}
+
+// UpdateScheduleNotFound is response for UpdateSchedule operation.
+type UpdateScheduleNotFound struct{}
+
+func (*UpdateScheduleNotFound) updateScheduleRes() {}
+
+// Ref: #/components/schemas/UpdateScheduleRequest
+type UpdateScheduleRequest struct {
+	ExpectedVersion ScheduleVersion `json:"expected_version"`
+	Cron            string          `json:"cron"`
+	ReportTo        string          `json:"report_to"`
+	Content         string          `json:"content"`
+	KeepSession     bool            `json:"keep_session"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *UpdateScheduleRequest) GetExpectedVersion() ScheduleVersion {
+	return s.ExpectedVersion
+}
+
+// GetCron returns the value of Cron.
+func (s *UpdateScheduleRequest) GetCron() string {
+	return s.Cron
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *UpdateScheduleRequest) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetContent returns the value of Content.
+func (s *UpdateScheduleRequest) GetContent() string {
+	return s.Content
+}
+
+// GetKeepSession returns the value of KeepSession.
+func (s *UpdateScheduleRequest) GetKeepSession() bool {
+	return s.KeepSession
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *UpdateScheduleRequest) SetExpectedVersion(val ScheduleVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetCron sets the value of Cron.
+func (s *UpdateScheduleRequest) SetCron(val string) {
+	s.Cron = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *UpdateScheduleRequest) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetContent sets the value of Content.
+func (s *UpdateScheduleRequest) SetContent(val string) {
+	s.Content = val
+}
+
+// SetKeepSession sets the value of KeepSession.
+func (s *UpdateScheduleRequest) SetKeepSession(val bool) {
+	s.KeepSession = val
+}
+
+// UpdateScheduleServiceUnavailable is response for UpdateSchedule operation.
+type UpdateScheduleServiceUnavailable struct{}
+
+func (*UpdateScheduleServiceUnavailable) updateScheduleRes() {}
+
+// UpdateScheduleUnauthorized is response for UpdateSchedule operation.
+type UpdateScheduleUnauthorized struct{}
+
+func (*UpdateScheduleUnauthorized) updateScheduleRes() {}
 
 // Ref: #/components/schemas/VerifyRequest
 type VerifyRequest struct {

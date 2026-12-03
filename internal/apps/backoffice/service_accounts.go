@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
@@ -51,9 +52,17 @@ func (a *coreApplication) authenticateService(ctx context.Context, operation cor
 	if err != nil {
 		return nil, schedulecmd.ErrUnavailable
 	}
-	if role != usercmd.RoleAdministrator || (operation != coreapi.ListSchedulesOperation && operation != coreapi.GetScheduleOperation) {
+	if role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden
 	}
-	return context.WithValue(ctx, authorityKey{}, schedulecmd.Authority{ServiceAccountDigest: digest}), nil
+	switch operation {
+	case coreapi.ListSchedulesOperation, coreapi.GetScheduleOperation, coreapi.CreateScheduleOperation,
+		coreapi.UpdateScheduleOperation, coreapi.DeleteScheduleOperation:
+		return context.WithValue(ctx, authorityKey{}, schedulecmd.Authority{
+			ServiceAccountDigest: digest, At: time.Now().UTC(),
+		}), nil
+	default:
+		return nil, security.ErrForbidden
+	}
 }
 func isServiceToken(token string) bool { return strings.HasPrefix(token, serviceTokenPrefix) }

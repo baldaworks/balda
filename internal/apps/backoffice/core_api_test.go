@@ -2,15 +2,17 @@ package backoffice
 
 import (
 	"encoding/json"
-	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
+	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/stretchr/testify/require"
 )
@@ -71,7 +73,7 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	request(path, tokens[string(usercmd.RoleOperator)], 403)
 	require.JSONEq(t, `{"total":3,"items":[{"id":"bravo","cron":"0 0 * * *","state":"active"}]}`, request(path+"?state=active&sort=desc&per_page=1&page=2", admin, 200))
 	require.JSONEq(t, `{"total":4,"items":[]}`, request(path+"?page=9223372036854775807", admin, 200))
-	require.JSONEq(t, `{"id":"off","cron":"0 0 * * *","state":"disabled"}`, request(path+"/off", admin, 200))
+	require.JSONEq(t, `{"id":"off","cron":"0 0 * * *","state":"disabled","definition":{"source":"","version":"0","report_to":"","content":"","keep_session":false}}`, request(path+"/off", admin, 200))
 	request(path+"/deleted", admin, 404)
 	request(path+"?per_page=0", admin, 400)
 	request("/core/v1/schedules", admin, 404)
@@ -102,4 +104,100 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	request(path, credentials.AccessToken, 401)
 	require.NoError(t, service.Logout(t.Context(), admin))
 	request(path, admin, 401)
+}
+
+func TestCoreScheduleMutations(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	admin := bootstrapTestUser("writer", usercmd.CredentialStateActive, true, time.Now().UTC())
+	createAccessTestUser(t, provider.Users(), admin)
+	credentials, err := service.Login(t.Context(), admin.Username, []byte(validPassword))
+	require.NoError(t, err)
+
+	management := scheduledjobs.NewManagement(provider.ScheduledJobs(), provider.ScheduleManagement(),
+		provider.ScheduleRuns(), nil, nil)
+	runtime := Runtime{config: cfg, provider: provider, schedules: management}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	machine, err := runtime.CreateServiceAccount(t.Context(), "schedule-writer", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	operator, err := runtime.CreateServiceAccount(t.Context(), "schedule-operator", usercmd.RoleOperator)
+	require.NoError(t, err)
+	require.NoError(t, provider.ScheduledJobs().Upsert(t.Context(), state.ScheduledJobRecord{
+		JobID: "configured", Source: state.ScheduledJobSourceConfig, Enabled: true, Content: "from config",
+		ScheduleSpec: "0 9 * * *", NextRunAt: time.Now().UTC().Add(time.Hour),
+	}))
+
+	const path = "/api/core/v1/schedules"
+	request := func(method, suffix, token, body string, status int) string {
+		t.Helper()
+		req := httptest.NewRequest(method, path+suffix, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		require.Equal(t, status, res.Code, "%s %s: %s", method, suffix, res.Body.String())
+		return strings.TrimSpace(res.Body.String())
+	}
+
+	const create = `{"id":"daily","cron":"0 9 * * *","report_to":"","content":"initial","keep_session":false}`
+	const update = `{"expected_version":"1","cron":"0 10 * * *","report_to":"alerts","content":"edited","keep_session":true}`
+	request(http.MethodPost, "", "", create, http.StatusUnauthorized)
+	request(http.MethodPost, "", operator, create, http.StatusForbidden)
+	request(http.MethodPost, "", machine, strings.Replace(create, "0 9 * * *", "bad cron", 1), http.StatusBadRequest)
+	request(http.MethodPost, "", machine, create, http.StatusCreated)
+	request(http.MethodPost, "", machine, create, http.StatusConflict)
+	request(http.MethodPut, "/configured", credentials.AccessToken, update, http.StatusForbidden)
+	request(http.MethodPut, "/daily", credentials.AccessToken, update, http.StatusOK)
+	request(http.MethodPut, "/daily", machine, update, http.StatusConflict)
+	require.JSONEq(t, `{
+		"id":"daily","cron":"0 10 * * *","state":"active","definition":{
+			"source":"managed","version":"2","report_to":"alerts","content":"edited","keep_session":true
+		}
+	}`, request(http.MethodGet, "/daily", machine, "", http.StatusOK))
+	require.NotContains(t, request(http.MethodGet, "", machine, "", http.StatusOK), "edited")
+	request(http.MethodDelete, "/daily?expected_version=1", machine, "", http.StatusConflict)
+	request(http.MethodDelete, "/daily?expected_version=2", machine, "", http.StatusNoContent)
+	request(http.MethodGet, "/daily", machine, "", http.StatusNotFound)
+
+	page, err := provider.Users().ListAuditEvents(t.Context(), usercmd.PageRequest{Limit: 100})
+	require.NoError(t, err)
+	writes := 0
+	for _, event := range page.Events {
+		if event.TargetID == "daily" && event.Source == "core-service-account" {
+			require.Equal(t, "service-account:schedule-writer", event.ActorUserID)
+			require.Empty(t, event.ActorSessionID)
+			writes++
+		}
+	}
+	require.Equal(t, 2, writes)
+	require.NoError(t, runtime.RevokeServiceAccount(t.Context(), "schedule-writer"))
+	request(http.MethodPost, "", machine, create, http.StatusUnauthorized)
+
+	// A token valid at admission may be revoked before the transaction starts.
+	record, found, err := provider.ScheduledJobs().GetByID(t.Context(), "daily")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.True(t, record.Deleted)
+	at := time.Now().UTC()
+	record.Enabled = true
+	record.Deleted = false
+	record.DefinitionVersion++
+	err = provider.ScheduleManagement().Save(t.Context(), state.ScheduleMutation{
+		Kind: state.ScheduleRecreate, ExpectedVersion: record.DefinitionVersion - 1, Record: record,
+		Authority: schedulecmd.Authority{ServiceAccountDigest: serviceTokenDigest(machine), At: at},
+		Audit: usercmd.AuditEvent{ID: "revoked-recreate", Source: "backoffice", TargetType: usercmd.AuditTargetSchedule,
+			TargetID: record.JobID, Action: usercmd.AuditActionScheduleDefinitionChanged,
+			Outcome: usercmd.AuditOutcomeSucceeded, OccurredAt: at},
+	})
+	require.ErrorIs(t, err, schedulecmd.ErrForbidden)
+	request(http.MethodGet, "/daily", credentials.AccessToken, "", http.StatusNotFound)
 }

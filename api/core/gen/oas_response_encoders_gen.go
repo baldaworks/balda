@@ -11,6 +11,94 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Schedule:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateScheduleBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateScheduleUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateScheduleForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateScheduleConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteScheduleResponse(response DeleteScheduleRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteScheduleNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteScheduleBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteScheduleUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteScheduleForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteScheduleNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteScheduleConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -196,6 +284,56 @@ func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWri
 		return nil
 
 	case *RefreshSessionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateScheduleResponse(response UpdateScheduleRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Schedule:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateScheduleBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateScheduleUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateScheduleForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateScheduleNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateScheduleConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateScheduleServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

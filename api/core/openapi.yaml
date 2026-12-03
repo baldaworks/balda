@@ -154,6 +154,31 @@ paths:
           description: Insufficient permissions
         '503':
           description: Schedule inventory unavailable
+    post:
+      operationId: createSchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScheduleRequest'
+      responses:
+        '201':
+          description: Schedule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
   /schedules/{id}:
     get:
       operationId: getSchedule
@@ -179,6 +204,69 @@ paths:
           description: Unknown schedule
         '503':
           description: Schedule inventory unavailable
+    put:
+      operationId: updateSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScheduleRequest'
+      responses:
+        '200':
+          description: Schedule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
+    delete:
+      operationId: deleteSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: expected_version
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduleVersion'
+      responses:
+        '204':
+          description: Schedule deleted
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
 components:
   securitySchemes:
     bearer:
@@ -196,6 +284,66 @@ components:
         state:
           type: string
           enum: [active, disabled]
+        definition:
+          $ref: '#/components/schemas/ScheduleDefinition'
+    ScheduleDefinition:
+      type: object
+      required: [source, version, report_to, content, keep_session]
+      properties:
+        source:
+          type: string
+        version:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,18})$'
+        report_to:
+          type: string
+        content:
+          type: string
+        keep_session:
+          type: boolean
+    ScheduleVersion:
+      type: string
+      pattern: '^[1-9][0-9]{0,18}$'
+    CreateScheduleRequest:
+      type: object
+      required: [id, cron, report_to, content, keep_session]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        cron:
+          type: string
+          minLength: 1
+          maxLength: 128
+        report_to:
+          type: string
+          maxLength: 512
+        content:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        keep_session:
+          type: boolean
+    UpdateScheduleRequest:
+      type: object
+      required: [expected_version, cron, report_to, content, keep_session]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        cron:
+          type: string
+          minLength: 1
+          maxLength: 128
+        report_to:
+          type: string
+          maxLength: 512
+        content:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        keep_session:
+          type: boolean
     LoginRequest:
       type: object
       required:

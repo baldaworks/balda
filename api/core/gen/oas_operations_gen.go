@@ -6,10 +6,13 @@ package coreapi
 type OperationName = string
 
 const (
+	CreateScheduleOperation OperationName = "CreateSchedule"
+	DeleteScheduleOperation OperationName = "DeleteSchedule"
 	GetScheduleOperation    OperationName = "GetSchedule"
 	ListSchedulesOperation  OperationName = "ListSchedules"
 	LoginSessionOperation   OperationName = "LoginSession"
 	LogoutSessionOperation  OperationName = "LogoutSession"
 	RefreshSessionOperation OperationName = "RefreshSession"
+	UpdateScheduleOperation OperationName = "UpdateSchedule"
 	VerifySessionOperation  OperationName = "VerifySession"
 )

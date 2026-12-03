@@ -23,11 +23,14 @@ var (
 	rn10AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
-	rn3AllowedHeaders = map[string]string{
-		"GET": "Authorization",
+	rn1AllowedHeaders = map[string]string{
+		"GET":  "Authorization",
+		"POST": "Authorization,Content-Type",
 	}
-	rn2AllowedHeaders = map[string]string{
-		"GET": "Authorization",
+	rn3AllowedHeaders = map[string]string{
+		"DELETE": "Authorization",
+		"GET":    "Authorization",
+		"PUT":    "Authorization,Content-Type",
 	}
 )
 
@@ -222,11 +225,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					switch r.Method {
 					case "GET":
 						s.handleListSchedulesRequest([0]string{}, elemIsEscaped, w, r)
+					case "POST":
+						s.handleCreateScheduleRequest([0]string{}, elemIsEscaped, w, r)
 					default:
 						s.notAllowed(w, r, notAllowedParams{
-							allowedMethods: "GET",
-							allowedHeaders: rn3AllowedHeaders,
-							acceptPost:     "",
+							allowedMethods: "GET,POST",
+							allowedHeaders: rn1AllowedHeaders,
+							acceptPost:     "application/json",
 							acceptPatch:    "",
 						})
 					}
@@ -254,14 +259,22 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					if len(elem) == 0 {
 						// Leaf node.
 						switch r.Method {
+						case "DELETE":
+							s.handleDeleteScheduleRequest([1]string{
+								args[0],
+							}, elemIsEscaped, w, r)
 						case "GET":
 							s.handleGetScheduleRequest([1]string{
 								args[0],
 							}, elemIsEscaped, w, r)
+						case "PUT":
+							s.handleUpdateScheduleRequest([1]string{
+								args[0],
+							}, elemIsEscaped, w, r)
 						default:
 							s.notAllowed(w, r, notAllowedParams{
-								allowedMethods: "GET",
-								allowedHeaders: rn2AllowedHeaders,
+								allowedMethods: "DELETE,GET,PUT",
+								allowedHeaders: rn3AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -519,6 +532,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						r.args = args
 						r.count = 0
 						return r, true
+					case "POST":
+						r.name = CreateScheduleOperation
+						r.summary = ""
+						r.operationID = "createSchedule"
+						r.operationGroup = ""
+						r.pathPattern = "/schedules"
+						r.args = args
+						r.count = 0
+						return r, true
 					default:
 						return
 					}
@@ -544,10 +566,28 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					if len(elem) == 0 {
 						// Leaf node.
 						switch method {
+						case "DELETE":
+							r.name = DeleteScheduleOperation
+							r.summary = ""
+							r.operationID = "deleteSchedule"
+							r.operationGroup = ""
+							r.pathPattern = "/schedules/{id}"
+							r.args = args
+							r.count = 1
+							return r, true
 						case "GET":
 							r.name = GetScheduleOperation
 							r.summary = ""
 							r.operationID = "getSchedule"
+							r.operationGroup = ""
+							r.pathPattern = "/schedules/{id}"
+							r.args = args
+							r.count = 1
+							return r, true
+						case "PUT":
+							r.name = UpdateScheduleOperation
+							r.summary = ""
+							r.operationID = "updateSchedule"
 							r.operationGroup = ""
 							r.pathPattern = "/schedules/{id}"
 							r.args = args

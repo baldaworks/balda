@@ -13,6 +13,20 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// CreateSchedule implements createSchedule operation.
+//
+// POST /schedules
+func (UnimplementedHandler) CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (r CreateScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteSchedule implements deleteSchedule operation.
+//
+// DELETE /schedules/{id}
+func (UnimplementedHandler) DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (r DeleteScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSchedule implements getSchedule operation.
 //
 // GET /schedules/{id}
@@ -51,6 +65,13 @@ func (UnimplementedHandler) LogoutSession(ctx context.Context) (r LogoutSessionR
 //
 // POST /auth/refresh
 func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequest) (r RefreshSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateSchedule implements updateSchedule operation.
+//
+// PUT /schedules/{id}
+func (UnimplementedHandler) UpdateSchedule(ctx context.Context, req *UpdateScheduleRequest, params UpdateScheduleParams) (r UpdateScheduleRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

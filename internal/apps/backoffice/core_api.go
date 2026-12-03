@@ -53,8 +53,14 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusUnauthorized
 	case errors.Is(err, security.ErrRefreshConcurrent):
 		code = http.StatusConflict
-	case errors.Is(err, security.ErrForbidden):
+	case errors.Is(err, security.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
+	case errors.Is(err, schedulecmd.ErrInvalid):
+		code = http.StatusBadRequest
+	case errors.Is(err, schedulecmd.ErrNotFound):
+		code = http.StatusNotFound
+	case errors.Is(err, schedulecmd.ErrConflict):
+		code = http.StatusConflict
 	case errors.Is(err, schedulecmd.ErrUnavailable):
 		code = http.StatusServiceUnavailable
 	}
@@ -111,7 +117,7 @@ func (a *coreApplication) GetSchedule(ctx context.Context, params coreapi.GetSch
 	case item.Deleted:
 		return &coreapi.GetScheduleNotFound{}, nil
 	}
-	result := projectSchedule(item)
+	result := projectScheduleDetail(item)
 	return &result, nil
 }
 
