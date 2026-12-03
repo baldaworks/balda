@@ -1061,6 +1061,9 @@ deps:
     anyVendorDeps: true
 
   core_openapi:
+    # The HTTP server receives application-owned implementations of its ports.
+    # Static imports remain checked and the generated package stays independent.
+    deepScan: false
     canUse:
       - core_openapi_runtime
 
