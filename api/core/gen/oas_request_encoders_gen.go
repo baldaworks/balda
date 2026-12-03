@@ -52,6 +52,20 @@ func encodeCreateAliasRequest(
 	return nil
 }
 
+func encodeCreateHookRequest(
+	req *HookForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateProviderRequest(
 	req *ProviderForm,
 	r *http.Request,
@@ -82,6 +96,20 @@ func encodeCreateScheduleRequest(
 
 func encodeDeleteAliasRequest(
 	req *AliasDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteHookRequest(
+	req *HookDeleteRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -320,6 +348,20 @@ func encodeStartAccountPasskeyRequest(
 
 func encodeUpdateAccessUserRequest(
 	req *UpdateAccessUserRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateHookRequest(
+	req *HookForm,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

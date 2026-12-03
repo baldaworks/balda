@@ -176,6 +176,36 @@ func decodeCreateAliasResponse(resp *http.Response) (res CreateAliasRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateHookResponse(resp *http.Response) (res CreateHookRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		return &CreateHookCreated{}, nil
+	case 400:
+		// Code 400.
+		return &CreateHookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateHookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateHookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateHookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateHookConflict{}, nil
+	case 422:
+		// Code 422.
+		return &CreateHookUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &CreateHookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -323,6 +353,33 @@ func decodeDeleteAliasResponse(resp *http.Response) (res DeleteAliasRes, _ error
 	case 503:
 		// Code 503.
 		return &DeleteAliasServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeDeleteHookResponse(resp *http.Response) (res DeleteHookRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DeleteHookNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteHookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteHookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteHookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteHookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteHookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteHookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -767,6 +824,74 @@ func decodeGetAliasResponse(resp *http.Response) (res GetAliasRes, _ error) {
 	case 503:
 		// Code 503.
 		return &GetAliasServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetHookResponse(resp *http.Response) (res GetHookRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response HookEditor
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetHookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetHookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetHookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetHookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetHookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetHookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1272,6 +1397,74 @@ func decodeListAliasesResponse(resp *http.Response) (res ListAliasesRes, _ error
 	case 503:
 		// Code 503.
 		return &ListAliasesServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListHooksResponse(resp *http.Response) (res ListHooksRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response HookPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListHooksBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListHooksUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListHooksForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListHooksNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListHooksConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListHooksServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -2205,6 +2398,36 @@ func decodeUpdateAccessUserResponse(resp *http.Response) (res UpdateAccessUserRe
 	case 503:
 		// Code 503.
 		return &UpdateAccessUserServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeUpdateHookResponse(resp *http.Response) (res UpdateHookRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &UpdateHookNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &UpdateHookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &UpdateHookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &UpdateHookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &UpdateHookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &UpdateHookConflict{}, nil
+	case 422:
+		// Code 422.
+		return &UpdateHookUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &UpdateHookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

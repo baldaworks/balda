@@ -1396,6 +1396,46 @@ type CreateAliasUnauthorized struct{}
 
 func (*CreateAliasUnauthorized) createAliasRes() {}
 
+// CreateHookBadRequest is response for CreateHook operation.
+type CreateHookBadRequest struct{}
+
+func (*CreateHookBadRequest) createHookRes() {}
+
+// CreateHookConflict is response for CreateHook operation.
+type CreateHookConflict struct{}
+
+func (*CreateHookConflict) createHookRes() {}
+
+// CreateHookCreated is response for CreateHook operation.
+type CreateHookCreated struct{}
+
+func (*CreateHookCreated) createHookRes() {}
+
+// CreateHookForbidden is response for CreateHook operation.
+type CreateHookForbidden struct{}
+
+func (*CreateHookForbidden) createHookRes() {}
+
+// CreateHookNotFound is response for CreateHook operation.
+type CreateHookNotFound struct{}
+
+func (*CreateHookNotFound) createHookRes() {}
+
+// CreateHookServiceUnavailable is response for CreateHook operation.
+type CreateHookServiceUnavailable struct{}
+
+func (*CreateHookServiceUnavailable) createHookRes() {}
+
+// CreateHookUnauthorized is response for CreateHook operation.
+type CreateHookUnauthorized struct{}
+
+func (*CreateHookUnauthorized) createHookRes() {}
+
+// CreateHookUnprocessableEntity is response for CreateHook operation.
+type CreateHookUnprocessableEntity struct{}
+
+func (*CreateHookUnprocessableEntity) createHookRes() {}
+
 // CreateProviderBadRequest is response for CreateProvider operation.
 type CreateProviderBadRequest struct{}
 
@@ -1544,6 +1584,41 @@ func (*DeleteAliasServiceUnavailable) deleteAliasRes() {}
 type DeleteAliasUnauthorized struct{}
 
 func (*DeleteAliasUnauthorized) deleteAliasRes() {}
+
+// DeleteHookBadRequest is response for DeleteHook operation.
+type DeleteHookBadRequest struct{}
+
+func (*DeleteHookBadRequest) deleteHookRes() {}
+
+// DeleteHookConflict is response for DeleteHook operation.
+type DeleteHookConflict struct{}
+
+func (*DeleteHookConflict) deleteHookRes() {}
+
+// DeleteHookForbidden is response for DeleteHook operation.
+type DeleteHookForbidden struct{}
+
+func (*DeleteHookForbidden) deleteHookRes() {}
+
+// DeleteHookNoContent is response for DeleteHook operation.
+type DeleteHookNoContent struct{}
+
+func (*DeleteHookNoContent) deleteHookRes() {}
+
+// DeleteHookNotFound is response for DeleteHook operation.
+type DeleteHookNotFound struct{}
+
+func (*DeleteHookNotFound) deleteHookRes() {}
+
+// DeleteHookServiceUnavailable is response for DeleteHook operation.
+type DeleteHookServiceUnavailable struct{}
+
+func (*DeleteHookServiceUnavailable) deleteHookRes() {}
+
+// DeleteHookUnauthorized is response for DeleteHook operation.
+type DeleteHookUnauthorized struct{}
+
+func (*DeleteHookUnauthorized) deleteHookRes() {}
 
 // DeleteProviderBadRequest is response for DeleteProvider operation.
 type DeleteProviderBadRequest struct{}
@@ -1876,6 +1951,36 @@ type GetAliasUnauthorized struct{}
 
 func (*GetAliasUnauthorized) getAliasRes() {}
 
+// GetHookBadRequest is response for GetHook operation.
+type GetHookBadRequest struct{}
+
+func (*GetHookBadRequest) getHookRes() {}
+
+// GetHookConflict is response for GetHook operation.
+type GetHookConflict struct{}
+
+func (*GetHookConflict) getHookRes() {}
+
+// GetHookForbidden is response for GetHook operation.
+type GetHookForbidden struct{}
+
+func (*GetHookForbidden) getHookRes() {}
+
+// GetHookNotFound is response for GetHook operation.
+type GetHookNotFound struct{}
+
+func (*GetHookNotFound) getHookRes() {}
+
+// GetHookServiceUnavailable is response for GetHook operation.
+type GetHookServiceUnavailable struct{}
+
+func (*GetHookServiceUnavailable) getHookRes() {}
+
+// GetHookUnauthorized is response for GetHook operation.
+type GetHookUnauthorized struct{}
+
+func (*GetHookUnauthorized) getHookRes() {}
+
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
 
@@ -1990,6 +2095,359 @@ func (*GetViewerServiceUnavailable) getViewerRes() {}
 type GetViewerUnauthorized struct{}
 
 func (*GetViewerUnauthorized) getViewerRes() {}
+
+// Ref: #/components/schemas/HookDeleteRequest
+type HookDeleteRequest struct {
+	ExpectedVersion HookVersion `json:"expected_version"`
+	Confirm         bool        `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *HookDeleteRequest) GetExpectedVersion() HookVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *HookDeleteRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *HookDeleteRequest) SetExpectedVersion(val HookVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *HookDeleteRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/HookEditor
+type HookEditor struct {
+	Definition HookForm     `json:"definition"`
+	Metadata   HookMetadata `json:"metadata"`
+}
+
+// GetDefinition returns the value of Definition.
+func (s *HookEditor) GetDefinition() HookForm {
+	return s.Definition
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *HookEditor) GetMetadata() HookMetadata {
+	return s.Metadata
+}
+
+// SetDefinition sets the value of Definition.
+func (s *HookEditor) SetDefinition(val HookForm) {
+	s.Definition = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *HookEditor) SetMetadata(val HookMetadata) {
+	s.Metadata = val
+}
+
+func (*HookEditor) getHookRes() {}
+
+// Ref: #/components/schemas/HookEvent
+type HookEvent string
+
+const (
+	HookEventSessionStart     HookEvent = "SessionStart"
+	HookEventUserPromptSubmit HookEvent = "UserPromptSubmit"
+	HookEventStop             HookEvent = "Stop"
+	HookEventSessionEnd       HookEvent = "SessionEnd"
+	HookEventPreToolUse       HookEvent = "PreToolUse"
+	HookEventPostToolUse      HookEvent = "PostToolUse"
+)
+
+// AllValues returns all HookEvent values.
+func (HookEvent) AllValues() []HookEvent {
+	return []HookEvent{
+		HookEventSessionStart,
+		HookEventUserPromptSubmit,
+		HookEventStop,
+		HookEventSessionEnd,
+		HookEventPreToolUse,
+		HookEventPostToolUse,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s HookEvent) MarshalText() ([]byte, error) {
+	switch s {
+	case HookEventSessionStart:
+		return []byte(s), nil
+	case HookEventUserPromptSubmit:
+		return []byte(s), nil
+	case HookEventStop:
+		return []byte(s), nil
+	case HookEventSessionEnd:
+		return []byte(s), nil
+	case HookEventPreToolUse:
+		return []byte(s), nil
+	case HookEventPostToolUse:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *HookEvent) UnmarshalText(data []byte) error {
+	switch HookEvent(data) {
+	case HookEventSessionStart:
+		*s = HookEventSessionStart
+		return nil
+	case HookEventUserPromptSubmit:
+		*s = HookEventUserPromptSubmit
+		return nil
+	case HookEventStop:
+		*s = HookEventStop
+		return nil
+	case HookEventSessionEnd:
+		*s = HookEventSessionEnd
+		return nil
+	case HookEventPreToolUse:
+		*s = HookEventPreToolUse
+		return nil
+	case HookEventPostToolUse:
+		*s = HookEventPostToolUse
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/HookForm
+type HookForm struct {
+	Name            string      `json:"name"`
+	Event           HookEvent   `json:"event"`
+	Provider        string      `json:"provider"`
+	Enabled         bool        `json:"enabled"`
+	Command         string      `json:"command"`
+	Args            []string    `json:"args"`
+	Matcher         string      `json:"matcher"`
+	TimeoutSeconds  int         `json:"timeout_seconds"`
+	ExpectedVersion HookVersion `json:"expected_version"`
+}
+
+// GetName returns the value of Name.
+func (s *HookForm) GetName() string {
+	return s.Name
+}
+
+// GetEvent returns the value of Event.
+func (s *HookForm) GetEvent() HookEvent {
+	return s.Event
+}
+
+// GetProvider returns the value of Provider.
+func (s *HookForm) GetProvider() string {
+	return s.Provider
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *HookForm) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetCommand returns the value of Command.
+func (s *HookForm) GetCommand() string {
+	return s.Command
+}
+
+// GetArgs returns the value of Args.
+func (s *HookForm) GetArgs() []string {
+	return s.Args
+}
+
+// GetMatcher returns the value of Matcher.
+func (s *HookForm) GetMatcher() string {
+	return s.Matcher
+}
+
+// GetTimeoutSeconds returns the value of TimeoutSeconds.
+func (s *HookForm) GetTimeoutSeconds() int {
+	return s.TimeoutSeconds
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *HookForm) GetExpectedVersion() HookVersion {
+	return s.ExpectedVersion
+}
+
+// SetName sets the value of Name.
+func (s *HookForm) SetName(val string) {
+	s.Name = val
+}
+
+// SetEvent sets the value of Event.
+func (s *HookForm) SetEvent(val HookEvent) {
+	s.Event = val
+}
+
+// SetProvider sets the value of Provider.
+func (s *HookForm) SetProvider(val string) {
+	s.Provider = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *HookForm) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetCommand sets the value of Command.
+func (s *HookForm) SetCommand(val string) {
+	s.Command = val
+}
+
+// SetArgs sets the value of Args.
+func (s *HookForm) SetArgs(val []string) {
+	s.Args = val
+}
+
+// SetMatcher sets the value of Matcher.
+func (s *HookForm) SetMatcher(val string) {
+	s.Matcher = val
+}
+
+// SetTimeoutSeconds sets the value of TimeoutSeconds.
+func (s *HookForm) SetTimeoutSeconds(val int) {
+	s.TimeoutSeconds = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *HookForm) SetExpectedVersion(val HookVersion) {
+	s.ExpectedVersion = val
+}
+
+// Ref: #/components/schemas/HookMetadata
+type HookMetadata struct {
+	Version      HookVersion `json:"version"`
+	Events       []HookEvent `json:"events"`
+	Capabilities string      `json:"capabilities"`
+}
+
+// GetVersion returns the value of Version.
+func (s *HookMetadata) GetVersion() HookVersion {
+	return s.Version
+}
+
+// GetEvents returns the value of Events.
+func (s *HookMetadata) GetEvents() []HookEvent {
+	return s.Events
+}
+
+// GetCapabilities returns the value of Capabilities.
+func (s *HookMetadata) GetCapabilities() string {
+	return s.Capabilities
+}
+
+// SetVersion sets the value of Version.
+func (s *HookMetadata) SetVersion(val HookVersion) {
+	s.Version = val
+}
+
+// SetEvents sets the value of Events.
+func (s *HookMetadata) SetEvents(val []HookEvent) {
+	s.Events = val
+}
+
+// SetCapabilities sets the value of Capabilities.
+func (s *HookMetadata) SetCapabilities(val string) {
+	s.Capabilities = val
+}
+
+// Ref: #/components/schemas/HookPage
+type HookPage struct {
+	Items    []HookRow    `json:"items"`
+	Total    int          `json:"total"`
+	Metadata HookMetadata `json:"metadata"`
+}
+
+// GetItems returns the value of Items.
+func (s *HookPage) GetItems() []HookRow {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *HookPage) GetTotal() int {
+	return s.Total
+}
+
+// GetMetadata returns the value of Metadata.
+func (s *HookPage) GetMetadata() HookMetadata {
+	return s.Metadata
+}
+
+// SetItems sets the value of Items.
+func (s *HookPage) SetItems(val []HookRow) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *HookPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetMetadata sets the value of Metadata.
+func (s *HookPage) SetMetadata(val HookMetadata) {
+	s.Metadata = val
+}
+
+func (*HookPage) listHooksRes() {}
+
+// Ref: #/components/schemas/HookRow
+type HookRow struct {
+	Name     string    `json:"name"`
+	Event    HookEvent `json:"event"`
+	Provider string    `json:"provider"`
+	Enabled  bool      `json:"enabled"`
+}
+
+// GetName returns the value of Name.
+func (s *HookRow) GetName() string {
+	return s.Name
+}
+
+// GetEvent returns the value of Event.
+func (s *HookRow) GetEvent() HookEvent {
+	return s.Event
+}
+
+// GetProvider returns the value of Provider.
+func (s *HookRow) GetProvider() string {
+	return s.Provider
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *HookRow) GetEnabled() bool {
+	return s.Enabled
+}
+
+// SetName sets the value of Name.
+func (s *HookRow) SetName(val string) {
+	s.Name = val
+}
+
+// SetEvent sets the value of Event.
+func (s *HookRow) SetEvent(val HookEvent) {
+	s.Event = val
+}
+
+// SetProvider sets the value of Provider.
+func (s *HookRow) SetProvider(val string) {
+	s.Provider = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *HookRow) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+type HookVersion string
 
 // IssueAccessInvitationBadRequest is response for IssueAccessInvitation operation.
 type IssueAccessInvitationBadRequest struct{}
@@ -2188,6 +2646,125 @@ func (s *ListAliasesSort) UnmarshalText(data []byte) error {
 type ListAliasesUnauthorized struct{}
 
 func (*ListAliasesUnauthorized) listAliasesRes() {}
+
+// ListHooksBadRequest is response for ListHooks operation.
+type ListHooksBadRequest struct{}
+
+func (*ListHooksBadRequest) listHooksRes() {}
+
+// ListHooksConflict is response for ListHooks operation.
+type ListHooksConflict struct{}
+
+func (*ListHooksConflict) listHooksRes() {}
+
+// ListHooksForbidden is response for ListHooks operation.
+type ListHooksForbidden struct{}
+
+func (*ListHooksForbidden) listHooksRes() {}
+
+// ListHooksNotFound is response for ListHooks operation.
+type ListHooksNotFound struct{}
+
+func (*ListHooksNotFound) listHooksRes() {}
+
+// ListHooksServiceUnavailable is response for ListHooks operation.
+type ListHooksServiceUnavailable struct{}
+
+func (*ListHooksServiceUnavailable) listHooksRes() {}
+
+type ListHooksSort string
+
+const (
+	ListHooksSortAsc  ListHooksSort = "asc"
+	ListHooksSortDesc ListHooksSort = "desc"
+)
+
+// AllValues returns all ListHooksSort values.
+func (ListHooksSort) AllValues() []ListHooksSort {
+	return []ListHooksSort{
+		ListHooksSortAsc,
+		ListHooksSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListHooksSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListHooksSortAsc:
+		return []byte(s), nil
+	case ListHooksSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListHooksSort) UnmarshalText(data []byte) error {
+	switch ListHooksSort(data) {
+	case ListHooksSortAsc:
+		*s = ListHooksSortAsc
+		return nil
+	case ListHooksSortDesc:
+		*s = ListHooksSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ListHooksState string
+
+const (
+	ListHooksStateAll      ListHooksState = "all"
+	ListHooksStateEnabled  ListHooksState = "enabled"
+	ListHooksStateDisabled ListHooksState = "disabled"
+)
+
+// AllValues returns all ListHooksState values.
+func (ListHooksState) AllValues() []ListHooksState {
+	return []ListHooksState{
+		ListHooksStateAll,
+		ListHooksStateEnabled,
+		ListHooksStateDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListHooksState) MarshalText() ([]byte, error) {
+	switch s {
+	case ListHooksStateAll:
+		return []byte(s), nil
+	case ListHooksStateEnabled:
+		return []byte(s), nil
+	case ListHooksStateDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListHooksState) UnmarshalText(data []byte) error {
+	switch ListHooksState(data) {
+	case ListHooksStateAll:
+		*s = ListHooksStateAll
+		return nil
+	case ListHooksStateEnabled:
+		*s = ListHooksStateEnabled
+		return nil
+	case ListHooksStateDisabled:
+		*s = ListHooksStateDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListHooksUnauthorized is response for ListHooks operation.
+type ListHooksUnauthorized struct{}
+
+func (*ListHooksUnauthorized) listHooksRes() {}
 
 // ListProvidersBadRequest is response for ListProviders operation.
 type ListProvidersBadRequest struct{}
@@ -3042,6 +3619,98 @@ func (o OptListAliasesSort) Get() (v ListAliasesSort, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListAliasesSort) Or(d ListAliasesSort) ListAliasesSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListHooksSort returns new OptListHooksSort with value set to v.
+func NewOptListHooksSort(v ListHooksSort) OptListHooksSort {
+	return OptListHooksSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListHooksSort is optional ListHooksSort.
+type OptListHooksSort struct {
+	Value ListHooksSort
+	Set   bool
+}
+
+// IsSet returns true if OptListHooksSort was set.
+func (o OptListHooksSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListHooksSort) Reset() {
+	var v ListHooksSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListHooksSort) SetTo(v ListHooksSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListHooksSort) Get() (v ListHooksSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListHooksSort) Or(d ListHooksSort) ListHooksSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListHooksState returns new OptListHooksState with value set to v.
+func NewOptListHooksState(v ListHooksState) OptListHooksState {
+	return OptListHooksState{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListHooksState is optional ListHooksState.
+type OptListHooksState struct {
+	Value ListHooksState
+	Set   bool
+}
+
+// IsSet returns true if OptListHooksState was set.
+func (o OptListHooksState) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListHooksState) Reset() {
+	var v ListHooksState
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListHooksState) SetTo(v ListHooksState) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListHooksState) Get() (v ListHooksState, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListHooksState) Or(d ListHooksState) ListHooksState {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -5693,6 +6362,46 @@ func (*UpdateAccessUserServiceUnavailable) updateAccessUserRes() {}
 type UpdateAccessUserUnauthorized struct{}
 
 func (*UpdateAccessUserUnauthorized) updateAccessUserRes() {}
+
+// UpdateHookBadRequest is response for UpdateHook operation.
+type UpdateHookBadRequest struct{}
+
+func (*UpdateHookBadRequest) updateHookRes() {}
+
+// UpdateHookConflict is response for UpdateHook operation.
+type UpdateHookConflict struct{}
+
+func (*UpdateHookConflict) updateHookRes() {}
+
+// UpdateHookForbidden is response for UpdateHook operation.
+type UpdateHookForbidden struct{}
+
+func (*UpdateHookForbidden) updateHookRes() {}
+
+// UpdateHookNoContent is response for UpdateHook operation.
+type UpdateHookNoContent struct{}
+
+func (*UpdateHookNoContent) updateHookRes() {}
+
+// UpdateHookNotFound is response for UpdateHook operation.
+type UpdateHookNotFound struct{}
+
+func (*UpdateHookNotFound) updateHookRes() {}
+
+// UpdateHookServiceUnavailable is response for UpdateHook operation.
+type UpdateHookServiceUnavailable struct{}
+
+func (*UpdateHookServiceUnavailable) updateHookRes() {}
+
+// UpdateHookUnauthorized is response for UpdateHook operation.
+type UpdateHookUnauthorized struct{}
+
+func (*UpdateHookUnauthorized) updateHookRes() {}
+
+// UpdateHookUnprocessableEntity is response for UpdateHook operation.
+type UpdateHookUnprocessableEntity struct{}
+
+func (*UpdateHookUnprocessableEntity) updateHookRes() {}
 
 // UpdateProviderBadRequest is response for UpdateProvider operation.
 type UpdateProviderBadRequest struct{}

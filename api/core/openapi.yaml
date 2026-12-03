@@ -683,6 +683,175 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /hooks:
+    get:
+      operationId: listHooks
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [all, enabled, disabled]
+            default: all
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Hook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
+    post:
+      operationId: createHook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookForm'
+      responses:
+        '201':
+          description: Hook created
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '422':
+          description: Native tool hooks are unavailable for this provider
+        '503':
+          description: Hook management unavailable
+  /hooks/{name}:
+    get:
+      operationId: getHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Hook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookEditor'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
+    put:
+      operationId: updateHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookForm'
+      responses:
+        '204':
+          description: Hook updated
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '422':
+          description: Native tool hooks are unavailable for this provider
+        '503':
+          description: Hook management unavailable
+    delete:
+      operationId: deleteHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookDeleteRequest'
+      responses:
+        '204':
+          description: Hook operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
   /aliases:
     get:
       operationId: listAliases
@@ -1845,6 +2014,95 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    HookVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,18})$'
+    HookEvent:
+      type: string
+      enum: [SessionStart, UserPromptSubmit, Stop, SessionEnd, PreToolUse, PostToolUse]
+    HookMetadata:
+      type: object
+      required: [version, events, capabilities]
+      properties:
+        version:
+          $ref: '#/components/schemas/HookVersion'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/HookEvent'
+        capabilities:
+          type: string
+    HookRow:
+      type: object
+      required: [name, event, provider, enabled]
+      properties:
+        name:
+          type: string
+        event:
+          $ref: '#/components/schemas/HookEvent'
+        provider:
+          type: string
+        enabled:
+          type: boolean
+    HookPage:
+      type: object
+      required: [items, total, metadata]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HookRow'
+        total:
+          type: integer
+        metadata:
+          $ref: '#/components/schemas/HookMetadata'
+    HookEditor:
+      type: object
+      required: [definition, metadata]
+      properties:
+        definition:
+          $ref: '#/components/schemas/HookForm'
+        metadata:
+          $ref: '#/components/schemas/HookMetadata'
+    HookForm:
+      type: object
+      required: [name, event, provider, enabled, command, args, matcher, timeout_seconds, expected_version]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        event:
+          $ref: '#/components/schemas/HookEvent'
+        provider:
+          type: string
+          maxLength: 128
+        enabled:
+          type: boolean
+        command:
+          type: string
+          maxLength: 4096
+        args:
+          type: array
+          maxItems: 32
+          items:
+            type: string
+            maxLength: 8192
+        matcher:
+          type: string
+          maxLength: 256
+        timeout_seconds:
+          type: integer
+          minimum: 0
+        expected_version:
+          $ref: '#/components/schemas/HookVersion'
+    HookDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/HookVersion'
+        confirm:
+          type: boolean
     Alias:
       type: object
       required: [name, locator_ref, version]

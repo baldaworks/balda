@@ -13,6 +13,10 @@ type CreateAliasRes interface {
 	createAliasRes()
 }
 
+type CreateHookRes interface {
+	createHookRes()
+}
+
 type CreateProviderRes interface {
 	createProviderRes()
 }
@@ -23,6 +27,10 @@ type CreateScheduleRes interface {
 
 type DeleteAliasRes interface {
 	deleteAliasRes()
+}
+
+type DeleteHookRes interface {
+	deleteHookRes()
 }
 
 type DeleteProviderRes interface {
@@ -57,6 +65,10 @@ type GetAliasRes interface {
 	getAliasRes()
 }
 
+type GetHookRes interface {
+	getHookRes()
+}
+
 type GetOverviewRes interface {
 	getOverviewRes()
 }
@@ -87,6 +99,10 @@ type ListAccessUsersRes interface {
 
 type ListAliasesRes interface {
 	listAliasesRes()
+}
+
+type ListHooksRes interface {
+	listHooksRes()
 }
 
 type ListProvidersRes interface {
@@ -159,6 +175,10 @@ type StartAccountPasskeyRes interface {
 
 type UpdateAccessUserRes interface {
 	updateAccessUserRes()
+}
+
+type UpdateHookRes interface {
+	updateHookRes()
 }
 
 type UpdateProviderRes interface {

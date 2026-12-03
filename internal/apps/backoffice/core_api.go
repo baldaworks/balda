@@ -12,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
+	"github.com/baldaworks/balda/internal/apps/balda/hookcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/ogen-go/ogen/ogenerrors"
@@ -29,6 +30,7 @@ type coreApplication struct {
 	bindingChoices []string
 	providers      ProvidersOperations
 	aliases        AliasesOperations
+	hooks          HookOperations
 }
 
 type authorityKey struct{}
@@ -45,7 +47,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
-		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases,
+		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks,
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
@@ -69,15 +71,17 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusUnauthorized
 	case errors.Is(err, security.ErrRefreshConcurrent):
 		code = http.StatusConflict
-	case errors.Is(err, security.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
+	case errors.Is(err, security.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
-	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
+	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
-	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
+	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
 		code = http.StatusNotFound
-	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
+	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, hookcmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
 		code = http.StatusConflict
-	case errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, schedulecmd.ErrUnavailable):
+	case errors.Is(err, hookcmd.ErrUnsupported):
+		code = http.StatusUnprocessableEntity
+	case errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, hookcmd.ErrUnavailable), errors.Is(err, schedulecmd.ErrUnavailable):
 		code = http.StatusServiceUnavailable
 	}
 	if code == http.StatusUnauthorized {
@@ -117,6 +121,9 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.ListHooksOperation, coreapi.GetHookOperation, coreapi.CreateHookOperation,
+		coreapi.UpdateHookOperation, coreapi.DeleteHookOperation:
+		return context.WithValue(ctx, hookPrincipalKey{}, p), nil
 	case coreapi.ListAliasesOperation, coreapi.GetAliasOperation, coreapi.CreateAliasOperation,
 		coreapi.RetargetAliasOperation, coreapi.DeleteAliasOperation:
 		return context.WithValue(ctx, aliasPrincipalKey{}, p), nil

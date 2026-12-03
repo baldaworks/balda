@@ -20,6 +20,10 @@ type Handler interface {
 	//
 	// POST /aliases
 	CreateAlias(ctx context.Context, req *AliasCreateRequest) (CreateAliasRes, error)
+	// CreateHook implements createHook operation.
+	//
+	// POST /hooks
+	CreateHook(ctx context.Context, req *HookForm) (CreateHookRes, error)
 	// CreateProvider implements createProvider operation.
 	//
 	// POST /providers
@@ -32,6 +36,10 @@ type Handler interface {
 	//
 	// DELETE /aliases/{name}
 	DeleteAlias(ctx context.Context, req *AliasDeleteRequest, params DeleteAliasParams) (DeleteAliasRes, error)
+	// DeleteHook implements deleteHook operation.
+	//
+	// DELETE /hooks/{name}
+	DeleteHook(ctx context.Context, req *HookDeleteRequest, params DeleteHookParams) (DeleteHookRes, error)
 	// DeleteProvider implements deleteProvider operation.
 	//
 	// DELETE /providers/{id}
@@ -64,6 +72,10 @@ type Handler interface {
 	//
 	// GET /aliases/{name}
 	GetAlias(ctx context.Context, params GetAliasParams) (GetAliasRes, error)
+	// GetHook implements getHook operation.
+	//
+	// GET /hooks/{name}
+	GetHook(ctx context.Context, params GetHookParams) (GetHookRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -96,6 +108,10 @@ type Handler interface {
 	//
 	// GET /aliases
 	ListAliases(ctx context.Context, params ListAliasesParams) (ListAliasesRes, error)
+	// ListHooks implements listHooks operation.
+	//
+	// GET /hooks
+	ListHooks(ctx context.Context, params ListHooksParams) (ListHooksRes, error)
 	// ListProviders implements listProviders operation.
 	//
 	// GET /providers
@@ -174,6 +190,10 @@ type Handler interface {
 	//
 	// PUT /access/users/{user_id}
 	UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (UpdateAccessUserRes, error)
+	// UpdateHook implements updateHook operation.
+	//
+	// PUT /hooks/{name}
+	UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (UpdateHookRes, error)
 	// UpdateProvider implements updateProvider operation.
 	//
 	// PUT /providers/{id}

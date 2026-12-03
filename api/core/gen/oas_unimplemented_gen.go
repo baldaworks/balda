@@ -34,6 +34,13 @@ func (UnimplementedHandler) CreateAlias(ctx context.Context, req *AliasCreateReq
 	return r, ht.ErrNotImplemented
 }
 
+// CreateHook implements createHook operation.
+//
+// POST /hooks
+func (UnimplementedHandler) CreateHook(ctx context.Context, req *HookForm) (r CreateHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateProvider implements createProvider operation.
 //
 // POST /providers
@@ -52,6 +59,13 @@ func (UnimplementedHandler) CreateSchedule(ctx context.Context, req *CreateSched
 //
 // DELETE /aliases/{name}
 func (UnimplementedHandler) DeleteAlias(ctx context.Context, req *AliasDeleteRequest, params DeleteAliasParams) (r DeleteAliasRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteHook implements deleteHook operation.
+//
+// DELETE /hooks/{name}
+func (UnimplementedHandler) DeleteHook(ctx context.Context, req *HookDeleteRequest, params DeleteHookParams) (r DeleteHookRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -111,6 +125,13 @@ func (UnimplementedHandler) GetAlias(ctx context.Context, params GetAliasParams)
 	return r, ht.ErrNotImplemented
 }
 
+// GetHook implements getHook operation.
+//
+// GET /hooks/{name}
+func (UnimplementedHandler) GetHook(ctx context.Context, params GetHookParams) (r GetHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetOverview implements getOverview operation.
 //
 // GET /overview
@@ -164,6 +185,13 @@ func (UnimplementedHandler) ListAccessUsers(ctx context.Context, params ListAcce
 //
 // GET /aliases
 func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesParams) (r ListAliasesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListHooks implements listHooks operation.
+//
+// GET /hooks
+func (UnimplementedHandler) ListHooks(ctx context.Context, params ListHooksParams) (r ListHooksRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -296,6 +324,13 @@ func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartA
 //
 // PUT /access/users/{user_id}
 func (UnimplementedHandler) UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (r UpdateAccessUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateHook implements updateHook operation.
+//
+// PUT /hooks/{name}
+func (UnimplementedHandler) UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (r UpdateHookRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

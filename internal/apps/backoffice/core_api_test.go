@@ -15,6 +15,8 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/aliases"
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/hookbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/hooks"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
@@ -571,4 +573,73 @@ func TestCoreAliasesAdministration(t *testing.T) {
 	request(http.MethodDelete, "/fixture-a", `{"expected_version":"1","confirm":true}`, admin, http.StatusConflict)
 	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":true}`, admin, http.StatusNoContent)
 	request(http.MethodGet, "/fixture-a", "", admin, http.StatusNotFound)
+}
+
+func TestCoreHooksAdministration(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	tokens := map[usercmd.Role]string{}
+	for _, role := range []usercmd.Role{usercmd.RoleAdministrator, usercmd.RoleOperator} {
+		user := bootstrapTestUser(string(role), usercmd.CredentialStateActive, role == usercmd.RoleAdministrator, time.Now().UTC())
+		user.Role = role
+		createAccessTestUser(t, provider.Users(), user)
+		session, err := service.Login(t.Context(), user.Username, []byte(validPassword))
+		require.NoError(t, err)
+		tokens[role] = session.AccessToken
+	}
+	operations := hookbackofficeapp.New(hooks.NewManagement(provider.HookManagement()))
+	runtime := Runtime{config: cfg, provider: provider, hooks: operations}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+	request := func(method, suffix, token string, body any, status int) []byte {
+		t.Helper()
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		r := httptest.NewRequest(method, "/api/core/v1/hooks"+suffix, bytes.NewReader(data))
+		r.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code, "%s %s", method, suffix)
+		return w.Body.Bytes()
+	}
+	admin := tokens[usercmd.RoleAdministrator]
+	operator := tokens[usercmd.RoleOperator]
+	request(http.MethodGet, "", "", nil, http.StatusUnauthorized)
+	request(http.MethodGet, "", operator, nil, http.StatusForbidden)
+	input := coreapi.HookForm{Name: "fixture", Event: coreapi.HookEventPreToolUse, Enabled: true,
+		Command: "fixture-command", Args: []string{"fixture argument"}, ExpectedVersion: "0"}
+	request(http.MethodPost, "", operator, &input, http.StatusForbidden)
+	request(http.MethodPost, "", admin, &input, http.StatusUnprocessableEntity)
+	input.Event = coreapi.HookEventUserPromptSubmit
+	input.Matcher = "["
+	request(http.MethodPost, "", admin, &input, http.StatusBadRequest)
+	input.Matcher = "^fixture$"
+	request(http.MethodPost, "", admin, &input, http.StatusCreated)
+	request(http.MethodPost, "", admin, &input, http.StatusConflict)
+	require.NotContains(t, string(request(http.MethodGet, "?state=enabled", admin, nil, http.StatusOK)), "fixture argument")
+	var page coreapi.HookPage
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "?q=fixture&state=enabled", admin, nil, http.StatusOK), &page))
+	require.Len(t, page.Items, 1)
+	require.True(t, page.Items[0].Enabled)
+	require.Equal(t, coreapi.HookVersion("1"), page.Metadata.Version)
+	input.ExpectedVersion = page.Metadata.Version
+	input.Enabled = false
+	request(http.MethodPut, "/fixture", admin, &input, http.StatusNoContent)
+	request(http.MethodPut, "/fixture", admin, &input, http.StatusConflict)
+	var editor coreapi.HookEditor
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/fixture", admin, nil, http.StatusOK), &editor))
+	require.False(t, editor.Definition.Enabled)
+	require.Equal(t, []string{"fixture argument"}, editor.Definition.Args)
+	require.Equal(t, coreapi.HookVersion("2"), editor.Metadata.Version)
+	request(http.MethodDelete, "/fixture", admin, &coreapi.HookDeleteRequest{ExpectedVersion: "2"}, http.StatusBadRequest)
+	request(http.MethodDelete, "/fixture", admin, &coreapi.HookDeleteRequest{ExpectedVersion: "2", Confirm: true}, http.StatusNoContent)
+	request(http.MethodGet, "/fixture", admin, nil, http.StatusNotFound)
 }

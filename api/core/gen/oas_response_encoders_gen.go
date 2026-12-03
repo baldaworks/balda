@@ -154,6 +154,54 @@ func encodeCreateAliasResponse(response CreateAliasRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeCreateHookResponse(response CreateHookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CreateHookCreated:
+		w.WriteHeader(201)
+
+		return nil
+
+	case *CreateHookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateHookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateHookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateHookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateHookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateHookUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *CreateHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderWriteResult:
@@ -282,6 +330,49 @@ func encodeDeleteAliasResponse(response DeleteAliasRes, w http.ResponseWriter, s
 		return nil
 
 	case *DeleteAliasServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteHookResponse(response DeleteHookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteHookNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteHookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteHookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteHookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteHookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteHookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteHookServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -663,6 +754,56 @@ func encodeGetAliasResponse(response GetAliasRes, w http.ResponseWriter, span tr
 	}
 }
 
+func encodeGetHookResponse(response GetHookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *HookEditor:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetHookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetHookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetHookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetHookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetHookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Overview:
@@ -1018,6 +1159,56 @@ func encodeListAliasesResponse(response ListAliasesRes, w http.ResponseWriter, s
 		return nil
 
 	case *ListAliasesServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListHooksResponse(response ListHooksRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *HookPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListHooksBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListHooksUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListHooksForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListHooksNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListHooksConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListHooksServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1831,6 +2022,54 @@ func encodeUpdateAccessUserResponse(response UpdateAccessUserRes, w http.Respons
 		return nil
 
 	case *UpdateAccessUserServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateHookResponse(response UpdateHookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *UpdateHookNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *UpdateHookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateHookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateHookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateHookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateHookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateHookUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *UpdateHookServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
