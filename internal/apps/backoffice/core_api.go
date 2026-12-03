@@ -26,6 +26,7 @@ type coreApplication struct {
 	invites        BindingInvitations
 	channels       BindingChannels
 	bindingChoices []string
+	providers      ProvidersOperations
 }
 
 type authorityKey struct{}
@@ -42,7 +43,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
-		bindingChoices: configuredBindingChannels(r.config.Balda),
+		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers,
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
@@ -114,6 +115,9 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
+		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
+		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
 	case coreapi.ListAccessUsersOperation, coreapi.CreateAccessUserOperation, coreapi.GetAccessUserOperation,
 		coreapi.UpdateAccessUserOperation, coreapi.ResetAccessCredentialOperation, coreapi.RemoveAccessBindingOperation,
 		coreapi.RevokeAccessSessionOperation, coreapi.IssueAccessInvitationOperation, coreapi.CancelAccessInvitationOperation,

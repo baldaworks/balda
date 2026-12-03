@@ -683,6 +683,210 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /providers:
+    get:
+      operationId: listProviders
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    post:
+      operationId: createProvider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderForm'
+      responses:
+        '201':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderWriteResult'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderEditor'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    put:
+      operationId: updateProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderForm'
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderWriteResult'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    delete:
+      operationId: deleteProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderDeleteRequest'
+      responses:
+        '204':
+          description: Provider operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+  /providers/{id}/selection:
+    put:
+      operationId: selectProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderSelectRequest'
+      responses:
+        '204':
+          description: Provider operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
   /schedules:
     get:
       operationId: listSchedules
@@ -1474,6 +1678,192 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    ProviderRow:
+      type: object
+      required: [id, source, type, model_or_mode, members, state, revision, reproducible, read_only, deleted, enabled, version]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        type:
+          type: string
+        model_or_mode:
+          type: string
+        members:
+          type: string
+        state:
+          type: string
+        revision:
+          type: string
+        reproducible:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+        enabled:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/ProviderVersion'
+    ProviderType:
+      type: object
+      required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id]
+      properties:
+        type:
+          type: string
+        driver_class:
+          type: string
+        show_api_key:
+          type: boolean
+        require_api_key:
+          type: boolean
+        show_environment:
+          type: boolean
+        show_reasoning:
+          type: boolean
+        show_timeout:
+          type: boolean
+        show_bridge_version:
+          type: boolean
+        show_registry_id:
+          type: boolean
+    ProviderEditor:
+      type: object
+      required: [row, driver, settings, has_api_key, environment_names]
+      properties:
+        row:
+          $ref: '#/components/schemas/ProviderRow'
+        driver:
+          $ref: '#/components/schemas/ProviderType'
+        settings:
+          $ref: '#/components/schemas/ProviderSettings'
+        has_api_key:
+          type: boolean
+        environment_names:
+          type: array
+          items:
+            type: string
+    ProviderSettings:
+      type: object
+      required: [model, reasoning_effort, mode, timeout, bridge_version, registry_id, model_config_id, reasoning_effort_config_id, extra_args, inherit_env, pool_members, mcp_servers, system_instructions]
+      properties:
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        mode:
+          type: string
+        timeout:
+          type: string
+        bridge_version:
+          type: string
+        registry_id:
+          type: string
+        model_config_id:
+          type: string
+        reasoning_effort_config_id:
+          type: string
+        extra_args:
+          type: string
+        inherit_env:
+          type: string
+        pool_members:
+          type: string
+        mcp_servers:
+          type: string
+        system_instructions:
+          type: string
+    ProviderPage:
+      type: object
+      required: [items, total, version, types]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderRow'
+        total:
+          type: integer
+          minimum: 0
+        version:
+          $ref: '#/components/schemas/ProviderVersion'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderType'
+    ProviderForm:
+      type: object
+      required: [id, type, expected_version]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        mode:
+          type: string
+        timeout:
+          type: string
+        bridge_version:
+          type: string
+        registry_id:
+          type: string
+        model_config_id:
+          type: string
+        reasoning_effort_config_id:
+          type: string
+        extra_args:
+          type: string
+        inherit_env:
+          type: string
+        pool_members:
+          type: string
+        mcp_servers:
+          type: string
+        system_instructions:
+          type: string
+        api_key_action:
+          type: string
+          enum: [keep, replace, clear]
+        api_key:
+          type: string
+        environment_action:
+          type: string
+          enum: [keep, replace, clear]
+        environment:
+          type: string
+    ProviderDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        confirm:
+          type: boolean
+    ProviderSelectRequest:
+      type: object
+      required: [expected_version, confirm, enabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        confirm:
+          type: boolean
+        enabled:
+          type: boolean
+    ProviderWriteResult:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    ProviderVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
     Schedule:
       type: object
       required: [id, cron, state]

@@ -16,10 +16,18 @@ type Handler interface {
 	//
 	// POST /access/users
 	CreateAccessUser(ctx context.Context, req *CreateAccessUserRequest) (CreateAccessUserRes, error)
+	// CreateProvider implements createProvider operation.
+	//
+	// POST /providers
+	CreateProvider(ctx context.Context, req *ProviderForm) (CreateProviderRes, error)
 	// CreateSchedule implements createSchedule operation.
 	//
 	// POST /schedules
 	CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (CreateScheduleRes, error)
+	// DeleteProvider implements deleteProvider operation.
+	//
+	// DELETE /providers/{id}
+	DeleteProvider(ctx context.Context, req *ProviderDeleteRequest, params DeleteProviderParams) (DeleteProviderRes, error)
 	// DeleteSchedule implements deleteSchedule operation.
 	//
 	// DELETE /schedules/{id}
@@ -48,6 +56,10 @@ type Handler interface {
 	//
 	// GET /overview
 	GetOverview(ctx context.Context) (GetOverviewRes, error)
+	// GetProvider implements getProvider operation.
+	//
+	// GET /providers/{id}
+	GetProvider(ctx context.Context, params GetProviderParams) (GetProviderRes, error)
 	// GetSchedule implements getSchedule operation.
 	//
 	// GET /schedules/{id}
@@ -68,6 +80,10 @@ type Handler interface {
 	//
 	// GET /access/users
 	ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (ListAccessUsersRes, error)
+	// ListProviders implements listProviders operation.
+	//
+	// GET /providers
+	ListProviders(ctx context.Context, params ListProvidersParams) (ListProvidersRes, error)
 	// ListScheduleRuns implements listScheduleRuns operation.
 	//
 	// GET /schedules/{id}/runs
@@ -122,6 +138,10 @@ type Handler interface {
 	//
 	// POST /schedules/{id}/runs
 	RunSchedule(ctx context.Context, req *ScheduleRunRequest, params RunScheduleParams) (RunScheduleRes, error)
+	// SelectProvider implements selectProvider operation.
+	//
+	// PUT /providers/{id}/selection
+	SelectProvider(ctx context.Context, req *ProviderSelectRequest, params SelectProviderParams) (SelectProviderRes, error)
 	// SetScheduleEnabled implements setScheduleEnabled operation.
 	//
 	// PUT /schedules/{id}/selection
@@ -134,6 +154,10 @@ type Handler interface {
 	//
 	// PUT /access/users/{user_id}
 	UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (UpdateAccessUserRes, error)
+	// UpdateProvider implements updateProvider operation.
+	//
+	// PUT /providers/{id}
+	UpdateProvider(ctx context.Context, req *ProviderForm, params UpdateProviderParams) (UpdateProviderRes, error)
 	// UpdateSchedule implements updateSchedule operation.
 	//
 	// PUT /schedules/{id}

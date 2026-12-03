@@ -27,10 +27,24 @@ func (UnimplementedHandler) CreateAccessUser(ctx context.Context, req *CreateAcc
 	return r, ht.ErrNotImplemented
 }
 
+// CreateProvider implements createProvider operation.
+//
+// POST /providers
+func (UnimplementedHandler) CreateProvider(ctx context.Context, req *ProviderForm) (r CreateProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateSchedule implements createSchedule operation.
 //
 // POST /schedules
 func (UnimplementedHandler) CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (r CreateScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteProvider implements deleteProvider operation.
+//
+// DELETE /providers/{id}
+func (UnimplementedHandler) DeleteProvider(ctx context.Context, req *ProviderDeleteRequest, params DeleteProviderParams) (r DeleteProviderRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -83,6 +97,13 @@ func (UnimplementedHandler) GetOverview(ctx context.Context) (r GetOverviewRes, 
 	return r, ht.ErrNotImplemented
 }
 
+// GetProvider implements getProvider operation.
+//
+// GET /providers/{id}
+func (UnimplementedHandler) GetProvider(ctx context.Context, params GetProviderParams) (r GetProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSchedule implements getSchedule operation.
 //
 // GET /schedules/{id}
@@ -115,6 +136,13 @@ func (UnimplementedHandler) IssueAccessInvitation(ctx context.Context, req *Issu
 //
 // GET /access/users
 func (UnimplementedHandler) ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (r ListAccessUsersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListProviders implements listProviders operation.
+//
+// GET /providers
+func (UnimplementedHandler) ListProviders(ctx context.Context, params ListProvidersParams) (r ListProvidersRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -208,6 +236,13 @@ func (UnimplementedHandler) RunSchedule(ctx context.Context, req *ScheduleRunReq
 	return r, ht.ErrNotImplemented
 }
 
+// SelectProvider implements selectProvider operation.
+//
+// PUT /providers/{id}/selection
+func (UnimplementedHandler) SelectProvider(ctx context.Context, req *ProviderSelectRequest, params SelectProviderParams) (r SelectProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SetScheduleEnabled implements setScheduleEnabled operation.
 //
 // PUT /schedules/{id}/selection
@@ -226,6 +261,13 @@ func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartA
 //
 // PUT /access/users/{user_id}
 func (UnimplementedHandler) UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (r UpdateAccessUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateProvider implements updateProvider operation.
+//
+// PUT /providers/{id}
+func (UnimplementedHandler) UpdateProvider(ctx context.Context, req *ProviderForm, params UpdateProviderParams) (r UpdateProviderRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

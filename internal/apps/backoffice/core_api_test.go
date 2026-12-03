@@ -1,6 +1,8 @@
 package backoffice
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -13,10 +15,12 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/stretchr/testify/require"
 )
 
@@ -429,4 +433,81 @@ func TestCoreAccessAdministration(t *testing.T) {
 		ExpectedUserVersion: details.User.Version, ExpectedCredentialVersion: details.User.CredentialVersion,
 		TemporaryPassword: "local replacement password!", Confirm: true,
 	}, http.StatusNoContent)
+}
+
+func TestCoreProvidersAdministration(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	u := bootstrapTestUser("administrator", usercmd.CredentialStateActive, true, time.Now().UTC())
+	createAccessTestUser(t, provider.Users(), u)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	session, err := service.Login(t.Context(), u.Username, []byte(validPassword))
+	require.NoError(t, err)
+	protector, err := newProviderProtector(base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)))
+	require.NoError(t, err)
+	operations := providers.New(map[string]agentconfig.Config{
+		"configured": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{
+			Model: "configured-model", Env: map[string]string{"FIXTURE_ENV": "fixture-protected-value"},
+		}},
+	}, provider.ProviderManagement(), protector)
+	runtime := Runtime{config: cfg, provider: provider, providers: operations}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	req := func(method, suffix string, body any, expected int) []byte {
+		t.Helper()
+		payload, err := json.Marshal(body)
+		require.NoError(t, err)
+		r := httptest.NewRequest(method, "/api/core/v1/providers"+suffix, strings.NewReader(string(payload)))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Authorization", "Bearer "+session.AccessToken)
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, r)
+		require.Equal(t, expected, res.Code, "%s %s", method, suffix)
+		return res.Body.Bytes()
+	}
+
+	var list coreapi.ProviderPage
+	require.NoError(t, json.Unmarshal(req(http.MethodGet, "", nil, http.StatusOK), &list))
+	require.NotEmpty(t, list.Types)
+	input := coreapi.ProviderForm{ID: "hosted", Type: agentconfig.AgentTypeOpenAI, ExpectedVersion: list.Version,
+		Model: coreapi.NewOptString("gpt-4o")}
+	req(http.MethodPost, "", &input, http.StatusBadRequest)
+	input.APIKey.SetTo("synthetic-private-key")
+	input.APIKeyAction.SetTo(coreapi.ProviderFormAPIKeyActionReplace)
+	req(http.MethodPost, "", &input, http.StatusCreated)
+	require.NotContains(t, string(req(http.MethodGet, "", nil, http.StatusOK)), "synthetic-private-key")
+	var current coreapi.ProviderEditor
+	body := req(http.MethodGet, "/hosted", nil, http.StatusOK)
+	require.NotContains(t, string(body), "synthetic-private-key")
+	require.NoError(t, json.Unmarshal(body, &current))
+	require.True(t, current.HasAPIKey)
+	input.APIKey.Reset()
+	input.APIKeyAction.SetTo(coreapi.ProviderFormAPIKeyActionKeep)
+	req(http.MethodPut, "/hosted", &input, http.StatusConflict)
+	input.ExpectedVersion = current.Row.Version
+	input.Model.SetTo("gpt-4.1")
+	req(http.MethodPut, "/hosted", &input, http.StatusOK)
+	body = req(http.MethodGet, "/hosted", nil, http.StatusOK)
+	require.NoError(t, json.Unmarshal(body, &current))
+	require.True(t, current.HasAPIKey)
+	require.Equal(t, "gpt-4.1", current.Settings.Model)
+	require.NotContains(t, string(body), "synthetic-private-key")
+
+	req(http.MethodDelete, "/hosted", coreapi.ProviderDeleteRequest{ExpectedVersion: current.Row.Version}, http.StatusBadRequest)
+	req(http.MethodPut, "/hosted/selection", coreapi.ProviderSelectRequest{
+		ExpectedVersion: current.Row.Version, Confirm: true, Enabled: false,
+	}, http.StatusNoContent)
+	require.NoError(t, json.Unmarshal(req(http.MethodGet, "/hosted", nil, http.StatusOK), &current))
+	require.False(t, current.Row.Enabled)
+	req(http.MethodDelete, "/hosted", coreapi.ProviderDeleteRequest{ExpectedVersion: current.Row.Version, Confirm: true}, http.StatusNoContent)
+	require.Contains(t, string(req(http.MethodGet, "?lifecycle=deleted&q=hosted", nil, http.StatusOK)), `"deleted":true`)
+	body = req(http.MethodGet, "/configured", nil, http.StatusOK)
+	require.Contains(t, string(body), "FIXTURE_ENV")
+	require.NotContains(t, string(body), "fixture-protected-value")
+	req(http.MethodPut, "/configured", &input, http.StatusForbidden)
 }

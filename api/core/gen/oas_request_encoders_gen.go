@@ -38,8 +38,36 @@ func encodeCreateAccessUserRequest(
 	return nil
 }
 
+func encodeCreateProviderRequest(
+	req *ProviderForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateScheduleRequest(
 	req *CreateScheduleRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteProviderRequest(
+	req *ProviderDeleteRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -206,6 +234,20 @@ func encodeRunScheduleRequest(
 	return nil
 }
 
+func encodeSelectProviderRequest(
+	req *ProviderSelectRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeSetScheduleEnabledRequest(
 	req *ScheduleSelection,
 	r *http.Request,
@@ -236,6 +278,20 @@ func encodeStartAccountPasskeyRequest(
 
 func encodeUpdateAccessUserRequest(
 	req *UpdateAccessUserRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateProviderRequest(
+	req *ProviderForm,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

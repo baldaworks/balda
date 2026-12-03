@@ -108,6 +108,65 @@ func decodeCreateAccessUserResponse(resp *http.Response) (res CreateAccessUserRe
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderWriteResult
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateProviderConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CreateProviderServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateScheduleResponse(resp *http.Response) (res CreateScheduleRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -169,6 +228,33 @@ func decodeCreateScheduleResponse(resp *http.Response) (res CreateScheduleRes, _
 	case 503:
 		// Code 503.
 		return &CreateScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeDeleteProviderResponse(resp *http.Response) (res DeleteProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DeleteProviderNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteProviderConflict{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteProviderServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -581,6 +667,74 @@ func decodeGetOverviewResponse(resp *http.Response) (res GetOverviewRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetProviderResponse(resp *http.Response) (res GetProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderEditor
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetProviderConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetProviderServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetScheduleResponse(resp *http.Response) (res GetScheduleRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -887,6 +1041,74 @@ func decodeListAccessUsersResponse(resp *http.Response) (res ListAccessUsersRes,
 	case 503:
 		// Code 503.
 		return &ListAccessUsersServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListProvidersResponse(resp *http.Response) (res ListProvidersRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListProvidersBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListProvidersUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListProvidersForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListProvidersNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListProvidersConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListProvidersServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1466,6 +1688,33 @@ func decodeRunScheduleResponse(resp *http.Response) (res RunScheduleRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeSelectProviderResponse(resp *http.Response) (res SelectProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &SelectProviderNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &SelectProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SelectProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SelectProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &SelectProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &SelectProviderConflict{}, nil
+	case 503:
+		// Code 503.
+		return &SelectProviderServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeSetScheduleEnabledResponse(resp *http.Response) (res SetScheduleEnabledRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -1657,6 +1906,65 @@ func decodeUpdateAccessUserResponse(resp *http.Response) (res UpdateAccessUserRe
 	case 503:
 		// Code 503.
 		return &UpdateAccessUserServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeUpdateProviderResponse(resp *http.Response) (res UpdateProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderWriteResult
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &UpdateProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &UpdateProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &UpdateProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &UpdateProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &UpdateProviderConflict{}, nil
+	case 503:
+		// Code 503.
+		return &UpdateProviderServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

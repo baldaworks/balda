@@ -23,6 +23,7 @@ internal/apps/backoffice/confirmation_conditions_browser_test.go|TestConfirmatio
 internal/apps/backoffice/confirmations_browser_test.go|TestConfirmationsLayoutBrowser|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreAccessAdministration|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreAccountPasswordAndSession|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreProvidersAdministration|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleMutations|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleRoutes|out-of-scope-backoffice-feature
 internal/apps/backoffice/fact_memory_browser_test.go|TestFactMemoryApplicationBrowser|out-of-scope-backoffice-feature

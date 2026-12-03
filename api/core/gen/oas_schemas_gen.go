@@ -1217,6 +1217,36 @@ type CreateAccessUserUnauthorized struct{}
 
 func (*CreateAccessUserUnauthorized) createAccessUserRes() {}
 
+// CreateProviderBadRequest is response for CreateProvider operation.
+type CreateProviderBadRequest struct{}
+
+func (*CreateProviderBadRequest) createProviderRes() {}
+
+// CreateProviderConflict is response for CreateProvider operation.
+type CreateProviderConflict struct{}
+
+func (*CreateProviderConflict) createProviderRes() {}
+
+// CreateProviderForbidden is response for CreateProvider operation.
+type CreateProviderForbidden struct{}
+
+func (*CreateProviderForbidden) createProviderRes() {}
+
+// CreateProviderNotFound is response for CreateProvider operation.
+type CreateProviderNotFound struct{}
+
+func (*CreateProviderNotFound) createProviderRes() {}
+
+// CreateProviderServiceUnavailable is response for CreateProvider operation.
+type CreateProviderServiceUnavailable struct{}
+
+func (*CreateProviderServiceUnavailable) createProviderRes() {}
+
+// CreateProviderUnauthorized is response for CreateProvider operation.
+type CreateProviderUnauthorized struct{}
+
+func (*CreateProviderUnauthorized) createProviderRes() {}
+
 // CreateScheduleBadRequest is response for CreateSchedule operation.
 type CreateScheduleBadRequest struct{}
 
@@ -1300,6 +1330,41 @@ func (*CreateScheduleServiceUnavailable) createScheduleRes() {}
 type CreateScheduleUnauthorized struct{}
 
 func (*CreateScheduleUnauthorized) createScheduleRes() {}
+
+// DeleteProviderBadRequest is response for DeleteProvider operation.
+type DeleteProviderBadRequest struct{}
+
+func (*DeleteProviderBadRequest) deleteProviderRes() {}
+
+// DeleteProviderConflict is response for DeleteProvider operation.
+type DeleteProviderConflict struct{}
+
+func (*DeleteProviderConflict) deleteProviderRes() {}
+
+// DeleteProviderForbidden is response for DeleteProvider operation.
+type DeleteProviderForbidden struct{}
+
+func (*DeleteProviderForbidden) deleteProviderRes() {}
+
+// DeleteProviderNoContent is response for DeleteProvider operation.
+type DeleteProviderNoContent struct{}
+
+func (*DeleteProviderNoContent) deleteProviderRes() {}
+
+// DeleteProviderNotFound is response for DeleteProvider operation.
+type DeleteProviderNotFound struct{}
+
+func (*DeleteProviderNotFound) deleteProviderRes() {}
+
+// DeleteProviderServiceUnavailable is response for DeleteProvider operation.
+type DeleteProviderServiceUnavailable struct{}
+
+func (*DeleteProviderServiceUnavailable) deleteProviderRes() {}
+
+// DeleteProviderUnauthorized is response for DeleteProvider operation.
+type DeleteProviderUnauthorized struct{}
+
+func (*DeleteProviderUnauthorized) deleteProviderRes() {}
 
 // DeleteScheduleBadRequest is response for DeleteSchedule operation.
 type DeleteScheduleBadRequest struct{}
@@ -1582,6 +1647,36 @@ type GetOverviewUnauthorized struct{}
 
 func (*GetOverviewUnauthorized) getOverviewRes() {}
 
+// GetProviderBadRequest is response for GetProvider operation.
+type GetProviderBadRequest struct{}
+
+func (*GetProviderBadRequest) getProviderRes() {}
+
+// GetProviderConflict is response for GetProvider operation.
+type GetProviderConflict struct{}
+
+func (*GetProviderConflict) getProviderRes() {}
+
+// GetProviderForbidden is response for GetProvider operation.
+type GetProviderForbidden struct{}
+
+func (*GetProviderForbidden) getProviderRes() {}
+
+// GetProviderNotFound is response for GetProvider operation.
+type GetProviderNotFound struct{}
+
+func (*GetProviderNotFound) getProviderRes() {}
+
+// GetProviderServiceUnavailable is response for GetProvider operation.
+type GetProviderServiceUnavailable struct{}
+
+func (*GetProviderServiceUnavailable) getProviderRes() {}
+
+// GetProviderUnauthorized is response for GetProvider operation.
+type GetProviderUnauthorized struct{}
+
+func (*GetProviderUnauthorized) getProviderRes() {}
+
 // GetScheduleBadRequest is response for GetSchedule operation.
 type GetScheduleBadRequest struct{}
 
@@ -1778,6 +1873,125 @@ func (s *ListAccessUsersSort) UnmarshalText(data []byte) error {
 type ListAccessUsersUnauthorized struct{}
 
 func (*ListAccessUsersUnauthorized) listAccessUsersRes() {}
+
+// ListProvidersBadRequest is response for ListProviders operation.
+type ListProvidersBadRequest struct{}
+
+func (*ListProvidersBadRequest) listProvidersRes() {}
+
+// ListProvidersConflict is response for ListProviders operation.
+type ListProvidersConflict struct{}
+
+func (*ListProvidersConflict) listProvidersRes() {}
+
+// ListProvidersForbidden is response for ListProviders operation.
+type ListProvidersForbidden struct{}
+
+func (*ListProvidersForbidden) listProvidersRes() {}
+
+type ListProvidersLifecycle string
+
+const (
+	ListProvidersLifecycleActive  ListProvidersLifecycle = "active"
+	ListProvidersLifecycleDeleted ListProvidersLifecycle = "deleted"
+	ListProvidersLifecycleAll     ListProvidersLifecycle = "all"
+)
+
+// AllValues returns all ListProvidersLifecycle values.
+func (ListProvidersLifecycle) AllValues() []ListProvidersLifecycle {
+	return []ListProvidersLifecycle{
+		ListProvidersLifecycleActive,
+		ListProvidersLifecycleDeleted,
+		ListProvidersLifecycleAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListProvidersLifecycle) MarshalText() ([]byte, error) {
+	switch s {
+	case ListProvidersLifecycleActive:
+		return []byte(s), nil
+	case ListProvidersLifecycleDeleted:
+		return []byte(s), nil
+	case ListProvidersLifecycleAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListProvidersLifecycle) UnmarshalText(data []byte) error {
+	switch ListProvidersLifecycle(data) {
+	case ListProvidersLifecycleActive:
+		*s = ListProvidersLifecycleActive
+		return nil
+	case ListProvidersLifecycleDeleted:
+		*s = ListProvidersLifecycleDeleted
+		return nil
+	case ListProvidersLifecycleAll:
+		*s = ListProvidersLifecycleAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListProvidersNotFound is response for ListProviders operation.
+type ListProvidersNotFound struct{}
+
+func (*ListProvidersNotFound) listProvidersRes() {}
+
+// ListProvidersServiceUnavailable is response for ListProviders operation.
+type ListProvidersServiceUnavailable struct{}
+
+func (*ListProvidersServiceUnavailable) listProvidersRes() {}
+
+type ListProvidersSort string
+
+const (
+	ListProvidersSortAsc  ListProvidersSort = "asc"
+	ListProvidersSortDesc ListProvidersSort = "desc"
+)
+
+// AllValues returns all ListProvidersSort values.
+func (ListProvidersSort) AllValues() []ListProvidersSort {
+	return []ListProvidersSort{
+		ListProvidersSortAsc,
+		ListProvidersSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListProvidersSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListProvidersSortAsc:
+		return []byte(s), nil
+	case ListProvidersSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListProvidersSort) UnmarshalText(data []byte) error {
+	switch ListProvidersSort(data) {
+	case ListProvidersSortAsc:
+		*s = ListProvidersSortAsc
+		return nil
+	case ListProvidersSortDesc:
+		*s = ListProvidersSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListProvidersUnauthorized is response for ListProviders operation.
+type ListProvidersUnauthorized struct{}
+
+func (*ListProvidersUnauthorized) listProvidersRes() {}
 
 // ListScheduleRunsBadRequest is response for ListScheduleRuns operation.
 type ListScheduleRunsBadRequest struct{}
@@ -2473,6 +2687,98 @@ func (o OptListAccessUsersSort) Or(d ListAccessUsersSort) ListAccessUsersSort {
 	return d
 }
 
+// NewOptListProvidersLifecycle returns new OptListProvidersLifecycle with value set to v.
+func NewOptListProvidersLifecycle(v ListProvidersLifecycle) OptListProvidersLifecycle {
+	return OptListProvidersLifecycle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListProvidersLifecycle is optional ListProvidersLifecycle.
+type OptListProvidersLifecycle struct {
+	Value ListProvidersLifecycle
+	Set   bool
+}
+
+// IsSet returns true if OptListProvidersLifecycle was set.
+func (o OptListProvidersLifecycle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListProvidersLifecycle) Reset() {
+	var v ListProvidersLifecycle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListProvidersLifecycle) SetTo(v ListProvidersLifecycle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListProvidersLifecycle) Get() (v ListProvidersLifecycle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListProvidersLifecycle) Or(d ListProvidersLifecycle) ListProvidersLifecycle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListProvidersSort returns new OptListProvidersSort with value set to v.
+func NewOptListProvidersSort(v ListProvidersSort) OptListProvidersSort {
+	return OptListProvidersSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListProvidersSort is optional ListProvidersSort.
+type OptListProvidersSort struct {
+	Value ListProvidersSort
+	Set   bool
+}
+
+// IsSet returns true if OptListProvidersSort was set.
+func (o OptListProvidersSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListProvidersSort) Reset() {
+	var v ListProvidersSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListProvidersSort) SetTo(v ListProvidersSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListProvidersSort) Get() (v ListProvidersSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListProvidersSort) Or(d ListProvidersSort) ListProvidersSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListSchedulesLifecycle returns new OptListSchedulesLifecycle with value set to v.
 func NewOptListSchedulesLifecycle(v ListSchedulesLifecycle) OptListSchedulesLifecycle {
 	return OptListSchedulesLifecycle{
@@ -2605,6 +2911,98 @@ func (o OptListSchedulesState) Get() (v ListSchedulesState, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptProviderFormAPIKeyAction returns new OptProviderFormAPIKeyAction with value set to v.
+func NewOptProviderFormAPIKeyAction(v ProviderFormAPIKeyAction) OptProviderFormAPIKeyAction {
+	return OptProviderFormAPIKeyAction{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptProviderFormAPIKeyAction is optional ProviderFormAPIKeyAction.
+type OptProviderFormAPIKeyAction struct {
+	Value ProviderFormAPIKeyAction
+	Set   bool
+}
+
+// IsSet returns true if OptProviderFormAPIKeyAction was set.
+func (o OptProviderFormAPIKeyAction) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptProviderFormAPIKeyAction) Reset() {
+	var v ProviderFormAPIKeyAction
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptProviderFormAPIKeyAction) SetTo(v ProviderFormAPIKeyAction) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptProviderFormAPIKeyAction) Get() (v ProviderFormAPIKeyAction, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptProviderFormAPIKeyAction) Or(d ProviderFormAPIKeyAction) ProviderFormAPIKeyAction {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptProviderFormEnvironmentAction returns new OptProviderFormEnvironmentAction with value set to v.
+func NewOptProviderFormEnvironmentAction(v ProviderFormEnvironmentAction) OptProviderFormEnvironmentAction {
+	return OptProviderFormEnvironmentAction{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptProviderFormEnvironmentAction is optional ProviderFormEnvironmentAction.
+type OptProviderFormEnvironmentAction struct {
+	Value ProviderFormEnvironmentAction
+	Set   bool
+}
+
+// IsSet returns true if OptProviderFormEnvironmentAction was set.
+func (o OptProviderFormEnvironmentAction) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptProviderFormEnvironmentAction) Reset() {
+	var v ProviderFormEnvironmentAction
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptProviderFormEnvironmentAction) SetTo(v ProviderFormEnvironmentAction) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptProviderFormEnvironmentAction) Get() (v ProviderFormEnvironmentAction, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptProviderFormEnvironmentAction) Or(d ProviderFormEnvironmentAction) ProviderFormEnvironmentAction {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -2880,6 +3278,906 @@ func (s *PendingLoginOptions) init() PendingLoginOptions {
 	}
 	return m
 }
+
+// Ref: #/components/schemas/ProviderDeleteRequest
+type ProviderDeleteRequest struct {
+	ExpectedVersion ProviderVersion `json:"expected_version"`
+	Confirm         bool            `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *ProviderDeleteRequest) GetExpectedVersion() ProviderVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *ProviderDeleteRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *ProviderDeleteRequest) SetExpectedVersion(val ProviderVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *ProviderDeleteRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/ProviderEditor
+type ProviderEditor struct {
+	Row              ProviderRow      `json:"row"`
+	Driver           ProviderType     `json:"driver"`
+	Settings         ProviderSettings `json:"settings"`
+	HasAPIKey        bool             `json:"has_api_key"`
+	EnvironmentNames []string         `json:"environment_names"`
+}
+
+// GetRow returns the value of Row.
+func (s *ProviderEditor) GetRow() ProviderRow {
+	return s.Row
+}
+
+// GetDriver returns the value of Driver.
+func (s *ProviderEditor) GetDriver() ProviderType {
+	return s.Driver
+}
+
+// GetSettings returns the value of Settings.
+func (s *ProviderEditor) GetSettings() ProviderSettings {
+	return s.Settings
+}
+
+// GetHasAPIKey returns the value of HasAPIKey.
+func (s *ProviderEditor) GetHasAPIKey() bool {
+	return s.HasAPIKey
+}
+
+// GetEnvironmentNames returns the value of EnvironmentNames.
+func (s *ProviderEditor) GetEnvironmentNames() []string {
+	return s.EnvironmentNames
+}
+
+// SetRow sets the value of Row.
+func (s *ProviderEditor) SetRow(val ProviderRow) {
+	s.Row = val
+}
+
+// SetDriver sets the value of Driver.
+func (s *ProviderEditor) SetDriver(val ProviderType) {
+	s.Driver = val
+}
+
+// SetSettings sets the value of Settings.
+func (s *ProviderEditor) SetSettings(val ProviderSettings) {
+	s.Settings = val
+}
+
+// SetHasAPIKey sets the value of HasAPIKey.
+func (s *ProviderEditor) SetHasAPIKey(val bool) {
+	s.HasAPIKey = val
+}
+
+// SetEnvironmentNames sets the value of EnvironmentNames.
+func (s *ProviderEditor) SetEnvironmentNames(val []string) {
+	s.EnvironmentNames = val
+}
+
+func (*ProviderEditor) getProviderRes() {}
+
+// Ref: #/components/schemas/ProviderForm
+type ProviderForm struct {
+	ID                      string                           `json:"id"`
+	Type                    string                           `json:"type"`
+	ExpectedVersion         ProviderVersion                  `json:"expected_version"`
+	Model                   OptString                        `json:"model"`
+	ReasoningEffort         OptString                        `json:"reasoning_effort"`
+	Mode                    OptString                        `json:"mode"`
+	Timeout                 OptString                        `json:"timeout"`
+	BridgeVersion           OptString                        `json:"bridge_version"`
+	RegistryID              OptString                        `json:"registry_id"`
+	ModelConfigID           OptString                        `json:"model_config_id"`
+	ReasoningEffortConfigID OptString                        `json:"reasoning_effort_config_id"`
+	ExtraArgs               OptString                        `json:"extra_args"`
+	InheritEnv              OptString                        `json:"inherit_env"`
+	PoolMembers             OptString                        `json:"pool_members"`
+	McpServers              OptString                        `json:"mcp_servers"`
+	SystemInstructions      OptString                        `json:"system_instructions"`
+	APIKeyAction            OptProviderFormAPIKeyAction      `json:"api_key_action"`
+	APIKey                  OptString                        `json:"api_key"`
+	EnvironmentAction       OptProviderFormEnvironmentAction `json:"environment_action"`
+	Environment             OptString                        `json:"environment"`
+}
+
+// GetID returns the value of ID.
+func (s *ProviderForm) GetID() string {
+	return s.ID
+}
+
+// GetType returns the value of Type.
+func (s *ProviderForm) GetType() string {
+	return s.Type
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *ProviderForm) GetExpectedVersion() ProviderVersion {
+	return s.ExpectedVersion
+}
+
+// GetModel returns the value of Model.
+func (s *ProviderForm) GetModel() OptString {
+	return s.Model
+}
+
+// GetReasoningEffort returns the value of ReasoningEffort.
+func (s *ProviderForm) GetReasoningEffort() OptString {
+	return s.ReasoningEffort
+}
+
+// GetMode returns the value of Mode.
+func (s *ProviderForm) GetMode() OptString {
+	return s.Mode
+}
+
+// GetTimeout returns the value of Timeout.
+func (s *ProviderForm) GetTimeout() OptString {
+	return s.Timeout
+}
+
+// GetBridgeVersion returns the value of BridgeVersion.
+func (s *ProviderForm) GetBridgeVersion() OptString {
+	return s.BridgeVersion
+}
+
+// GetRegistryID returns the value of RegistryID.
+func (s *ProviderForm) GetRegistryID() OptString {
+	return s.RegistryID
+}
+
+// GetModelConfigID returns the value of ModelConfigID.
+func (s *ProviderForm) GetModelConfigID() OptString {
+	return s.ModelConfigID
+}
+
+// GetReasoningEffortConfigID returns the value of ReasoningEffortConfigID.
+func (s *ProviderForm) GetReasoningEffortConfigID() OptString {
+	return s.ReasoningEffortConfigID
+}
+
+// GetExtraArgs returns the value of ExtraArgs.
+func (s *ProviderForm) GetExtraArgs() OptString {
+	return s.ExtraArgs
+}
+
+// GetInheritEnv returns the value of InheritEnv.
+func (s *ProviderForm) GetInheritEnv() OptString {
+	return s.InheritEnv
+}
+
+// GetPoolMembers returns the value of PoolMembers.
+func (s *ProviderForm) GetPoolMembers() OptString {
+	return s.PoolMembers
+}
+
+// GetMcpServers returns the value of McpServers.
+func (s *ProviderForm) GetMcpServers() OptString {
+	return s.McpServers
+}
+
+// GetSystemInstructions returns the value of SystemInstructions.
+func (s *ProviderForm) GetSystemInstructions() OptString {
+	return s.SystemInstructions
+}
+
+// GetAPIKeyAction returns the value of APIKeyAction.
+func (s *ProviderForm) GetAPIKeyAction() OptProviderFormAPIKeyAction {
+	return s.APIKeyAction
+}
+
+// GetAPIKey returns the value of APIKey.
+func (s *ProviderForm) GetAPIKey() OptString {
+	return s.APIKey
+}
+
+// GetEnvironmentAction returns the value of EnvironmentAction.
+func (s *ProviderForm) GetEnvironmentAction() OptProviderFormEnvironmentAction {
+	return s.EnvironmentAction
+}
+
+// GetEnvironment returns the value of Environment.
+func (s *ProviderForm) GetEnvironment() OptString {
+	return s.Environment
+}
+
+// SetID sets the value of ID.
+func (s *ProviderForm) SetID(val string) {
+	s.ID = val
+}
+
+// SetType sets the value of Type.
+func (s *ProviderForm) SetType(val string) {
+	s.Type = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *ProviderForm) SetExpectedVersion(val ProviderVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetModel sets the value of Model.
+func (s *ProviderForm) SetModel(val OptString) {
+	s.Model = val
+}
+
+// SetReasoningEffort sets the value of ReasoningEffort.
+func (s *ProviderForm) SetReasoningEffort(val OptString) {
+	s.ReasoningEffort = val
+}
+
+// SetMode sets the value of Mode.
+func (s *ProviderForm) SetMode(val OptString) {
+	s.Mode = val
+}
+
+// SetTimeout sets the value of Timeout.
+func (s *ProviderForm) SetTimeout(val OptString) {
+	s.Timeout = val
+}
+
+// SetBridgeVersion sets the value of BridgeVersion.
+func (s *ProviderForm) SetBridgeVersion(val OptString) {
+	s.BridgeVersion = val
+}
+
+// SetRegistryID sets the value of RegistryID.
+func (s *ProviderForm) SetRegistryID(val OptString) {
+	s.RegistryID = val
+}
+
+// SetModelConfigID sets the value of ModelConfigID.
+func (s *ProviderForm) SetModelConfigID(val OptString) {
+	s.ModelConfigID = val
+}
+
+// SetReasoningEffortConfigID sets the value of ReasoningEffortConfigID.
+func (s *ProviderForm) SetReasoningEffortConfigID(val OptString) {
+	s.ReasoningEffortConfigID = val
+}
+
+// SetExtraArgs sets the value of ExtraArgs.
+func (s *ProviderForm) SetExtraArgs(val OptString) {
+	s.ExtraArgs = val
+}
+
+// SetInheritEnv sets the value of InheritEnv.
+func (s *ProviderForm) SetInheritEnv(val OptString) {
+	s.InheritEnv = val
+}
+
+// SetPoolMembers sets the value of PoolMembers.
+func (s *ProviderForm) SetPoolMembers(val OptString) {
+	s.PoolMembers = val
+}
+
+// SetMcpServers sets the value of McpServers.
+func (s *ProviderForm) SetMcpServers(val OptString) {
+	s.McpServers = val
+}
+
+// SetSystemInstructions sets the value of SystemInstructions.
+func (s *ProviderForm) SetSystemInstructions(val OptString) {
+	s.SystemInstructions = val
+}
+
+// SetAPIKeyAction sets the value of APIKeyAction.
+func (s *ProviderForm) SetAPIKeyAction(val OptProviderFormAPIKeyAction) {
+	s.APIKeyAction = val
+}
+
+// SetAPIKey sets the value of APIKey.
+func (s *ProviderForm) SetAPIKey(val OptString) {
+	s.APIKey = val
+}
+
+// SetEnvironmentAction sets the value of EnvironmentAction.
+func (s *ProviderForm) SetEnvironmentAction(val OptProviderFormEnvironmentAction) {
+	s.EnvironmentAction = val
+}
+
+// SetEnvironment sets the value of Environment.
+func (s *ProviderForm) SetEnvironment(val OptString) {
+	s.Environment = val
+}
+
+type ProviderFormAPIKeyAction string
+
+const (
+	ProviderFormAPIKeyActionKeep    ProviderFormAPIKeyAction = "keep"
+	ProviderFormAPIKeyActionReplace ProviderFormAPIKeyAction = "replace"
+	ProviderFormAPIKeyActionClear   ProviderFormAPIKeyAction = "clear"
+)
+
+// AllValues returns all ProviderFormAPIKeyAction values.
+func (ProviderFormAPIKeyAction) AllValues() []ProviderFormAPIKeyAction {
+	return []ProviderFormAPIKeyAction{
+		ProviderFormAPIKeyActionKeep,
+		ProviderFormAPIKeyActionReplace,
+		ProviderFormAPIKeyActionClear,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ProviderFormAPIKeyAction) MarshalText() ([]byte, error) {
+	switch s {
+	case ProviderFormAPIKeyActionKeep:
+		return []byte(s), nil
+	case ProviderFormAPIKeyActionReplace:
+		return []byte(s), nil
+	case ProviderFormAPIKeyActionClear:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ProviderFormAPIKeyAction) UnmarshalText(data []byte) error {
+	switch ProviderFormAPIKeyAction(data) {
+	case ProviderFormAPIKeyActionKeep:
+		*s = ProviderFormAPIKeyActionKeep
+		return nil
+	case ProviderFormAPIKeyActionReplace:
+		*s = ProviderFormAPIKeyActionReplace
+		return nil
+	case ProviderFormAPIKeyActionClear:
+		*s = ProviderFormAPIKeyActionClear
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type ProviderFormEnvironmentAction string
+
+const (
+	ProviderFormEnvironmentActionKeep    ProviderFormEnvironmentAction = "keep"
+	ProviderFormEnvironmentActionReplace ProviderFormEnvironmentAction = "replace"
+	ProviderFormEnvironmentActionClear   ProviderFormEnvironmentAction = "clear"
+)
+
+// AllValues returns all ProviderFormEnvironmentAction values.
+func (ProviderFormEnvironmentAction) AllValues() []ProviderFormEnvironmentAction {
+	return []ProviderFormEnvironmentAction{
+		ProviderFormEnvironmentActionKeep,
+		ProviderFormEnvironmentActionReplace,
+		ProviderFormEnvironmentActionClear,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ProviderFormEnvironmentAction) MarshalText() ([]byte, error) {
+	switch s {
+	case ProviderFormEnvironmentActionKeep:
+		return []byte(s), nil
+	case ProviderFormEnvironmentActionReplace:
+		return []byte(s), nil
+	case ProviderFormEnvironmentActionClear:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ProviderFormEnvironmentAction) UnmarshalText(data []byte) error {
+	switch ProviderFormEnvironmentAction(data) {
+	case ProviderFormEnvironmentActionKeep:
+		*s = ProviderFormEnvironmentActionKeep
+		return nil
+	case ProviderFormEnvironmentActionReplace:
+		*s = ProviderFormEnvironmentActionReplace
+		return nil
+	case ProviderFormEnvironmentActionClear:
+		*s = ProviderFormEnvironmentActionClear
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/ProviderPage
+type ProviderPage struct {
+	Items   []ProviderRow   `json:"items"`
+	Total   int             `json:"total"`
+	Version ProviderVersion `json:"version"`
+	Types   []ProviderType  `json:"types"`
+}
+
+// GetItems returns the value of Items.
+func (s *ProviderPage) GetItems() []ProviderRow {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *ProviderPage) GetTotal() int {
+	return s.Total
+}
+
+// GetVersion returns the value of Version.
+func (s *ProviderPage) GetVersion() ProviderVersion {
+	return s.Version
+}
+
+// GetTypes returns the value of Types.
+func (s *ProviderPage) GetTypes() []ProviderType {
+	return s.Types
+}
+
+// SetItems sets the value of Items.
+func (s *ProviderPage) SetItems(val []ProviderRow) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *ProviderPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetVersion sets the value of Version.
+func (s *ProviderPage) SetVersion(val ProviderVersion) {
+	s.Version = val
+}
+
+// SetTypes sets the value of Types.
+func (s *ProviderPage) SetTypes(val []ProviderType) {
+	s.Types = val
+}
+
+func (*ProviderPage) listProvidersRes() {}
+
+// Ref: #/components/schemas/ProviderRow
+type ProviderRow struct {
+	ID           string          `json:"id"`
+	Source       string          `json:"source"`
+	Type         string          `json:"type"`
+	ModelOrMode  string          `json:"model_or_mode"`
+	Members      string          `json:"members"`
+	State        string          `json:"state"`
+	Revision     string          `json:"revision"`
+	Reproducible bool            `json:"reproducible"`
+	ReadOnly     bool            `json:"read_only"`
+	Deleted      bool            `json:"deleted"`
+	Enabled      bool            `json:"enabled"`
+	Version      ProviderVersion `json:"version"`
+}
+
+// GetID returns the value of ID.
+func (s *ProviderRow) GetID() string {
+	return s.ID
+}
+
+// GetSource returns the value of Source.
+func (s *ProviderRow) GetSource() string {
+	return s.Source
+}
+
+// GetType returns the value of Type.
+func (s *ProviderRow) GetType() string {
+	return s.Type
+}
+
+// GetModelOrMode returns the value of ModelOrMode.
+func (s *ProviderRow) GetModelOrMode() string {
+	return s.ModelOrMode
+}
+
+// GetMembers returns the value of Members.
+func (s *ProviderRow) GetMembers() string {
+	return s.Members
+}
+
+// GetState returns the value of State.
+func (s *ProviderRow) GetState() string {
+	return s.State
+}
+
+// GetRevision returns the value of Revision.
+func (s *ProviderRow) GetRevision() string {
+	return s.Revision
+}
+
+// GetReproducible returns the value of Reproducible.
+func (s *ProviderRow) GetReproducible() bool {
+	return s.Reproducible
+}
+
+// GetReadOnly returns the value of ReadOnly.
+func (s *ProviderRow) GetReadOnly() bool {
+	return s.ReadOnly
+}
+
+// GetDeleted returns the value of Deleted.
+func (s *ProviderRow) GetDeleted() bool {
+	return s.Deleted
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *ProviderRow) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetVersion returns the value of Version.
+func (s *ProviderRow) GetVersion() ProviderVersion {
+	return s.Version
+}
+
+// SetID sets the value of ID.
+func (s *ProviderRow) SetID(val string) {
+	s.ID = val
+}
+
+// SetSource sets the value of Source.
+func (s *ProviderRow) SetSource(val string) {
+	s.Source = val
+}
+
+// SetType sets the value of Type.
+func (s *ProviderRow) SetType(val string) {
+	s.Type = val
+}
+
+// SetModelOrMode sets the value of ModelOrMode.
+func (s *ProviderRow) SetModelOrMode(val string) {
+	s.ModelOrMode = val
+}
+
+// SetMembers sets the value of Members.
+func (s *ProviderRow) SetMembers(val string) {
+	s.Members = val
+}
+
+// SetState sets the value of State.
+func (s *ProviderRow) SetState(val string) {
+	s.State = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *ProviderRow) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetReproducible sets the value of Reproducible.
+func (s *ProviderRow) SetReproducible(val bool) {
+	s.Reproducible = val
+}
+
+// SetReadOnly sets the value of ReadOnly.
+func (s *ProviderRow) SetReadOnly(val bool) {
+	s.ReadOnly = val
+}
+
+// SetDeleted sets the value of Deleted.
+func (s *ProviderRow) SetDeleted(val bool) {
+	s.Deleted = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *ProviderRow) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetVersion sets the value of Version.
+func (s *ProviderRow) SetVersion(val ProviderVersion) {
+	s.Version = val
+}
+
+// Ref: #/components/schemas/ProviderSelectRequest
+type ProviderSelectRequest struct {
+	ExpectedVersion ProviderVersion `json:"expected_version"`
+	Confirm         bool            `json:"confirm"`
+	Enabled         bool            `json:"enabled"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *ProviderSelectRequest) GetExpectedVersion() ProviderVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *ProviderSelectRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *ProviderSelectRequest) GetEnabled() bool {
+	return s.Enabled
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *ProviderSelectRequest) SetExpectedVersion(val ProviderVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *ProviderSelectRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *ProviderSelectRequest) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// Ref: #/components/schemas/ProviderSettings
+type ProviderSettings struct {
+	Model                   string `json:"model"`
+	ReasoningEffort         string `json:"reasoning_effort"`
+	Mode                    string `json:"mode"`
+	Timeout                 string `json:"timeout"`
+	BridgeVersion           string `json:"bridge_version"`
+	RegistryID              string `json:"registry_id"`
+	ModelConfigID           string `json:"model_config_id"`
+	ReasoningEffortConfigID string `json:"reasoning_effort_config_id"`
+	ExtraArgs               string `json:"extra_args"`
+	InheritEnv              string `json:"inherit_env"`
+	PoolMembers             string `json:"pool_members"`
+	McpServers              string `json:"mcp_servers"`
+	SystemInstructions      string `json:"system_instructions"`
+}
+
+// GetModel returns the value of Model.
+func (s *ProviderSettings) GetModel() string {
+	return s.Model
+}
+
+// GetReasoningEffort returns the value of ReasoningEffort.
+func (s *ProviderSettings) GetReasoningEffort() string {
+	return s.ReasoningEffort
+}
+
+// GetMode returns the value of Mode.
+func (s *ProviderSettings) GetMode() string {
+	return s.Mode
+}
+
+// GetTimeout returns the value of Timeout.
+func (s *ProviderSettings) GetTimeout() string {
+	return s.Timeout
+}
+
+// GetBridgeVersion returns the value of BridgeVersion.
+func (s *ProviderSettings) GetBridgeVersion() string {
+	return s.BridgeVersion
+}
+
+// GetRegistryID returns the value of RegistryID.
+func (s *ProviderSettings) GetRegistryID() string {
+	return s.RegistryID
+}
+
+// GetModelConfigID returns the value of ModelConfigID.
+func (s *ProviderSettings) GetModelConfigID() string {
+	return s.ModelConfigID
+}
+
+// GetReasoningEffortConfigID returns the value of ReasoningEffortConfigID.
+func (s *ProviderSettings) GetReasoningEffortConfigID() string {
+	return s.ReasoningEffortConfigID
+}
+
+// GetExtraArgs returns the value of ExtraArgs.
+func (s *ProviderSettings) GetExtraArgs() string {
+	return s.ExtraArgs
+}
+
+// GetInheritEnv returns the value of InheritEnv.
+func (s *ProviderSettings) GetInheritEnv() string {
+	return s.InheritEnv
+}
+
+// GetPoolMembers returns the value of PoolMembers.
+func (s *ProviderSettings) GetPoolMembers() string {
+	return s.PoolMembers
+}
+
+// GetMcpServers returns the value of McpServers.
+func (s *ProviderSettings) GetMcpServers() string {
+	return s.McpServers
+}
+
+// GetSystemInstructions returns the value of SystemInstructions.
+func (s *ProviderSettings) GetSystemInstructions() string {
+	return s.SystemInstructions
+}
+
+// SetModel sets the value of Model.
+func (s *ProviderSettings) SetModel(val string) {
+	s.Model = val
+}
+
+// SetReasoningEffort sets the value of ReasoningEffort.
+func (s *ProviderSettings) SetReasoningEffort(val string) {
+	s.ReasoningEffort = val
+}
+
+// SetMode sets the value of Mode.
+func (s *ProviderSettings) SetMode(val string) {
+	s.Mode = val
+}
+
+// SetTimeout sets the value of Timeout.
+func (s *ProviderSettings) SetTimeout(val string) {
+	s.Timeout = val
+}
+
+// SetBridgeVersion sets the value of BridgeVersion.
+func (s *ProviderSettings) SetBridgeVersion(val string) {
+	s.BridgeVersion = val
+}
+
+// SetRegistryID sets the value of RegistryID.
+func (s *ProviderSettings) SetRegistryID(val string) {
+	s.RegistryID = val
+}
+
+// SetModelConfigID sets the value of ModelConfigID.
+func (s *ProviderSettings) SetModelConfigID(val string) {
+	s.ModelConfigID = val
+}
+
+// SetReasoningEffortConfigID sets the value of ReasoningEffortConfigID.
+func (s *ProviderSettings) SetReasoningEffortConfigID(val string) {
+	s.ReasoningEffortConfigID = val
+}
+
+// SetExtraArgs sets the value of ExtraArgs.
+func (s *ProviderSettings) SetExtraArgs(val string) {
+	s.ExtraArgs = val
+}
+
+// SetInheritEnv sets the value of InheritEnv.
+func (s *ProviderSettings) SetInheritEnv(val string) {
+	s.InheritEnv = val
+}
+
+// SetPoolMembers sets the value of PoolMembers.
+func (s *ProviderSettings) SetPoolMembers(val string) {
+	s.PoolMembers = val
+}
+
+// SetMcpServers sets the value of McpServers.
+func (s *ProviderSettings) SetMcpServers(val string) {
+	s.McpServers = val
+}
+
+// SetSystemInstructions sets the value of SystemInstructions.
+func (s *ProviderSettings) SetSystemInstructions(val string) {
+	s.SystemInstructions = val
+}
+
+// Ref: #/components/schemas/ProviderType
+type ProviderType struct {
+	Type              string `json:"type"`
+	DriverClass       string `json:"driver_class"`
+	ShowAPIKey        bool   `json:"show_api_key"`
+	RequireAPIKey     bool   `json:"require_api_key"`
+	ShowEnvironment   bool   `json:"show_environment"`
+	ShowReasoning     bool   `json:"show_reasoning"`
+	ShowTimeout       bool   `json:"show_timeout"`
+	ShowBridgeVersion bool   `json:"show_bridge_version"`
+	ShowRegistryID    bool   `json:"show_registry_id"`
+}
+
+// GetType returns the value of Type.
+func (s *ProviderType) GetType() string {
+	return s.Type
+}
+
+// GetDriverClass returns the value of DriverClass.
+func (s *ProviderType) GetDriverClass() string {
+	return s.DriverClass
+}
+
+// GetShowAPIKey returns the value of ShowAPIKey.
+func (s *ProviderType) GetShowAPIKey() bool {
+	return s.ShowAPIKey
+}
+
+// GetRequireAPIKey returns the value of RequireAPIKey.
+func (s *ProviderType) GetRequireAPIKey() bool {
+	return s.RequireAPIKey
+}
+
+// GetShowEnvironment returns the value of ShowEnvironment.
+func (s *ProviderType) GetShowEnvironment() bool {
+	return s.ShowEnvironment
+}
+
+// GetShowReasoning returns the value of ShowReasoning.
+func (s *ProviderType) GetShowReasoning() bool {
+	return s.ShowReasoning
+}
+
+// GetShowTimeout returns the value of ShowTimeout.
+func (s *ProviderType) GetShowTimeout() bool {
+	return s.ShowTimeout
+}
+
+// GetShowBridgeVersion returns the value of ShowBridgeVersion.
+func (s *ProviderType) GetShowBridgeVersion() bool {
+	return s.ShowBridgeVersion
+}
+
+// GetShowRegistryID returns the value of ShowRegistryID.
+func (s *ProviderType) GetShowRegistryID() bool {
+	return s.ShowRegistryID
+}
+
+// SetType sets the value of Type.
+func (s *ProviderType) SetType(val string) {
+	s.Type = val
+}
+
+// SetDriverClass sets the value of DriverClass.
+func (s *ProviderType) SetDriverClass(val string) {
+	s.DriverClass = val
+}
+
+// SetShowAPIKey sets the value of ShowAPIKey.
+func (s *ProviderType) SetShowAPIKey(val bool) {
+	s.ShowAPIKey = val
+}
+
+// SetRequireAPIKey sets the value of RequireAPIKey.
+func (s *ProviderType) SetRequireAPIKey(val bool) {
+	s.RequireAPIKey = val
+}
+
+// SetShowEnvironment sets the value of ShowEnvironment.
+func (s *ProviderType) SetShowEnvironment(val bool) {
+	s.ShowEnvironment = val
+}
+
+// SetShowReasoning sets the value of ShowReasoning.
+func (s *ProviderType) SetShowReasoning(val bool) {
+	s.ShowReasoning = val
+}
+
+// SetShowTimeout sets the value of ShowTimeout.
+func (s *ProviderType) SetShowTimeout(val bool) {
+	s.ShowTimeout = val
+}
+
+// SetShowBridgeVersion sets the value of ShowBridgeVersion.
+func (s *ProviderType) SetShowBridgeVersion(val bool) {
+	s.ShowBridgeVersion = val
+}
+
+// SetShowRegistryID sets the value of ShowRegistryID.
+func (s *ProviderType) SetShowRegistryID(val bool) {
+	s.ShowRegistryID = val
+}
+
+type ProviderVersion string
+
+// Ref: #/components/schemas/ProviderWriteResult
+type ProviderWriteResult struct {
+	ID string `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *ProviderWriteResult) GetID() string {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *ProviderWriteResult) SetID(val string) {
+	s.ID = val
+}
+
+func (*ProviderWriteResult) createProviderRes() {}
+func (*ProviderWriteResult) updateProviderRes() {}
 
 // RefreshAccessBindingChannelBadRequest is response for RefreshAccessBindingChannel operation.
 type RefreshAccessBindingChannelBadRequest struct{}
@@ -3674,6 +4972,41 @@ func (s *ScheduleState) UnmarshalText(data []byte) error {
 
 type ScheduleVersion string
 
+// SelectProviderBadRequest is response for SelectProvider operation.
+type SelectProviderBadRequest struct{}
+
+func (*SelectProviderBadRequest) selectProviderRes() {}
+
+// SelectProviderConflict is response for SelectProvider operation.
+type SelectProviderConflict struct{}
+
+func (*SelectProviderConflict) selectProviderRes() {}
+
+// SelectProviderForbidden is response for SelectProvider operation.
+type SelectProviderForbidden struct{}
+
+func (*SelectProviderForbidden) selectProviderRes() {}
+
+// SelectProviderNoContent is response for SelectProvider operation.
+type SelectProviderNoContent struct{}
+
+func (*SelectProviderNoContent) selectProviderRes() {}
+
+// SelectProviderNotFound is response for SelectProvider operation.
+type SelectProviderNotFound struct{}
+
+func (*SelectProviderNotFound) selectProviderRes() {}
+
+// SelectProviderServiceUnavailable is response for SelectProvider operation.
+type SelectProviderServiceUnavailable struct{}
+
+func (*SelectProviderServiceUnavailable) selectProviderRes() {}
+
+// SelectProviderUnauthorized is response for SelectProvider operation.
+type SelectProviderUnauthorized struct{}
+
+func (*SelectProviderUnauthorized) selectProviderRes() {}
+
 // Ref: #/components/schemas/SessionCredentials
 type SessionCredentials struct {
 	AccessToken      string    `json:"accessToken"`
@@ -3969,6 +5302,36 @@ func (*UpdateAccessUserServiceUnavailable) updateAccessUserRes() {}
 type UpdateAccessUserUnauthorized struct{}
 
 func (*UpdateAccessUserUnauthorized) updateAccessUserRes() {}
+
+// UpdateProviderBadRequest is response for UpdateProvider operation.
+type UpdateProviderBadRequest struct{}
+
+func (*UpdateProviderBadRequest) updateProviderRes() {}
+
+// UpdateProviderConflict is response for UpdateProvider operation.
+type UpdateProviderConflict struct{}
+
+func (*UpdateProviderConflict) updateProviderRes() {}
+
+// UpdateProviderForbidden is response for UpdateProvider operation.
+type UpdateProviderForbidden struct{}
+
+func (*UpdateProviderForbidden) updateProviderRes() {}
+
+// UpdateProviderNotFound is response for UpdateProvider operation.
+type UpdateProviderNotFound struct{}
+
+func (*UpdateProviderNotFound) updateProviderRes() {}
+
+// UpdateProviderServiceUnavailable is response for UpdateProvider operation.
+type UpdateProviderServiceUnavailable struct{}
+
+func (*UpdateProviderServiceUnavailable) updateProviderRes() {}
+
+// UpdateProviderUnauthorized is response for UpdateProvider operation.
+type UpdateProviderUnauthorized struct{}
+
+func (*UpdateProviderUnauthorized) updateProviderRes() {}
 
 // UpdateScheduleBadRequest is response for UpdateSchedule operation.
 type UpdateScheduleBadRequest struct{}

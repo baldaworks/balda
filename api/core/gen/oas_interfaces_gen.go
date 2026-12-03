@@ -9,8 +9,16 @@ type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
 
+type CreateProviderRes interface {
+	createProviderRes()
+}
+
 type CreateScheduleRes interface {
 	createScheduleRes()
+}
+
+type DeleteProviderRes interface {
+	deleteProviderRes()
 }
 
 type DeleteScheduleRes interface {
@@ -41,6 +49,10 @@ type GetOverviewRes interface {
 	getOverviewRes()
 }
 
+type GetProviderRes interface {
+	getProviderRes()
+}
+
 type GetScheduleRes interface {
 	getScheduleRes()
 }
@@ -59,6 +71,10 @@ type IssueAccessInvitationRes interface {
 
 type ListAccessUsersRes interface {
 	listAccessUsersRes()
+}
+
+type ListProvidersRes interface {
+	listProvidersRes()
 }
 
 type ListScheduleRunsRes interface {
@@ -109,6 +125,10 @@ type RunScheduleRes interface {
 	runScheduleRes()
 }
 
+type SelectProviderRes interface {
+	selectProviderRes()
+}
+
 type SetScheduleEnabledRes interface {
 	setScheduleEnabledRes()
 }
@@ -119,6 +139,10 @@ type StartAccountPasskeyRes interface {
 
 type UpdateAccessUserRes interface {
 	updateAccessUserRes()
+}
+
+type UpdateProviderRes interface {
+	updateProviderRes()
 }
 
 type UpdateScheduleRes interface {

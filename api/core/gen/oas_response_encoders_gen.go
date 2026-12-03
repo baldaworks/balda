@@ -104,6 +104,56 @@ func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.Respons
 	}
 }
 
+func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderWriteResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateProviderNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateProviderServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -139,6 +189,49 @@ func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWri
 		return nil
 
 	case *CreateScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteProviderResponse(response DeleteProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteProviderNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteProviderNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteProviderServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -462,6 +555,56 @@ func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeGetProviderResponse(response GetProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderEditor:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetProviderNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetProviderServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -682,6 +825,56 @@ func encodeListAccessUsersResponse(response ListAccessUsersRes, w http.ResponseW
 		return nil
 
 	case *ListAccessUsersServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListProvidersResponse(response ListProvidersRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListProvidersBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListProvidersUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListProvidersForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListProvidersNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListProvidersConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListProvidersServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1212,6 +1405,49 @@ func encodeRunScheduleResponse(response RunScheduleRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeSelectProviderResponse(response SelectProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SelectProviderNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *SelectProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SelectProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SelectProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SelectProviderNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SelectProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *SelectProviderServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeSetScheduleEnabledResponse(response SetScheduleEnabledRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -1352,6 +1588,56 @@ func encodeUpdateAccessUserResponse(response UpdateAccessUserRes, w http.Respons
 		return nil
 
 	case *UpdateAccessUserServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateProviderResponse(response UpdateProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderWriteResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateProviderNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateProviderServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
