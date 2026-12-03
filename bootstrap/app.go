@@ -31,7 +31,7 @@ func Options() laravel.Options {
 				}
 				return next(r)
 			}))
-			m.Replace(middleware.TrimStrings{Except: []string{"new_password", "temporary_password"}})
+			m.Replace(middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment"}})
 			serializeSessions(&m.Web)
 			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})
 		},

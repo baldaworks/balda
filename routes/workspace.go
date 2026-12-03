@@ -13,6 +13,7 @@ var navigationRoutes = map[string]string{
 	"/agent":     "/v2/agent",
 	"/schedules": schedulesPath,
 	"/access":    accessPath,
+	"/providers": providersPath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {

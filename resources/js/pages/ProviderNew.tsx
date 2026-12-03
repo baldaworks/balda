@@ -1,0 +1,22 @@
+import { useState } from 'react';
+import Layout from '../Layout';
+import ProviderEditor, { type ProviderType } from '../ProviderEditor';
+
+export default function ProviderNew({ types, version }: { types: ProviderType[]; version: string }) {
+    const [selected, setSelected] = useState('');
+    const driver = types.find(type => type.type === selected);
+    return (
+        <Layout title="Add provider">
+            <section className="card">
+                <div className="card-body border-bottom">
+                    <label className="form-label" htmlFor="provider-type">Provider type</label>
+                    <select id="provider-type" className="form-select" value={selected} onChange={e => setSelected(e.target.value)}>
+                        <option value="">Select a provider type</option>
+                        {types.map(type => <option key={type.type} value={type.type}>{type.type}</option>)}
+                    </select>
+                </div>
+                {driver && <ProviderEditor driver={driver} version={version} key={driver.type} />}
+            </section>
+        </Layout>
+    );
+}
