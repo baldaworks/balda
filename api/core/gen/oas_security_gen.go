@@ -34,19 +34,25 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 
 // operationRolesBearer is a private map storing roles per operation.
 var operationRolesBearer = map[string][]string{
-	CreateScheduleOperation:     []string{},
-	DeleteScheduleOperation:     []string{},
-	GetAgentOperation:           []string{},
-	GetOverviewOperation:        []string{},
-	GetScheduleOperation:        []string{},
-	GetScheduleRunOperation:     []string{},
-	GetViewerOperation:          []string{},
-	ListScheduleRunsOperation:   []string{},
-	ListSchedulesOperation:      []string{},
-	LogoutSessionOperation:      []string{},
-	RunScheduleOperation:        []string{},
-	SetScheduleEnabledOperation: []string{},
-	UpdateScheduleOperation:     []string{},
+	CreateScheduleOperation:         []string{},
+	DeleteScheduleOperation:         []string{},
+	DisableAccountPasskeyOperation:  []string{},
+	FinishAccountPasskeyOperation:   []string{},
+	GetAccountOperation:             []string{},
+	GetAgentOperation:               []string{},
+	GetOverviewOperation:            []string{},
+	GetScheduleOperation:            []string{},
+	GetScheduleRunOperation:         []string{},
+	GetViewerOperation:              []string{},
+	ListScheduleRunsOperation:       []string{},
+	ListSchedulesOperation:          []string{},
+	LogoutSessionOperation:          []string{},
+	ReplaceAccountPasswordOperation: []string{},
+	RevokeAccountSessionOperation:   []string{},
+	RunScheduleOperation:            []string{},
+	SetScheduleEnabledOperation:     []string{},
+	StartAccountPasskeyOperation:    []string{},
+	UpdateScheduleOperation:         []string{},
 }
 
 // GetRolesForBearer returns the required roles for the given operation.

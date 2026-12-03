@@ -9,6 +9,18 @@ type DeleteScheduleRes interface {
 	deleteScheduleRes()
 }
 
+type DisableAccountPasskeyRes interface {
+	disableAccountPasskeyRes()
+}
+
+type FinishAccountPasskeyRes interface {
+	finishAccountPasskeyRes()
+}
+
+type GetAccountRes interface {
+	getAccountRes()
+}
+
 type GetAgentRes interface {
 	getAgentRes()
 }
@@ -49,12 +61,24 @@ type RefreshSessionRes interface {
 	refreshSessionRes()
 }
 
+type ReplaceAccountPasswordRes interface {
+	replaceAccountPasswordRes()
+}
+
+type RevokeAccountSessionRes interface {
+	revokeAccountSessionRes()
+}
+
 type RunScheduleRes interface {
 	runScheduleRes()
 }
 
 type SetScheduleEnabledRes interface {
 	setScheduleEnabledRes()
+}
+
+type StartAccountPasskeyRes interface {
+	startAccountPasskeyRes()
 }
 
 type UpdateScheduleRes interface {

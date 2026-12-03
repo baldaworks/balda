@@ -24,6 +24,34 @@ func encodeCreateScheduleRequest(
 	return nil
 }
 
+func encodeDisableAccountPasskeyRequest(
+	req *DisableAccountPasskeyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeFinishAccountPasskeyRequest(
+	req *FinishAccountPasskeyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeLoginSessionRequest(
 	req *LoginRequest,
 	r *http.Request,
@@ -52,6 +80,34 @@ func encodeRefreshSessionRequest(
 	return nil
 }
 
+func encodeReplaceAccountPasswordRequest(
+	req *AccountPasswordRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRevokeAccountSessionRequest(
+	req *RevokeAccountSessionRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeRunScheduleRequest(
 	req *ScheduleRunRequest,
 	r *http.Request,
@@ -68,6 +124,20 @@ func encodeRunScheduleRequest(
 
 func encodeSetScheduleEnabledRequest(
 	req *ScheduleSelection,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeStartAccountPasskeyRequest(
+	req *StartAccountPasskeyRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -61,11 +61,11 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusConflict
 	case errors.Is(err, security.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
-	case errors.Is(err, schedulecmd.ErrInvalid):
+	case errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
-	case errors.Is(err, schedulecmd.ErrNotFound):
+	case errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
 		code = http.StatusNotFound
-	case errors.Is(err, schedulecmd.ErrConflict):
+	case errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
 		code = http.StatusConflict
 	case errors.Is(err, schedulecmd.ErrUnavailable):
 		code = http.StatusServiceUnavailable
@@ -87,8 +87,11 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		}
 		return nil, schedulecmd.ErrUnavailable
 	}
-	if operation == coreapi.LogoutSessionOperation {
+	switch operation {
+	case coreapi.LogoutSessionOperation:
 		return context.WithValue(ctx, logoutTokenKey{}, b.Token), nil
+	case coreapi.ReplaceAccountPasswordOperation:
+		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: b.Token, Principal: p}), nil
 	}
 	if p.Assurance != usercmd.SessionAssuranceNormal {
 		return nil, security.ErrForbidden
@@ -96,6 +99,9 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 	switch operation {
 	case coreapi.GetViewerOperation, coreapi.GetOverviewOperation, coreapi.GetAgentOperation:
 		return context.WithValue(ctx, workspacePrincipalKey{}, p), nil
+	case coreapi.GetAccountOperation, coreapi.RevokeAccountSessionOperation, coreapi.StartAccountPasskeyOperation,
+		coreapi.FinishAccountPasskeyOperation, coreapi.DisableAccountPasskeyOperation:
+		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: b.Token, Principal: p}), nil
 	}
 	if p.User.Role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden

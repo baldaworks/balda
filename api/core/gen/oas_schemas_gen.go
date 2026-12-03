@@ -9,6 +9,395 @@ import (
 	"github.com/go-faster/jx"
 )
 
+// Ref: #/components/schemas/Account
+type Account struct {
+	Username    string                  `json:"username"`
+	DisplayName string                  `json:"display_name"`
+	Role        string                  `json:"role"`
+	Bindings    []AccountBinding        `json:"bindings"`
+	Sessions    []AccountSession        `json:"sessions"`
+	NextSession OptString               `json:"next_session"`
+	Passkey     OptAccountPasskeyStatus `json:"passkey"`
+}
+
+// GetUsername returns the value of Username.
+func (s *Account) GetUsername() string {
+	return s.Username
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *Account) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetRole returns the value of Role.
+func (s *Account) GetRole() string {
+	return s.Role
+}
+
+// GetBindings returns the value of Bindings.
+func (s *Account) GetBindings() []AccountBinding {
+	return s.Bindings
+}
+
+// GetSessions returns the value of Sessions.
+func (s *Account) GetSessions() []AccountSession {
+	return s.Sessions
+}
+
+// GetNextSession returns the value of NextSession.
+func (s *Account) GetNextSession() OptString {
+	return s.NextSession
+}
+
+// GetPasskey returns the value of Passkey.
+func (s *Account) GetPasskey() OptAccountPasskeyStatus {
+	return s.Passkey
+}
+
+// SetUsername sets the value of Username.
+func (s *Account) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *Account) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetRole sets the value of Role.
+func (s *Account) SetRole(val string) {
+	s.Role = val
+}
+
+// SetBindings sets the value of Bindings.
+func (s *Account) SetBindings(val []AccountBinding) {
+	s.Bindings = val
+}
+
+// SetSessions sets the value of Sessions.
+func (s *Account) SetSessions(val []AccountSession) {
+	s.Sessions = val
+}
+
+// SetNextSession sets the value of NextSession.
+func (s *Account) SetNextSession(val OptString) {
+	s.NextSession = val
+}
+
+// SetPasskey sets the value of Passkey.
+func (s *Account) SetPasskey(val OptAccountPasskeyStatus) {
+	s.Passkey = val
+}
+
+func (*Account) getAccountRes() {}
+
+// Ref: #/components/schemas/AccountBinding
+type AccountBinding struct {
+	Channel           string `json:"channel"`
+	Principal         string `json:"principal"`
+	DisplayName       string `json:"display_name"`
+	ProviderUsername  string `json:"provider_username"`
+	ProviderFirstName string `json:"provider_first_name"`
+}
+
+// GetChannel returns the value of Channel.
+func (s *AccountBinding) GetChannel() string {
+	return s.Channel
+}
+
+// GetPrincipal returns the value of Principal.
+func (s *AccountBinding) GetPrincipal() string {
+	return s.Principal
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *AccountBinding) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetProviderUsername returns the value of ProviderUsername.
+func (s *AccountBinding) GetProviderUsername() string {
+	return s.ProviderUsername
+}
+
+// GetProviderFirstName returns the value of ProviderFirstName.
+func (s *AccountBinding) GetProviderFirstName() string {
+	return s.ProviderFirstName
+}
+
+// SetChannel sets the value of Channel.
+func (s *AccountBinding) SetChannel(val string) {
+	s.Channel = val
+}
+
+// SetPrincipal sets the value of Principal.
+func (s *AccountBinding) SetPrincipal(val string) {
+	s.Principal = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *AccountBinding) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetProviderUsername sets the value of ProviderUsername.
+func (s *AccountBinding) SetProviderUsername(val string) {
+	s.ProviderUsername = val
+}
+
+// SetProviderFirstName sets the value of ProviderFirstName.
+func (s *AccountBinding) SetProviderFirstName(val string) {
+	s.ProviderFirstName = val
+}
+
+// Ref: #/components/schemas/AccountPasskeyChallenge
+type AccountPasskeyChallenge struct {
+	Transaction string                         `json:"transaction"`
+	Options     AccountPasskeyChallengeOptions `json:"options"`
+}
+
+// GetTransaction returns the value of Transaction.
+func (s *AccountPasskeyChallenge) GetTransaction() string {
+	return s.Transaction
+}
+
+// GetOptions returns the value of Options.
+func (s *AccountPasskeyChallenge) GetOptions() AccountPasskeyChallengeOptions {
+	return s.Options
+}
+
+// SetTransaction sets the value of Transaction.
+func (s *AccountPasskeyChallenge) SetTransaction(val string) {
+	s.Transaction = val
+}
+
+// SetOptions sets the value of Options.
+func (s *AccountPasskeyChallenge) SetOptions(val AccountPasskeyChallengeOptions) {
+	s.Options = val
+}
+
+func (*AccountPasskeyChallenge) startAccountPasskeyRes() {}
+
+type AccountPasskeyChallengeOptions map[string]jx.Raw
+
+func (s *AccountPasskeyChallengeOptions) init() AccountPasskeyChallengeOptions {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// Ref: #/components/schemas/AccountPasskeyMode
+type AccountPasskeyMode string
+
+const (
+	AccountPasskeyModeEnable  AccountPasskeyMode = "enable"
+	AccountPasskeyModeReplace AccountPasskeyMode = "replace"
+)
+
+// AllValues returns all AccountPasskeyMode values.
+func (AccountPasskeyMode) AllValues() []AccountPasskeyMode {
+	return []AccountPasskeyMode{
+		AccountPasskeyModeEnable,
+		AccountPasskeyModeReplace,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AccountPasskeyMode) MarshalText() ([]byte, error) {
+	switch s {
+	case AccountPasskeyModeEnable:
+		return []byte(s), nil
+	case AccountPasskeyModeReplace:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AccountPasskeyMode) UnmarshalText(data []byte) error {
+	switch AccountPasskeyMode(data) {
+	case AccountPasskeyModeEnable:
+		*s = AccountPasskeyModeEnable
+		return nil
+	case AccountPasskeyModeReplace:
+		*s = AccountPasskeyModeReplace
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AccountPasskeyStatus
+type AccountPasskeyStatus struct {
+	Enabled    bool        `json:"enabled"`
+	Available  bool        `json:"available"`
+	CreatedAt  OptDateTime `json:"created_at"`
+	LastUsedAt OptDateTime `json:"last_used_at"`
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *AccountPasskeyStatus) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetAvailable returns the value of Available.
+func (s *AccountPasskeyStatus) GetAvailable() bool {
+	return s.Available
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *AccountPasskeyStatus) GetCreatedAt() OptDateTime {
+	return s.CreatedAt
+}
+
+// GetLastUsedAt returns the value of LastUsedAt.
+func (s *AccountPasskeyStatus) GetLastUsedAt() OptDateTime {
+	return s.LastUsedAt
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *AccountPasskeyStatus) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetAvailable sets the value of Available.
+func (s *AccountPasskeyStatus) SetAvailable(val bool) {
+	s.Available = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *AccountPasskeyStatus) SetCreatedAt(val OptDateTime) {
+	s.CreatedAt = val
+}
+
+// SetLastUsedAt sets the value of LastUsedAt.
+func (s *AccountPasskeyStatus) SetLastUsedAt(val OptDateTime) {
+	s.LastUsedAt = val
+}
+
+// Ref: #/components/schemas/AccountPasswordRequest
+type AccountPasswordRequest struct {
+	CurrentPassword string `json:"current_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+// GetCurrentPassword returns the value of CurrentPassword.
+func (s *AccountPasswordRequest) GetCurrentPassword() string {
+	return s.CurrentPassword
+}
+
+// GetNewPassword returns the value of NewPassword.
+func (s *AccountPasswordRequest) GetNewPassword() string {
+	return s.NewPassword
+}
+
+// SetCurrentPassword sets the value of CurrentPassword.
+func (s *AccountPasswordRequest) SetCurrentPassword(val string) {
+	s.CurrentPassword = val
+}
+
+// SetNewPassword sets the value of NewPassword.
+func (s *AccountPasswordRequest) SetNewPassword(val string) {
+	s.NewPassword = val
+}
+
+// Ref: #/components/schemas/AccountSession
+type AccountSession struct {
+	ID         string    `json:"id"`
+	Assurance  string    `json:"assurance"`
+	Current    bool      `json:"current"`
+	CreatedAt  time.Time `json:"created_at"`
+	LastSeenAt time.Time `json:"last_seen_at"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	Device     string    `json:"device"`
+	Peer       string    `json:"peer"`
+}
+
+// GetID returns the value of ID.
+func (s *AccountSession) GetID() string {
+	return s.ID
+}
+
+// GetAssurance returns the value of Assurance.
+func (s *AccountSession) GetAssurance() string {
+	return s.Assurance
+}
+
+// GetCurrent returns the value of Current.
+func (s *AccountSession) GetCurrent() bool {
+	return s.Current
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *AccountSession) GetCreatedAt() time.Time {
+	return s.CreatedAt
+}
+
+// GetLastSeenAt returns the value of LastSeenAt.
+func (s *AccountSession) GetLastSeenAt() time.Time {
+	return s.LastSeenAt
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *AccountSession) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// GetDevice returns the value of Device.
+func (s *AccountSession) GetDevice() string {
+	return s.Device
+}
+
+// GetPeer returns the value of Peer.
+func (s *AccountSession) GetPeer() string {
+	return s.Peer
+}
+
+// SetID sets the value of ID.
+func (s *AccountSession) SetID(val string) {
+	s.ID = val
+}
+
+// SetAssurance sets the value of Assurance.
+func (s *AccountSession) SetAssurance(val string) {
+	s.Assurance = val
+}
+
+// SetCurrent sets the value of Current.
+func (s *AccountSession) SetCurrent(val bool) {
+	s.Current = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *AccountSession) SetCreatedAt(val time.Time) {
+	s.CreatedAt = val
+}
+
+// SetLastSeenAt sets the value of LastSeenAt.
+func (s *AccountSession) SetLastSeenAt(val time.Time) {
+	s.LastSeenAt = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *AccountSession) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// SetDevice sets the value of Device.
+func (s *AccountSession) SetDevice(val string) {
+	s.Device = val
+}
+
+// SetPeer sets the value of Peer.
+func (s *AccountSession) SetPeer(val string) {
+	s.Peer = val
+}
+
 // Ref: #/components/schemas/Agent
 type Agent struct {
 	Profile           string `json:"profile"`
@@ -224,6 +613,192 @@ func (*DeleteScheduleServiceUnavailable) deleteScheduleRes() {}
 type DeleteScheduleUnauthorized struct{}
 
 func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
+
+// DisableAccountPasskeyBadRequest is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyBadRequest struct{}
+
+func (*DisableAccountPasskeyBadRequest) disableAccountPasskeyRes() {}
+
+// DisableAccountPasskeyConflict is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyConflict struct{}
+
+func (*DisableAccountPasskeyConflict) disableAccountPasskeyRes() {}
+
+// DisableAccountPasskeyForbidden is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyForbidden struct{}
+
+func (*DisableAccountPasskeyForbidden) disableAccountPasskeyRes() {}
+
+// DisableAccountPasskeyNotFound is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyNotFound struct{}
+
+func (*DisableAccountPasskeyNotFound) disableAccountPasskeyRes() {}
+
+// Ref: #/components/schemas/DisableAccountPasskeyRequest
+type DisableAccountPasskeyRequest struct {
+	Password string `json:"password"`
+	Confirm  bool   `json:"confirm"`
+}
+
+// GetPassword returns the value of Password.
+func (s *DisableAccountPasskeyRequest) GetPassword() string {
+	return s.Password
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *DisableAccountPasskeyRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetPassword sets the value of Password.
+func (s *DisableAccountPasskeyRequest) SetPassword(val string) {
+	s.Password = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *DisableAccountPasskeyRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// DisableAccountPasskeyServiceUnavailable is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyServiceUnavailable struct{}
+
+func (*DisableAccountPasskeyServiceUnavailable) disableAccountPasskeyRes() {}
+
+// DisableAccountPasskeyUnauthorized is response for DisableAccountPasskey operation.
+type DisableAccountPasskeyUnauthorized struct{}
+
+func (*DisableAccountPasskeyUnauthorized) disableAccountPasskeyRes() {}
+
+// FinishAccountPasskeyBadRequest is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyBadRequest struct{}
+
+func (*FinishAccountPasskeyBadRequest) finishAccountPasskeyRes() {}
+
+// FinishAccountPasskeyConflict is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyConflict struct{}
+
+func (*FinishAccountPasskeyConflict) finishAccountPasskeyRes() {}
+
+// FinishAccountPasskeyForbidden is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyForbidden struct{}
+
+func (*FinishAccountPasskeyForbidden) finishAccountPasskeyRes() {}
+
+// FinishAccountPasskeyNotFound is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyNotFound struct{}
+
+func (*FinishAccountPasskeyNotFound) finishAccountPasskeyRes() {}
+
+// Ref: #/components/schemas/FinishAccountPasskeyRequest
+type FinishAccountPasskeyRequest struct {
+	Mode        AccountPasskeyMode                     `json:"mode"`
+	Transaction string                                 `json:"transaction"`
+	Browser     string                                 `json:"browser"`
+	Csrf        string                                 `json:"csrf"`
+	Attestation FinishAccountPasskeyRequestAttestation `json:"attestation"`
+}
+
+// GetMode returns the value of Mode.
+func (s *FinishAccountPasskeyRequest) GetMode() AccountPasskeyMode {
+	return s.Mode
+}
+
+// GetTransaction returns the value of Transaction.
+func (s *FinishAccountPasskeyRequest) GetTransaction() string {
+	return s.Transaction
+}
+
+// GetBrowser returns the value of Browser.
+func (s *FinishAccountPasskeyRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *FinishAccountPasskeyRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// GetAttestation returns the value of Attestation.
+func (s *FinishAccountPasskeyRequest) GetAttestation() FinishAccountPasskeyRequestAttestation {
+	return s.Attestation
+}
+
+// SetMode sets the value of Mode.
+func (s *FinishAccountPasskeyRequest) SetMode(val AccountPasskeyMode) {
+	s.Mode = val
+}
+
+// SetTransaction sets the value of Transaction.
+func (s *FinishAccountPasskeyRequest) SetTransaction(val string) {
+	s.Transaction = val
+}
+
+// SetBrowser sets the value of Browser.
+func (s *FinishAccountPasskeyRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *FinishAccountPasskeyRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// SetAttestation sets the value of Attestation.
+func (s *FinishAccountPasskeyRequest) SetAttestation(val FinishAccountPasskeyRequestAttestation) {
+	s.Attestation = val
+}
+
+type FinishAccountPasskeyRequestAttestation map[string]jx.Raw
+
+func (s *FinishAccountPasskeyRequestAttestation) init() FinishAccountPasskeyRequestAttestation {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// FinishAccountPasskeyServiceUnavailable is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyServiceUnavailable struct{}
+
+func (*FinishAccountPasskeyServiceUnavailable) finishAccountPasskeyRes() {}
+
+// FinishAccountPasskeyUnauthorized is response for FinishAccountPasskey operation.
+type FinishAccountPasskeyUnauthorized struct{}
+
+func (*FinishAccountPasskeyUnauthorized) finishAccountPasskeyRes() {}
+
+// GetAccountBadRequest is response for GetAccount operation.
+type GetAccountBadRequest struct{}
+
+func (*GetAccountBadRequest) getAccountRes() {}
+
+// GetAccountConflict is response for GetAccount operation.
+type GetAccountConflict struct{}
+
+func (*GetAccountConflict) getAccountRes() {}
+
+// GetAccountForbidden is response for GetAccount operation.
+type GetAccountForbidden struct{}
+
+func (*GetAccountForbidden) getAccountRes() {}
+
+// GetAccountNotFound is response for GetAccount operation.
+type GetAccountNotFound struct{}
+
+func (*GetAccountNotFound) getAccountRes() {}
+
+// GetAccountServiceUnavailable is response for GetAccount operation.
+type GetAccountServiceUnavailable struct{}
+
+func (*GetAccountServiceUnavailable) getAccountRes() {}
+
+// GetAccountUnauthorized is response for GetAccount operation.
+type GetAccountUnauthorized struct{}
+
+func (*GetAccountUnauthorized) getAccountRes() {}
 
 // GetAgentForbidden is response for GetAgent operation.
 type GetAgentForbidden struct{}
@@ -695,6 +1270,52 @@ func (s *NavItem) SetHref(val string) {
 // SetIcon sets the value of Icon.
 func (s *NavItem) SetIcon(val string) {
 	s.Icon = val
+}
+
+// NewOptAccountPasskeyStatus returns new OptAccountPasskeyStatus with value set to v.
+func NewOptAccountPasskeyStatus(v AccountPasskeyStatus) OptAccountPasskeyStatus {
+	return OptAccountPasskeyStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAccountPasskeyStatus is optional AccountPasskeyStatus.
+type OptAccountPasskeyStatus struct {
+	Value AccountPasskeyStatus
+	Set   bool
+}
+
+// IsSet returns true if OptAccountPasskeyStatus was set.
+func (o OptAccountPasskeyStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAccountPasskeyStatus) Reset() {
+	var v AccountPasskeyStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAccountPasskeyStatus) SetTo(v AccountPasskeyStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAccountPasskeyStatus) Get() (v AccountPasskeyStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAccountPasskeyStatus) Or(d AccountPasskeyStatus) AccountPasskeyStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
 }
 
 // NewOptBool returns new OptBool with value set to v.
@@ -1289,6 +1910,86 @@ type RefreshSessionUnauthorized struct{}
 
 func (*RefreshSessionUnauthorized) refreshSessionRes() {}
 
+// ReplaceAccountPasswordBadRequest is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordBadRequest struct{}
+
+func (*ReplaceAccountPasswordBadRequest) replaceAccountPasswordRes() {}
+
+// ReplaceAccountPasswordConflict is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordConflict struct{}
+
+func (*ReplaceAccountPasswordConflict) replaceAccountPasswordRes() {}
+
+// ReplaceAccountPasswordForbidden is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordForbidden struct{}
+
+func (*ReplaceAccountPasswordForbidden) replaceAccountPasswordRes() {}
+
+// ReplaceAccountPasswordNotFound is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordNotFound struct{}
+
+func (*ReplaceAccountPasswordNotFound) replaceAccountPasswordRes() {}
+
+// ReplaceAccountPasswordServiceUnavailable is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordServiceUnavailable struct{}
+
+func (*ReplaceAccountPasswordServiceUnavailable) replaceAccountPasswordRes() {}
+
+// ReplaceAccountPasswordUnauthorized is response for ReplaceAccountPassword operation.
+type ReplaceAccountPasswordUnauthorized struct{}
+
+func (*ReplaceAccountPasswordUnauthorized) replaceAccountPasswordRes() {}
+
+// RevokeAccountSessionBadRequest is response for RevokeAccountSession operation.
+type RevokeAccountSessionBadRequest struct{}
+
+func (*RevokeAccountSessionBadRequest) revokeAccountSessionRes() {}
+
+// RevokeAccountSessionConflict is response for RevokeAccountSession operation.
+type RevokeAccountSessionConflict struct{}
+
+func (*RevokeAccountSessionConflict) revokeAccountSessionRes() {}
+
+// RevokeAccountSessionForbidden is response for RevokeAccountSession operation.
+type RevokeAccountSessionForbidden struct{}
+
+func (*RevokeAccountSessionForbidden) revokeAccountSessionRes() {}
+
+// RevokeAccountSessionNoContent is response for RevokeAccountSession operation.
+type RevokeAccountSessionNoContent struct{}
+
+func (*RevokeAccountSessionNoContent) revokeAccountSessionRes() {}
+
+// RevokeAccountSessionNotFound is response for RevokeAccountSession operation.
+type RevokeAccountSessionNotFound struct{}
+
+func (*RevokeAccountSessionNotFound) revokeAccountSessionRes() {}
+
+// Ref: #/components/schemas/RevokeAccountSessionRequest
+type RevokeAccountSessionRequest struct {
+	ConfirmCurrent bool `json:"confirm_current"`
+}
+
+// GetConfirmCurrent returns the value of ConfirmCurrent.
+func (s *RevokeAccountSessionRequest) GetConfirmCurrent() bool {
+	return s.ConfirmCurrent
+}
+
+// SetConfirmCurrent sets the value of ConfirmCurrent.
+func (s *RevokeAccountSessionRequest) SetConfirmCurrent(val bool) {
+	s.ConfirmCurrent = val
+}
+
+// RevokeAccountSessionServiceUnavailable is response for RevokeAccountSession operation.
+type RevokeAccountSessionServiceUnavailable struct{}
+
+func (*RevokeAccountSessionServiceUnavailable) revokeAccountSessionRes() {}
+
+// RevokeAccountSessionUnauthorized is response for RevokeAccountSession operation.
+type RevokeAccountSessionUnauthorized struct{}
+
+func (*RevokeAccountSessionUnauthorized) revokeAccountSessionRes() {}
+
 // RunScheduleBadRequest is response for RunSchedule operation.
 type RunScheduleBadRequest struct{}
 
@@ -1812,9 +2513,12 @@ func (s *SessionCredentials) SetAssurance(val string) {
 	s.Assurance = val
 }
 
-func (*SessionCredentials) loginSessionRes()   {}
-func (*SessionCredentials) refreshSessionRes() {}
-func (*SessionCredentials) verifySessionRes()  {}
+func (*SessionCredentials) disableAccountPasskeyRes()  {}
+func (*SessionCredentials) finishAccountPasskeyRes()   {}
+func (*SessionCredentials) loginSessionRes()           {}
+func (*SessionCredentials) refreshSessionRes()         {}
+func (*SessionCredentials) replaceAccountPasswordRes() {}
+func (*SessionCredentials) verifySessionRes()          {}
 
 // SetScheduleEnabledBadRequest is response for SetScheduleEnabled operation.
 type SetScheduleEnabledBadRequest struct{}
@@ -1845,6 +2549,95 @@ func (*SetScheduleEnabledServiceUnavailable) setScheduleEnabledRes() {}
 type SetScheduleEnabledUnauthorized struct{}
 
 func (*SetScheduleEnabledUnauthorized) setScheduleEnabledRes() {}
+
+// StartAccountPasskeyBadRequest is response for StartAccountPasskey operation.
+type StartAccountPasskeyBadRequest struct{}
+
+func (*StartAccountPasskeyBadRequest) startAccountPasskeyRes() {}
+
+// StartAccountPasskeyConflict is response for StartAccountPasskey operation.
+type StartAccountPasskeyConflict struct{}
+
+func (*StartAccountPasskeyConflict) startAccountPasskeyRes() {}
+
+// StartAccountPasskeyForbidden is response for StartAccountPasskey operation.
+type StartAccountPasskeyForbidden struct{}
+
+func (*StartAccountPasskeyForbidden) startAccountPasskeyRes() {}
+
+// StartAccountPasskeyNotFound is response for StartAccountPasskey operation.
+type StartAccountPasskeyNotFound struct{}
+
+func (*StartAccountPasskeyNotFound) startAccountPasskeyRes() {}
+
+// Ref: #/components/schemas/StartAccountPasskeyRequest
+type StartAccountPasskeyRequest struct {
+	Mode     AccountPasskeyMode `json:"mode"`
+	Password string             `json:"password"`
+	Confirm  bool               `json:"confirm"`
+	Browser  string             `json:"browser"`
+	Csrf     string             `json:"csrf"`
+}
+
+// GetMode returns the value of Mode.
+func (s *StartAccountPasskeyRequest) GetMode() AccountPasskeyMode {
+	return s.Mode
+}
+
+// GetPassword returns the value of Password.
+func (s *StartAccountPasskeyRequest) GetPassword() string {
+	return s.Password
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *StartAccountPasskeyRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// GetBrowser returns the value of Browser.
+func (s *StartAccountPasskeyRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *StartAccountPasskeyRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// SetMode sets the value of Mode.
+func (s *StartAccountPasskeyRequest) SetMode(val AccountPasskeyMode) {
+	s.Mode = val
+}
+
+// SetPassword sets the value of Password.
+func (s *StartAccountPasskeyRequest) SetPassword(val string) {
+	s.Password = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *StartAccountPasskeyRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// SetBrowser sets the value of Browser.
+func (s *StartAccountPasskeyRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *StartAccountPasskeyRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// StartAccountPasskeyServiceUnavailable is response for StartAccountPasskey operation.
+type StartAccountPasskeyServiceUnavailable struct{}
+
+func (*StartAccountPasskeyServiceUnavailable) startAccountPasskeyRes() {}
+
+// StartAccountPasskeyUnauthorized is response for StartAccountPasskey operation.
+type StartAccountPasskeyUnauthorized struct{}
+
+func (*StartAccountPasskeyUnauthorized) startAccountPasskeyRes() {}
 
 // UpdateScheduleBadRequest is response for UpdateSchedule operation.
 type UpdateScheduleBadRequest struct{}

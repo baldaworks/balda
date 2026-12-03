@@ -248,3 +248,68 @@ func TestCoreScheduleMutations(t *testing.T) {
 	require.ErrorIs(t, err, schedulecmd.ErrForbidden)
 	request(http.MethodGet, "/daily", credentials.AccessToken, "", http.StatusNotFound)
 }
+
+func TestCoreAccountPasswordAndSession(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	admin := bootstrapTestUser("administrator", usercmd.CredentialStateActive, true, time.Now().UTC())
+	createAccessTestUser(t, provider.Users(), admin)
+	temporary := bootstrapTestUser("temporary", usercmd.CredentialStateTemporary, false, time.Now().UTC())
+	temporary.Role = usercmd.RoleOperator
+	createAccessTestUser(t, provider.Users(), temporary)
+	securityService, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	restricted, err := securityService.Login(t.Context(), temporary.Username, []byte(validPassword))
+	require.NoError(t, err)
+	require.Equal(t, usercmd.SessionAssuranceRestricted, restricted.Assurance)
+	runtime := Runtime{config: cfg, provider: provider}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	request := func(method, path, token string, body any, status int) []byte {
+		t.Helper()
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		r := httptest.NewRequest(method, "/api/core/v1"+path, strings.NewReader(string(data)))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code, "%s %s", method, path)
+		return w.Body.Bytes()
+	}
+
+	request(http.MethodGet, "/account", restricted.AccessToken, nil, http.StatusForbidden)
+	request(http.MethodGet, "/overview", restricted.AccessToken, nil, http.StatusForbidden)
+	machine, err := runtime.CreateServiceAccount(t.Context(), "machine", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	request(http.MethodGet, "/account", machine, nil, http.StatusForbidden)
+	request(http.MethodPut, "/account/password", machine, coreapi.AccountPasswordRequest{
+		CurrentPassword: validPassword, NewPassword: validPassword,
+	}, http.StatusForbidden)
+
+	const nextPassword = " a new synthetic credential! "
+	var credentials coreapi.SessionCredentials
+	data := request(http.MethodPut, "/account/password", restricted.AccessToken, coreapi.AccountPasswordRequest{
+		CurrentPassword: validPassword, NewPassword: nextPassword,
+	}, http.StatusOK)
+	require.NoError(t, json.Unmarshal(data, &credentials))
+	require.Equal(t, "normal", credentials.Assurance)
+	request(http.MethodGet, "/account", restricted.AccessToken, nil, http.StatusUnauthorized)
+	_, err = securityService.Login(t.Context(), temporary.Username, []byte(validPassword))
+	require.Error(t, err)
+
+	var account coreapi.Account
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/account", credentials.AccessToken, nil, http.StatusOK), &account))
+	require.Equal(t, temporary.Username, account.Username)
+	require.False(t, account.Passkey.IsSet())
+	require.Len(t, account.Sessions, 1)
+	require.True(t, account.Sessions[0].Current)
+	revokePath := "/account/sessions/" + url.PathEscape(account.Sessions[0].ID)
+	request(http.MethodDelete, revokePath, credentials.AccessToken, coreapi.RevokeAccountSessionRequest{}, http.StatusBadRequest)
+	request(http.MethodDelete, revokePath, credentials.AccessToken, coreapi.RevokeAccountSessionRequest{ConfirmCurrent: true}, http.StatusNoContent)
+	request(http.MethodGet, "/account", credentials.AccessToken, nil, http.StatusUnauthorized)
+}

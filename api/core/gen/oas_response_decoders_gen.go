@@ -105,6 +105,210 @@ func decodeDeleteScheduleResponse(resp *http.Response) (res DeleteScheduleRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeDisableAccountPasskeyResponse(resp *http.Response) (res DisableAccountPasskeyRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SessionCredentials
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &DisableAccountPasskeyBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DisableAccountPasskeyUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DisableAccountPasskeyForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DisableAccountPasskeyNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DisableAccountPasskeyConflict{}, nil
+	case 503:
+		// Code 503.
+		return &DisableAccountPasskeyServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeFinishAccountPasskeyResponse(resp *http.Response) (res FinishAccountPasskeyRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SessionCredentials
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &FinishAccountPasskeyBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &FinishAccountPasskeyUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &FinishAccountPasskeyForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &FinishAccountPasskeyNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &FinishAccountPasskeyConflict{}, nil
+	case 503:
+		// Code 503.
+		return &FinishAccountPasskeyServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetAccountResponse(resp *http.Response) (res GetAccountRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response Account
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetAccountBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetAccountUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetAccountForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetAccountNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetAccountConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetAccountServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetAgentResponse(resp *http.Response) (res GetAgentRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -710,6 +914,101 @@ func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeReplaceAccountPasswordResponse(resp *http.Response) (res ReplaceAccountPasswordRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SessionCredentials
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ReplaceAccountPasswordBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ReplaceAccountPasswordUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ReplaceAccountPasswordForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ReplaceAccountPasswordNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ReplaceAccountPasswordConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ReplaceAccountPasswordServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRevokeAccountSessionResponse(resp *http.Response) (res RevokeAccountSessionRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RevokeAccountSessionNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RevokeAccountSessionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RevokeAccountSessionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RevokeAccountSessionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RevokeAccountSessionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RevokeAccountSessionConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RevokeAccountSessionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRunScheduleResponse(resp *http.Response) (res RunScheduleRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -833,6 +1132,65 @@ func decodeSetScheduleEnabledResponse(resp *http.Response) (res SetScheduleEnabl
 	case 503:
 		// Code 503.
 		return &SetScheduleEnabledServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeStartAccountPasskeyResponse(resp *http.Response) (res StartAccountPasskeyRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccountPasskeyChallenge
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &StartAccountPasskeyBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &StartAccountPasskeyUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &StartAccountPasskeyForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &StartAccountPasskeyNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &StartAccountPasskeyConflict{}, nil
+	case 503:
+		// Code 503.
+		return &StartAccountPasskeyServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

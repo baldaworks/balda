@@ -27,6 +27,27 @@ func (UnimplementedHandler) DeleteSchedule(ctx context.Context, params DeleteSch
 	return r, ht.ErrNotImplemented
 }
 
+// DisableAccountPasskey implements disableAccountPasskey operation.
+//
+// DELETE /account/passkey
+func (UnimplementedHandler) DisableAccountPasskey(ctx context.Context, req *DisableAccountPasskeyRequest) (r DisableAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// FinishAccountPasskey implements finishAccountPasskey operation.
+//
+// POST /account/passkey/registration/finish
+func (UnimplementedHandler) FinishAccountPasskey(ctx context.Context, req *FinishAccountPasskeyRequest) (r FinishAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetAccount implements getAccount operation.
+//
+// GET /account
+func (UnimplementedHandler) GetAccount(ctx context.Context, params GetAccountParams) (r GetAccountRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetAgent implements getAgent operation.
 //
 // GET /agent
@@ -103,6 +124,20 @@ func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequ
 	return r, ht.ErrNotImplemented
 }
 
+// ReplaceAccountPassword implements replaceAccountPassword operation.
+//
+// PUT /account/password
+func (UnimplementedHandler) ReplaceAccountPassword(ctx context.Context, req *AccountPasswordRequest) (r ReplaceAccountPasswordRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RevokeAccountSession implements revokeAccountSession operation.
+//
+// DELETE /account/sessions/{session_id}
+func (UnimplementedHandler) RevokeAccountSession(ctx context.Context, req *RevokeAccountSessionRequest, params RevokeAccountSessionParams) (r RevokeAccountSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RunSchedule implements runSchedule operation.
 //
 // POST /schedules/{id}/runs
@@ -114,6 +149,13 @@ func (UnimplementedHandler) RunSchedule(ctx context.Context, req *ScheduleRunReq
 //
 // PUT /schedules/{id}/selection
 func (UnimplementedHandler) SetScheduleEnabled(ctx context.Context, req *ScheduleSelection, params SetScheduleEnabledParams) (r SetScheduleEnabledRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// StartAccountPasskey implements startAccountPasskey operation.
+//
+// POST /account/passkey/registration
+func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (r StartAccountPasskeyRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

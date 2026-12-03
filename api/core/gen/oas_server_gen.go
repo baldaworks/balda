@@ -16,6 +16,18 @@ type Handler interface {
 	//
 	// DELETE /schedules/{id}
 	DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (DeleteScheduleRes, error)
+	// DisableAccountPasskey implements disableAccountPasskey operation.
+	//
+	// DELETE /account/passkey
+	DisableAccountPasskey(ctx context.Context, req *DisableAccountPasskeyRequest) (DisableAccountPasskeyRes, error)
+	// FinishAccountPasskey implements finishAccountPasskey operation.
+	//
+	// POST /account/passkey/registration/finish
+	FinishAccountPasskey(ctx context.Context, req *FinishAccountPasskeyRequest) (FinishAccountPasskeyRes, error)
+	// GetAccount implements getAccount operation.
+	//
+	// GET /account
+	GetAccount(ctx context.Context, params GetAccountParams) (GetAccountRes, error)
 	// GetAgent implements getAgent operation.
 	//
 	// GET /agent
@@ -62,6 +74,14 @@ type Handler interface {
 	//
 	// POST /auth/refresh
 	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// ReplaceAccountPassword implements replaceAccountPassword operation.
+	//
+	// PUT /account/password
+	ReplaceAccountPassword(ctx context.Context, req *AccountPasswordRequest) (ReplaceAccountPasswordRes, error)
+	// RevokeAccountSession implements revokeAccountSession operation.
+	//
+	// DELETE /account/sessions/{session_id}
+	RevokeAccountSession(ctx context.Context, req *RevokeAccountSessionRequest, params RevokeAccountSessionParams) (RevokeAccountSessionRes, error)
 	// RunSchedule implements runSchedule operation.
 	//
 	// POST /schedules/{id}/runs
@@ -70,6 +90,10 @@ type Handler interface {
 	//
 	// PUT /schedules/{id}/selection
 	SetScheduleEnabled(ctx context.Context, req *ScheduleSelection, params SetScheduleEnabledParams) (SetScheduleEnabledRes, error)
+	// StartAccountPasskey implements startAccountPasskey operation.
+	//
+	// POST /account/passkey/registration
+	StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (StartAccountPasskeyRes, error)
 	// UpdateSchedule implements updateSchedule operation.
 	//
 	// PUT /schedules/{id}

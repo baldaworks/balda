@@ -99,6 +99,156 @@ func encodeDeleteScheduleResponse(response DeleteScheduleRes, w http.ResponseWri
 	}
 }
 
+func encodeDisableAccountPasskeyResponse(response DisableAccountPasskeyRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SessionCredentials:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DisableAccountPasskeyBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DisableAccountPasskeyUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DisableAccountPasskeyForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DisableAccountPasskeyNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DisableAccountPasskeyConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DisableAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeFinishAccountPasskeyResponse(response FinishAccountPasskeyRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SessionCredentials:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *FinishAccountPasskeyBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *FinishAccountPasskeyUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *FinishAccountPasskeyForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *FinishAccountPasskeyNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *FinishAccountPasskeyConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *FinishAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetAccountResponse(response GetAccountRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Account:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetAccountBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetAccountUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetAccountForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetAccountNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetAccountConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetAccountServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetAgentResponse(response GetAgentRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Agent:
@@ -504,6 +654,99 @@ func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWri
 	}
 }
 
+func encodeReplaceAccountPasswordResponse(response ReplaceAccountPasswordRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SessionCredentials:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReplaceAccountPasswordBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ReplaceAccountPasswordUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ReplaceAccountPasswordForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ReplaceAccountPasswordNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ReplaceAccountPasswordConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ReplaceAccountPasswordServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRevokeAccountSessionResponse(response RevokeAccountSessionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RevokeAccountSessionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RevokeAccountSessionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RevokeAccountSessionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RevokeAccountSessionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RevokeAccountSessionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RevokeAccountSessionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RevokeAccountSessionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRunScheduleResponse(response RunScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ScheduleRun:
@@ -594,6 +837,56 @@ func encodeSetScheduleEnabledResponse(response SetScheduleEnabledRes, w http.Res
 		return nil
 
 	case *SetScheduleEnabledServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeStartAccountPasskeyResponse(response StartAccountPasskeyRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccountPasskeyChallenge:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *StartAccountPasskeyBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *StartAccountPasskeyUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *StartAccountPasskeyForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *StartAccountPasskeyNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *StartAccountPasskeyConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *StartAccountPasskeyServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

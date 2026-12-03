@@ -148,6 +148,177 @@ paths:
           description: A normal browser session is required
         '503':
           description: Identity store unavailable
+  /account:
+    get:
+      operationId: getAccount
+      parameters:
+        - name: after_session
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/password:
+    put:
+      operationId: replaceAccountPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPasswordRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/sessions/{session_id}:
+    delete:
+      operationId: revokeAccountSession
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeAccountSessionRequest'
+      responses:
+        '204':
+          description: Account operation completed
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey/registration:
+    post:
+      operationId: startAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPasskeyChallenge'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey/registration/finish:
+    post:
+      operationId: finishAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey:
+    delete:
+      operationId: disableAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisableAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
   /schedules:
     get:
       operationId: listSchedules
@@ -577,6 +748,160 @@ components:
           type: string
         global_instruction:
           type: string
+    Account:
+      type: object
+      required: [username, display_name, role, bindings, sessions]
+      properties:
+        username:
+          type: string
+        display_name:
+          type: string
+        role:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountBinding'
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountSession'
+        next_session:
+          type: string
+        passkey:
+          $ref: '#/components/schemas/AccountPasskeyStatus'
+    AccountBinding:
+      type: object
+      required: [channel, principal, display_name, provider_username, provider_first_name]
+      properties:
+        channel:
+          type: string
+        principal:
+          type: string
+        display_name:
+          type: string
+        provider_username:
+          type: string
+        provider_first_name:
+          type: string
+    AccountSession:
+      type: object
+      required: [id, assurance, current, created_at, last_seen_at, expires_at, device, peer]
+      properties:
+        id:
+          type: string
+        assurance:
+          type: string
+        current:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        device:
+          type: string
+        peer:
+          type: string
+    AccountPasskeyStatus:
+      type: object
+      required: [enabled, available]
+      properties:
+        enabled:
+          type: boolean
+        available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+    AccountPasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    RevokeAccountSessionRequest:
+      type: object
+      required: [confirm_current]
+      properties:
+        confirm_current:
+          type: boolean
+    AccountPasskeyMode:
+      type: string
+      enum: [enable, replace]
+    StartAccountPasskeyRequest:
+      type: object
+      required: [mode, password, confirm, browser, csrf]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AccountPasskeyMode'
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+    FinishAccountPasskeyRequest:
+      type: object
+      required: [mode, transaction, browser, csrf, attestation]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AccountPasskeyMode'
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+        attestation:
+          type: object
+          additionalProperties: true
+    DisableAccountPasskeyRequest:
+      type: object
+      required: [password, confirm]
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+    AccountPasskeyChallenge:
+      type: object
+      required: [transaction, options]
+      properties:
+        transaction:
+          type: string
+        options:
+          type: object
+          additionalProperties: true
     Schedule:
       type: object
       required: [id, cron, state]
