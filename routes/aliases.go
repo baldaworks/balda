@@ -176,7 +176,7 @@ func aliasFailure(r *web.Request, location string, result any, err error) *web.R
 	case *coreapi.RetargetAliasConflict:
 		return web.Redirect(location).WithError("conflict", "This alias changed. Reopen it and review the current destination before trying again.")
 	case *coreapi.DeleteAliasConflict:
-		return web.Redirect(location).WithError("conflict", "This alias changed or is in use by a schedule. Reopen it and check its references.")
+		return web.Redirect(location).WithError("conflict", "This alias changed. Reopen it and review its current destination before deleting.")
 	default:
 		if location != "" {
 			return web.Redirect(location).WithError("alias", "The operation could not be completed. Check the current destination before retrying.")
