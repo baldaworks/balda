@@ -9,12 +9,24 @@ type DeleteScheduleRes interface {
 	deleteScheduleRes()
 }
 
+type GetAgentRes interface {
+	getAgentRes()
+}
+
+type GetOverviewRes interface {
+	getOverviewRes()
+}
+
 type GetScheduleRes interface {
 	getScheduleRes()
 }
 
 type GetScheduleRunRes interface {
 	getScheduleRunRes()
+}
+
+type GetViewerRes interface {
+	getViewerRes()
 }
 
 type ListScheduleRunsRes interface {

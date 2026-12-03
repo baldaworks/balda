@@ -16,6 +16,14 @@ type Handler interface {
 	//
 	// DELETE /schedules/{id}
 	DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (DeleteScheduleRes, error)
+	// GetAgent implements getAgent operation.
+	//
+	// GET /agent
+	GetAgent(ctx context.Context) (GetAgentRes, error)
+	// GetOverview implements getOverview operation.
+	//
+	// GET /overview
+	GetOverview(ctx context.Context) (GetOverviewRes, error)
 	// GetSchedule implements getSchedule operation.
 	//
 	// GET /schedules/{id}
@@ -24,6 +32,10 @@ type Handler interface {
 	//
 	// GET /schedules/{id}/runs/{run_id}
 	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// GetViewer implements getViewer operation.
+	//
+	// GET /viewer
+	GetViewer(ctx context.Context) (GetViewerRes, error)
 	// ListScheduleRuns implements listScheduleRuns operation.
 	//
 	// GET /schedules/{id}/runs

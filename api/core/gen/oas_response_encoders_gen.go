@@ -99,6 +99,76 @@ func encodeDeleteScheduleResponse(response DeleteScheduleRes, w http.ResponseWri
 	}
 }
 
+func encodeGetAgentResponse(response GetAgentRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Agent:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetAgentUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetAgentForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetAgentServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Overview:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetOverviewUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetOverviewForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetOverviewServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -184,6 +254,41 @@ func encodeGetScheduleRunResponse(response GetScheduleRunRes, w http.ResponseWri
 		return nil
 
 	case *GetScheduleRunServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetViewerResponse(response GetViewerRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Viewer:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetViewerUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetViewerForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetViewerServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

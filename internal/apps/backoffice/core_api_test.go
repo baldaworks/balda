@@ -31,6 +31,8 @@ func TestCoreScheduleRoutes(t *testing.T) {
 		require.NoError(t, err)
 		tokens[string(role)] = cred.AccessToken
 	}
+	cfg.Balda.Telegram = TelegramConfig{Enabled: true, FormattingMode: "markdown"}
+	cfg.Agent = AgentConfig{ProviderID: "workspace-provider", Model: "workspace-model", GlobalInstruction: "Synthetic instruction."}
 	fixture := &schedulesHTTPFixture{}
 	for _, id := range []string{"charlie", "off", "alpha", "bravo", "deleted"} {
 		fixture.items = append(fixture.items, schedulecmd.Item{Definition: schedulecmd.Definition{ID: id, Cron: "0 0 * * *"}, Enabled: id != "off", Deleted: id == "deleted"})
@@ -71,7 +73,20 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	admin := tokens[string(usercmd.RoleAdministrator)]
 	request(path, "", 401)
 	request(path, "invalid", 401)
-	request(path, tokens[string(usercmd.RoleOperator)], 403)
+	operatorBrowser := tokens[string(usercmd.RoleOperator)]
+	request(path, operatorBrowser, 403)
+	const prefix = "/api/core/v1"
+	viewer := request(prefix+"/viewer", operatorBrowser, 200)
+	require.Contains(t, viewer, `"username":"operator"`)
+	require.Contains(t, viewer, `"href":"/agent"`)
+	require.NotContains(t, viewer, `"href":"/schedules"`)
+	require.Contains(t, request(prefix+"/viewer", admin, 200), `"href":"/schedules"`)
+	require.Contains(t, request(prefix+"/overview", operatorBrowser, 200), `"name":"Telegram"`)
+	require.Contains(t, request(prefix+"/agent", operatorBrowser, 200), `"model":"workspace-model"`)
+	request(prefix+"/agent", "", 401)
+	workspaceMachine, err := runtime.CreateServiceAccount(t.Context(), "workspace-machine", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	request(prefix+"/viewer", workspaceMachine, 403)
 	require.JSONEq(t, `{"total":3,"items":[{"id":"bravo","cron":"0 0 * * *","state":"active"}]}`, request(path+"?state=active&sort=desc&per_page=1&page=2", admin, 200))
 	require.JSONEq(t, `{"total":4,"items":[]}`, request(path+"?page=9223372036854775807", admin, 200))
 	require.JSONEq(t, `{"id":"off","cron":"0 0 * * *","state":"disabled","definition":{"source":"","version":"0","report_to":"","content":"","keep_session":false}}`, request(path+"/off", admin, 200))

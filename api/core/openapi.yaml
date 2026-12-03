@@ -100,6 +100,54 @@ paths:
           description: Access denied
         '503':
           description: Identity store or WebAuthn unavailable
+  /viewer:
+    get:
+      operationId: getViewer
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Viewer'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
+  /overview:
+    get:
+      operationId: getOverview
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
+  /agent:
+    get:
+      operationId: getAgent
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
   /schedules:
     get:
       operationId: listSchedules
@@ -434,6 +482,101 @@ components:
       type: http
       scheme: bearer
   schemas:
+    Viewer:
+      type: object
+      required: [username, role, navigation]
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+        navigation:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavGroup'
+    NavGroup:
+      type: object
+      required: [id, label, items]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavItem'
+    NavItem:
+      type: object
+      required: [label, href, icon]
+      properties:
+        label:
+          type: string
+        href:
+          type: string
+        icon:
+          type: string
+    Overview:
+      type: object
+      required: [integrations]
+      properties:
+        integrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewIntegration'
+    OverviewIntegration:
+      type: object
+      required: [id, name, mode, route_count, settings, endpoints]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mode:
+          type: string
+        route_count:
+          type: integer
+          minimum: 0
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewSetting'
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewEndpoint'
+    OverviewSetting:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+    OverviewEndpoint:
+      type: object
+      required: [label, url]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+    Agent:
+      type: object
+      required: [profile, provider_id, provider_type, model, reasoning_effort, global_instruction]
+      properties:
+        profile:
+          type: string
+        provider_id:
+          type: string
+        provider_type:
+          type: string
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        global_instruction:
+          type: string
     Schedule:
       type: object
       required: [id, cron, state]

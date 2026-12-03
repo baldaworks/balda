@@ -8,8 +8,11 @@ type OperationName = string
 const (
 	CreateScheduleOperation     OperationName = "CreateSchedule"
 	DeleteScheduleOperation     OperationName = "DeleteSchedule"
+	GetAgentOperation           OperationName = "GetAgent"
+	GetOverviewOperation        OperationName = "GetOverview"
 	GetScheduleOperation        OperationName = "GetSchedule"
 	GetScheduleRunOperation     OperationName = "GetScheduleRun"
+	GetViewerOperation          OperationName = "GetViewer"
 	ListScheduleRunsOperation   OperationName = "ListScheduleRuns"
 	ListSchedulesOperation      OperationName = "ListSchedules"
 	LoginSessionOperation       OperationName = "LoginSession"

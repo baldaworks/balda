@@ -27,6 +27,20 @@ func (UnimplementedHandler) DeleteSchedule(ctx context.Context, params DeleteSch
 	return r, ht.ErrNotImplemented
 }
 
+// GetAgent implements getAgent operation.
+//
+// GET /agent
+func (UnimplementedHandler) GetAgent(ctx context.Context) (r GetAgentRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetOverview implements getOverview operation.
+//
+// GET /overview
+func (UnimplementedHandler) GetOverview(ctx context.Context) (r GetOverviewRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSchedule implements getSchedule operation.
 //
 // GET /schedules/{id}
@@ -38,6 +52,13 @@ func (UnimplementedHandler) GetSchedule(ctx context.Context, params GetScheduleP
 //
 // GET /schedules/{id}/runs/{run_id}
 func (UnimplementedHandler) GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (r GetScheduleRunRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetViewer implements getViewer operation.
+//
+// GET /viewer
+func (UnimplementedHandler) GetViewer(ctx context.Context) (r GetViewerRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

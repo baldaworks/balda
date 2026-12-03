@@ -9,6 +9,78 @@ import (
 	"github.com/go-faster/jx"
 )
 
+// Ref: #/components/schemas/Agent
+type Agent struct {
+	Profile           string `json:"profile"`
+	ProviderID        string `json:"provider_id"`
+	ProviderType      string `json:"provider_type"`
+	Model             string `json:"model"`
+	ReasoningEffort   string `json:"reasoning_effort"`
+	GlobalInstruction string `json:"global_instruction"`
+}
+
+// GetProfile returns the value of Profile.
+func (s *Agent) GetProfile() string {
+	return s.Profile
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *Agent) GetProviderID() string {
+	return s.ProviderID
+}
+
+// GetProviderType returns the value of ProviderType.
+func (s *Agent) GetProviderType() string {
+	return s.ProviderType
+}
+
+// GetModel returns the value of Model.
+func (s *Agent) GetModel() string {
+	return s.Model
+}
+
+// GetReasoningEffort returns the value of ReasoningEffort.
+func (s *Agent) GetReasoningEffort() string {
+	return s.ReasoningEffort
+}
+
+// GetGlobalInstruction returns the value of GlobalInstruction.
+func (s *Agent) GetGlobalInstruction() string {
+	return s.GlobalInstruction
+}
+
+// SetProfile sets the value of Profile.
+func (s *Agent) SetProfile(val string) {
+	s.Profile = val
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *Agent) SetProviderID(val string) {
+	s.ProviderID = val
+}
+
+// SetProviderType sets the value of ProviderType.
+func (s *Agent) SetProviderType(val string) {
+	s.ProviderType = val
+}
+
+// SetModel sets the value of Model.
+func (s *Agent) SetModel(val string) {
+	s.Model = val
+}
+
+// SetReasoningEffort sets the value of ReasoningEffort.
+func (s *Agent) SetReasoningEffort(val string) {
+	s.ReasoningEffort = val
+}
+
+// SetGlobalInstruction sets the value of GlobalInstruction.
+func (s *Agent) SetGlobalInstruction(val string) {
+	s.GlobalInstruction = val
+}
+
+func (*Agent) getAgentRes() {}
+
 type Bearer struct {
 	Token string
 	Roles []string
@@ -153,6 +225,36 @@ type DeleteScheduleUnauthorized struct{}
 
 func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
 
+// GetAgentForbidden is response for GetAgent operation.
+type GetAgentForbidden struct{}
+
+func (*GetAgentForbidden) getAgentRes() {}
+
+// GetAgentServiceUnavailable is response for GetAgent operation.
+type GetAgentServiceUnavailable struct{}
+
+func (*GetAgentServiceUnavailable) getAgentRes() {}
+
+// GetAgentUnauthorized is response for GetAgent operation.
+type GetAgentUnauthorized struct{}
+
+func (*GetAgentUnauthorized) getAgentRes() {}
+
+// GetOverviewForbidden is response for GetOverview operation.
+type GetOverviewForbidden struct{}
+
+func (*GetOverviewForbidden) getOverviewRes() {}
+
+// GetOverviewServiceUnavailable is response for GetOverview operation.
+type GetOverviewServiceUnavailable struct{}
+
+func (*GetOverviewServiceUnavailable) getOverviewRes() {}
+
+// GetOverviewUnauthorized is response for GetOverview operation.
+type GetOverviewUnauthorized struct{}
+
+func (*GetOverviewUnauthorized) getOverviewRes() {}
+
 // GetScheduleBadRequest is response for GetSchedule operation.
 type GetScheduleBadRequest struct{}
 
@@ -207,6 +309,21 @@ func (*GetScheduleServiceUnavailable) getScheduleRes() {}
 type GetScheduleUnauthorized struct{}
 
 func (*GetScheduleUnauthorized) getScheduleRes() {}
+
+// GetViewerForbidden is response for GetViewer operation.
+type GetViewerForbidden struct{}
+
+func (*GetViewerForbidden) getViewerRes() {}
+
+// GetViewerServiceUnavailable is response for GetViewer operation.
+type GetViewerServiceUnavailable struct{}
+
+func (*GetViewerServiceUnavailable) getViewerRes() {}
+
+// GetViewerUnauthorized is response for GetViewer operation.
+type GetViewerUnauthorized struct{}
+
+func (*GetViewerUnauthorized) getViewerRes() {}
 
 // ListScheduleRunsBadRequest is response for ListScheduleRuns operation.
 type ListScheduleRunsBadRequest struct{}
@@ -505,6 +622,80 @@ func (*LogoutSessionServiceUnavailable) logoutSessionRes() {}
 type LogoutSessionUnauthorized struct{}
 
 func (*LogoutSessionUnauthorized) logoutSessionRes() {}
+
+// Ref: #/components/schemas/NavGroup
+type NavGroup struct {
+	ID    string    `json:"id"`
+	Label string    `json:"label"`
+	Items []NavItem `json:"items"`
+}
+
+// GetID returns the value of ID.
+func (s *NavGroup) GetID() string {
+	return s.ID
+}
+
+// GetLabel returns the value of Label.
+func (s *NavGroup) GetLabel() string {
+	return s.Label
+}
+
+// GetItems returns the value of Items.
+func (s *NavGroup) GetItems() []NavItem {
+	return s.Items
+}
+
+// SetID sets the value of ID.
+func (s *NavGroup) SetID(val string) {
+	s.ID = val
+}
+
+// SetLabel sets the value of Label.
+func (s *NavGroup) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetItems sets the value of Items.
+func (s *NavGroup) SetItems(val []NavItem) {
+	s.Items = val
+}
+
+// Ref: #/components/schemas/NavItem
+type NavItem struct {
+	Label string `json:"label"`
+	Href  string `json:"href"`
+	Icon  string `json:"icon"`
+}
+
+// GetLabel returns the value of Label.
+func (s *NavItem) GetLabel() string {
+	return s.Label
+}
+
+// GetHref returns the value of Href.
+func (s *NavItem) GetHref() string {
+	return s.Href
+}
+
+// GetIcon returns the value of Icon.
+func (s *NavItem) GetIcon() string {
+	return s.Icon
+}
+
+// SetLabel sets the value of Label.
+func (s *NavItem) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetHref sets the value of Href.
+func (s *NavItem) SetHref(val string) {
+	s.Href = val
+}
+
+// SetIcon sets the value of Icon.
+func (s *NavItem) SetIcon(val string) {
+	s.Icon = val
+}
 
 // NewOptBool returns new OptBool with value set to v.
 func NewOptBool(v bool) OptBool {
@@ -872,6 +1063,145 @@ func (o OptString) Or(d string) string {
 		return v
 	}
 	return d
+}
+
+// Ref: #/components/schemas/Overview
+type Overview struct {
+	Integrations []OverviewIntegration `json:"integrations"`
+}
+
+// GetIntegrations returns the value of Integrations.
+func (s *Overview) GetIntegrations() []OverviewIntegration {
+	return s.Integrations
+}
+
+// SetIntegrations sets the value of Integrations.
+func (s *Overview) SetIntegrations(val []OverviewIntegration) {
+	s.Integrations = val
+}
+
+func (*Overview) getOverviewRes() {}
+
+// Ref: #/components/schemas/OverviewEndpoint
+type OverviewEndpoint struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// GetLabel returns the value of Label.
+func (s *OverviewEndpoint) GetLabel() string {
+	return s.Label
+}
+
+// GetURL returns the value of URL.
+func (s *OverviewEndpoint) GetURL() string {
+	return s.URL
+}
+
+// SetLabel sets the value of Label.
+func (s *OverviewEndpoint) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetURL sets the value of URL.
+func (s *OverviewEndpoint) SetURL(val string) {
+	s.URL = val
+}
+
+// Ref: #/components/schemas/OverviewIntegration
+type OverviewIntegration struct {
+	ID         string             `json:"id"`
+	Name       string             `json:"name"`
+	Mode       string             `json:"mode"`
+	RouteCount int                `json:"route_count"`
+	Settings   []OverviewSetting  `json:"settings"`
+	Endpoints  []OverviewEndpoint `json:"endpoints"`
+}
+
+// GetID returns the value of ID.
+func (s *OverviewIntegration) GetID() string {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *OverviewIntegration) GetName() string {
+	return s.Name
+}
+
+// GetMode returns the value of Mode.
+func (s *OverviewIntegration) GetMode() string {
+	return s.Mode
+}
+
+// GetRouteCount returns the value of RouteCount.
+func (s *OverviewIntegration) GetRouteCount() int {
+	return s.RouteCount
+}
+
+// GetSettings returns the value of Settings.
+func (s *OverviewIntegration) GetSettings() []OverviewSetting {
+	return s.Settings
+}
+
+// GetEndpoints returns the value of Endpoints.
+func (s *OverviewIntegration) GetEndpoints() []OverviewEndpoint {
+	return s.Endpoints
+}
+
+// SetID sets the value of ID.
+func (s *OverviewIntegration) SetID(val string) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *OverviewIntegration) SetName(val string) {
+	s.Name = val
+}
+
+// SetMode sets the value of Mode.
+func (s *OverviewIntegration) SetMode(val string) {
+	s.Mode = val
+}
+
+// SetRouteCount sets the value of RouteCount.
+func (s *OverviewIntegration) SetRouteCount(val int) {
+	s.RouteCount = val
+}
+
+// SetSettings sets the value of Settings.
+func (s *OverviewIntegration) SetSettings(val []OverviewSetting) {
+	s.Settings = val
+}
+
+// SetEndpoints sets the value of Endpoints.
+func (s *OverviewIntegration) SetEndpoints(val []OverviewEndpoint) {
+	s.Endpoints = val
+}
+
+// Ref: #/components/schemas/OverviewSetting
+type OverviewSetting struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// GetLabel returns the value of Label.
+func (s *OverviewSetting) GetLabel() string {
+	return s.Label
+}
+
+// GetValue returns the value of Value.
+func (s *OverviewSetting) GetValue() string {
+	return s.Value
+}
+
+// SetLabel sets the value of Label.
+func (s *OverviewSetting) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetValue sets the value of Value.
+func (s *OverviewSetting) SetValue(val string) {
+	s.Value = val
 }
 
 // Ref: #/components/schemas/PendingLogin
@@ -1678,3 +2008,42 @@ func (*VerifySessionServiceUnavailable) verifySessionRes() {}
 type VerifySessionUnauthorized struct{}
 
 func (*VerifySessionUnauthorized) verifySessionRes() {}
+
+// Ref: #/components/schemas/Viewer
+type Viewer struct {
+	Username   string     `json:"username"`
+	Role       string     `json:"role"`
+	Navigation []NavGroup `json:"navigation"`
+}
+
+// GetUsername returns the value of Username.
+func (s *Viewer) GetUsername() string {
+	return s.Username
+}
+
+// GetRole returns the value of Role.
+func (s *Viewer) GetRole() string {
+	return s.Role
+}
+
+// GetNavigation returns the value of Navigation.
+func (s *Viewer) GetNavigation() []NavGroup {
+	return s.Navigation
+}
+
+// SetUsername sets the value of Username.
+func (s *Viewer) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetRole sets the value of Role.
+func (s *Viewer) SetRole(val string) {
+	s.Role = val
+}
+
+// SetNavigation sets the value of Navigation.
+func (s *Viewer) SetNavigation(val []NavGroup) {
+	s.Navigation = val
+}
+
+func (*Viewer) getViewerRes() {}

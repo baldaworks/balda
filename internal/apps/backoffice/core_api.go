@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
@@ -18,6 +19,8 @@ type coreApplication struct {
 	accounts  usercmd.ServiceAccountStore
 	security  *security.Service
 	schedules SchedulesOperations
+	cards     []webui.CapabilityCard
+	agent     AgentConfig
 }
 
 type authorityKey struct{}
@@ -30,7 +33,10 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	app := &coreApplication{accounts: r.provider.Users(), security: service, schedules: r.schedules}
+	app := &coreApplication{
+		accounts: r.provider.Users(), security: service, schedules: r.schedules,
+		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
+	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
 		return nil, err
@@ -84,7 +90,14 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 	if operation == coreapi.LogoutSessionOperation {
 		return context.WithValue(ctx, logoutTokenKey{}, b.Token), nil
 	}
-	if p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
+	if p.Assurance != usercmd.SessionAssuranceNormal {
+		return nil, security.ErrForbidden
+	}
+	switch operation {
+	case coreapi.GetViewerOperation, coreapi.GetOverviewOperation, coreapi.GetAgentOperation:
+		return context.WithValue(ctx, workspacePrincipalKey{}, p), nil
+	}
+	if p.User.Role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden
 	}
 	return context.WithValue(ctx, authorityKey{}, scheduleAuthority(p)), nil

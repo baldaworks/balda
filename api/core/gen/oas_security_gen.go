@@ -36,8 +36,11 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 var operationRolesBearer = map[string][]string{
 	CreateScheduleOperation:     []string{},
 	DeleteScheduleOperation:     []string{},
+	GetAgentOperation:           []string{},
+	GetOverviewOperation:        []string{},
 	GetScheduleOperation:        []string{},
 	GetScheduleRunOperation:     []string{},
+	GetViewerOperation:          []string{},
 	ListScheduleRunsOperation:   []string{},
 	ListSchedulesOperation:      []string{},
 	LogoutSessionOperation:      []string{},
