@@ -56,6 +56,7 @@ const (
 	IssueAccessInvitationOperation       OperationName = "IssueAccessInvitation"
 	ListAccessUsersOperation             OperationName = "ListAccessUsers"
 	ListAliasesOperation                 OperationName = "ListAliases"
+	ListAuditEventsOperation             OperationName = "ListAuditEvents"
 	ListChatSessionsOperation            OperationName = "ListChatSessions"
 	ListHooksOperation                   OperationName = "ListHooks"
 	ListInstalledPluginsOperation        OperationName = "ListInstalledPlugins"

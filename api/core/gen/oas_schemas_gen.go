@@ -1251,6 +1251,235 @@ type ApplyPluginActionUnauthorized struct{}
 
 func (*ApplyPluginActionUnauthorized) applyPluginActionRes() {}
 
+// Ref: #/components/schemas/AuditEventPage
+type AuditEventPage struct {
+	Events      []AuditEventView   `json:"events"`
+	NextAfterID string             `json:"next_after_id"`
+	Options     AuditFilterOptions `json:"options"`
+}
+
+// GetEvents returns the value of Events.
+func (s *AuditEventPage) GetEvents() []AuditEventView {
+	return s.Events
+}
+
+// GetNextAfterID returns the value of NextAfterID.
+func (s *AuditEventPage) GetNextAfterID() string {
+	return s.NextAfterID
+}
+
+// GetOptions returns the value of Options.
+func (s *AuditEventPage) GetOptions() AuditFilterOptions {
+	return s.Options
+}
+
+// SetEvents sets the value of Events.
+func (s *AuditEventPage) SetEvents(val []AuditEventView) {
+	s.Events = val
+}
+
+// SetNextAfterID sets the value of NextAfterID.
+func (s *AuditEventPage) SetNextAfterID(val string) {
+	s.NextAfterID = val
+}
+
+// SetOptions sets the value of Options.
+func (s *AuditEventPage) SetOptions(val AuditFilterOptions) {
+	s.Options = val
+}
+
+func (*AuditEventPage) listAuditEventsRes() {}
+
+// Ref: #/components/schemas/AuditEventView
+type AuditEventView struct {
+	ID                  string    `json:"id"`
+	Action              string    `json:"action"`
+	ActionLabel         string    `json:"action_label"`
+	Outcome             string    `json:"outcome"`
+	ActorUserID         string    `json:"actor_user_id"`
+	ActorSessionID      string    `json:"actor_session_id"`
+	ActorName           string    `json:"actor_name"`
+	ActorServiceAccount string    `json:"actor_service_account"`
+	TargetType          string    `json:"target_type"`
+	TargetID            string    `json:"target_id"`
+	TargetName          string    `json:"target_name"`
+	OccurredAt          time.Time `json:"occurred_at"`
+}
+
+// GetID returns the value of ID.
+func (s *AuditEventView) GetID() string {
+	return s.ID
+}
+
+// GetAction returns the value of Action.
+func (s *AuditEventView) GetAction() string {
+	return s.Action
+}
+
+// GetActionLabel returns the value of ActionLabel.
+func (s *AuditEventView) GetActionLabel() string {
+	return s.ActionLabel
+}
+
+// GetOutcome returns the value of Outcome.
+func (s *AuditEventView) GetOutcome() string {
+	return s.Outcome
+}
+
+// GetActorUserID returns the value of ActorUserID.
+func (s *AuditEventView) GetActorUserID() string {
+	return s.ActorUserID
+}
+
+// GetActorSessionID returns the value of ActorSessionID.
+func (s *AuditEventView) GetActorSessionID() string {
+	return s.ActorSessionID
+}
+
+// GetActorName returns the value of ActorName.
+func (s *AuditEventView) GetActorName() string {
+	return s.ActorName
+}
+
+// GetActorServiceAccount returns the value of ActorServiceAccount.
+func (s *AuditEventView) GetActorServiceAccount() string {
+	return s.ActorServiceAccount
+}
+
+// GetTargetType returns the value of TargetType.
+func (s *AuditEventView) GetTargetType() string {
+	return s.TargetType
+}
+
+// GetTargetID returns the value of TargetID.
+func (s *AuditEventView) GetTargetID() string {
+	return s.TargetID
+}
+
+// GetTargetName returns the value of TargetName.
+func (s *AuditEventView) GetTargetName() string {
+	return s.TargetName
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *AuditEventView) GetOccurredAt() time.Time {
+	return s.OccurredAt
+}
+
+// SetID sets the value of ID.
+func (s *AuditEventView) SetID(val string) {
+	s.ID = val
+}
+
+// SetAction sets the value of Action.
+func (s *AuditEventView) SetAction(val string) {
+	s.Action = val
+}
+
+// SetActionLabel sets the value of ActionLabel.
+func (s *AuditEventView) SetActionLabel(val string) {
+	s.ActionLabel = val
+}
+
+// SetOutcome sets the value of Outcome.
+func (s *AuditEventView) SetOutcome(val string) {
+	s.Outcome = val
+}
+
+// SetActorUserID sets the value of ActorUserID.
+func (s *AuditEventView) SetActorUserID(val string) {
+	s.ActorUserID = val
+}
+
+// SetActorSessionID sets the value of ActorSessionID.
+func (s *AuditEventView) SetActorSessionID(val string) {
+	s.ActorSessionID = val
+}
+
+// SetActorName sets the value of ActorName.
+func (s *AuditEventView) SetActorName(val string) {
+	s.ActorName = val
+}
+
+// SetActorServiceAccount sets the value of ActorServiceAccount.
+func (s *AuditEventView) SetActorServiceAccount(val string) {
+	s.ActorServiceAccount = val
+}
+
+// SetTargetType sets the value of TargetType.
+func (s *AuditEventView) SetTargetType(val string) {
+	s.TargetType = val
+}
+
+// SetTargetID sets the value of TargetID.
+func (s *AuditEventView) SetTargetID(val string) {
+	s.TargetID = val
+}
+
+// SetTargetName sets the value of TargetName.
+func (s *AuditEventView) SetTargetName(val string) {
+	s.TargetName = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *AuditEventView) SetOccurredAt(val time.Time) {
+	s.OccurredAt = val
+}
+
+// Ref: #/components/schemas/AuditFilterOption
+type AuditFilterOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// GetValue returns the value of Value.
+func (s *AuditFilterOption) GetValue() string {
+	return s.Value
+}
+
+// GetLabel returns the value of Label.
+func (s *AuditFilterOption) GetLabel() string {
+	return s.Label
+}
+
+// SetValue sets the value of Value.
+func (s *AuditFilterOption) SetValue(val string) {
+	s.Value = val
+}
+
+// SetLabel sets the value of Label.
+func (s *AuditFilterOption) SetLabel(val string) {
+	s.Label = val
+}
+
+// Ref: #/components/schemas/AuditFilterOptions
+type AuditFilterOptions struct {
+	Actions []AuditFilterOption `json:"actions"`
+	Targets []AuditFilterOption `json:"targets"`
+}
+
+// GetActions returns the value of Actions.
+func (s *AuditFilterOptions) GetActions() []AuditFilterOption {
+	return s.Actions
+}
+
+// GetTargets returns the value of Targets.
+func (s *AuditFilterOptions) GetTargets() []AuditFilterOption {
+	return s.Targets
+}
+
+// SetActions sets the value of Actions.
+func (s *AuditFilterOptions) SetActions(val []AuditFilterOption) {
+	s.Actions = val
+}
+
+// SetTargets sets the value of Targets.
+func (s *AuditFilterOptions) SetTargets(val []AuditFilterOption) {
+	s.Targets = val
+}
+
+func (*AuditFilterOptions) listAuditEventsRes() {}
+
 type Bearer struct {
 	Token string
 	Roles []string
@@ -4170,6 +4399,21 @@ func (s *ListAliasesSort) UnmarshalText(data []byte) error {
 type ListAliasesUnauthorized struct{}
 
 func (*ListAliasesUnauthorized) listAliasesRes() {}
+
+// ListAuditEventsForbidden is response for ListAuditEvents operation.
+type ListAuditEventsForbidden struct{}
+
+func (*ListAuditEventsForbidden) listAuditEventsRes() {}
+
+// ListAuditEventsServiceUnavailable is response for ListAuditEvents operation.
+type ListAuditEventsServiceUnavailable struct{}
+
+func (*ListAuditEventsServiceUnavailable) listAuditEventsRes() {}
+
+// ListAuditEventsUnauthorized is response for ListAuditEvents operation.
+type ListAuditEventsUnauthorized struct{}
+
+func (*ListAuditEventsUnauthorized) listAuditEventsRes() {}
 
 // ListChatSessionsBadRequest is response for ListChatSessions operation.
 type ListChatSessionsBadRequest struct{}

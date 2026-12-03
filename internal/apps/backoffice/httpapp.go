@@ -371,47 +371,10 @@ func (a *httpApp) audit(w http.ResponseWriter, r *http.Request) {
 		a.renderAuditError(w, r, principal.User, request, fromText, toText, err)
 		return
 	}
-	events := make([]webui.AuditView, 0, len(page.Events))
-	actor := access.Actor{User: principal.User, SessionID: principal.FamilyID}
-	knownUsers := make(map[string]string)
-	userName := func(id string) (string, error) {
-		if name, ok := knownUsers[id]; ok {
-			return name, nil
-		}
-		user, lookupErr := a.access.GetUser(r.Context(), actor, id)
-		if errors.Is(lookupErr, usercmd.ErrNotFound) {
-			knownUsers[id] = ""
-			return "", nil
-		}
-		if lookupErr != nil {
-			return "", lookupErr
-		}
-		knownUsers[id] = user.DisplayName
-		return user.DisplayName, nil
-	}
-	for _, event := range page.Events {
-		view := webui.ProjectAudit(event)
-		if event.ActorUserID != "" {
-			name, lookupErr := userName(event.ActorUserID)
-			if lookupErr != nil {
-				a.renderAuditError(w, r, principal.User, request, fromText, toText, lookupErr)
-				return
-			}
-			if name != "" {
-				view.ActorName = name
-			}
-		}
-		if event.TargetType == usercmd.AuditTargetUser && event.TargetID != "" {
-			name, lookupErr := userName(event.TargetID)
-			if lookupErr != nil {
-				a.renderAuditError(w, r, principal.User, request, fromText, toText, lookupErr)
-				return
-			}
-			if name != "" {
-				view.TargetName = name
-			}
-		}
-		events = append(events, view)
+	events, err := projectAuditEvents(r.Context(), a.access, principal, page.Events)
+	if err != nil {
+		a.renderAuditError(w, r, principal.User, request, fromText, toText, err)
+		return
 	}
 	nextURL := ""
 	if page.NextAfterID != "" {

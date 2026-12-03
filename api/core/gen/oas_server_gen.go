@@ -208,6 +208,10 @@ type Handler interface {
 	//
 	// GET /aliases
 	ListAliases(ctx context.Context, params ListAliasesParams) (ListAliasesRes, error)
+	// ListAuditEvents implements listAuditEvents operation.
+	//
+	// GET /audit
+	ListAuditEvents(ctx context.Context, params ListAuditEventsParams) (ListAuditEventsRes, error)
 	// ListChatSessions implements listChatSessions operation.
 	//
 	// GET /chat-sessions

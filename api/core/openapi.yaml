@@ -683,6 +683,53 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /audit:
+    get:
+      operationId: listAuditEvents
+      parameters:
+        - name: action
+          in: query
+          schema: {type: string}
+        - name: outcome
+          in: query
+          schema: {type: string}
+        - name: target
+          in: query
+          schema: {type: string}
+        - name: actor
+          in: query
+          schema: {type: string}
+        - name: from
+          in: query
+          schema: {type: string}
+        - name: to
+          in: query
+          schema: {type: string}
+        - name: after
+          in: query
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Authorized read-only audit page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+        '400':
+          description: Invalid audit filters or cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditFilterOptions'
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '503':
+          description: Operation unavailable
   /chat-sessions:
     get:
       operationId: listChatSessions
@@ -3607,6 +3654,41 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    AuditFilterOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: {type: string}
+        label: {type: string}
+    AuditFilterOptions:
+      type: object
+      required: [actions, targets]
+      properties:
+        actions: {type: array, items: {$ref: "#/components/schemas/AuditFilterOption"}}
+        targets: {type: array, items: {$ref: "#/components/schemas/AuditFilterOption"}}
+    AuditEventView:
+      type: object
+      required: [id, action, action_label, outcome, actor_user_id, actor_session_id, actor_name, actor_service_account, target_type, target_id, target_name, occurred_at]
+      properties:
+        id: {type: string}
+        action: {type: string}
+        action_label: {type: string}
+        outcome: {type: string}
+        actor_user_id: {type: string}
+        actor_session_id: {type: string}
+        actor_name: {type: string}
+        actor_service_account: {type: string}
+        target_type: {type: string}
+        target_id: {type: string}
+        target_name: {type: string}
+        occurred_at: {type: string, format: date-time}
+    AuditEventPage:
+      type: object
+      required: [events, next_after_id, options]
+      properties:
+        events: {type: array, items: {$ref: "#/components/schemas/AuditEventView"}}
+        next_after_id: {type: string}
+        options: {$ref: '#/components/schemas/AuditFilterOptions'}
     ChatSessionSummary:
       type: object
       required: [label, channel, locator, title, audience, subdivision, subdivision_label, person, status, end_reason, started, activity, ended, coverage_start, detail_path, message_count, partial]

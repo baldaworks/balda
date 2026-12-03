@@ -2480,6 +2480,53 @@ func encodeListAliasesResponse(response ListAliasesRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeListAuditEventsResponse(response ListAuditEventsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AuditEventPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *AuditFilterOptions:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(400)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListAuditEventsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListAuditEventsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListAuditEventsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListChatSessionsResponse(response ListChatSessionsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ChatArchivePage:

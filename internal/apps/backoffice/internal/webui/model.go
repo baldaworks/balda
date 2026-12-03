@@ -135,17 +135,18 @@ type SessionView struct {
 
 // AuditView is a safe immutable security-event projection.
 type AuditView struct {
-	ID             string
-	Action         string
-	ActionLabel    string
-	Outcome        string
-	ActorUserID    string
-	ActorName      string
-	ActorSessionID string
-	TargetType     string
-	TargetID       string
-	TargetName     string
-	OccurredAt     time.Time
+	ID                  string
+	Action              string
+	ActionLabel         string
+	Outcome             string
+	ActorUserID         string
+	ActorName           string
+	ActorSessionID      string
+	ActorServiceAccount string
+	TargetType          string
+	TargetID            string
+	TargetName          string
+	OccurredAt          time.Time
 }
 
 // ErrorView is a user-facing error without provider internals.

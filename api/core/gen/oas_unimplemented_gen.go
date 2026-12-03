@@ -363,6 +363,13 @@ func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesP
 	return r, ht.ErrNotImplemented
 }
 
+// ListAuditEvents implements listAuditEvents operation.
+//
+// GET /audit
+func (UnimplementedHandler) ListAuditEvents(ctx context.Context, params ListAuditEventsParams) (r ListAuditEventsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListChatSessions implements listChatSessions operation.
 //
 // GET /chat-sessions

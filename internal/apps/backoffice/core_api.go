@@ -9,6 +9,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/access"
+	"github.com/baldaworks/balda/internal/apps/backoffice/audit"
 	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
@@ -43,6 +44,7 @@ type coreApplication struct {
 	plugins        PluginsOperations
 	factMemory     FactMemoryOperations
 	chatArchive    ChatArchiveOperations
+	auditLog       *audit.Service
 
 	mcpAuthorizations  MCPAuthorizations
 	mcpBrowserHandoffs *mcpBrowserHandoffs
@@ -71,7 +73,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
-		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive,
+		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
 		mcpAuthorizations: authorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
 		webhooks: r.webhooks, webhookURLPrefix: webhookPrefix, missingWebhookOrigin: webhookOrigin == "",
 	}
@@ -110,7 +112,7 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusUnauthorized
 	case errors.Is(err, security.ErrRefreshConcurrent):
 		code = http.StatusConflict
-	case errors.Is(err, security.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, skillcmd.ErrForbidden), errors.Is(err, memorycmd.ErrForbidden), errors.Is(err, chatarchivecmd.ErrForbidden), errors.Is(err, plugincmd.ErrForbidden), errors.Is(err, webhookroutecmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
+	case errors.Is(err, security.ErrForbidden), errors.Is(err, usercmd.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, skillcmd.ErrForbidden), errors.Is(err, memorycmd.ErrForbidden), errors.Is(err, chatarchivecmd.ErrForbidden), errors.Is(err, plugincmd.ErrForbidden), errors.Is(err, webhookroutecmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
 	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, skillcmd.ErrInvalid), errors.Is(err, memorycmd.ErrInvalid), errors.Is(err, chatarchivecmd.ErrInvalid), errors.Is(err, plugincmd.ErrInvalid), errors.Is(err, webhookroutecmd.ErrInvalid), errors.Is(err, mcpcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
@@ -160,6 +162,8 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.ListAuditEventsOperation:
+		return context.WithValue(ctx, auditPrincipalKey{}, p), nil
 	case coreapi.ListChatSessionsOperation, coreapi.GetChatTranscriptOperation:
 		return context.WithValue(ctx, archivePrincipalKey{}, p), nil
 	case coreapi.ListMemoryFactsOperation, coreapi.GetMemoryFactOperation, coreapi.CreateMemoryFactOperation, coreapi.EditMemoryFactOperation, coreapi.DeleteMemoryFactOperation:

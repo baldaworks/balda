@@ -201,6 +201,10 @@ type ListAliasesRes interface {
 	listAliasesRes()
 }
 
+type ListAuditEventsRes interface {
+	listAuditEventsRes()
+}
+
 type ListChatSessionsRes interface {
 	listChatSessionsRes()
 }
