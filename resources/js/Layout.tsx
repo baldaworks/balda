@@ -6,7 +6,7 @@ const navigation = [
     { group: 'Operations', label: 'Schedules', href: '/v2/schedules', icon: 'bi-calendar3' },
 ];
 
-export default function Layout({ title, children }: { title: string; children: ReactNode }) {
+export default function Layout({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
     const { url } = usePage();
     const desktop = '(min-width: 992px)';
     const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
@@ -117,6 +117,7 @@ export default function Layout({ title, children }: { title: string; children: R
                                 <div>
                                     <h1>{title}</h1>
                                 </div>
+                                {action && <div className="action-row">{action}</div>}
                             </header>
                             {children}
                         </div>

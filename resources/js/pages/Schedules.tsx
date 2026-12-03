@@ -9,8 +9,19 @@ type Props = {
     next: string;
 };
 export default function Schedules({ rows, filters, total, previous, next }: Props) {
+    const query = new URLSearchParams();
+    if (filters.state !== 'all') query.set('state', filters.state);
+    if (filters.sort !== 'asc') query.set('sort', filters.sort);
+    if (filters.page > 1) query.set('page', String(filters.page));
+    const detailsQuery = query.size ? '?' + query.toString() : '';
+    query.set('new', '1');
+
     return (
-        <Layout title="Schedules">
+        <Layout title="Schedules" action={
+            <Link className="btn btn-primary" href={'/v2/schedules?' + query.toString()}>
+                Add schedule
+            </Link>
+        }>
             <section className="card">
                 <Form
                     className="card-body action-row align-items-end border-bottom"
@@ -37,7 +48,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                             <option value="desc">Descending</option>
                         </select>
                     </div>
-                    <button className="btn btn-primary" type="submit">
+                    <button className="btn btn-outline-primary" type="submit">
                         Apply
                     </button>
                 </Form>
@@ -58,7 +69,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                             {rows.map((row) => (
                                 <tr key={row.id}>
                                     <td>
-                                        <Link href={'/v2/schedules/' + encodeURIComponent(row.id)}>{row.id}</Link>
+                                        <Link href={'/v2/schedules/' + encodeURIComponent(row.id) + detailsQuery}>{row.id}</Link>
                                     </td>
                                     <td>{row.cron}</td>
                                     <td>

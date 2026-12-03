@@ -104,6 +104,9 @@ func Web(router *routing.Router, _ *config.Config) {
 	router.Get("/", func(r *web.Request) *web.Response { return b.list(r, true) })
 	router.Get("/schedules", func(r *web.Request) *web.Response { return b.list(r, false) })
 	router.Get("/schedules/{id}", b.detail)
+	router.Post("/schedules", b.createSchedule)
+	router.Put("/schedules/{id}", b.updateSchedule)
+	router.Delete("/schedules/{id}", b.deleteSchedule)
 }
 func (b backend) list(r *web.Request, overview bool) *web.Response {
 	client, fail := b.authenticated(r)
@@ -128,6 +131,12 @@ func (b backend) list(r *web.Request, overview bool) *web.Response {
 	case *coreapi.ListSchedulesOK:
 		if overview {
 			return inertia.Render("Overview", inertia.Props{"total": result.Total})
+		}
+		if r.URL.Query().Get("new") == "1" {
+			location := scheduleListPath(r.URL.Query())
+			return inertia.Render("ScheduleEditor", inertia.Props{
+				"action": schedulePath("/v2/schedules", location), "cancel": location,
+			})
 		}
 		if len(result.Items) == 0 && f.Page > 1 {
 			return web.Abort(404)
@@ -156,7 +165,7 @@ func (b backend) detail(r *web.Request) *web.Response {
 	}
 	switch result := res.(type) {
 	case *coreapi.Schedule:
-		return inertia.Render("Schedule", inertia.Props{"schedule": result})
+		return scheduleDetailPage(r, result)
 	case *coreapi.GetScheduleNotFound:
 		return web.Abort(404)
 	case *coreapi.GetScheduleUnauthorized:

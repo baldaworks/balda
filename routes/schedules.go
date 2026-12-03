@@ -1,0 +1,198 @@
+package routes
+
+import (
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"go.laravel.com/inertia"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+)
+
+const schedulesPath = "/v2/schedules"
+
+type scheduleInput struct {
+	ID          string                  `json:"id"`
+	Cron        string                  `json:"cron"`
+	ReportTo    string                  `json:"report_to"`
+	Content     string                  `json:"content"`
+	KeepSession bool                    `json:"keep_session"`
+	Version     coreapi.ScheduleVersion `json:"expected_version"`
+}
+
+func (f *scheduleInput) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.ID, rule.Regex(`^[a-z0-9][a-z0-9_-]{0,63}$`)),
+		rule.Field(&f.Cron, rule.Required, rule.Max(128)),
+		rule.Field(&f.ReportTo, rule.Max(512)),
+		rule.Field(&f.Content, rule.Required, rule.Max(16384)),
+	)
+}
+
+func scheduleListPath(query url.Values) string {
+	values := url.Values{}
+	if state := query.Get("state"); state == "active" || state == "disabled" {
+		values.Set("state", state)
+	}
+	if query.Get("sort") == "desc" {
+		values.Set("sort", "desc")
+	}
+	if page, err := strconv.Atoi(query.Get("page")); err == nil && page > 1 {
+		values.Set("page", strconv.Itoa(page))
+	}
+	return (&url.URL{Path: schedulesPath, RawQuery: values.Encode()}).String()
+}
+
+func schedulePath(base, listPath string) string {
+	_, query, hasQuery := strings.Cut(listPath, "?")
+	if hasQuery {
+		return base + "?" + query
+	}
+	return base
+}
+
+func scheduleMode(path, mode string) string {
+	if strings.Contains(path, "?") {
+		return path + "&" + mode + "=1"
+	}
+	return path + "?" + mode + "=1"
+}
+
+func scheduleDetailPage(r *web.Request, s *coreapi.Schedule) *web.Response {
+	list := scheduleListPath(r.URL.Query())
+	base := schedulesPath + "/" + url.PathEscape(s.ID)
+	location := schedulePath(base, list)
+	schedule := inertia.Props{"id": s.ID, "cron": s.Cron, "state": s.State}
+	d, hasDetails := s.Definition.Get()
+	if hasDetails {
+		schedule["definition"] = d
+	}
+	props := inertia.Props{"schedule": schedule, "list": list}
+	edit := r.URL.Query().Get("edit") == "1"
+	remove := r.URL.Query().Get("delete") == "1"
+	switch {
+	case edit || remove:
+		if !hasDetails || d.Source != "managed" || d.Version == "0" {
+			return web.Abort(http.StatusForbidden)
+		}
+		props["action"] = location
+		props["cancel"] = location
+		if edit {
+			return inertia.Render("ScheduleEditor", props)
+		}
+		return inertia.Render("ScheduleDelete", props)
+	default:
+		if hasDetails && d.Source == "managed" && d.Version != "0" {
+			props["edit"] = scheduleMode(location, "edit")
+			props["remove"] = scheduleMode(location, "delete")
+		}
+		return inertia.Render("Schedule", props)
+	}
+}
+
+func (b backend) createSchedule(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	list := scheduleListPath(r.URL.Query())
+	form := scheduleMode(list, "new")
+	var input scheduleInput
+	if err := r.ValidateInto(&input); err != nil {
+		return invalidScheduleInput(form, err)
+	}
+	if input.ID == "" {
+		return web.Redirect(form).WithError("id", "Enter a schedule ID.")
+	}
+	result, err := client.CreateSchedule(r, &coreapi.CreateScheduleRequest{
+		ID: input.ID, Cron: input.Cron, ReportTo: input.ReportTo,
+		Content: input.Content, KeepSession: input.KeepSession,
+	})
+	return scheduleWriteResponse(r, result, err, list, form)
+}
+
+func (b backend) updateSchedule(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	list := scheduleListPath(r.URL.Query())
+	id := r.PathValue("id")
+	form := scheduleMode(schedulePath(schedulesPath+"/"+url.PathEscape(id), list), "edit")
+	var input scheduleInput
+	if err := r.ValidateInto(&input); err != nil {
+		return invalidScheduleInput(form, err)
+	}
+	result, err := client.UpdateSchedule(r, &coreapi.UpdateScheduleRequest{
+		ExpectedVersion: input.Version, Cron: input.Cron, ReportTo: input.ReportTo,
+		Content: input.Content, KeepSession: input.KeepSession,
+	}, coreapi.UpdateScheduleParams{ID: id})
+	return scheduleWriteResponse(r, result, err, list, form)
+}
+
+func (b backend) deleteSchedule(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	list := scheduleListPath(r.URL.Query())
+	id := r.PathValue("id")
+	form := scheduleMode(schedulePath(schedulesPath+"/"+url.PathEscape(id), list), "delete")
+	var input struct {
+		Version coreapi.ScheduleVersion `json:"expected_version"`
+		Confirm bool                    `json:"confirm"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return invalidScheduleInput(form, err)
+	}
+	if !input.Confirm {
+		return web.Redirect(form).WithError("schedule", "Confirm deletion before continuing.")
+	}
+	result, err := client.DeleteSchedule(r, coreapi.DeleteScheduleParams{ID: id, ExpectedVersion: input.Version})
+	if _, ok := result.(*coreapi.DeleteScheduleNoContent); ok && err == nil {
+		query := r.URL.Query()
+		query.Del("page")
+		list = scheduleListPath(query)
+	}
+	return scheduleWriteResponse(r, result, err, list, form)
+}
+
+func invalidScheduleInput(form string, err error) *web.Response {
+	if invalid, ok := err.(*web.InputError); ok {
+		return web.Redirect(form).WithErrors(invalid)
+	}
+	return web.Abort(http.StatusBadRequest)
+}
+
+func scheduleWriteResponse(r *web.Request, result any, err error, list, form string) *web.Response {
+	if err != nil {
+		return web.Redirect(form).WithError("schedule", "The operation did not complete. Check the current schedule before retrying.")
+	}
+	switch result := result.(type) {
+	case *coreapi.Schedule:
+		location := schedulePath(schedulesPath+"/"+url.PathEscape(result.ID), list)
+		return web.Redirect(location).WithStatus(http.StatusSeeOther)
+	case *coreapi.DeleteScheduleNoContent:
+		return web.Redirect(list).WithStatus(http.StatusSeeOther)
+	case *coreapi.CreateScheduleBadRequest, *coreapi.UpdateScheduleBadRequest:
+		return web.Redirect(form).WithError("schedule", "Check the schedule ID, five-field UTC cron, destination and content.")
+	case *coreapi.DeleteScheduleBadRequest:
+		return web.Redirect(form).WithError("schedule", "The form is out of date. Review the current schedule before deleting.")
+	case *coreapi.CreateScheduleConflict:
+		return web.Redirect(form).WithError("id", "A schedule with this ID already exists.")
+	case *coreapi.UpdateScheduleConflict, *coreapi.DeleteScheduleConflict:
+		return web.Redirect(form).WithError("schedule", "The schedule changed. Review the current version before trying again.")
+	case *coreapi.CreateScheduleUnauthorized, *coreapi.UpdateScheduleUnauthorized, *coreapi.DeleteScheduleUnauthorized:
+		return unauthorized(r)
+	case *coreapi.CreateScheduleForbidden, *coreapi.UpdateScheduleForbidden, *coreapi.DeleteScheduleForbidden:
+		return web.Abort(http.StatusForbidden)
+	case *coreapi.UpdateScheduleNotFound, *coreapi.DeleteScheduleNotFound:
+		return web.Abort(http.StatusNotFound)
+	default:
+		return web.Redirect(form).WithError("schedule", "Schedule operations are unavailable. Try again when Core is available.")
+	}
+}
