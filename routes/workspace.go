@@ -18,6 +18,7 @@ var navigationRoutes = map[string]string{
 	"/hooks":     hooksPath,
 	"/mcp":       mcpPath,
 	"/webhooks":  webhooksPath,
+	"/skills":    skillsPath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {

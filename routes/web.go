@@ -64,6 +64,13 @@ func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) 
 	return b.authenticatedFor(r, 10*time.Second)
 }
 
+func (b backend) authenticatedWithTimeout(r *web.Request, timeout time.Duration) (*coreapi.Client, *web.Response) {
+	client := *b.http
+	client.Timeout = timeout
+	b.http = &client
+	return b.authenticatedFor(r, timeout)
+}
+
 func (b backend) authenticatedFor(r *web.Request, freshFor time.Duration) (*coreapi.Client, *web.Response) {
 	client, fail := b.sessionClientFor(r, freshFor)
 	if fail != nil {
@@ -130,6 +137,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.hookRoutes(router)
 	b.mcpRoutes(router)
 	b.webhookRoutes(router)
+	b.skillRoutes(router)
 	router.Get("/", b.overview)
 	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
 	router.Get("/agent", b.agent)

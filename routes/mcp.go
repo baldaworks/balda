@@ -21,11 +21,7 @@ func mcpConnectionPath(id string) string {
 
 // Candidate checks can spend ten seconds in discovery plus cleanup in Core.
 func (b backend) mcpMutationClient(r *web.Request) (*coreapi.Client, *web.Response) {
-	const timeout = 20 * time.Second
-	client := *b.http
-	client.Timeout = timeout
-	b.http = &client
-	return b.authenticatedFor(r, timeout)
+	return b.authenticatedWithTimeout(r, 20*time.Second)
 }
 
 func (b backend) mcpRoutes(router *routing.Router) {
