@@ -9,7 +9,7 @@ export default function Overview({ total }: { total: number }) {
                 </header>
                 <div className="card-body">
                     <p>{total} schedules</p>
-                    <Link className="btn btn-outline-primary" href="/schedules">
+                    <Link className="btn btn-outline-primary" href="/v2/schedules">
                         View schedules
                     </Link>
                 </div>

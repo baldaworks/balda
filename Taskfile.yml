@@ -22,7 +22,7 @@ tasks:
       - go build -o bin/backoffice-v2 .
   preview:
     preconditions:
-      - sh: test -x bin/backoffice-v2 && test -f public/build/manifest.json
+      - sh: test -x bin/backoffice-v2 && test -f public/v2/build/manifest.json
         msg: Build the application first.
     env:
       SESSION_DRIVER: memory

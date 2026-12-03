@@ -15,7 +15,7 @@ export default function Schedule({ schedule }: { schedule: Row }) {
                         <dt>State</dt>
                         <dd>{schedule.state}</dd>
                     </dl>
-                    <Link className="btn btn-outline-primary" href="/schedules">
+                    <Link className="btn btn-outline-primary" href="/v2/schedules">
                         All schedules
                     </Link>
                 </div>

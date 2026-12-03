@@ -18,8 +18,8 @@ FROM debian:bookworm-slim
 RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=backend /out/backoffice /usr/local/bin/backoffice
-COPY public/theme public/theme
-COPY --from=frontend /src/public/build public/build
+COPY public/v2/theme public/v2/theme
+COPY --from=frontend /src/public/v2/build public/v2/build
 RUN mkdir -p storage && chown 65532:65532 storage
 USER 65532:65532
 ENV APP_ENV=production APP_DEBUG=false

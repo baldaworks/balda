@@ -14,7 +14,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
             <section className="card">
                 <Form
                     className="card-body action-row align-items-end border-bottom"
-                    action="/schedules"
+                    action="/v2/schedules"
                     method="get"
                     key={filters.state + filters.sort}
                 >
@@ -58,7 +58,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                             {rows.map((row) => (
                                 <tr key={row.id}>
                                     <td>
-                                        <Link href={'/schedules/' + encodeURIComponent(row.id)}>{row.id}</Link>
+                                        <Link href={'/v2/schedules/' + encodeURIComponent(row.id)}>{row.id}</Link>
                                     </td>
                                     <td>{row.cron}</td>
                                     <td>

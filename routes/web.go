@@ -54,13 +54,13 @@ func saveCredentials(r *web.Request, c *coreapi.SessionCredentials) {
 }
 func unauthorized(r *web.Request) *web.Response {
 	r.Session().Invalidate()
-	return web.Redirect("/login")
+	return web.Redirect("/v2/login")
 }
 
 func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) {
 	token := sessionString(r, "access")
 	if token == "" {
-		return nil, web.Redirect("/login")
+		return nil, web.Redirect("/v2/login")
 	}
 	client, err := b.client(token)
 	if err != nil {
@@ -99,6 +99,7 @@ func Web(router *routing.Router, _ *config.Config) {
 		endpoint = "http://127.0.0.1:8095/api/core/v1"
 	}
 	b := backend{endpoint: endpoint, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	router = router.Prefix("/v2")
 	b.authRoutes(router)
 	router.Get("/", func(r *web.Request) *web.Response { return b.list(r, true) })
 	router.Get("/schedules", func(r *web.Request) *web.Response { return b.list(r, false) })
@@ -131,7 +132,7 @@ func (b backend) list(r *web.Request, overview bool) *web.Response {
 		if len(result.Items) == 0 && f.Page > 1 {
 			return web.Abort(404)
 		}
-		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: "/schedules"}}
+		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: "/v2/schedules"}}
 		paged := pagination.New(result.Items, result.Total, page).Appends(url.Values{"state": {f.State}, "sort": {f.Sort}})
 		return inertia.Render("Schedules", inertia.Props{"rows": result.Items, "filters": f, "total": result.Total, "previous": paged.PreviousPageURL(), "next": paged.NextPageURL()})
 	case *coreapi.ListSchedulesUnauthorized:

@@ -2,8 +2,8 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const navigation = [
-    { group: 'Overview', label: 'Overview', href: '/', icon: 'bi-speedometer2' },
-    { group: 'Operations', label: 'Schedules', href: '/schedules', icon: 'bi-calendar3' },
+    { group: 'Overview', label: 'Overview', href: '/v2', icon: 'bi-speedometer2' },
+    { group: 'Operations', label: 'Schedules', href: '/v2/schedules', icon: 'bi-calendar3' },
 ];
 
 export default function Layout({ title, children }: { title: string; children: ReactNode }) {
@@ -58,14 +58,14 @@ export default function Layout({ title, children }: { title: string; children: R
                             <i aria-hidden="true" className="bi bi-list" />
                         </button>
                         <div className="viewer-actions ms-auto">
-                            <Link href="/logout" method="post" as="button" className="btn btn-outline-secondary">Sign out</Link>
+                            <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">Sign out</Link>
                         </div>
                     </div>
                 </header>
                 <aside id="primary-sidebar" className="app-sidebar shadow" inert={!expanded}>
                     <div className="sidebar-brand">
-                        <Link href="/" className="brand-link">
-                            <img className="brand-logo" src="/theme/baldaworks-logo.png" alt="" />
+                        <Link href="/v2" className="brand-link">
+                            <img className="brand-logo" src="/v2/theme/baldaworks-logo.png" alt="" />
                             <span className="brand-text">Balda</span>
                         </Link>
                     </div>
@@ -74,8 +74,8 @@ export default function Layout({ title, children }: { title: string; children: R
                             <ul className="nav sidebar-menu flex-column">
                                 {navigation.map((item) => {
                                     const active =
-                                        item.href === '/'
-                                            ? url.split('?')[0] === '/'
+                                        item.href === '/v2'
+                                            ? url.split('?')[0].replace(/\/$/, '') === '/v2'
                                             : url.split('?')[0].startsWith(item.href);
                                     return (
                                         <li className="nav-section" key={item.href}>
