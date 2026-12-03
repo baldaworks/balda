@@ -9,18 +9,19 @@ import (
 )
 
 var navigationRoutes = map[string]string{
-	"/overview":  "/v2",
-	"/agent":     "/v2/agent",
-	"/schedules": schedulesPath,
-	"/access":    accessPath,
-	"/providers": providersPath,
-	"/aliases":   aliasesPath,
-	"/hooks":     hooksPath,
-	"/mcp":       mcpPath,
-	"/webhooks":  webhooksPath,
-	"/skills":    skillsPath,
-	"/plugins":   pluginsPath,
-	"/memory":    memoryPath,
+	"/overview":      "/v2",
+	"/agent":         "/v2/agent",
+	"/schedules":     schedulesPath,
+	"/access":        accessPath,
+	"/providers":     providersPath,
+	"/aliases":       aliasesPath,
+	"/hooks":         hooksPath,
+	"/mcp":           mcpPath,
+	"/webhooks":      webhooksPath,
+	"/skills":        skillsPath,
+	"/plugins":       pluginsPath,
+	"/memory":        memoryPath,
+	"/chat-sessions": archivePath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {

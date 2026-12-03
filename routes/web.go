@@ -141,6 +141,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.marketplaceRoutes(router)
 	b.pluginRoutes(router)
 	b.memoryRoutes(router)
+	b.archiveRoutes(router)
 	router.Get("/", b.overview)
 	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
 	router.Get("/agent", b.agent)
