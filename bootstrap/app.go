@@ -37,7 +37,7 @@ func Options() laravel.Options {
 				if _, ok := handler.(middleware.TrimStrings); !ok {
 					continue
 				}
-				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment"}}
+				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment", "prompt_template", "body"}}
 				m.Global[index] = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 					if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/v2/mcp/connections") || r.URL.Path == "/v2/mcp/oauth/attempts") {
 						// MCP arguments and binding values are passed verbatim.

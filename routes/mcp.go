@@ -4,59 +4,16 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
 	"go.laravel.com/routing"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
 const mcpPath = "/v2/mcp"
-
-type mcpFilters struct {
-	Lifecycle string `json:"lifecycle"`
-	Search    string `json:"q"`
-	Sort      string `json:"sort"`
-	Page      int    `json:"page"`
-}
-
-func (f *mcpFilters) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Lifecycle, rule.In("active", "deleted", "all")),
-		rule.Field(&f.Search, rule.Max(100)), rule.Field(&f.Sort, rule.In("asc", "desc")), rule.Field(&f.Page, rule.Min(1)))
-}
-
-func (f mcpFilters) query() url.Values {
-	query := url.Values{}
-	if f.Lifecycle != "active" {
-		query.Set("lifecycle", f.Lifecycle)
-	}
-	if f.Search != "" {
-		query.Set("q", f.Search)
-	}
-	if f.Sort == "desc" {
-		query.Set("sort", f.Sort)
-	}
-	return query
-}
-
-func mcpQuery(r *web.Request) (mcpFilters, error) {
-	f := mcpFilters{Lifecycle: "active", Sort: "asc", Page: 1}
-	err := r.QueryInto(&f)
-	return f, err
-}
-
-func (f mcpFilters) location(path string) string {
-	query := f.query()
-	if f.Page > 1 {
-		query.Set("page", strconv.Itoa(f.Page))
-	}
-	return (&url.URL{Path: path, RawQuery: query.Encode()}).String()
-}
 
 func mcpConnectionPath(id string) string {
 	return mcpPath + "/connections/" + url.PathEscape(id)
@@ -88,7 +45,7 @@ func (b backend) mcpList(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f, err := mcpQuery(r)
+	f, err := catalogQuery(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -106,10 +63,7 @@ func (b backend) mcpList(r *web.Request) *web.Response {
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: mcpPath}, Number: f.Page, Size: size,
 		}).Appends(f.query())
-		query := f.query()
-		if f.Page > 1 {
-			query.Set("page", strconv.Itoa(f.Page))
-		}
+		query := f.pageQuery()
 		return inertia.Render("MCP", inertia.Props{
 			"rows": page.Items, "total": page.Total, "filters": f, "query": query.Encode(),
 			"newPath": f.location(mcpPath + "/new"), "previous": pager.PreviousPageURL(), "next": pager.NextPageURL(),
@@ -123,7 +77,7 @@ func (b backend) mcpDetail(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f, err := mcpQuery(r)
+	f, err := catalogQuery(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -147,7 +101,7 @@ func (b backend) mcpWrite(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f, err := mcpQuery(r)
+	f, err := catalogQuery(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -180,7 +134,7 @@ func (b backend) mcpWrite(r *web.Request) *web.Response {
 	return mcpFailure(r, location, result, err)
 }
 
-func mcpSavedConnection(f mcpFilters, id string) *web.Response {
+func mcpSavedConnection(f catalogFilters, id string) *web.Response {
 	return web.Redirect(f.location(mcpConnectionPath(id))).With("mcpCommitted", id)
 }
 
@@ -197,7 +151,7 @@ func (b backend) mcpChange(r *web.Request, remove bool) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f, err := mcpQuery(r)
+	f, err := catalogQuery(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -232,7 +186,7 @@ func (b backend) mcpDiagnose(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f, err := mcpQuery(r)
+	f, err := catalogQuery(r)
 	if err != nil {
 		return web.Fail(err)
 	}
