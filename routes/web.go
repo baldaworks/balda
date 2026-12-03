@@ -128,6 +128,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.providerRoutes(router)
 	b.aliasRoutes(router)
 	b.hookRoutes(router)
+	b.mcpRoutes(router)
 	router.Get("/", b.overview)
 	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
 	router.Get("/agent", b.agent)
