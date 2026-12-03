@@ -8,3 +8,19 @@ type GetScheduleRes interface {
 type ListSchedulesRes interface {
 	listSchedulesRes()
 }
+
+type LoginSessionRes interface {
+	loginSessionRes()
+}
+
+type LogoutSessionRes interface {
+	logoutSessionRes()
+}
+
+type RefreshSessionRes interface {
+	refreshSessionRes()
+}
+
+type VerifySessionRes interface {
+	verifySessionRes()
+}

@@ -30,12 +30,28 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		return nil, err
 	}
 	app := &coreApplication{security: service, schedules: r.schedules}
-	return coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
+	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
+	if err != nil {
+		return nil, err
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if len(r.Header.Values("Authorization")) > 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 128<<10)
+		server.ServeHTTP(w, r)
+	}), nil
 }
 
 func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
 	code := ogenerrors.ErrorCode(err)
 	switch {
+	case errors.Is(err, security.ErrUnauthenticated):
+		code = http.StatusUnauthorized
+	case errors.Is(err, security.ErrRefreshConcurrent):
+		code = http.StatusConflict
 	case errors.Is(err, security.ErrForbidden):
 		code = http.StatusForbidden
 	case errors.Is(err, schedulecmd.ErrUnavailable):
@@ -47,13 +63,16 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 	w.WriteHeader(code)
 }
 
-func (a *coreApplication) HandleBearer(ctx context.Context, _ coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
+func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
 	p, err := a.security.ValidateAccess(ctx, b.Token)
 	if err != nil {
 		if errors.Is(err, security.ErrUnauthenticated) || errors.Is(err, security.ErrForbidden) {
 			return nil, err
 		}
 		return nil, schedulecmd.ErrUnavailable
+	}
+	if operation == coreapi.LogoutSessionOperation {
+		return context.WithValue(ctx, logoutTokenKey{}, b.Token), nil
 	}
 	if p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden

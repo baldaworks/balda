@@ -26,3 +26,39 @@ func (UnimplementedHandler) GetSchedule(ctx context.Context, params GetScheduleP
 func (UnimplementedHandler) ListSchedules(ctx context.Context, params ListSchedulesParams) (r ListSchedulesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
+
+// LoginSession implements loginSession operation.
+//
+// Start a Core browser session.
+//
+// POST /auth/login
+func (UnimplementedHandler) LoginSession(ctx context.Context, req *LoginRequest) (r LoginSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// LogoutSession implements logoutSession operation.
+//
+// Revoke the current session.
+//
+// POST /auth/logout
+func (UnimplementedHandler) LogoutSession(ctx context.Context) (r LogoutSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RefreshSession implements refreshSession operation.
+//
+// Rotate the session credentials.
+//
+// POST /auth/refresh
+func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequest) (r RefreshSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// VerifySession implements verifySession operation.
+//
+// Complete a pending WebAuthn login.
+//
+// POST /auth/verify
+func (UnimplementedHandler) VerifySession(ctx context.Context, req *VerifyRequest) (r VerifySessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}

@@ -3,7 +3,10 @@
 package coreapi
 
 import (
+	"time"
+
 	"github.com/go-faster/errors"
+	"github.com/go-faster/jx"
 )
 
 type Bearer struct {
@@ -188,6 +191,89 @@ type ListSchedulesUnauthorized struct{}
 
 func (*ListSchedulesUnauthorized) listSchedulesRes() {}
 
+// Ref: #/components/schemas/LoginRequest
+type LoginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Browser  string `json:"browser"`
+	Csrf     string `json:"csrf"`
+}
+
+// GetUsername returns the value of Username.
+func (s *LoginRequest) GetUsername() string {
+	return s.Username
+}
+
+// GetPassword returns the value of Password.
+func (s *LoginRequest) GetPassword() string {
+	return s.Password
+}
+
+// GetBrowser returns the value of Browser.
+func (s *LoginRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *LoginRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// SetUsername sets the value of Username.
+func (s *LoginRequest) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetPassword sets the value of Password.
+func (s *LoginRequest) SetPassword(val string) {
+	s.Password = val
+}
+
+// SetBrowser sets the value of Browser.
+func (s *LoginRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *LoginRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// LoginSessionForbidden is response for LoginSession operation.
+type LoginSessionForbidden struct{}
+
+func (*LoginSessionForbidden) loginSessionRes() {}
+
+// LoginSessionServiceUnavailable is response for LoginSession operation.
+type LoginSessionServiceUnavailable struct{}
+
+func (*LoginSessionServiceUnavailable) loginSessionRes() {}
+
+// LoginSessionUnauthorized is response for LoginSession operation.
+type LoginSessionUnauthorized struct{}
+
+func (*LoginSessionUnauthorized) loginSessionRes() {}
+
+// LogoutSessionForbidden is response for LogoutSession operation.
+type LogoutSessionForbidden struct{}
+
+func (*LogoutSessionForbidden) logoutSessionRes() {}
+
+// LogoutSessionNoContent is response for LogoutSession operation.
+type LogoutSessionNoContent struct{}
+
+func (*LogoutSessionNoContent) logoutSessionRes() {}
+
+// LogoutSessionServiceUnavailable is response for LogoutSession operation.
+type LogoutSessionServiceUnavailable struct{}
+
+func (*LogoutSessionServiceUnavailable) logoutSessionRes() {}
+
+// LogoutSessionUnauthorized is response for LogoutSession operation.
+type LogoutSessionUnauthorized struct{}
+
+func (*LogoutSessionUnauthorized) logoutSessionRes() {}
+
 // NewOptInt returns new OptInt with value set to v.
 func NewOptInt(v int) OptInt {
 	return OptInt{
@@ -326,6 +412,91 @@ func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
 	return d
 }
 
+// Ref: #/components/schemas/PendingLogin
+type PendingLogin struct {
+	Transaction string              `json:"transaction"`
+	Options     PendingLoginOptions `json:"options"`
+}
+
+// GetTransaction returns the value of Transaction.
+func (s *PendingLogin) GetTransaction() string {
+	return s.Transaction
+}
+
+// GetOptions returns the value of Options.
+func (s *PendingLogin) GetOptions() PendingLoginOptions {
+	return s.Options
+}
+
+// SetTransaction sets the value of Transaction.
+func (s *PendingLogin) SetTransaction(val string) {
+	s.Transaction = val
+}
+
+// SetOptions sets the value of Options.
+func (s *PendingLogin) SetOptions(val PendingLoginOptions) {
+	s.Options = val
+}
+
+func (*PendingLogin) loginSessionRes() {}
+
+type PendingLoginOptions map[string]jx.Raw
+
+func (s *PendingLoginOptions) init() PendingLoginOptions {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// Ref: #/components/schemas/RefreshRequest
+type RefreshRequest struct {
+	RefreshToken string `json:"refreshToken"`
+	CsrfToken    string `json:"csrfToken"`
+}
+
+// GetRefreshToken returns the value of RefreshToken.
+func (s *RefreshRequest) GetRefreshToken() string {
+	return s.RefreshToken
+}
+
+// GetCsrfToken returns the value of CsrfToken.
+func (s *RefreshRequest) GetCsrfToken() string {
+	return s.CsrfToken
+}
+
+// SetRefreshToken sets the value of RefreshToken.
+func (s *RefreshRequest) SetRefreshToken(val string) {
+	s.RefreshToken = val
+}
+
+// SetCsrfToken sets the value of CsrfToken.
+func (s *RefreshRequest) SetCsrfToken(val string) {
+	s.CsrfToken = val
+}
+
+// RefreshSessionConflict is response for RefreshSession operation.
+type RefreshSessionConflict struct{}
+
+func (*RefreshSessionConflict) refreshSessionRes() {}
+
+// RefreshSessionForbidden is response for RefreshSession operation.
+type RefreshSessionForbidden struct{}
+
+func (*RefreshSessionForbidden) refreshSessionRes() {}
+
+// RefreshSessionServiceUnavailable is response for RefreshSession operation.
+type RefreshSessionServiceUnavailable struct{}
+
+func (*RefreshSessionServiceUnavailable) refreshSessionRes() {}
+
+// RefreshSessionUnauthorized is response for RefreshSession operation.
+type RefreshSessionUnauthorized struct{}
+
+func (*RefreshSessionUnauthorized) refreshSessionRes() {}
+
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
 	ID    string        `json:"id"`
@@ -405,3 +576,151 @@ func (s *ScheduleState) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+// Ref: #/components/schemas/SessionCredentials
+type SessionCredentials struct {
+	AccessToken      string    `json:"accessToken"`
+	RefreshToken     string    `json:"refreshToken"`
+	CsrfToken        string    `json:"csrfToken"`
+	AccessExpiresAt  time.Time `json:"accessExpiresAt"`
+	RefreshExpiresAt time.Time `json:"refreshExpiresAt"`
+	Assurance        string    `json:"assurance"`
+}
+
+// GetAccessToken returns the value of AccessToken.
+func (s *SessionCredentials) GetAccessToken() string {
+	return s.AccessToken
+}
+
+// GetRefreshToken returns the value of RefreshToken.
+func (s *SessionCredentials) GetRefreshToken() string {
+	return s.RefreshToken
+}
+
+// GetCsrfToken returns the value of CsrfToken.
+func (s *SessionCredentials) GetCsrfToken() string {
+	return s.CsrfToken
+}
+
+// GetAccessExpiresAt returns the value of AccessExpiresAt.
+func (s *SessionCredentials) GetAccessExpiresAt() time.Time {
+	return s.AccessExpiresAt
+}
+
+// GetRefreshExpiresAt returns the value of RefreshExpiresAt.
+func (s *SessionCredentials) GetRefreshExpiresAt() time.Time {
+	return s.RefreshExpiresAt
+}
+
+// GetAssurance returns the value of Assurance.
+func (s *SessionCredentials) GetAssurance() string {
+	return s.Assurance
+}
+
+// SetAccessToken sets the value of AccessToken.
+func (s *SessionCredentials) SetAccessToken(val string) {
+	s.AccessToken = val
+}
+
+// SetRefreshToken sets the value of RefreshToken.
+func (s *SessionCredentials) SetRefreshToken(val string) {
+	s.RefreshToken = val
+}
+
+// SetCsrfToken sets the value of CsrfToken.
+func (s *SessionCredentials) SetCsrfToken(val string) {
+	s.CsrfToken = val
+}
+
+// SetAccessExpiresAt sets the value of AccessExpiresAt.
+func (s *SessionCredentials) SetAccessExpiresAt(val time.Time) {
+	s.AccessExpiresAt = val
+}
+
+// SetRefreshExpiresAt sets the value of RefreshExpiresAt.
+func (s *SessionCredentials) SetRefreshExpiresAt(val time.Time) {
+	s.RefreshExpiresAt = val
+}
+
+// SetAssurance sets the value of Assurance.
+func (s *SessionCredentials) SetAssurance(val string) {
+	s.Assurance = val
+}
+
+func (*SessionCredentials) loginSessionRes()   {}
+func (*SessionCredentials) refreshSessionRes() {}
+func (*SessionCredentials) verifySessionRes()  {}
+
+// Ref: #/components/schemas/VerifyRequest
+type VerifyRequest struct {
+	Transaction string                 `json:"transaction"`
+	Browser     string                 `json:"browser"`
+	Csrf        string                 `json:"csrf"`
+	Assertion   VerifyRequestAssertion `json:"assertion"`
+}
+
+// GetTransaction returns the value of Transaction.
+func (s *VerifyRequest) GetTransaction() string {
+	return s.Transaction
+}
+
+// GetBrowser returns the value of Browser.
+func (s *VerifyRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *VerifyRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// GetAssertion returns the value of Assertion.
+func (s *VerifyRequest) GetAssertion() VerifyRequestAssertion {
+	return s.Assertion
+}
+
+// SetTransaction sets the value of Transaction.
+func (s *VerifyRequest) SetTransaction(val string) {
+	s.Transaction = val
+}
+
+// SetBrowser sets the value of Browser.
+func (s *VerifyRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *VerifyRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// SetAssertion sets the value of Assertion.
+func (s *VerifyRequest) SetAssertion(val VerifyRequestAssertion) {
+	s.Assertion = val
+}
+
+type VerifyRequestAssertion map[string]jx.Raw
+
+func (s *VerifyRequestAssertion) init() VerifyRequestAssertion {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+// VerifySessionForbidden is response for VerifySession operation.
+type VerifySessionForbidden struct{}
+
+func (*VerifySessionForbidden) verifySessionRes() {}
+
+// VerifySessionServiceUnavailable is response for VerifySession operation.
+type VerifySessionServiceUnavailable struct{}
+
+func (*VerifySessionServiceUnavailable) verifySessionRes() {}
+
+// VerifySessionUnauthorized is response for VerifySession operation.
+type VerifySessionUnauthorized struct{}
+
+func (*VerifySessionUnauthorized) verifySessionRes() {}

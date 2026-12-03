@@ -7,6 +7,99 @@ servers:
 security:
   - bearer: []
 paths:
+  /auth/login:
+    post:
+      operationId: loginSession
+      summary: Start a Core browser session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '202':
+          description: WebAuthn assertion required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingLogin'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/verify:
+    post:
+      operationId: verifySession
+      summary: Complete a pending WebAuthn login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Rotate the session credentials
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '409':
+          description: Refresh already in progress
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/logout:
+    post:
+      operationId: logoutSession
+      summary: Revoke the current session
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
   /schedules:
     get:
       operationId: listSchedules
@@ -103,3 +196,107 @@ components:
         state:
           type: string
           enum: [active, disabled]
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      - browser
+      - csrf
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+    VerifyRequest:
+      type: object
+      required:
+      - transaction
+      - browser
+      - csrf
+      - assertion
+      properties:
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+        assertion:
+          type: object
+          additionalProperties: true
+    RefreshRequest:
+      type: object
+      required:
+      - refreshToken
+      - csrfToken
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        csrfToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+    SessionCredentials:
+      type: object
+      required:
+      - accessToken
+      - refreshToken
+      - csrfToken
+      - accessExpiresAt
+      - refreshExpiresAt
+      - assurance
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        csrfToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        accessExpiresAt:
+          type: string
+          format: date-time
+        refreshExpiresAt:
+          type: string
+          format: date-time
+        assurance:
+          type: string
+    PendingLogin:
+      type: object
+      required:
+      - transaction
+      - options
+      properties:
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        options:
+          type: object
+          additionalProperties: true

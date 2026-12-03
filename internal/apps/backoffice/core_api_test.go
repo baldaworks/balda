@@ -1,6 +1,8 @@
 package backoffice
 
 import (
+	"encoding/json"
+	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -59,6 +61,31 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	request(path+"/deleted", admin, 404)
 	request(path+"?per_page=0", admin, 400)
 	request("/core/v1/schedules", admin, 404)
+	post := func(path string, body any, token string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest(http.MethodPost, "/api/core/v1/auth/"+path, strings.NewReader(string(data)))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		resp := httptest.NewRecorder()
+		handler.ServeHTTP(resp, req)
+		require.Equal(t, status, resp.Code, path)
+		require.Equal(t, "no-store", resp.Header().Get("Cache-Control"))
+		return resp
+	}
+	login := coreapi.LoginRequest{Username: string(usercmd.RoleAdministrator), Password: invalidPassword, Browser: "test-browser", Csrf: "test-csrf"}
+	post("login", login, "", 401)
+	login.Password = validPassword
+	var credentials coreapi.SessionCredentials
+	require.NoError(t, json.Unmarshal(post("login", login, "", 200).Body.Bytes(), &credentials))
+	request(path, credentials.AccessToken, 200)
+	refresh := coreapi.RefreshRequest{RefreshToken: credentials.RefreshToken, CsrfToken: credentials.CsrfToken}
+	require.NoError(t, json.Unmarshal(post("refresh", refresh, "", 200).Body.Bytes(), &credentials))
+	post("logout", nil, credentials.AccessToken, 204)
+	request(path, credentials.AccessToken, 401)
 	require.NoError(t, service.Logout(t.Context(), admin))
 	request(path, admin, 401)
 }

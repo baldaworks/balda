@@ -36,6 +36,7 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 var operationRolesBearer = map[string][]string{
 	GetScheduleOperation:   []string{},
 	ListSchedulesOperation: []string{},
+	LogoutSessionOperation: []string{},
 }
 
 // GetRolesForBearer returns the required roles for the given operation.

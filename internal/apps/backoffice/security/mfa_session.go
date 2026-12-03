@@ -67,3 +67,8 @@ func (v verifiedMFA) verification(audit usercmd.AuditEvent) usercmd.MFAVerificat
 		ExpectedCredentialVersion: v.ceremony.CredentialVersion, ExpectedMFAVersion: v.ceremony.MFAVersion,
 		ExpectedSignCount: v.profile.Credential.SignCount, Credential: v.key, VerifiedAt: v.now, Audit: audit}
 }
+
+// LoginWithBrowser binds any pending WebAuthn challenge to the caller's browser session.
+func (s *Service) LoginWithBrowser(ctx context.Context, username string, password []byte, browser, csrf string) (Credentials, error) {
+	return s.Login(withMFABrowser(ctx, browser, csrf), username, password)
+}

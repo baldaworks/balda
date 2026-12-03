@@ -16,6 +16,30 @@ type Handler interface {
 	//
 	// GET /schedules
 	ListSchedules(ctx context.Context, params ListSchedulesParams) (ListSchedulesRes, error)
+	// LoginSession implements loginSession operation.
+	//
+	// Start a Core browser session.
+	//
+	// POST /auth/login
+	LoginSession(ctx context.Context, req *LoginRequest) (LoginSessionRes, error)
+	// LogoutSession implements logoutSession operation.
+	//
+	// Revoke the current session.
+	//
+	// POST /auth/logout
+	LogoutSession(ctx context.Context) (LogoutSessionRes, error)
+	// RefreshSession implements refreshSession operation.
+	//
+	// Rotate the session credentials.
+	//
+	// POST /auth/refresh
+	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// VerifySession implements verifySession operation.
+	//
+	// Complete a pending WebAuthn login.
+	//
+	// POST /auth/verify
+	VerifySession(ctx context.Context, req *VerifyRequest) (VerifySessionRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and
