@@ -1,6 +1,11 @@
 version: "3"
 
 tasks:
+  build:
+    desc: Build the Balda executable in bin/balda
+    cmds:
+      - go build -o bin/balda ./cmd/balda
+
   deps-update:
     desc: Update the Go modules specified in MODULES
     requires:
