@@ -1,6 +1,7 @@
 package backoffice
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -268,6 +269,9 @@ func (a *coreApplication) ListSchedules(ctx context.Context, params coreapi.List
 	for _, item := range items {
 		row := projectSchedule(item)
 		if state == coreapi.ListSchedulesStateAll || string(row.State) == string(state) {
+			if reportTo := cmp.Or(item.Definition.Alias, item.Definition.Locator); reportTo != "" {
+				row.ReportTo.SetTo(reportTo)
+			}
 			rows = append(rows, row)
 		}
 	}

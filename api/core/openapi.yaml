@@ -4903,6 +4903,9 @@ components:
         last_run_at:
           type: string
           format: date-time
+        report_to:
+          type: string
+          description: Configured delivery alias or public locator returned in the schedule inventory.
         definition:
           $ref: '#/components/schemas/ScheduleDefinition'
     ScheduleDefinition:

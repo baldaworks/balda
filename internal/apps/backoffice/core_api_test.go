@@ -51,10 +51,18 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	}
 	cfg.Balda.Telegram = TelegramConfig{Enabled: true, FormattingMode: "markdown"}
 	cfg.Agent = AgentConfig{ProviderID: "workspace-provider", Model: "workspace-model", GlobalInstruction: "Synthetic instruction."}
-	fixture := &schedulesHTTPFixture{}
-	for _, id := range []string{"charlie", "off", "alpha", "bravo", "deleted"} {
-		fixture.items = append(fixture.items, schedulecmd.Item{Definition: schedulecmd.Definition{ID: id, Cron: "0 0 * * *"}, Enabled: id != "off", Deleted: id == "deleted"})
-	}
+	const cron = "0 0 * * *"
+	fixture := &schedulesHTTPFixture{items: []schedulecmd.Item{
+		{Definition: schedulecmd.Definition{ID: "charlie", Cron: cron}, Enabled: true},
+		{Definition: schedulecmd.Definition{ID: "off", Cron: cron}},
+		{Definition: schedulecmd.Definition{ID: "alpha", Cron: cron, Alias: "daily-alerts", Content: "private instructions"}, Enabled: true},
+		{
+			Definition: schedulecmd.Definition{ID: "bravo", Cron: cron, Locator: "telegram:9001:0"},
+			Enabled:    true,
+			LastRunAt:  time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC),
+		},
+		{Definition: schedulecmd.Definition{ID: "deleted", Cron: cron}, Enabled: true, Deleted: true},
+	}}
 	runtime := Runtime{config: cfg, provider: provider, schedules: fixture}
 	api, err := runtime.CoreHandler()
 	require.NoError(t, err)
@@ -105,7 +113,19 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	workspaceMachine, err := runtime.CreateServiceAccount(t.Context(), "workspace-machine", usercmd.RoleAdministrator)
 	require.NoError(t, err)
 	request(prefix+"/viewer", workspaceMachine, 403)
-	require.JSONEq(t, `{"total":3,"items":[{"id":"bravo","cron":"0 0 * * *","state":"active"}]}`, request(path+"?state=active&sort=desc&per_page=1&page=2", admin, 200))
+	require.JSONEq(t, `{
+		"total": 4,
+		"items": [
+			{"id":"alpha","cron":"0 0 * * *","state":"active","report_to":"daily-alerts"},
+			{"id":"bravo","cron":"0 0 * * *","state":"active","report_to":"telegram:9001:0","last_run_at":"2026-12-03T08:00:00Z"},
+			{"id":"charlie","cron":"0 0 * * *","state":"active"},
+			{"id":"off","cron":"0 0 * * *","state":"disabled"}
+		]
+	}`, request(path, admin, 200))
+	require.JSONEq(t, `{
+		"total": 3,
+		"items": [{"id":"bravo","cron":"0 0 * * *","state":"active","report_to":"telegram:9001:0","last_run_at":"2026-12-03T08:00:00Z"}]
+	}`, request(path+"?state=active&sort=desc&per_page=1&page=2", admin, 200))
 	require.JSONEq(t, `{"total":4,"items":[]}`, request(path+"?page=9223372036854775807", admin, 200))
 	require.JSONEq(t, `{"id":"off","cron":"0 0 * * *","state":"disabled","definition":{"source":"","version":"0","report_to":"","content":"","keep_session":false}}`, request(path+"/off", admin, 200))
 	request(path+"/deleted", admin, 404)

@@ -18159,6 +18159,12 @@ func (s *Schedule) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.ReportTo.Set {
+			e.FieldStart("report_to")
+			s.ReportTo.Encode(e)
+		}
+	}
+	{
 		if s.Definition.Set {
 			e.FieldStart("definition")
 			s.Definition.Encode(e)
@@ -18166,7 +18172,7 @@ func (s *Schedule) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfSchedule = [8]string{
+var jsonFieldsNameOfSchedule = [9]string{
 	0: "id",
 	1: "cron",
 	2: "state",
@@ -18174,7 +18180,8 @@ var jsonFieldsNameOfSchedule = [8]string{
 	4: "source",
 	5: "next_run_at",
 	6: "last_run_at",
-	7: "definition",
+	7: "report_to",
+	8: "definition",
 }
 
 // Decode decodes Schedule from json.
@@ -18182,7 +18189,7 @@ func (s *Schedule) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode Schedule to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -18260,6 +18267,16 @@ func (s *Schedule) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"last_run_at\"")
 			}
+		case "report_to":
+			if err := func() error {
+				s.ReportTo.Reset()
+				if err := s.ReportTo.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"report_to\"")
+			}
 		case "definition":
 			if err := func() error {
 				s.Definition.Reset()
@@ -18279,8 +18296,9 @@ func (s *Schedule) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
+	for i, mask := range [2]uint8{
 		0b00000111,
+		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

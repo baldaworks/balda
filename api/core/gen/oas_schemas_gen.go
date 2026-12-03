@@ -11647,13 +11647,15 @@ func (*RunScheduleUnauthorized) runScheduleRes() {}
 
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
-	ID         string                `json:"id"`
-	Cron       string                `json:"cron"`
-	State      ScheduleState         `json:"state"`
-	Archived   OptBool               `json:"archived"`
-	Source     OptString             `json:"source"`
-	NextRunAt  OptDateTime           `json:"next_run_at"`
-	LastRunAt  OptDateTime           `json:"last_run_at"`
+	ID        string        `json:"id"`
+	Cron      string        `json:"cron"`
+	State     ScheduleState `json:"state"`
+	Archived  OptBool       `json:"archived"`
+	Source    OptString     `json:"source"`
+	NextRunAt OptDateTime   `json:"next_run_at"`
+	LastRunAt OptDateTime   `json:"last_run_at"`
+	// Configured delivery alias or public locator returned in the schedule inventory.
+	ReportTo   OptString             `json:"report_to"`
 	Definition OptScheduleDefinition `json:"definition"`
 }
 
@@ -11690,6 +11692,11 @@ func (s *Schedule) GetNextRunAt() OptDateTime {
 // GetLastRunAt returns the value of LastRunAt.
 func (s *Schedule) GetLastRunAt() OptDateTime {
 	return s.LastRunAt
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *Schedule) GetReportTo() OptString {
+	return s.ReportTo
 }
 
 // GetDefinition returns the value of Definition.
@@ -11730,6 +11737,11 @@ func (s *Schedule) SetNextRunAt(val OptDateTime) {
 // SetLastRunAt sets the value of LastRunAt.
 func (s *Schedule) SetLastRunAt(val OptDateTime) {
 	s.LastRunAt = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *Schedule) SetReportTo(val OptString) {
+	s.ReportTo = val
 }
 
 // SetDefinition sets the value of Definition.
