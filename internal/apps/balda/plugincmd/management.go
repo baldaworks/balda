@@ -34,12 +34,13 @@ type Authority struct {
 type Operation string
 
 const (
-	Install  Operation = "install"
-	Upgrade  Operation = "upgrade"
-	Enable   Operation = "enable"
-	Disable  Operation = "disable"
-	Rollback Operation = "rollback"
-	Remove   Operation = "remove"
+	Install            Operation = "install"
+	Upgrade            Operation = "upgrade"
+	Enable             Operation = "enable"
+	Disable            Operation = "disable"
+	Rollback           Operation = "rollback"
+	Remove             Operation = "remove"
+	RecoverPublication Operation = "recover-publication"
 )
 
 // PluginMutation carries selectors and untrusted observed-state comparisons.
@@ -68,7 +69,7 @@ func (r PluginMutation) Validate() error {
 		if r.MarketplaceName != "" || r.CandidateToken == "" || r.Revision != "" {
 			return ErrInvalid
 		}
-	case Enable, Disable, Remove:
+	case Enable, Disable, Remove, RecoverPublication:
 		if r.MarketplaceName != "" || r.CandidateToken != "" || r.Revision != "" {
 			return ErrInvalid
 		}

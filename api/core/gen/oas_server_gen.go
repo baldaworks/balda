@@ -12,6 +12,10 @@ type Handler interface {
 	//
 	// POST /skills/accept
 	AcceptSkill(ctx context.Context, req *SkillAcceptRequest) (AcceptSkillRes, error)
+	// ApplyPluginAction implements applyPluginAction operation.
+	//
+	// POST /plugins/actions
+	ApplyPluginAction(ctx context.Context, req *PluginAction) (ApplyPluginActionRes, error)
 	// BeginMCPAuthorization implements beginMCPAuthorization operation.
 	//
 	// POST /mcp/oauth/attempts
@@ -120,6 +124,10 @@ type Handler interface {
 	//
 	// GET /hooks/{name}
 	GetHook(ctx context.Context, params GetHookParams) (GetHookRes, error)
+	// GetInstalledPlugin implements getInstalledPlugin operation.
+	//
+	// GET /plugins/installed/{name}
+	GetInstalledPlugin(ctx context.Context, params GetInstalledPluginParams) (GetInstalledPluginRes, error)
 	// GetMCPConnection implements getMCPConnection operation.
 	//
 	// GET /mcp/connections/{id}
@@ -184,6 +192,10 @@ type Handler interface {
 	//
 	// GET /hooks
 	ListHooks(ctx context.Context, params ListHooksParams) (ListHooksRes, error)
+	// ListInstalledPlugins implements listInstalledPlugins operation.
+	//
+	// GET /plugins
+	ListInstalledPlugins(ctx context.Context, params ListInstalledPluginsParams) (ListInstalledPluginsRes, error)
 	// ListMCPConnections implements listMCPConnections operation.
 	//
 	// GET /mcp/connections
@@ -274,6 +286,10 @@ type Handler interface {
 	//
 	// POST /skills/retry-publication
 	RetrySkillPublication(ctx context.Context) (RetrySkillPublicationRes, error)
+	// ReviewPlugin implements reviewPlugin operation.
+	//
+	// GET /plugins/installed/{name}/review
+	ReviewPlugin(ctx context.Context, params ReviewPluginParams) (ReviewPluginRes, error)
 	// ReviewSkill implements reviewSkill operation.
 	//
 	// POST /skills/review

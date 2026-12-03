@@ -35,6 +35,7 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 // operationRolesBearer is a private map storing roles per operation.
 var operationRolesBearer = map[string][]string{
 	AcceptSkillOperation:                 []string{},
+	ApplyPluginActionOperation:           []string{},
 	BeginMCPAuthorizationOperation:       []string{},
 	CancelAccessInvitationOperation:      []string{},
 	CancelMCPAuthorizationOperation:      []string{},
@@ -62,6 +63,7 @@ var operationRolesBearer = map[string][]string{
 	GetAgentOperation:                    []string{},
 	GetAliasOperation:                    []string{},
 	GetHookOperation:                     []string{},
+	GetInstalledPluginOperation:          []string{},
 	GetMCPConnectionOperation:            []string{},
 	GetMCPDeviceAuthorizationOperation:   []string{},
 	GetManagedSkillOperation:             []string{},
@@ -78,6 +80,7 @@ var operationRolesBearer = map[string][]string{
 	ListAccessUsersOperation:             []string{},
 	ListAliasesOperation:                 []string{},
 	ListHooksOperation:                   []string{},
+	ListInstalledPluginsOperation:        []string{},
 	ListMCPConnectionsOperation:          []string{},
 	ListPluginMarketplacesOperation:      []string{},
 	ListProvidersOperation:               []string{},
@@ -97,6 +100,7 @@ var operationRolesBearer = map[string][]string{
 	RetargetAliasOperation:               []string{},
 	RetryMCPAuthorizationOperation:       []string{},
 	RetrySkillPublicationOperation:       []string{},
+	ReviewPluginOperation:                []string{},
 	ReviewSkillOperation:                 []string{},
 	RevokeAccessSessionOperation:         []string{},
 	RevokeAccountSessionOperation:        []string{},

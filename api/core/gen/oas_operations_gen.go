@@ -7,6 +7,7 @@ type OperationName = string
 
 const (
 	AcceptSkillOperation                 OperationName = "AcceptSkill"
+	ApplyPluginActionOperation           OperationName = "ApplyPluginAction"
 	BeginMCPAuthorizationOperation       OperationName = "BeginMCPAuthorization"
 	CancelAccessInvitationOperation      OperationName = "CancelAccessInvitation"
 	CancelMCPAuthorizationOperation      OperationName = "CancelMCPAuthorization"
@@ -34,6 +35,7 @@ const (
 	GetAgentOperation                    OperationName = "GetAgent"
 	GetAliasOperation                    OperationName = "GetAlias"
 	GetHookOperation                     OperationName = "GetHook"
+	GetInstalledPluginOperation          OperationName = "GetInstalledPlugin"
 	GetMCPConnectionOperation            OperationName = "GetMCPConnection"
 	GetMCPDeviceAuthorizationOperation   OperationName = "GetMCPDeviceAuthorization"
 	GetManagedSkillOperation             OperationName = "GetManagedSkill"
@@ -50,6 +52,7 @@ const (
 	ListAccessUsersOperation             OperationName = "ListAccessUsers"
 	ListAliasesOperation                 OperationName = "ListAliases"
 	ListHooksOperation                   OperationName = "ListHooks"
+	ListInstalledPluginsOperation        OperationName = "ListInstalledPlugins"
 	ListMCPConnectionsOperation          OperationName = "ListMCPConnections"
 	ListPluginMarketplacesOperation      OperationName = "ListPluginMarketplaces"
 	ListProvidersOperation               OperationName = "ListProviders"
@@ -71,6 +74,7 @@ const (
 	RetargetAliasOperation               OperationName = "RetargetAlias"
 	RetryMCPAuthorizationOperation       OperationName = "RetryMCPAuthorization"
 	RetrySkillPublicationOperation       OperationName = "RetrySkillPublication"
+	ReviewPluginOperation                OperationName = "ReviewPlugin"
 	ReviewSkillOperation                 OperationName = "ReviewSkill"
 	RevokeAccessSessionOperation         OperationName = "RevokeAccessSession"
 	RevokeAccountSessionOperation        OperationName = "RevokeAccountSession"

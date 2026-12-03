@@ -5,6 +5,10 @@ type AcceptSkillRes interface {
 	acceptSkillRes()
 }
 
+type ApplyPluginActionRes interface {
+	applyPluginActionRes()
+}
+
 type BeginMCPAuthorizationRes interface {
 	beginMCPAuthorizationRes()
 }
@@ -113,6 +117,10 @@ type GetHookRes interface {
 	getHookRes()
 }
 
+type GetInstalledPluginRes interface {
+	getInstalledPluginRes()
+}
+
 type GetMCPConnectionRes interface {
 	getMCPConnectionRes()
 }
@@ -175,6 +183,10 @@ type ListAliasesRes interface {
 
 type ListHooksRes interface {
 	listHooksRes()
+}
+
+type ListInstalledPluginsRes interface {
+	listInstalledPluginsRes()
 }
 
 type ListMCPConnectionsRes interface {
@@ -259,6 +271,10 @@ type RetryMCPAuthorizationRes interface {
 
 type RetrySkillPublicationRes interface {
 	retrySkillPublicationRes()
+}
+
+type ReviewPluginRes interface {
+	reviewPluginRes()
 }
 
 type ReviewSkillRes interface {

@@ -61,6 +61,56 @@ func encodeAcceptSkillResponse(response AcceptSkillRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeApplyPluginActionResponse(response ApplyPluginActionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginActionOutcome:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ApplyPluginActionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ApplyPluginActionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ApplyPluginActionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ApplyPluginActionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ApplyPluginActionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ApplyPluginActionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeBeginMCPAuthorizationResponse(response BeginMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPAuthorizationStarted:
@@ -1392,6 +1442,56 @@ func encodeGetHookResponse(response GetHookRes, w http.ResponseWriter, span trac
 	}
 }
 
+func encodeGetInstalledPluginResponse(response GetInstalledPluginRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *InstalledPluginDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetInstalledPluginBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetInstalledPluginUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetInstalledPluginForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetInstalledPluginNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetInstalledPluginConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetInstalledPluginServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetMCPConnectionResponse(response GetMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPConnectionEditor:
@@ -2157,6 +2257,56 @@ func encodeListHooksResponse(response ListHooksRes, w http.ResponseWriter, span 
 		return nil
 
 	case *ListHooksServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListInstalledPluginsResponse(response ListInstalledPluginsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *InstalledPluginPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListInstalledPluginsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListInstalledPluginsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListInstalledPluginsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListInstalledPluginsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListInstalledPluginsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListInstalledPluginsServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -3137,6 +3287,56 @@ func encodeRetrySkillPublicationResponse(response RetrySkillPublicationRes, w ht
 		return nil
 
 	case *RetrySkillPublicationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeReviewPluginResponse(response ReviewPluginRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginReview:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReviewPluginBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ReviewPluginUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ReviewPluginForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ReviewPluginNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ReviewPluginConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ReviewPluginServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

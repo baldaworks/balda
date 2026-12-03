@@ -72,6 +72,65 @@ func decodeAcceptSkillResponse(resp *http.Response) (res AcceptSkillRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeApplyPluginActionResponse(resp *http.Response) (res ApplyPluginActionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginActionOutcome
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ApplyPluginActionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ApplyPluginActionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ApplyPluginActionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ApplyPluginActionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ApplyPluginActionConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ApplyPluginActionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeBeginMCPAuthorizationResponse(resp *http.Response) (res BeginMCPAuthorizationRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -1540,6 +1599,74 @@ func decodeGetHookResponse(resp *http.Response) (res GetHookRes, _ error) {
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetInstalledPluginResponse(resp *http.Response) (res GetInstalledPluginRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response InstalledPluginDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetInstalledPluginBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetInstalledPluginUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetInstalledPluginForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetInstalledPluginNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetInstalledPluginConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetInstalledPluginServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetMCPConnectionResponse(resp *http.Response) (res GetMCPConnectionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -2582,6 +2709,74 @@ func decodeListHooksResponse(resp *http.Response) (res ListHooksRes, _ error) {
 	case 503:
 		// Code 503.
 		return &ListHooksServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListInstalledPluginsResponse(resp *http.Response) (res ListInstalledPluginsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response InstalledPluginPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListInstalledPluginsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListInstalledPluginsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListInstalledPluginsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListInstalledPluginsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListInstalledPluginsConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListInstalledPluginsServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -3757,6 +3952,74 @@ func decodeRetrySkillPublicationResponse(resp *http.Response) (res RetrySkillPub
 	case 503:
 		// Code 503.
 		return &RetrySkillPublicationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeReviewPluginResponse(resp *http.Response) (res ReviewPluginRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginReview
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ReviewPluginBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ReviewPluginUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ReviewPluginForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ReviewPluginNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ReviewPluginConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ReviewPluginServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

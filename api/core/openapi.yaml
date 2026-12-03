@@ -683,6 +683,141 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /plugins:
+    get:
+      operationId: listInstalledPlugins
+      parameters:
+        - name: selection
+          in: query
+          schema: {type: string, enum: [all, enabled, disabled, pending], default: all}
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalledPluginPage'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/installed/{name}:
+    get:
+      operationId: getInstalledPlugin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalledPluginDetail'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/installed/{name}/review:
+    get:
+      operationId: reviewPlugin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - name: marketplace
+          in: query
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginReview'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/actions:
+    post:
+      operationId: applyPluginAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginAction'
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginActionOutcome'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
   /plugins/marketplaces:
     get:
       operationId: listPluginMarketplaces
@@ -3224,6 +3359,103 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    InstalledPlugin:
+      type: object
+      required: [name, version, marketplace, description, revision, detail_path, enabled, recovery_pending, declares_balda_extension]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        marketplace: {type: string}
+        description: {type: string}
+        revision: {type: string}
+        detail_path: {type: string}
+        enabled: {type: boolean}
+        recovery_pending: {type: boolean}
+        declares_balda_extension: {type: boolean}
+    InstalledPluginPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/InstalledPlugin"}}
+        total: {type: integer}
+    InstalledPluginDetail:
+      type: object
+      required: [row, expected_state, current_catalog, runtime_health, origin_available, removed, can_enable, revision_current, desired_mcp_servers, ready_mcp_servers, degraded_mcp_servers, revisions, contributions, diagnostics]
+      properties:
+        row: {$ref: '#/components/schemas/InstalledPlugin'}
+        expected_state: {type: string}
+        current_catalog: {type: string}
+        runtime_health: {type: string}
+        origin_available: {type: boolean}
+        removed: {type: boolean}
+        can_enable: {type: boolean}
+        revision_current: {type: boolean}
+        desired_mcp_servers: {type: integer}
+        ready_mcp_servers: {type: integer}
+        degraded_mcp_servers: {type: integer}
+        revisions: {type: array, items: {$ref: "#/components/schemas/PluginRevision"}}
+        contributions: {type: array, items: {$ref: "#/components/schemas/PluginContributionTable"}}
+        diagnostics: {type: array, items: {type: string}}
+    PluginRevision:
+      type: object
+      required: [version, revision, retained_at, available, current]
+      properties:
+        version: {type: string}
+        revision: {type: string}
+        retained_at: {type: string}
+        available: {type: boolean}
+        current: {type: boolean}
+    PluginContribution:
+      type: object
+      required: [name, description, transport]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        transport: {type: string}
+    PluginContributionTable:
+      type: object
+      required: [label, items]
+      properties:
+        label: {type: string}
+        items: {type: array, items: {$ref: "#/components/schemas/PluginContribution"}}
+    PluginReview:
+      type: object
+      required: [name, version, marketplace, description, revision, expected_state, candidate_token, capabilities, diagnostics]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        marketplace: {type: string}
+        description: {type: string}
+        revision: {type: string}
+        expected_state: {type: string}
+        candidate_token: {type: string}
+        capabilities: {$ref: '#/components/schemas/PluginCapabilities'}
+        diagnostics: {type: array, items: {type: string}}
+    PluginCapabilities:
+      type: object
+      required: [commands, skills, mcp_servers, diagnostics]
+      properties:
+        commands: {type: integer}
+        skills: {type: integer}
+        mcp_servers: {type: integer}
+        diagnostics: {type: integer}
+    PluginAction:
+      type: object
+      required: [name, operation, marketplace, expected_state, candidate_token, revision, confirm]
+      properties:
+        name: {type: string}
+        operation: {type: string, enum: [install, upgrade, enable, disable, rollback, remove, recover-publication]}
+        marketplace: {type: string}
+        expected_state: {type: string}
+        candidate_token: {type: string}
+        revision: {type: string}
+        confirm: {type: boolean}
+    PluginActionOutcome:
+      type: object
+      required: [name, recovery_pending]
+      properties:
+        name: {type: string}
+        recovery_pending: {type: boolean}
     PluginMarketplace:
       type: object
       required: [name, source, ref, sparse, detail_path, expected_state, last_attempt, last_successful, resolved_revision, failed, available_plugins]

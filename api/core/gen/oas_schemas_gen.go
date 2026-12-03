@@ -1221,6 +1221,36 @@ func (s *AliasRetargetRequest) SetLocatorRef(val string) {
 
 type AliasVersion string
 
+// ApplyPluginActionBadRequest is response for ApplyPluginAction operation.
+type ApplyPluginActionBadRequest struct{}
+
+func (*ApplyPluginActionBadRequest) applyPluginActionRes() {}
+
+// ApplyPluginActionConflict is response for ApplyPluginAction operation.
+type ApplyPluginActionConflict struct{}
+
+func (*ApplyPluginActionConflict) applyPluginActionRes() {}
+
+// ApplyPluginActionForbidden is response for ApplyPluginAction operation.
+type ApplyPluginActionForbidden struct{}
+
+func (*ApplyPluginActionForbidden) applyPluginActionRes() {}
+
+// ApplyPluginActionNotFound is response for ApplyPluginAction operation.
+type ApplyPluginActionNotFound struct{}
+
+func (*ApplyPluginActionNotFound) applyPluginActionRes() {}
+
+// ApplyPluginActionServiceUnavailable is response for ApplyPluginAction operation.
+type ApplyPluginActionServiceUnavailable struct{}
+
+func (*ApplyPluginActionServiceUnavailable) applyPluginActionRes() {}
+
+// ApplyPluginActionUnauthorized is response for ApplyPluginAction operation.
+type ApplyPluginActionUnauthorized struct{}
+
+func (*ApplyPluginActionUnauthorized) applyPluginActionRes() {}
+
 type Bearer struct {
 	Token string
 	Roles []string
@@ -2361,6 +2391,36 @@ type GetHookUnauthorized struct{}
 
 func (*GetHookUnauthorized) getHookRes() {}
 
+// GetInstalledPluginBadRequest is response for GetInstalledPlugin operation.
+type GetInstalledPluginBadRequest struct{}
+
+func (*GetInstalledPluginBadRequest) getInstalledPluginRes() {}
+
+// GetInstalledPluginConflict is response for GetInstalledPlugin operation.
+type GetInstalledPluginConflict struct{}
+
+func (*GetInstalledPluginConflict) getInstalledPluginRes() {}
+
+// GetInstalledPluginForbidden is response for GetInstalledPlugin operation.
+type GetInstalledPluginForbidden struct{}
+
+func (*GetInstalledPluginForbidden) getInstalledPluginRes() {}
+
+// GetInstalledPluginNotFound is response for GetInstalledPlugin operation.
+type GetInstalledPluginNotFound struct{}
+
+func (*GetInstalledPluginNotFound) getInstalledPluginRes() {}
+
+// GetInstalledPluginServiceUnavailable is response for GetInstalledPlugin operation.
+type GetInstalledPluginServiceUnavailable struct{}
+
+func (*GetInstalledPluginServiceUnavailable) getInstalledPluginRes() {}
+
+// GetInstalledPluginUnauthorized is response for GetInstalledPlugin operation.
+type GetInstalledPluginUnauthorized struct{}
+
+func (*GetInstalledPluginUnauthorized) getInstalledPluginRes() {}
+
 // GetMCPConnectionBadRequest is response for GetMCPConnection operation.
 type GetMCPConnectionBadRequest struct{}
 
@@ -3049,6 +3109,297 @@ func (s *HookRow) SetEnabled(val bool) {
 
 type HookVersion string
 
+// Ref: #/components/schemas/InstalledPlugin
+type InstalledPlugin struct {
+	Name                   string `json:"name"`
+	Version                string `json:"version"`
+	Marketplace            string `json:"marketplace"`
+	Description            string `json:"description"`
+	Revision               string `json:"revision"`
+	DetailPath             string `json:"detail_path"`
+	Enabled                bool   `json:"enabled"`
+	RecoveryPending        bool   `json:"recovery_pending"`
+	DeclaresBaldaExtension bool   `json:"declares_balda_extension"`
+}
+
+// GetName returns the value of Name.
+func (s *InstalledPlugin) GetName() string {
+	return s.Name
+}
+
+// GetVersion returns the value of Version.
+func (s *InstalledPlugin) GetVersion() string {
+	return s.Version
+}
+
+// GetMarketplace returns the value of Marketplace.
+func (s *InstalledPlugin) GetMarketplace() string {
+	return s.Marketplace
+}
+
+// GetDescription returns the value of Description.
+func (s *InstalledPlugin) GetDescription() string {
+	return s.Description
+}
+
+// GetRevision returns the value of Revision.
+func (s *InstalledPlugin) GetRevision() string {
+	return s.Revision
+}
+
+// GetDetailPath returns the value of DetailPath.
+func (s *InstalledPlugin) GetDetailPath() string {
+	return s.DetailPath
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *InstalledPlugin) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetRecoveryPending returns the value of RecoveryPending.
+func (s *InstalledPlugin) GetRecoveryPending() bool {
+	return s.RecoveryPending
+}
+
+// GetDeclaresBaldaExtension returns the value of DeclaresBaldaExtension.
+func (s *InstalledPlugin) GetDeclaresBaldaExtension() bool {
+	return s.DeclaresBaldaExtension
+}
+
+// SetName sets the value of Name.
+func (s *InstalledPlugin) SetName(val string) {
+	s.Name = val
+}
+
+// SetVersion sets the value of Version.
+func (s *InstalledPlugin) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetMarketplace sets the value of Marketplace.
+func (s *InstalledPlugin) SetMarketplace(val string) {
+	s.Marketplace = val
+}
+
+// SetDescription sets the value of Description.
+func (s *InstalledPlugin) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *InstalledPlugin) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetDetailPath sets the value of DetailPath.
+func (s *InstalledPlugin) SetDetailPath(val string) {
+	s.DetailPath = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *InstalledPlugin) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetRecoveryPending sets the value of RecoveryPending.
+func (s *InstalledPlugin) SetRecoveryPending(val bool) {
+	s.RecoveryPending = val
+}
+
+// SetDeclaresBaldaExtension sets the value of DeclaresBaldaExtension.
+func (s *InstalledPlugin) SetDeclaresBaldaExtension(val bool) {
+	s.DeclaresBaldaExtension = val
+}
+
+// Ref: #/components/schemas/InstalledPluginDetail
+type InstalledPluginDetail struct {
+	Row                InstalledPlugin           `json:"row"`
+	ExpectedState      string                    `json:"expected_state"`
+	CurrentCatalog     string                    `json:"current_catalog"`
+	RuntimeHealth      string                    `json:"runtime_health"`
+	OriginAvailable    bool                      `json:"origin_available"`
+	Removed            bool                      `json:"removed"`
+	CanEnable          bool                      `json:"can_enable"`
+	RevisionCurrent    bool                      `json:"revision_current"`
+	DesiredMcpServers  int                       `json:"desired_mcp_servers"`
+	ReadyMcpServers    int                       `json:"ready_mcp_servers"`
+	DegradedMcpServers int                       `json:"degraded_mcp_servers"`
+	Revisions          []PluginRevision          `json:"revisions"`
+	Contributions      []PluginContributionTable `json:"contributions"`
+	Diagnostics        []string                  `json:"diagnostics"`
+}
+
+// GetRow returns the value of Row.
+func (s *InstalledPluginDetail) GetRow() InstalledPlugin {
+	return s.Row
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *InstalledPluginDetail) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetCurrentCatalog returns the value of CurrentCatalog.
+func (s *InstalledPluginDetail) GetCurrentCatalog() string {
+	return s.CurrentCatalog
+}
+
+// GetRuntimeHealth returns the value of RuntimeHealth.
+func (s *InstalledPluginDetail) GetRuntimeHealth() string {
+	return s.RuntimeHealth
+}
+
+// GetOriginAvailable returns the value of OriginAvailable.
+func (s *InstalledPluginDetail) GetOriginAvailable() bool {
+	return s.OriginAvailable
+}
+
+// GetRemoved returns the value of Removed.
+func (s *InstalledPluginDetail) GetRemoved() bool {
+	return s.Removed
+}
+
+// GetCanEnable returns the value of CanEnable.
+func (s *InstalledPluginDetail) GetCanEnable() bool {
+	return s.CanEnable
+}
+
+// GetRevisionCurrent returns the value of RevisionCurrent.
+func (s *InstalledPluginDetail) GetRevisionCurrent() bool {
+	return s.RevisionCurrent
+}
+
+// GetDesiredMcpServers returns the value of DesiredMcpServers.
+func (s *InstalledPluginDetail) GetDesiredMcpServers() int {
+	return s.DesiredMcpServers
+}
+
+// GetReadyMcpServers returns the value of ReadyMcpServers.
+func (s *InstalledPluginDetail) GetReadyMcpServers() int {
+	return s.ReadyMcpServers
+}
+
+// GetDegradedMcpServers returns the value of DegradedMcpServers.
+func (s *InstalledPluginDetail) GetDegradedMcpServers() int {
+	return s.DegradedMcpServers
+}
+
+// GetRevisions returns the value of Revisions.
+func (s *InstalledPluginDetail) GetRevisions() []PluginRevision {
+	return s.Revisions
+}
+
+// GetContributions returns the value of Contributions.
+func (s *InstalledPluginDetail) GetContributions() []PluginContributionTable {
+	return s.Contributions
+}
+
+// GetDiagnostics returns the value of Diagnostics.
+func (s *InstalledPluginDetail) GetDiagnostics() []string {
+	return s.Diagnostics
+}
+
+// SetRow sets the value of Row.
+func (s *InstalledPluginDetail) SetRow(val InstalledPlugin) {
+	s.Row = val
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *InstalledPluginDetail) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetCurrentCatalog sets the value of CurrentCatalog.
+func (s *InstalledPluginDetail) SetCurrentCatalog(val string) {
+	s.CurrentCatalog = val
+}
+
+// SetRuntimeHealth sets the value of RuntimeHealth.
+func (s *InstalledPluginDetail) SetRuntimeHealth(val string) {
+	s.RuntimeHealth = val
+}
+
+// SetOriginAvailable sets the value of OriginAvailable.
+func (s *InstalledPluginDetail) SetOriginAvailable(val bool) {
+	s.OriginAvailable = val
+}
+
+// SetRemoved sets the value of Removed.
+func (s *InstalledPluginDetail) SetRemoved(val bool) {
+	s.Removed = val
+}
+
+// SetCanEnable sets the value of CanEnable.
+func (s *InstalledPluginDetail) SetCanEnable(val bool) {
+	s.CanEnable = val
+}
+
+// SetRevisionCurrent sets the value of RevisionCurrent.
+func (s *InstalledPluginDetail) SetRevisionCurrent(val bool) {
+	s.RevisionCurrent = val
+}
+
+// SetDesiredMcpServers sets the value of DesiredMcpServers.
+func (s *InstalledPluginDetail) SetDesiredMcpServers(val int) {
+	s.DesiredMcpServers = val
+}
+
+// SetReadyMcpServers sets the value of ReadyMcpServers.
+func (s *InstalledPluginDetail) SetReadyMcpServers(val int) {
+	s.ReadyMcpServers = val
+}
+
+// SetDegradedMcpServers sets the value of DegradedMcpServers.
+func (s *InstalledPluginDetail) SetDegradedMcpServers(val int) {
+	s.DegradedMcpServers = val
+}
+
+// SetRevisions sets the value of Revisions.
+func (s *InstalledPluginDetail) SetRevisions(val []PluginRevision) {
+	s.Revisions = val
+}
+
+// SetContributions sets the value of Contributions.
+func (s *InstalledPluginDetail) SetContributions(val []PluginContributionTable) {
+	s.Contributions = val
+}
+
+// SetDiagnostics sets the value of Diagnostics.
+func (s *InstalledPluginDetail) SetDiagnostics(val []string) {
+	s.Diagnostics = val
+}
+
+func (*InstalledPluginDetail) getInstalledPluginRes() {}
+
+// Ref: #/components/schemas/InstalledPluginPage
+type InstalledPluginPage struct {
+	Items []InstalledPlugin `json:"items"`
+	Total int               `json:"total"`
+}
+
+// GetItems returns the value of Items.
+func (s *InstalledPluginPage) GetItems() []InstalledPlugin {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *InstalledPluginPage) GetTotal() int {
+	return s.Total
+}
+
+// SetItems sets the value of Items.
+func (s *InstalledPluginPage) SetItems(val []InstalledPlugin) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *InstalledPluginPage) SetTotal(val int) {
+	s.Total = val
+}
+
+func (*InstalledPluginPage) listInstalledPluginsRes() {}
+
 // IssueAccessInvitationBadRequest is response for IssueAccessInvitation operation.
 type IssueAccessInvitationBadRequest struct{}
 
@@ -3365,6 +3716,132 @@ func (s *ListHooksState) UnmarshalText(data []byte) error {
 type ListHooksUnauthorized struct{}
 
 func (*ListHooksUnauthorized) listHooksRes() {}
+
+// ListInstalledPluginsBadRequest is response for ListInstalledPlugins operation.
+type ListInstalledPluginsBadRequest struct{}
+
+func (*ListInstalledPluginsBadRequest) listInstalledPluginsRes() {}
+
+// ListInstalledPluginsConflict is response for ListInstalledPlugins operation.
+type ListInstalledPluginsConflict struct{}
+
+func (*ListInstalledPluginsConflict) listInstalledPluginsRes() {}
+
+// ListInstalledPluginsForbidden is response for ListInstalledPlugins operation.
+type ListInstalledPluginsForbidden struct{}
+
+func (*ListInstalledPluginsForbidden) listInstalledPluginsRes() {}
+
+// ListInstalledPluginsNotFound is response for ListInstalledPlugins operation.
+type ListInstalledPluginsNotFound struct{}
+
+func (*ListInstalledPluginsNotFound) listInstalledPluginsRes() {}
+
+type ListInstalledPluginsSelection string
+
+const (
+	ListInstalledPluginsSelectionAll      ListInstalledPluginsSelection = "all"
+	ListInstalledPluginsSelectionEnabled  ListInstalledPluginsSelection = "enabled"
+	ListInstalledPluginsSelectionDisabled ListInstalledPluginsSelection = "disabled"
+	ListInstalledPluginsSelectionPending  ListInstalledPluginsSelection = "pending"
+)
+
+// AllValues returns all ListInstalledPluginsSelection values.
+func (ListInstalledPluginsSelection) AllValues() []ListInstalledPluginsSelection {
+	return []ListInstalledPluginsSelection{
+		ListInstalledPluginsSelectionAll,
+		ListInstalledPluginsSelectionEnabled,
+		ListInstalledPluginsSelectionDisabled,
+		ListInstalledPluginsSelectionPending,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListInstalledPluginsSelection) MarshalText() ([]byte, error) {
+	switch s {
+	case ListInstalledPluginsSelectionAll:
+		return []byte(s), nil
+	case ListInstalledPluginsSelectionEnabled:
+		return []byte(s), nil
+	case ListInstalledPluginsSelectionDisabled:
+		return []byte(s), nil
+	case ListInstalledPluginsSelectionPending:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListInstalledPluginsSelection) UnmarshalText(data []byte) error {
+	switch ListInstalledPluginsSelection(data) {
+	case ListInstalledPluginsSelectionAll:
+		*s = ListInstalledPluginsSelectionAll
+		return nil
+	case ListInstalledPluginsSelectionEnabled:
+		*s = ListInstalledPluginsSelectionEnabled
+		return nil
+	case ListInstalledPluginsSelectionDisabled:
+		*s = ListInstalledPluginsSelectionDisabled
+		return nil
+	case ListInstalledPluginsSelectionPending:
+		*s = ListInstalledPluginsSelectionPending
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListInstalledPluginsServiceUnavailable is response for ListInstalledPlugins operation.
+type ListInstalledPluginsServiceUnavailable struct{}
+
+func (*ListInstalledPluginsServiceUnavailable) listInstalledPluginsRes() {}
+
+type ListInstalledPluginsSort string
+
+const (
+	ListInstalledPluginsSortAsc  ListInstalledPluginsSort = "asc"
+	ListInstalledPluginsSortDesc ListInstalledPluginsSort = "desc"
+)
+
+// AllValues returns all ListInstalledPluginsSort values.
+func (ListInstalledPluginsSort) AllValues() []ListInstalledPluginsSort {
+	return []ListInstalledPluginsSort{
+		ListInstalledPluginsSortAsc,
+		ListInstalledPluginsSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListInstalledPluginsSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListInstalledPluginsSortAsc:
+		return []byte(s), nil
+	case ListInstalledPluginsSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListInstalledPluginsSort) UnmarshalText(data []byte) error {
+	switch ListInstalledPluginsSort(data) {
+	case ListInstalledPluginsSortAsc:
+		*s = ListInstalledPluginsSortAsc
+		return nil
+	case ListInstalledPluginsSortDesc:
+		*s = ListInstalledPluginsSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListInstalledPluginsUnauthorized is response for ListInstalledPlugins operation.
+type ListInstalledPluginsUnauthorized struct{}
+
+func (*ListInstalledPluginsUnauthorized) listInstalledPluginsRes() {}
 
 // ListMCPConnectionsBadRequest is response for ListMCPConnections operation.
 type ListMCPConnectionsBadRequest struct{}
@@ -6255,6 +6732,98 @@ func (o OptListHooksState) Or(d ListHooksState) ListHooksState {
 	return d
 }
 
+// NewOptListInstalledPluginsSelection returns new OptListInstalledPluginsSelection with value set to v.
+func NewOptListInstalledPluginsSelection(v ListInstalledPluginsSelection) OptListInstalledPluginsSelection {
+	return OptListInstalledPluginsSelection{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListInstalledPluginsSelection is optional ListInstalledPluginsSelection.
+type OptListInstalledPluginsSelection struct {
+	Value ListInstalledPluginsSelection
+	Set   bool
+}
+
+// IsSet returns true if OptListInstalledPluginsSelection was set.
+func (o OptListInstalledPluginsSelection) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListInstalledPluginsSelection) Reset() {
+	var v ListInstalledPluginsSelection
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListInstalledPluginsSelection) SetTo(v ListInstalledPluginsSelection) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListInstalledPluginsSelection) Get() (v ListInstalledPluginsSelection, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListInstalledPluginsSelection) Or(d ListInstalledPluginsSelection) ListInstalledPluginsSelection {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListInstalledPluginsSort returns new OptListInstalledPluginsSort with value set to v.
+func NewOptListInstalledPluginsSort(v ListInstalledPluginsSort) OptListInstalledPluginsSort {
+	return OptListInstalledPluginsSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListInstalledPluginsSort is optional ListInstalledPluginsSort.
+type OptListInstalledPluginsSort struct {
+	Value ListInstalledPluginsSort
+	Set   bool
+}
+
+// IsSet returns true if OptListInstalledPluginsSort was set.
+func (o OptListInstalledPluginsSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListInstalledPluginsSort) Reset() {
+	var v ListInstalledPluginsSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListInstalledPluginsSort) SetTo(v ListInstalledPluginsSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListInstalledPluginsSort) Get() (v ListInstalledPluginsSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListInstalledPluginsSort) Or(d ListInstalledPluginsSort) ListInstalledPluginsSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListMCPConnectionsLifecycle returns new OptListMCPConnectionsLifecycle with value set to v.
 func NewOptListMCPConnectionsLifecycle(v ListMCPConnectionsLifecycle) OptListMCPConnectionsLifecycle {
 	return OptListMCPConnectionsLifecycle{
@@ -7491,6 +8060,302 @@ func (s *PendingLoginOptions) init() PendingLoginOptions {
 	return m
 }
 
+// Ref: #/components/schemas/PluginAction
+type PluginAction struct {
+	Name           string                `json:"name"`
+	Operation      PluginActionOperation `json:"operation"`
+	Marketplace    string                `json:"marketplace"`
+	ExpectedState  string                `json:"expected_state"`
+	CandidateToken string                `json:"candidate_token"`
+	Revision       string                `json:"revision"`
+	Confirm        bool                  `json:"confirm"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginAction) GetName() string {
+	return s.Name
+}
+
+// GetOperation returns the value of Operation.
+func (s *PluginAction) GetOperation() PluginActionOperation {
+	return s.Operation
+}
+
+// GetMarketplace returns the value of Marketplace.
+func (s *PluginAction) GetMarketplace() string {
+	return s.Marketplace
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *PluginAction) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetCandidateToken returns the value of CandidateToken.
+func (s *PluginAction) GetCandidateToken() string {
+	return s.CandidateToken
+}
+
+// GetRevision returns the value of Revision.
+func (s *PluginAction) GetRevision() string {
+	return s.Revision
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *PluginAction) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetName sets the value of Name.
+func (s *PluginAction) SetName(val string) {
+	s.Name = val
+}
+
+// SetOperation sets the value of Operation.
+func (s *PluginAction) SetOperation(val PluginActionOperation) {
+	s.Operation = val
+}
+
+// SetMarketplace sets the value of Marketplace.
+func (s *PluginAction) SetMarketplace(val string) {
+	s.Marketplace = val
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *PluginAction) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetCandidateToken sets the value of CandidateToken.
+func (s *PluginAction) SetCandidateToken(val string) {
+	s.CandidateToken = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *PluginAction) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *PluginAction) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+type PluginActionOperation string
+
+const (
+	PluginActionOperationInstall            PluginActionOperation = "install"
+	PluginActionOperationUpgrade            PluginActionOperation = "upgrade"
+	PluginActionOperationEnable             PluginActionOperation = "enable"
+	PluginActionOperationDisable            PluginActionOperation = "disable"
+	PluginActionOperationRollback           PluginActionOperation = "rollback"
+	PluginActionOperationRemove             PluginActionOperation = "remove"
+	PluginActionOperationRecoverPublication PluginActionOperation = "recover-publication"
+)
+
+// AllValues returns all PluginActionOperation values.
+func (PluginActionOperation) AllValues() []PluginActionOperation {
+	return []PluginActionOperation{
+		PluginActionOperationInstall,
+		PluginActionOperationUpgrade,
+		PluginActionOperationEnable,
+		PluginActionOperationDisable,
+		PluginActionOperationRollback,
+		PluginActionOperationRemove,
+		PluginActionOperationRecoverPublication,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PluginActionOperation) MarshalText() ([]byte, error) {
+	switch s {
+	case PluginActionOperationInstall:
+		return []byte(s), nil
+	case PluginActionOperationUpgrade:
+		return []byte(s), nil
+	case PluginActionOperationEnable:
+		return []byte(s), nil
+	case PluginActionOperationDisable:
+		return []byte(s), nil
+	case PluginActionOperationRollback:
+		return []byte(s), nil
+	case PluginActionOperationRemove:
+		return []byte(s), nil
+	case PluginActionOperationRecoverPublication:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PluginActionOperation) UnmarshalText(data []byte) error {
+	switch PluginActionOperation(data) {
+	case PluginActionOperationInstall:
+		*s = PluginActionOperationInstall
+		return nil
+	case PluginActionOperationUpgrade:
+		*s = PluginActionOperationUpgrade
+		return nil
+	case PluginActionOperationEnable:
+		*s = PluginActionOperationEnable
+		return nil
+	case PluginActionOperationDisable:
+		*s = PluginActionOperationDisable
+		return nil
+	case PluginActionOperationRollback:
+		*s = PluginActionOperationRollback
+		return nil
+	case PluginActionOperationRemove:
+		*s = PluginActionOperationRemove
+		return nil
+	case PluginActionOperationRecoverPublication:
+		*s = PluginActionOperationRecoverPublication
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/PluginActionOutcome
+type PluginActionOutcome struct {
+	Name            string `json:"name"`
+	RecoveryPending bool   `json:"recovery_pending"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginActionOutcome) GetName() string {
+	return s.Name
+}
+
+// GetRecoveryPending returns the value of RecoveryPending.
+func (s *PluginActionOutcome) GetRecoveryPending() bool {
+	return s.RecoveryPending
+}
+
+// SetName sets the value of Name.
+func (s *PluginActionOutcome) SetName(val string) {
+	s.Name = val
+}
+
+// SetRecoveryPending sets the value of RecoveryPending.
+func (s *PluginActionOutcome) SetRecoveryPending(val bool) {
+	s.RecoveryPending = val
+}
+
+func (*PluginActionOutcome) applyPluginActionRes() {}
+
+// Ref: #/components/schemas/PluginCapabilities
+type PluginCapabilities struct {
+	Commands    int `json:"commands"`
+	Skills      int `json:"skills"`
+	McpServers  int `json:"mcp_servers"`
+	Diagnostics int `json:"diagnostics"`
+}
+
+// GetCommands returns the value of Commands.
+func (s *PluginCapabilities) GetCommands() int {
+	return s.Commands
+}
+
+// GetSkills returns the value of Skills.
+func (s *PluginCapabilities) GetSkills() int {
+	return s.Skills
+}
+
+// GetMcpServers returns the value of McpServers.
+func (s *PluginCapabilities) GetMcpServers() int {
+	return s.McpServers
+}
+
+// GetDiagnostics returns the value of Diagnostics.
+func (s *PluginCapabilities) GetDiagnostics() int {
+	return s.Diagnostics
+}
+
+// SetCommands sets the value of Commands.
+func (s *PluginCapabilities) SetCommands(val int) {
+	s.Commands = val
+}
+
+// SetSkills sets the value of Skills.
+func (s *PluginCapabilities) SetSkills(val int) {
+	s.Skills = val
+}
+
+// SetMcpServers sets the value of McpServers.
+func (s *PluginCapabilities) SetMcpServers(val int) {
+	s.McpServers = val
+}
+
+// SetDiagnostics sets the value of Diagnostics.
+func (s *PluginCapabilities) SetDiagnostics(val int) {
+	s.Diagnostics = val
+}
+
+// Ref: #/components/schemas/PluginContribution
+type PluginContribution struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Transport   string `json:"transport"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginContribution) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *PluginContribution) GetDescription() string {
+	return s.Description
+}
+
+// GetTransport returns the value of Transport.
+func (s *PluginContribution) GetTransport() string {
+	return s.Transport
+}
+
+// SetName sets the value of Name.
+func (s *PluginContribution) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *PluginContribution) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetTransport sets the value of Transport.
+func (s *PluginContribution) SetTransport(val string) {
+	s.Transport = val
+}
+
+// Ref: #/components/schemas/PluginContributionTable
+type PluginContributionTable struct {
+	Label string               `json:"label"`
+	Items []PluginContribution `json:"items"`
+}
+
+// GetLabel returns the value of Label.
+func (s *PluginContributionTable) GetLabel() string {
+	return s.Label
+}
+
+// GetItems returns the value of Items.
+func (s *PluginContributionTable) GetItems() []PluginContribution {
+	return s.Items
+}
+
+// SetLabel sets the value of Label.
+func (s *PluginContributionTable) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetItems sets the value of Items.
+func (s *PluginContributionTable) SetItems(val []PluginContribution) {
+	s.Items = val
+}
+
 // Ref: #/components/schemas/PluginMarketplace
 type PluginMarketplace struct {
 	Name             string `json:"name"`
@@ -7895,6 +8760,170 @@ func (s *PluginMarketplacePage) SetTotal(val int) {
 }
 
 func (*PluginMarketplacePage) listPluginMarketplacesRes() {}
+
+// Ref: #/components/schemas/PluginReview
+type PluginReview struct {
+	Name           string             `json:"name"`
+	Version        string             `json:"version"`
+	Marketplace    string             `json:"marketplace"`
+	Description    string             `json:"description"`
+	Revision       string             `json:"revision"`
+	ExpectedState  string             `json:"expected_state"`
+	CandidateToken string             `json:"candidate_token"`
+	Capabilities   PluginCapabilities `json:"capabilities"`
+	Diagnostics    []string           `json:"diagnostics"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginReview) GetName() string {
+	return s.Name
+}
+
+// GetVersion returns the value of Version.
+func (s *PluginReview) GetVersion() string {
+	return s.Version
+}
+
+// GetMarketplace returns the value of Marketplace.
+func (s *PluginReview) GetMarketplace() string {
+	return s.Marketplace
+}
+
+// GetDescription returns the value of Description.
+func (s *PluginReview) GetDescription() string {
+	return s.Description
+}
+
+// GetRevision returns the value of Revision.
+func (s *PluginReview) GetRevision() string {
+	return s.Revision
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *PluginReview) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetCandidateToken returns the value of CandidateToken.
+func (s *PluginReview) GetCandidateToken() string {
+	return s.CandidateToken
+}
+
+// GetCapabilities returns the value of Capabilities.
+func (s *PluginReview) GetCapabilities() PluginCapabilities {
+	return s.Capabilities
+}
+
+// GetDiagnostics returns the value of Diagnostics.
+func (s *PluginReview) GetDiagnostics() []string {
+	return s.Diagnostics
+}
+
+// SetName sets the value of Name.
+func (s *PluginReview) SetName(val string) {
+	s.Name = val
+}
+
+// SetVersion sets the value of Version.
+func (s *PluginReview) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetMarketplace sets the value of Marketplace.
+func (s *PluginReview) SetMarketplace(val string) {
+	s.Marketplace = val
+}
+
+// SetDescription sets the value of Description.
+func (s *PluginReview) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *PluginReview) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *PluginReview) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetCandidateToken sets the value of CandidateToken.
+func (s *PluginReview) SetCandidateToken(val string) {
+	s.CandidateToken = val
+}
+
+// SetCapabilities sets the value of Capabilities.
+func (s *PluginReview) SetCapabilities(val PluginCapabilities) {
+	s.Capabilities = val
+}
+
+// SetDiagnostics sets the value of Diagnostics.
+func (s *PluginReview) SetDiagnostics(val []string) {
+	s.Diagnostics = val
+}
+
+func (*PluginReview) reviewPluginRes() {}
+
+// Ref: #/components/schemas/PluginRevision
+type PluginRevision struct {
+	Version    string `json:"version"`
+	Revision   string `json:"revision"`
+	RetainedAt string `json:"retained_at"`
+	Available  bool   `json:"available"`
+	Current    bool   `json:"current"`
+}
+
+// GetVersion returns the value of Version.
+func (s *PluginRevision) GetVersion() string {
+	return s.Version
+}
+
+// GetRevision returns the value of Revision.
+func (s *PluginRevision) GetRevision() string {
+	return s.Revision
+}
+
+// GetRetainedAt returns the value of RetainedAt.
+func (s *PluginRevision) GetRetainedAt() string {
+	return s.RetainedAt
+}
+
+// GetAvailable returns the value of Available.
+func (s *PluginRevision) GetAvailable() bool {
+	return s.Available
+}
+
+// GetCurrent returns the value of Current.
+func (s *PluginRevision) GetCurrent() bool {
+	return s.Current
+}
+
+// SetVersion sets the value of Version.
+func (s *PluginRevision) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *PluginRevision) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetRetainedAt sets the value of RetainedAt.
+func (s *PluginRevision) SetRetainedAt(val string) {
+	s.RetainedAt = val
+}
+
+// SetAvailable sets the value of Available.
+func (s *PluginRevision) SetAvailable(val bool) {
+	s.Available = val
+}
+
+// SetCurrent sets the value of Current.
+func (s *PluginRevision) SetCurrent(val bool) {
+	s.Current = val
+}
 
 // Ref: #/components/schemas/ProviderDeleteRequest
 type ProviderDeleteRequest struct {
@@ -9245,6 +10274,36 @@ func (*RetrySkillPublicationServiceUnavailable) retrySkillPublicationRes() {}
 type RetrySkillPublicationUnauthorized struct{}
 
 func (*RetrySkillPublicationUnauthorized) retrySkillPublicationRes() {}
+
+// ReviewPluginBadRequest is response for ReviewPlugin operation.
+type ReviewPluginBadRequest struct{}
+
+func (*ReviewPluginBadRequest) reviewPluginRes() {}
+
+// ReviewPluginConflict is response for ReviewPlugin operation.
+type ReviewPluginConflict struct{}
+
+func (*ReviewPluginConflict) reviewPluginRes() {}
+
+// ReviewPluginForbidden is response for ReviewPlugin operation.
+type ReviewPluginForbidden struct{}
+
+func (*ReviewPluginForbidden) reviewPluginRes() {}
+
+// ReviewPluginNotFound is response for ReviewPlugin operation.
+type ReviewPluginNotFound struct{}
+
+func (*ReviewPluginNotFound) reviewPluginRes() {}
+
+// ReviewPluginServiceUnavailable is response for ReviewPlugin operation.
+type ReviewPluginServiceUnavailable struct{}
+
+func (*ReviewPluginServiceUnavailable) reviewPluginRes() {}
+
+// ReviewPluginUnauthorized is response for ReviewPlugin operation.
+type ReviewPluginUnauthorized struct{}
+
+func (*ReviewPluginUnauthorized) reviewPluginRes() {}
 
 // ReviewSkillBadRequest is response for ReviewSkill operation.
 type ReviewSkillBadRequest struct{}

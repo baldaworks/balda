@@ -20,6 +20,13 @@ func (UnimplementedHandler) AcceptSkill(ctx context.Context, req *SkillAcceptReq
 	return r, ht.ErrNotImplemented
 }
 
+// ApplyPluginAction implements applyPluginAction operation.
+//
+// POST /plugins/actions
+func (UnimplementedHandler) ApplyPluginAction(ctx context.Context, req *PluginAction) (r ApplyPluginActionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // BeginMCPAuthorization implements beginMCPAuthorization operation.
 //
 // POST /mcp/oauth/attempts
@@ -209,6 +216,13 @@ func (UnimplementedHandler) GetHook(ctx context.Context, params GetHookParams) (
 	return r, ht.ErrNotImplemented
 }
 
+// GetInstalledPlugin implements getInstalledPlugin operation.
+//
+// GET /plugins/installed/{name}
+func (UnimplementedHandler) GetInstalledPlugin(ctx context.Context, params GetInstalledPluginParams) (r GetInstalledPluginRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetMCPConnection implements getMCPConnection operation.
 //
 // GET /mcp/connections/{id}
@@ -318,6 +332,13 @@ func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesP
 //
 // GET /hooks
 func (UnimplementedHandler) ListHooks(ctx context.Context, params ListHooksParams) (r ListHooksRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListInstalledPlugins implements listInstalledPlugins operation.
+//
+// GET /plugins
+func (UnimplementedHandler) ListInstalledPlugins(ctx context.Context, params ListInstalledPluginsParams) (r ListInstalledPluginsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -471,6 +492,13 @@ func (UnimplementedHandler) RetryMCPAuthorization(ctx context.Context, req *MCPR
 //
 // POST /skills/retry-publication
 func (UnimplementedHandler) RetrySkillPublication(ctx context.Context) (r RetrySkillPublicationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReviewPlugin implements reviewPlugin operation.
+//
+// GET /plugins/installed/{name}/review
+func (UnimplementedHandler) ReviewPlugin(ctx context.Context, params ReviewPluginParams) (r ReviewPluginRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

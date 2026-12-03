@@ -153,7 +153,8 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return nil, security.ErrForbidden
 	}
 	switch operation {
-	case coreapi.ListPluginMarketplacesOperation, coreapi.GetPluginMarketplaceOperation, coreapi.CreatePluginMarketplaceOperation,
+	case coreapi.ListInstalledPluginsOperation, coreapi.GetInstalledPluginOperation, coreapi.ReviewPluginOperation, coreapi.ApplyPluginActionOperation,
+		coreapi.ListPluginMarketplacesOperation, coreapi.GetPluginMarketplaceOperation, coreapi.CreatePluginMarketplaceOperation,
 		coreapi.RefreshPluginMarketplaceOperation, coreapi.RemovePluginMarketplaceOperation:
 		return context.WithValue(ctx, pluginsPrincipalKey{}, p), nil
 	case coreapi.ListSkillsOperation, coreapi.GetManagedSkillOperation, coreapi.GetSkillContributionOperation,
