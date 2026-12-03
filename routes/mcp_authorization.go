@@ -18,6 +18,8 @@ var mcpConnectionID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 
 func (b backend) mcpAuthorizationRoutes(router *routing.Router) {
 	router.Post("/mcp/oauth/attempts", b.mcpBeginAuthorization)
+	router.Get("/mcp/connections/{id}/oauth/browser", b.mcpDetail)
+	router.Get("/mcp/connections/{id}/oauth/device", b.mcpDetail)
 	router.Post("/mcp/oauth/attempts/{attempt}/cancel", b.mcpCancelAuthorization)
 	router.Get("/mcp/oauth/device/{attempt}", b.mcpDeviceAuthorization)
 	router.Get("/mcp/oauth/return", mcpOAuthReturn)

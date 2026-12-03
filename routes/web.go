@@ -104,22 +104,22 @@ func (b backend) sessionClientFor(r *web.Request, freshFor time.Duration) (*core
 	}
 	refreshed, err := client.RefreshSession(r, &coreapi.RefreshRequest{RefreshToken: sessionString(r, "refresh"), CsrfToken: sessionString(r, "coreCSRF")})
 	if err != nil {
-		return nil, web.Abort(503)
+		return nil, refreshPage(r, http.StatusServiceUnavailable, "Session restoration is temporarily unavailable. Try again or sign in.")
 	}
 	switch res := refreshed.(type) {
 	case *coreapi.SessionCredentials:
 		saveCredentials(r, res)
 		client, err = b.client(res.AccessToken)
 		if err != nil {
-			return nil, web.Abort(503)
+			return nil, refreshPage(r, http.StatusServiceUnavailable, "Session restoration is temporarily unavailable. Try again or sign in.")
 		}
 		return client, nil
 	case *coreapi.RefreshSessionUnauthorized, *coreapi.RefreshSessionForbidden:
 		return nil, unauthorized(r)
 	case *coreapi.RefreshSessionConflict:
-		return nil, web.Abort(409)
+		return nil, refreshPage(r, http.StatusConflict, "Another request is restoring this session. Try again.")
 	default:
-		return nil, web.Abort(503)
+		return nil, refreshPage(r, http.StatusServiceUnavailable, "Session restoration is temporarily unavailable. Try again or sign in.")
 	}
 }
 func Web(router *routing.Router, _ *config.Config) {

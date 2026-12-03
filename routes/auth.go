@@ -14,6 +14,8 @@ func (b backend) authRoutes(router *routing.Router) {
 	router.Post("/login", b.login)
 	router.Post("/login/verify", b.verify)
 	router.Post("/logout", b.logout)
+	router.Get("/auth/session/refresh", b.refreshSessionPage)
+	router.Post("/auth/session/refresh", b.restoreSession)
 }
 func loginPage(r *web.Request, message string) *web.Response {
 	var options json.RawMessage

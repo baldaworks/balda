@@ -37,6 +37,7 @@ func (b backend) accessRoutes(router *routing.Router) {
 	router.Get("/access", b.accessList)
 	router.Get("/access/new", b.accessNew)
 	router.Get("/access/users/{user_id}", b.accessDetail)
+	router.Get("/access/users/{user_id}/invitations/{channel}", b.accessDetail)
 	router.Post("/access/users", b.accessCreate)
 	router.Post("/access/users/{user_id}", b.accessUpdate)
 	router.Post("/access/users/{user_id}/credential", b.accessReset)
@@ -114,6 +115,14 @@ func (b backend) accessDetail(r *web.Request) *web.Response {
 	}
 	res, err := client.GetAccessUser(r, params)
 	if user, ok := res.(*coreapi.AccessUserDetails); ok && err == nil {
+		if channel := r.PathValue("channel"); channel != "" {
+			for _, configured := range user.Channels {
+				if configured.Channel == channel {
+					return web.Redirect(accessUserLocation(r))
+				}
+			}
+			return web.Abort(http.StatusNotFound)
+		}
 		props := inertia.Props{
 			"user": user.User, "own": user.Own, "channels": user.Channels,
 			"sessions": projectSessions(user.Sessions), "csrf": r.Session().Token(),
