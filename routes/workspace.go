@@ -15,6 +15,7 @@ var navigationRoutes = map[string]string{
 	"/access":    accessPath,
 	"/providers": providersPath,
 	"/aliases":   aliasesPath,
+	"/hooks":     hooksPath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {
