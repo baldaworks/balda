@@ -1,6 +1,13 @@
 version: "3"
 
 tasks:
+  image:
+    desc: Build the standalone Backoffice image from this checkout
+    vars:
+      REVISION:
+        sh: git rev-parse HEAD
+    cmds:
+      - docker build --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice-v2:{{.REVISION}} .
   build:
     cmds:
       - npm ci --no-audit --no-fund
