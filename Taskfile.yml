@@ -1,0 +1,26 @@
+version: "3"
+
+tasks:
+  build:
+    cmds:
+      - npm ci --no-audit --no-fund
+      - npm run types:check
+      - npm run build
+      - go build -o bin/backoffice-v2 .
+  preview:
+    preconditions:
+      - sh: test -x bin/backoffice-v2 && test -f public/build/manifest.json
+        msg: Build the application first.
+    env:
+      SESSION_DRIVER: memory
+      CACHE_STORE: memory
+      QUEUE_CONNECTION: sync
+      APP_NAME: Balda Backoffice
+    cmds:
+      - |
+        set -eu
+        if [ ! -f .env ]; then
+          cp .env.example .env
+          bin/backoffice-v2 key:generate
+        fi
+        exec bin/backoffice-v2 serve --host 127.0.0.1 --port 8097
