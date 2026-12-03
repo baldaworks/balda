@@ -19,6 +19,19 @@ type sqlScheduleManagementStore struct {
 var _ ScheduleManagementStore = (*sqlScheduleManagementStore)(nil)
 
 func (s *sqlScheduleManagementStore) CheckAuthority(ctx context.Context, a schedulecmd.Authority) error {
+	if a.ServiceAccountDigest != "" {
+		role, err := s.users.ServiceAccountRole(ctx, a.ServiceAccountDigest)
+		if errors.Is(err, usercmd.ErrNotFound) {
+			return schedulecmd.ErrForbidden
+		}
+		if err != nil {
+			return schedulecmd.ErrUnavailable
+		}
+		if role != usercmd.RoleAdministrator {
+			return schedulecmd.ErrForbidden
+		}
+		return nil
+	}
 	if err := validateScheduleAuthority(a); err != nil {
 		return err
 	}

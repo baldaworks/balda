@@ -15,6 +15,7 @@ import (
 )
 
 type coreApplication struct {
+	accounts  usercmd.ServiceAccountStore
 	security  *security.Service
 	schedules SchedulesOperations
 }
@@ -29,7 +30,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	app := &coreApplication{security: service, schedules: r.schedules}
+	app := &coreApplication{accounts: r.provider.Users(), security: service, schedules: r.schedules}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
 		return nil, err
@@ -64,6 +65,9 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 }
 
 func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
+	if isServiceToken(b.Token) {
+		return a.authenticateService(ctx, operation, b.Token)
+	}
 	p, err := a.security.ValidateAccess(ctx, b.Token)
 	if err != nil {
 		if errors.Is(err, security.ErrUnauthenticated) || errors.Is(err, security.ErrForbidden) {

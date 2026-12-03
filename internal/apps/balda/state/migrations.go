@@ -39,6 +39,7 @@ var requiredBaldaStateTables = []string{
 	"balda_plugin_installs",
 	"balda_plugin_activation_intents",
 	"balda_users",
+	"balda_core_service_accounts",
 	"balda_user_bindings",
 	"balda_user_binding_claims",
 	"balda_backoffice_sessions",

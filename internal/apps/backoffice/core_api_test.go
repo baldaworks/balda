@@ -51,6 +51,20 @@ func TestCoreScheduleRoutes(t *testing.T) {
 		return strings.TrimSpace(resp.Body.String())
 	}
 	const path = "/api/core/v1/schedules"
+	machine, err := runtime.CreateServiceAccount(t.Context(), "schedule-reader", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	request(path, machine, 200)
+	authority := schedulecmd.Authority{ServiceAccountDigest: serviceTokenDigest(machine)}
+	require.NoError(t, provider.ScheduleManagement().CheckAuthority(t.Context(), authority))
+	_, err = runtime.CreateServiceAccount(t.Context(), "schedule-reader", usercmd.RoleAdministrator)
+	require.Error(t, err)
+	operator, err := runtime.CreateServiceAccount(t.Context(), "operator-reader", usercmd.RoleOperator)
+	require.NoError(t, err)
+	request(path, operator, 403)
+	require.NoError(t, runtime.RevokeServiceAccount(t.Context(), "schedule-reader"))
+	request(path, machine, 401)
+	require.ErrorIs(t, provider.ScheduleManagement().CheckAuthority(t.Context(), authority), schedulecmd.ErrForbidden)
+
 	admin := tokens[string(usercmd.RoleAdministrator)]
 	request(path, "", 401)
 	request(path, "invalid", 401)

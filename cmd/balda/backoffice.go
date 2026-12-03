@@ -15,7 +15,7 @@ import (
 
 func backofficeCommand() *cobra.Command {
 	command := &cobra.Command{Use: "backoffice", Short: "Maintain and review Backoffice"}
-	command.AddCommand(bootstrapAdminCommand(), resetPasswordCommand(), recover2FACommand(), backofficeQACommand())
+	command.AddCommand(bootstrapAdminCommand(), resetPasswordCommand(), recover2FACommand(), serviceAccountCommand(), backofficeQACommand())
 	return command
 }
 
