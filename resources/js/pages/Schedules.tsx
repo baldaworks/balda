@@ -1,15 +1,24 @@
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
-export type Row = { id: string; cron: string; state: string };
+export type Row = {
+    id: string;
+    cron: string;
+    state: string;
+    archived: boolean;
+    source: string;
+    next_run_at: string;
+    last_run_at: string;
+};
 type Props = {
     rows: Row[];
-    filters: { state: string; sort: string; page: number };
+    filters: { lifecycle: string; state: string; sort: string; page: number };
     total: number;
     previous: string;
     next: string;
 };
 export default function Schedules({ rows, filters, total, previous, next }: Props) {
     const query = new URLSearchParams();
+    if (filters.lifecycle !== 'active') query.set('lifecycle', filters.lifecycle);
     if (filters.state !== 'all') query.set('state', filters.state);
     if (filters.sort !== 'asc') query.set('sort', filters.sort);
     if (filters.page > 1) query.set('page', String(filters.page));
@@ -27,8 +36,16 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                     className="card-body action-row align-items-end border-bottom"
                     action="/v2/schedules"
                     method="get"
-                    key={filters.state + filters.sort}
+                    key={filters.lifecycle + filters.state + filters.sort}
                 >
+                    <div>
+                        <label className="form-label" htmlFor="lifecycle">Lifecycle</label>
+                        <select className="form-select" id="lifecycle" name="lifecycle" defaultValue={filters.lifecycle}>
+                            <option value="active">Active inventory</option>
+                            <option value="deleted">Deleted</option>
+                            <option value="all">All schedules</option>
+                        </select>
+                    </div>
                     <div>
                         <label className="form-label" htmlFor="state">
                             State
@@ -63,6 +80,8 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                                 <th scope="col">Schedule</th>
                                 <th scope="col">Cron (UTC)</th>
                                 <th scope="col">State</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Next run (UTC)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -76,16 +95,19 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                                         <span
                                             className={
                                                 'status-chip ' +
-                                                (row.state === 'active'
+                                                (!row.archived && row.state === 'active'
                                                     ? 'status-chip--success'
                                                     : 'status-chip--warning')
                                             }
                                         >
-                                            {row.state}
+                                            {row.archived ? 'Deleted' : row.state === 'active' ? 'Scheduled' : 'Disabled'}
                                         </span>
                                     </td>
+                                    <td>{row.source === 'config' ? 'Configuration' : 'Backoffice'}</td>
+                                    <td className="text-nowrap">{row.archived ? '—' : row.next_run_at || '—'}</td>
                                 </tr>
                             ))}
+                            {!rows.length && <tr><td colSpan={5} className="empty-table-message">No schedules match these filters.</td></tr>}
                         </tbody>
                     </table>
                 </div>

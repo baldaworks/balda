@@ -35,6 +35,9 @@ func (f *scheduleInput) Rules() validation.Rules {
 
 func scheduleListPath(query url.Values) string {
 	values := url.Values{}
+	if lifecycle := query.Get("lifecycle"); lifecycle == "deleted" || lifecycle == "all" {
+		values.Set("lifecycle", lifecycle)
+	}
 	if state := query.Get("state"); state == "active" || state == "disabled" {
 		values.Set("state", state)
 	}
@@ -62,21 +65,22 @@ func scheduleMode(path, mode string) string {
 	return path + "?" + mode + "=1"
 }
 
-func scheduleDetailPage(r *web.Request, s *coreapi.Schedule) *web.Response {
+func scheduleDetailPage(r *web.Request, client *coreapi.Client, s *coreapi.Schedule) *web.Response {
 	list := scheduleListPath(r.URL.Query())
 	base := schedulesPath + "/" + url.PathEscape(s.ID)
 	location := schedulePath(base, list)
-	schedule := inertia.Props{"id": s.ID, "cron": s.Cron, "state": s.State}
+	schedule := scheduleSummary(*s)
 	d, hasDetails := s.Definition.Get()
 	if hasDetails {
 		schedule["definition"] = d
 	}
 	props := inertia.Props{"schedule": schedule, "list": list}
+	editable := hasDetails && d.Source == "managed" && d.Version != "0" && !s.Archived.Or(false)
 	edit := r.URL.Query().Get("edit") == "1"
 	remove := r.URL.Query().Get("delete") == "1"
 	switch {
 	case edit || remove:
-		if !hasDetails || d.Source != "managed" || d.Version == "0" {
+		if !editable {
 			return web.Abort(http.StatusForbidden)
 		}
 		props["action"] = location
@@ -85,10 +89,27 @@ func scheduleDetailPage(r *web.Request, s *coreapi.Schedule) *web.Response {
 			return inertia.Render("ScheduleEditor", props)
 		}
 		return inertia.Render("ScheduleDelete", props)
+	case r.URL.Query().Get("selection") == "1":
+		if !editable {
+			return web.Abort(http.StatusForbidden)
+		}
+		return scheduleActionPage(props, location, "selection", "")
+	case r.URL.Query().Get("run") == "1":
+		if s.Archived.Or(false) {
+			return web.Abort(http.StatusNotFound)
+		}
+		return scheduleRunPage(props, location)
 	default:
-		if hasDetails && d.Source == "managed" && d.Version != "0" {
+		if editable {
 			props["edit"] = scheduleMode(location, "edit")
 			props["remove"] = scheduleMode(location, "delete")
+			props["selection"] = scheduleMode(location, "selection")
+		}
+		if !s.Archived.Or(false) {
+			props["runNow"] = scheduleMode(location, "run")
+		}
+		if fail := scheduleHistory(r, client, s.ID, location, props); fail != nil {
+			return fail
 		}
 		return inertia.Render("Schedule", props)
 	}

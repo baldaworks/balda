@@ -18,13 +18,14 @@ import (
 )
 
 type filters struct {
-	State string `json:"state"`
-	Sort  string `json:"sort"`
-	Page  int    `json:"page"`
+	Lifecycle string `json:"lifecycle"`
+	State     string `json:"state"`
+	Sort      string `json:"sort"`
+	Page      int    `json:"page"`
 }
 
 func (f *filters) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.State, rule.In("all", "active", "disabled")), rule.Field(&f.Sort, rule.In("asc", "desc")), rule.Field(&f.Page, rule.Min(1)))
+	return validation.For(f, rule.Field(&f.Lifecycle, rule.In("active", "deleted", "all")), rule.Field(&f.State, rule.In("all", "active", "disabled")), rule.Field(&f.Sort, rule.In("asc", "desc")), rule.Field(&f.Page, rule.Min(1)))
 }
 
 type credential string
@@ -106,6 +107,8 @@ func Web(router *routing.Router, _ *config.Config) {
 	router.Get("/schedules/{id}", b.detail)
 	router.Post("/schedules", b.createSchedule)
 	router.Put("/schedules/{id}", b.updateSchedule)
+	router.Post("/schedules/{id}/selection", b.selectSchedule)
+	router.Post("/schedules/{id}/runs", b.runSchedule)
 	router.Delete("/schedules/{id}", b.deleteSchedule)
 }
 func (b backend) list(r *web.Request, overview bool) *web.Response {
@@ -113,7 +116,7 @@ func (b backend) list(r *web.Request, overview bool) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	f := filters{State: "all", Sort: "asc", Page: 1}
+	f := filters{Lifecycle: "active", State: "all", Sort: "asc", Page: 1}
 	if !overview {
 		if err := r.QueryInto(&f); err != nil {
 			return web.Fail(err)
@@ -123,7 +126,7 @@ func (b backend) list(r *web.Request, overview bool) *web.Response {
 	if overview {
 		size = 1
 	}
-	res, err := client.ListSchedules(r, coreapi.ListSchedulesParams{State: coreapi.NewOptListSchedulesState(coreapi.ListSchedulesState(f.State)), Sort: coreapi.NewOptListSchedulesSort(coreapi.ListSchedulesSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size)})
+	res, err := client.ListSchedules(r, coreapi.ListSchedulesParams{Lifecycle: coreapi.NewOptListSchedulesLifecycle(coreapi.ListSchedulesLifecycle(f.Lifecycle)), State: coreapi.NewOptListSchedulesState(coreapi.ListSchedulesState(f.State)), Sort: coreapi.NewOptListSchedulesSort(coreapi.ListSchedulesSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size)})
 	if err != nil {
 		return web.Abort(503)
 	}
@@ -142,8 +145,12 @@ func (b backend) list(r *web.Request, overview bool) *web.Response {
 			return web.Abort(404)
 		}
 		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: "/v2/schedules"}}
-		paged := pagination.New(result.Items, result.Total, page).Appends(url.Values{"state": {f.State}, "sort": {f.Sort}})
-		return inertia.Render("Schedules", inertia.Props{"rows": result.Items, "filters": f, "total": result.Total, "previous": paged.PreviousPageURL(), "next": paged.NextPageURL()})
+		paged := pagination.New(result.Items, result.Total, page).Appends(url.Values{"lifecycle": {f.Lifecycle}, "state": {f.State}, "sort": {f.Sort}})
+		rows := make([]inertia.Props, 0, len(result.Items))
+		for _, item := range result.Items {
+			rows = append(rows, scheduleSummary(item))
+		}
+		return inertia.Render("Schedules", inertia.Props{"rows": rows, "filters": f, "total": result.Total, "previous": paged.PreviousPageURL(), "next": paged.NextPageURL()})
 	case *coreapi.ListSchedulesUnauthorized:
 		return unauthorized(r)
 	case *coreapi.ListSchedulesForbidden:
@@ -159,13 +166,13 @@ func (b backend) detail(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	res, err := client.GetSchedule(r, coreapi.GetScheduleParams{ID: r.PathValue("id")})
+	res, err := client.GetSchedule(r, coreapi.GetScheduleParams{ID: r.PathValue("id"), IncludeDeleted: coreapi.NewOptBool(true)})
 	if err != nil {
 		return web.Abort(503)
 	}
 	switch result := res.(type) {
 	case *coreapi.Schedule:
-		return scheduleDetailPage(r, result)
+		return scheduleDetailPage(r, client, result)
 	case *coreapi.GetScheduleNotFound:
 		return web.Abort(404)
 	case *coreapi.GetScheduleUnauthorized:

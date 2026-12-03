@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
+import ScheduleHistory, { type HistoryProps } from '../ScheduleHistory';
 import type { Row } from './Schedules';
 
 export type ScheduleDetail = Row & {
@@ -12,11 +13,13 @@ export type ScheduleDetail = Row & {
     };
 };
 
-export default function Schedule({ schedule, list, edit, remove }: {
+export default function Schedule({ schedule, list, edit, remove, selection, runNow, ...history }: HistoryProps & {
     schedule: ScheduleDetail;
     list: string;
     edit?: string;
     remove?: string;
+    selection?: string;
+    runNow?: string;
 }) {
     const definition = schedule.definition;
 
@@ -32,7 +35,11 @@ export default function Schedule({ schedule, list, edit, remove }: {
                         <dt>Cron (UTC)</dt>
                         <dd>{schedule.cron}</dd>
                         <dt>State</dt>
-                        <dd>{schedule.state}</dd>
+                        <dd>{schedule.archived ? 'Deleted' : schedule.state}</dd>
+                        <dt>Next run</dt>
+                        <dd>{schedule.archived ? '—' : schedule.next_run_at || '—'}</dd>
+                        <dt>Last run</dt>
+                        <dd>{schedule.last_run_at || '—'}</dd>
                         {definition && <>
                             <dt>Source</dt>
                             <dd>{definition.source}{definition.source !== 'managed' && ' · Read-only'}</dd>
@@ -49,6 +56,21 @@ export default function Schedule({ schedule, list, edit, remove }: {
                     <Link className="btn btn-outline-primary" href={list}>All schedules</Link>
                 </div>
             </section>
+            {selection && <section className="card mt-4">
+                <header className="card-header"><h2 className="card-title">Availability</h2></header>
+                <div className="card-body">
+                    <Link href={selection} className="btn btn-outline-primary">
+                        {schedule.state === 'disabled' ? 'Enable schedule' : 'Disable schedule'}
+                    </Link>
+                </div>
+            </section>}
+            {runNow && <section className="card mt-4">
+                <header className="card-header"><h2 className="card-title">Run now</h2></header>
+                <div className="card-body">
+                    <Link href={runNow} className="btn btn-outline-primary">Run now</Link>
+                </div>
+            </section>}
+            <ScheduleHistory {...history} />
             {remove && <section className="card mt-4" aria-labelledby="delete-title">
                 <header className="card-header">
                     <h2 className="card-title" id="delete-title">Delete schedule</h2>
