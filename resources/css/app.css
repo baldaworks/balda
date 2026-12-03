@@ -62,7 +62,7 @@ html, body { color: var(--ink); background: var(--canvas); }
   background: var(--sidebar);
   border-right: 1px solid var(--border);
 }
-.sidebar-brand { height: var(--shell-header-height); min-height: var(--shell-header-height); border-bottom: 1px solid var(--border); }
+.sidebar-brand { --bs-emphasis-color: var(--ink); height: var(--shell-header-height); min-height: var(--shell-header-height); border-bottom: 1px solid var(--border); }
 .brand-link { display: flex; align-items: center; gap: .75rem; color: var(--ink); padding: .65rem 1rem; }
 .brand-logo { background: white; display: block; flex: 0 0 auto; width: 2.2rem; height: 2.2rem; border-radius: .6rem; object-fit: contain; }
 .brand-text { font-weight: 700; }
