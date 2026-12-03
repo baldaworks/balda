@@ -47,10 +47,10 @@ provider-editor	providers.tmpl	2	POST	providers	providerCreate|providerUpdate	ad
 provider-selection	providers.tmpl	3	POST	providers	providerSelection	administrator	htmx	/providers/{provider_id}/selection	enabled,disabled;cancel,confirm;conflict,forbidden,missing,unavailable
 provider-delete	providers.tmpl	4	POST	providers	providerDelete	administrator	htmx	/providers/{provider_id}/delete	active,deleted;cancel,confirm;conflict,forbidden,missing,unavailable
 session-refresh	refresh.tmpl	1	POST	authentication	security.Browser.Refresh	authenticated	native	/auth/session/refresh	automatic,manual;valid,duplicate,replayed,expired,forbidden,unavailable
-schedule-editor	schedules.tmpl	1	POST	schedules	scheduleCreate|scheduleUpdate	administrator	conditional	/schedules;/schedules/{schedule_id}	create,edit;managed,configured;enabled,disabled;valid,invalid,conflict,forbidden,missing,unavailable
-schedule-selection	schedules.tmpl	2	POST	schedules	scheduleSelection	administrator	htmx	/schedules/{schedule_id}/selection	enabled,disabled;cancel,confirm;conflict,forbidden,missing,unavailable
-schedule-delete	schedules.tmpl	3	POST	schedules	scheduleDelete	administrator	htmx	/schedules/{schedule_id}/delete	active,deleted;cancel,confirm;conflict,forbidden,missing,unavailable
-schedule-run-now	schedules.tmpl	4	POST	schedules	scheduleRunNow	administrator	htmx	/schedules/{schedule_id}/runs	enabled,disabled;cancel,confirm;conflict,forbidden,missing,unavailable
+schedule-editor	schedules.tmpl	2	POST	schedules	scheduleCreate|scheduleUpdate	administrator	conditional	/schedules;/schedules/{schedule_id}	create,edit;managed,configured;enabled,disabled;valid,invalid,conflict,forbidden,missing,unavailable
+schedule-selection	schedules.tmpl	3	POST	schedules	scheduleSelection	administrator	htmx	/schedules/{schedule_id}/selection	enabled,disabled;cancel,confirm;conflict,forbidden,missing,unavailable
+schedule-delete	schedules.tmpl	4	POST	schedules	scheduleDelete	administrator	htmx	/schedules/{schedule_id}/delete	active,deleted;cancel,confirm;conflict,forbidden,missing,unavailable
+schedule-run-now	schedules.tmpl	5	POST	schedules	scheduleRunNow	administrator	htmx	/schedules/{schedule_id}/runs	enabled,disabled;cancel,confirm;conflict,forbidden,missing,unavailable
 session-revoke	sessions.tmpl	1	POST	sessions	security.Browser.RevokeSession|accessSessionRevoke	authenticated-or-administrator	htmx	/account/sessions/{session_id}/revoke;/access/users/{user_id}/sessions/{session_id}/revoke	self-current,self-other,admin-other;cancel,confirm;conflict,forbidden,missing,unavailable
 skill-retry-publication	skills.tmpl	1	POST	skills	skillRetry	administrator	htmx	/skills/retry-publication	pending;conflict,forbidden,unavailable
 skill-refresh	skills.tmpl	2	POST	skills	skillRefresh	administrator	htmx	/skills/refresh	current,stale,pending;conflict,forbidden,unavailable
@@ -66,3 +66,4 @@ webhook-selection	webhooks.tmpl	2	POST	webhooks	webhookSelection	administrator	h
 webhook-rotate-secret	webhooks.tmpl	3	POST	webhooks	webhookRotate	administrator	native	/webhooks/{webhook_name}/rotate	cancel,confirm;success-one-time;conflict,forbidden,missing,unavailable
 webhook-delete	webhooks.tmpl	4	POST	webhooks	webhookDelete	administrator	htmx	/webhooks/{webhook_name}/delete	active,archived;cancel,confirm;conflict,forbidden,missing,unavailable
 webhook-test	webhooks.tmpl	5	POST	webhooks	webhookTestPost	administrator	native	/webhooks/{webhook_name}/test	enabled,disabled;cancel,confirm;accepted,duplicate,invalid,conflict,forbidden,missing,unavailable
+schedule-list-filter	schedules.tmpl	1	GET	schedules	schedulesV2	administrator	native	/v2/schedules	active,deleted,all;ascending,descending

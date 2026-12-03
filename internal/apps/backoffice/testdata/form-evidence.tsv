@@ -46,10 +46,10 @@ provider-editor	providers.tmpl#2	providers_test.go#TestProvidersBrowserManagemen
 provider-selection	providers.tmpl#3	providers_test.go#TestProvidersBrowserManagementAndSecretBoundary
 provider-delete	providers.tmpl#4	providers_test.go#TestProvidersBrowserManagementAndSecretBoundary
 session-refresh	refresh.tmpl#1	httpapp_test.go#TestHTTPAppLoginOverviewAndRefreshContinuation;security/http_test.go#TestBrowserConcurrentRefreshPreservesNewerCookies;security/service_test.go#TestRefreshRenewsPairAndReplayRevokesFamily;security/service_test.go#TestRefreshRejectsExpiredFamilyAndWrongCSRF
-schedule-editor	schedules.tmpl#1	schedules_test.go#TestSchedulesBrowserManagement
-schedule-selection	schedules.tmpl#2	schedules_test.go#TestSchedulesBrowserManagement
-schedule-delete	schedules.tmpl#3	schedules_test.go#TestSchedulesBrowserManagement
-schedule-run-now	schedules.tmpl#4	schedules_test.go#TestSchedulesBrowserManagement
+schedule-editor	schedules.tmpl#2	schedules_test.go#TestSchedulesBrowserManagement
+schedule-selection	schedules.tmpl#3	schedules_test.go#TestSchedulesBrowserManagement
+schedule-delete	schedules.tmpl#4	schedules_test.go#TestSchedulesBrowserManagement
+schedule-run-now	schedules.tmpl#5	schedules_test.go#TestSchedulesBrowserManagement
 session-revoke	sessions.tmpl#1	httpapp_test.go#TestHTTPAppAccountRotationAndCurrentFamilyRevocation
 skill-retry-publication	skills.tmpl#1	skills_security_test.go#TestSkillsHTTPAuthorityFragmentsAndLifecycle
 skill-refresh	skills.tmpl#2	skills_security_test.go#TestSkillsHTTPAuthorityFragmentsAndLifecycle
@@ -65,3 +65,4 @@ webhook-selection	webhooks.tmpl#2	webhooks_test.go#TestWebhooksBrowserManagement
 webhook-rotate-secret	webhooks.tmpl#3	webhooks_test.go#TestWebhooksBrowserManagement
 webhook-delete	webhooks.tmpl#4	webhooks_test.go#TestWebhooksBrowserManagement
 webhook-test	webhooks.tmpl#5	webhooks_test.go#TestWebhooksTestPostAndHistory
+schedule-list-filter	schedules.tmpl#1	schedules_test.go#TestSchedulesBrowserManagement

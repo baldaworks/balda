@@ -178,13 +178,17 @@ func TestSchedulesBrowserManagement(t *testing.T) {
 				handler.ServeHTTP(response, request)
 				return response
 			}
-			for _, path := range []string{"/schedules", "/schedules?new=1", "/schedules/daily"} {
+			for _, path := range []string{"/v2/schedules", "/schedules", "/schedules?new=1", "/schedules/daily"} {
 				if got := get(path, "").Code; got != http.StatusUnauthorized {
 					t.Fatalf("anonymous %s = %d", path, got)
 				}
 				if got := get(path, operator.access).Code; got != http.StatusForbidden {
 					t.Fatalf("operator %s = %d", path, got)
 				}
+			}
+			v2 := get("/v2/schedules?lifecycle=deleted&sort=desc", admin.access)
+			if v2.Code != http.StatusOK || !strings.Contains(v2.Body.String(), "archived") || strings.Contains(v2.Body.String(), "config:knowl") {
+				t.Fatalf("v2 deleted schedule inventory: %d", v2.Code)
 			}
 			inventory := get("/schedules", admin.access)
 			if !strings.Contains(inventory.Body.String(), `<th scope="col">Report to</th>`) ||

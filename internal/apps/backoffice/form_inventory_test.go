@@ -72,7 +72,7 @@ func closeFormAuditFile(t *testing.T, file *os.File) {
 
 func TestProductionFormInventoryBaseline(t *testing.T) {
 	forms := readProductionFormInventory(t)
-	if got, want := len(forms), 66; got != want {
+	if got, want := len(forms), 67; got != want {
 		t.Fatalf("inventory forms = %d, want reviewed baseline %d", got, want)
 	}
 	ids := make(map[string]struct{}, len(forms))
@@ -143,7 +143,7 @@ func TestProductionFormAuditDocumentationIsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	documentation := string(body)
-	if !strings.Contains(documentation, "66 production forms in 17 families") {
+	if !strings.Contains(documentation, "67 production forms in 17 families") {
 		t.Fatal("form audit documentation lacks the reviewed inventory summary")
 	}
 	families := make(map[string]struct{})

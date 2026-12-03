@@ -4,8 +4,8 @@
 {{if .Error}}<div id="schedule-form-error" class="alert alert-danger" role="alert"><h2 class="h5">{{.Error.Heading}}</h2><p class="mb-0">{{.Error.Message}}</p></div>{{end}}
 {{if .Schedules.Editor}}{{template "schedule-editor" .}}{{else}}{{if .Schedules.Controls}}
 <form method="get" class="card card-body mb-3"><div class="action-row">
-<label>Lifecycle <select class="form-select" name="lifecycle"><option value="active" {{if eq .Schedules.Lifecycle.Selected "active"}}selected{{end}}>Active</option><option value="deleted" {{if eq .Schedules.Lifecycle.Selected "deleted"}}selected{{end}}>Deleted</option><option value="all" {{if eq .Schedules.Lifecycle.Selected "all"}}selected{{end}}>All</option></select></label>
-<label>Sort by schedule ID <select class="form-select" name="sort"><option value="asc" {{if eq .Schedules.Controls.Sort "asc"}}selected{{end}}>Ascending</option><option value="desc" {{if eq .Schedules.Controls.Sort "desc"}}selected{{end}}>Descending</option></select></label>
+<label for="v2-lifecycle">Lifecycle <select id="v2-lifecycle" class="form-select" name="lifecycle"><option value="active" {{if eq .Schedules.Lifecycle.Selected "active"}}selected{{end}}>Active</option><option value="deleted" {{if eq .Schedules.Lifecycle.Selected "deleted"}}selected{{end}}>Deleted</option><option value="all" {{if eq .Schedules.Lifecycle.Selected "all"}}selected{{end}}>All</option></select></label>
+<label for="v2-sort">Sort by schedule ID <select id="v2-sort" class="form-select" name="sort"><option value="asc" {{if eq .Schedules.Controls.Sort "asc"}}selected{{end}}>Ascending</option><option value="desc" {{if eq .Schedules.Controls.Sort "desc"}}selected{{end}}>Descending</option></select></label>
 <button class="btn btn-primary" type="submit">Apply</button></div></form>
 {{else}}{{template "lifecycle-filter" .Schedules.Lifecycle}}{{end}}
 <section class="card"><header class="card-header"><h2 class="card-title">Recurring schedules</h2><span class="count-badge">{{if .Schedules.Controls}}{{.Schedules.Controls.Total}}{{else}}{{len .Schedules.Rows}}{{end}}</span></header>

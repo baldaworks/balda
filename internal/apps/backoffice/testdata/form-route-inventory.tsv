@@ -72,3 +72,4 @@ GET	/audit	httpapp.go	audit	audit-filter
 GET	/chat-sessions	httpapp.go	chatArchivePage	chat-archive-filter
 GET	/memory	httpapp.go	factMemoryPage	memory-filter
 GET	/plugins/install	httpapp.go	pluginReviewPage	plugin-install-filter
+GET	/v2/schedules	httpapp.go	schedulesV2	schedule-list-filter

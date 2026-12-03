@@ -130,7 +130,7 @@ and hydrated-history boundaries are separately tested in `handlersfx` and
 
 ## Authoritative production-form audit
 
-The production contract contains **66 production forms in 17 families**. The
+The production contract contains **67 production forms in 17 families**. The
 machine-checked source is
 `internal/apps/backoffice/testdata/form-inventory.tsv`; route ownership is in
 `form-route-inventory.tsv`, authenticated/template evidence is in
@@ -157,7 +157,7 @@ variant cannot disappear behind a page-family summary.
 | Plugin marketplaces | `plugin-marketplace-create`, `plugin-marketplace-refresh`, `plugin-marketplace-remove` |
 | Plugins | `plugin-install-filter`, `plugin-review-accept`, `plugin-selection`, `plugin-rollback`, `plugin-remove` |
 | Providers | `provider-type-select`, `provider-editor`, `provider-selection`, `provider-delete` |
-| Schedules | `schedule-editor`, `schedule-selection`, `schedule-delete`, `schedule-run-now` |
+| Schedules | `schedule-list-filter`, `schedule-editor`, `schedule-selection`, `schedule-delete`, `schedule-run-now` |
 | Sessions | `session-revoke` |
 | Skills | `skill-retry-publication`, `skill-refresh`, `skill-review-install`, `skill-accept`, `skill-review-update`, `skill-disable`, `skill-enable`, `skill-remove` |
 | Webhooks | `webhook-editor`, `webhook-selection`, `webhook-rotate-secret`, `webhook-delete`, `webhook-test` |
