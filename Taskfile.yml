@@ -1,6 +1,12 @@
 version: "3"
 
 tasks:
+  core-client-update:
+    desc: Update the typed Core API client to the requested Balda revision
+    requires:
+      vars: [CORE_REVISION]
+    cmds:
+      - go get github.com/baldaworks/balda/api/core/gen@{{.CORE_REVISION}}
   image:
     desc: Build the standalone Backoffice image from this checkout
     vars:

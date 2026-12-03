@@ -58,7 +58,7 @@ export default function Layout({ title, children }: { title: string; children: R
                             <i aria-hidden="true" className="bi bi-list" />
                         </button>
                         <div className="viewer-actions ms-auto">
-                            <span className="viewer">Local preview · Sample data</span>
+                            <Link href="/logout" method="post" as="button" className="btn btn-outline-secondary">Sign out</Link>
                         </div>
                     </div>
                 </header>

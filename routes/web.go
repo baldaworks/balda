@@ -1,12 +1,13 @@
 package routes
 
 import (
-	"fmt"
+	"context"
 	"net/http"
 	"net/url"
-	"slices"
-	"strings"
+	"os"
+	"time"
 
+	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/config"
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
@@ -15,12 +16,6 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
-
-type schedule struct {
-	ID    string `json:"id"`
-	Cron  string `json:"cron"`
-	State string `json:"state"`
-}
 
 type filters struct {
 	State string `json:"state"`
@@ -32,52 +27,142 @@ func (f *filters) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.State, rule.In("all", "active", "disabled")), rule.Field(&f.Sort, rule.In("asc", "desc")), rule.Field(&f.Page, rule.Min(1)))
 }
 
-// Each preview process owns its sample data. No Balda credentials or live jobs are used.
-func previewSchedules() []schedule {
-	items := []schedule{{"daily-summary", "0 9 * * *", "active"}, {"weekly-review", "30 8 * * 1", "disabled"}}
-	for hour := 0; hour < 24; hour++ {
-		items = append(items, schedule{fmt.Sprintf("hourly-check-%02d", hour), fmt.Sprintf("0 %d * * *", hour), "active"})
-	}
-	return items
+type credential string
+
+func (c credential) Bearer(context.Context, coreapi.OperationName) (coreapi.Bearer, error) {
+	return coreapi.Bearer{Token: string(c)}, nil
 }
 
+type backend struct {
+	endpoint string
+	http     *http.Client
+}
+
+func (b backend) client(token string) (*coreapi.Client, error) {
+	return coreapi.NewClient(b.endpoint, credential(token), coreapi.WithClient(b.http))
+}
+func sessionString(r *web.Request, key string) string {
+	s, _ := r.Session().Get(key).(string)
+	return s
+}
+func saveCredentials(r *web.Request, c *coreapi.SessionCredentials) {
+	s := r.Session()
+	s.Put("access", c.AccessToken)
+	s.Put("refresh", c.RefreshToken)
+	s.Put("coreCSRF", c.CsrfToken)
+	s.Put("expires", c.AccessExpiresAt.UTC().Format(time.RFC3339Nano))
+}
+func unauthorized(r *web.Request) *web.Response {
+	r.Session().Invalidate()
+	return web.Redirect("/login")
+}
+
+func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) {
+	token := sessionString(r, "access")
+	if token == "" {
+		return nil, web.Redirect("/login")
+	}
+	client, err := b.client(token)
+	if err != nil {
+		return nil, web.Abort(503)
+	}
+	expiry, err := time.Parse(time.RFC3339Nano, sessionString(r, "expires"))
+	if err != nil {
+		return nil, unauthorized(r)
+	}
+	if time.Now().Add(10 * time.Second).Before(expiry) {
+		return client, nil
+	}
+	refreshed, err := client.RefreshSession(r, &coreapi.RefreshRequest{RefreshToken: sessionString(r, "refresh"), CsrfToken: sessionString(r, "coreCSRF")})
+	if err != nil {
+		return nil, web.Abort(503)
+	}
+	switch res := refreshed.(type) {
+	case *coreapi.SessionCredentials:
+		saveCredentials(r, res)
+		client, err = b.client(res.AccessToken)
+		if err != nil {
+			return nil, web.Abort(503)
+		}
+		return client, nil
+	case *coreapi.RefreshSessionUnauthorized, *coreapi.RefreshSessionForbidden:
+		return nil, unauthorized(r)
+	case *coreapi.RefreshSessionConflict:
+		return nil, web.Abort(409)
+	default:
+		return nil, web.Abort(503)
+	}
+}
 func Web(router *routing.Router, _ *config.Config) {
-	items := previewSchedules()
-	router.Get("/", func(*web.Request) *web.Response {
-		return inertia.Render("Overview", inertia.Props{"total": len(items)})
-	})
-	router.Get("/schedules", func(r *web.Request) *web.Response {
-		f := filters{State: "all", Sort: "asc", Page: 1}
+	endpoint := os.Getenv("BALDA_CORE_URL")
+	if endpoint == "" {
+		endpoint = "http://127.0.0.1:8095/api/core/v1"
+	}
+	b := backend{endpoint: endpoint, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	b.authRoutes(router)
+	router.Get("/", func(r *web.Request) *web.Response { return b.list(r, true) })
+	router.Get("/schedules", func(r *web.Request) *web.Response { return b.list(r, false) })
+	router.Get("/schedules/{id}", b.detail)
+}
+func (b backend) list(r *web.Request, overview bool) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	f := filters{State: "all", Sort: "asc", Page: 1}
+	if !overview {
 		if err := r.QueryInto(&f); err != nil {
 			return web.Fail(err)
 		}
-		rows := make([]schedule, 0, len(items))
-		for _, item := range items {
-			if f.State == "all" || item.State == f.State {
-				rows = append(rows, item)
-			}
+	}
+	size := 10
+	if overview {
+		size = 1
+	}
+	res, err := client.ListSchedules(r, coreapi.ListSchedulesParams{State: coreapi.NewOptListSchedulesState(coreapi.ListSchedulesState(f.State)), Sort: coreapi.NewOptListSchedulesSort(coreapi.ListSchedulesSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size)})
+	if err != nil {
+		return web.Abort(503)
+	}
+	switch result := res.(type) {
+	case *coreapi.ListSchedulesOK:
+		if overview {
+			return inertia.Render("Overview", inertia.Props{"total": result.Total})
 		}
-		slices.SortFunc(rows, func(a, b schedule) int {
-			if f.Sort == "desc" {
-				return strings.Compare(b.ID, a.ID)
-			}
-			return strings.Compare(a.ID, b.ID)
-		})
-		page := pagination.Page{Number: f.Page, Size: 10, URL: &url.URL{Path: "/schedules"}}
-		total := len(rows)
-		start := page.Offset()
-		if start >= total && f.Page != 1 {
-			return web.Abort(http.StatusNotFound)
+		if len(result.Items) == 0 && f.Page > 1 {
+			return web.Abort(404)
 		}
-		paged := pagination.New(rows[start:min(start+10, total)], total, page).Appends(url.Values{"state": {f.State}, "sort": {f.Sort}})
-		return inertia.Render("Schedules", inertia.Props{"rows": paged.Items(), "filters": f, "total": total, "previous": paged.PreviousPageURL(), "next": paged.NextPageURL()})
-	})
-	router.Get("/schedules/{id}", func(r *web.Request) *web.Response {
-		for _, item := range items {
-			if item.ID == r.PathValue("id") {
-				return inertia.Render("Schedule", inertia.Props{"schedule": item})
-			}
-		}
-		return web.Abort(http.StatusNotFound)
-	})
+		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: "/schedules"}}
+		paged := pagination.New(result.Items, result.Total, page).Appends(url.Values{"state": {f.State}, "sort": {f.Sort}})
+		return inertia.Render("Schedules", inertia.Props{"rows": result.Items, "filters": f, "total": result.Total, "previous": paged.PreviousPageURL(), "next": paged.NextPageURL()})
+	case *coreapi.ListSchedulesUnauthorized:
+		return unauthorized(r)
+	case *coreapi.ListSchedulesForbidden:
+		return web.Abort(403)
+	case *coreapi.ListSchedulesBadRequest:
+		return web.Abort(400)
+	default:
+		return web.Abort(503)
+	}
+}
+func (b backend) detail(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	res, err := client.GetSchedule(r, coreapi.GetScheduleParams{ID: r.PathValue("id")})
+	if err != nil {
+		return web.Abort(503)
+	}
+	switch result := res.(type) {
+	case *coreapi.Schedule:
+		return inertia.Render("Schedule", inertia.Props{"schedule": result})
+	case *coreapi.GetScheduleNotFound:
+		return web.Abort(404)
+	case *coreapi.GetScheduleUnauthorized:
+		return unauthorized(r)
+	case *coreapi.GetScheduleForbidden:
+		return web.Abort(403)
+	default:
+		return web.Abort(503)
+	}
 }
