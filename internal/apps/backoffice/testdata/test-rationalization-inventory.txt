@@ -25,6 +25,7 @@ internal/apps/backoffice/core_api_test.go|TestCoreAccessAdministration|out-of-sc
 internal/apps/backoffice/core_api_test.go|TestCoreAccountPasswordAndSession|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreAliasesAdministration|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreHooksAdministration|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreMCPCommittedChangeRecovery|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreProvidersAdministration|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleMutations|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleRoutes|out-of-scope-backoffice-feature

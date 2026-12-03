@@ -17,6 +17,10 @@ type CreateHookRes interface {
 	createHookRes()
 }
 
+type CreateMCPConnectionRes interface {
+	createMCPConnectionRes()
+}
+
 type CreateProviderRes interface {
 	createProviderRes()
 }
@@ -33,12 +37,20 @@ type DeleteHookRes interface {
 	deleteHookRes()
 }
 
+type DeleteMCPConnectionRes interface {
+	deleteMCPConnectionRes()
+}
+
 type DeleteProviderRes interface {
 	deleteProviderRes()
 }
 
 type DeleteScheduleRes interface {
 	deleteScheduleRes()
+}
+
+type DiagnoseMCPConnectionRes interface {
+	diagnoseMCPConnectionRes()
 }
 
 type DisableAccountPasskeyRes interface {
@@ -67,6 +79,10 @@ type GetAliasRes interface {
 
 type GetHookRes interface {
 	getHookRes()
+}
+
+type GetMCPConnectionRes interface {
+	getMCPConnectionRes()
 }
 
 type GetOverviewRes interface {
@@ -103,6 +119,10 @@ type ListAliasesRes interface {
 
 type ListHooksRes interface {
 	listHooksRes()
+}
+
+type ListMCPConnectionsRes interface {
+	listMCPConnectionsRes()
 }
 
 type ListProvidersRes interface {
@@ -161,6 +181,10 @@ type RunScheduleRes interface {
 	runScheduleRes()
 }
 
+type SelectMCPConnectionRes interface {
+	selectMCPConnectionRes()
+}
+
 type SelectProviderRes interface {
 	selectProviderRes()
 }
@@ -179,6 +203,10 @@ type UpdateAccessUserRes interface {
 
 type UpdateHookRes interface {
 	updateHookRes()
+}
+
+type UpdateMCPConnectionRes interface {
+	updateMCPConnectionRes()
 }
 
 type UpdateProviderRes interface {

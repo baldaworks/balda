@@ -41,6 +41,13 @@ func (UnimplementedHandler) CreateHook(ctx context.Context, req *HookForm) (r Cr
 	return r, ht.ErrNotImplemented
 }
 
+// CreateMCPConnection implements createMCPConnection operation.
+//
+// POST /mcp/connections
+func (UnimplementedHandler) CreateMCPConnection(ctx context.Context, req *MCPConnectionForm, params CreateMCPConnectionParams) (r CreateMCPConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateProvider implements createProvider operation.
 //
 // POST /providers
@@ -69,6 +76,13 @@ func (UnimplementedHandler) DeleteHook(ctx context.Context, req *HookDeleteReque
 	return r, ht.ErrNotImplemented
 }
 
+// DeleteMCPConnection implements deleteMCPConnection operation.
+//
+// DELETE /mcp/connections/{id}
+func (UnimplementedHandler) DeleteMCPConnection(ctx context.Context, req *MCPConnectionChange, params DeleteMCPConnectionParams) (r DeleteMCPConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteProvider implements deleteProvider operation.
 //
 // DELETE /providers/{id}
@@ -80,6 +94,13 @@ func (UnimplementedHandler) DeleteProvider(ctx context.Context, req *ProviderDel
 //
 // DELETE /schedules/{id}
 func (UnimplementedHandler) DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (r DeleteScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DiagnoseMCPConnection implements diagnoseMCPConnection operation.
+//
+// POST /mcp/connections/{id}/diagnostic
+func (UnimplementedHandler) DiagnoseMCPConnection(ctx context.Context, params DiagnoseMCPConnectionParams) (r DiagnoseMCPConnectionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -129,6 +150,13 @@ func (UnimplementedHandler) GetAlias(ctx context.Context, params GetAliasParams)
 //
 // GET /hooks/{name}
 func (UnimplementedHandler) GetHook(ctx context.Context, params GetHookParams) (r GetHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetMCPConnection implements getMCPConnection operation.
+//
+// GET /mcp/connections/{id}
+func (UnimplementedHandler) GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (r GetMCPConnectionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -192,6 +220,13 @@ func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesP
 //
 // GET /hooks
 func (UnimplementedHandler) ListHooks(ctx context.Context, params ListHooksParams) (r ListHooksRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListMCPConnections implements listMCPConnections operation.
+//
+// GET /mcp/connections
+func (UnimplementedHandler) ListMCPConnections(ctx context.Context, params ListMCPConnectionsParams) (r ListMCPConnectionsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -299,6 +334,13 @@ func (UnimplementedHandler) RunSchedule(ctx context.Context, req *ScheduleRunReq
 	return r, ht.ErrNotImplemented
 }
 
+// SelectMCPConnection implements selectMCPConnection operation.
+//
+// PUT /mcp/connections/{id}/selection
+func (UnimplementedHandler) SelectMCPConnection(ctx context.Context, req *MCPConnectionChange, params SelectMCPConnectionParams) (r SelectMCPConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SelectProvider implements selectProvider operation.
 //
 // PUT /providers/{id}/selection
@@ -331,6 +373,13 @@ func (UnimplementedHandler) UpdateAccessUser(ctx context.Context, req *UpdateAcc
 //
 // PUT /hooks/{name}
 func (UnimplementedHandler) UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (r UpdateHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateMCPConnection implements updateMCPConnection operation.
+//
+// PUT /mcp/connections/{id}
+func (UnimplementedHandler) UpdateMCPConnection(ctx context.Context, req *MCPConnectionForm, params UpdateMCPConnectionParams) (r UpdateMCPConnectionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

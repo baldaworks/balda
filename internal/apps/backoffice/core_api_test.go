@@ -2,6 +2,7 @@ package backoffice
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/hookbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/hooks"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
@@ -642,4 +644,43 @@ func TestCoreHooksAdministration(t *testing.T) {
 	request(http.MethodDelete, "/fixture", admin, &coreapi.HookDeleteRequest{ExpectedVersion: "2"}, http.StatusBadRequest)
 	request(http.MethodDelete, "/fixture", admin, &coreapi.HookDeleteRequest{ExpectedVersion: "2", Confirm: true}, http.StatusNoContent)
 	request(http.MethodGet, "/fixture", admin, nil, http.StatusNotFound)
+}
+
+type committedMCPFixture struct{ mcpHTTPFixture }
+
+func (f *committedMCPFixture) Create(context.Context, mcpcmd.CreateDefinition) (mcpcmd.Item, error) {
+	return f.items[0], mcpcmd.ErrUnavailable
+}
+
+func TestCoreMCPCommittedChangeRecovery(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	user := bootstrapTestUser("administrator", usercmd.CredentialStateActive, true, time.Now().UTC())
+	createAccessTestUser(t, provider.Users(), user)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	session, err := service.Login(t.Context(), user.Username, []byte(validPassword))
+	require.NoError(t, err)
+	fixture := &committedMCPFixture{mcpHTTPFixture: mcpHTTPFixture{items: []mcpcmd.Item{
+		{Connection: mcpcmd.Connection{ID: "saved", Source: mcpcmd.SourceManaged}},
+	}}}
+	runtime := Runtime{config: cfg, provider: provider, mcp: fixture}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	input := coreapi.MCPConnectionForm{
+		PublicID: "example", ExpectedVersion: "0", Transport: coreapi.MCPTransportStdio, Command: "fixture",
+		TargetsAll: true, Providers: []string{}, Env: []coreapi.MCPValueEdit{}, Headers: []coreapi.MCPValueEdit{},
+	}
+	body, err := json.Marshal(&input)
+	require.NoError(t, err)
+	r := httptest.NewRequest(http.MethodPost, "/api/core/v1/mcp/connections", bytes.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Authorization", "Bearer "+session.AccessToken)
+	w := httptest.NewRecorder()
+	registry.Handler().ServeHTTP(w, r)
+	require.Equal(t, http.StatusAccepted, w.Code)
+	require.JSONEq(t, `{"id":"saved"}`, w.Body.String())
+	require.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 }

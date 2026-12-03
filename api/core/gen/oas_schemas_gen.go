@@ -1436,6 +1436,41 @@ type CreateHookUnprocessableEntity struct{}
 
 func (*CreateHookUnprocessableEntity) createHookRes() {}
 
+// CreateMCPConnectionBadRequest is response for CreateMCPConnection operation.
+type CreateMCPConnectionBadRequest struct{}
+
+func (*CreateMCPConnectionBadRequest) createMCPConnectionRes() {}
+
+// CreateMCPConnectionConflict is response for CreateMCPConnection operation.
+type CreateMCPConnectionConflict struct{}
+
+func (*CreateMCPConnectionConflict) createMCPConnectionRes() {}
+
+// CreateMCPConnectionForbidden is response for CreateMCPConnection operation.
+type CreateMCPConnectionForbidden struct{}
+
+func (*CreateMCPConnectionForbidden) createMCPConnectionRes() {}
+
+// CreateMCPConnectionNotFound is response for CreateMCPConnection operation.
+type CreateMCPConnectionNotFound struct{}
+
+func (*CreateMCPConnectionNotFound) createMCPConnectionRes() {}
+
+// CreateMCPConnectionServiceUnavailable is response for CreateMCPConnection operation.
+type CreateMCPConnectionServiceUnavailable struct{}
+
+func (*CreateMCPConnectionServiceUnavailable) createMCPConnectionRes() {}
+
+// CreateMCPConnectionUnauthorized is response for CreateMCPConnection operation.
+type CreateMCPConnectionUnauthorized struct{}
+
+func (*CreateMCPConnectionUnauthorized) createMCPConnectionRes() {}
+
+// CreateMCPConnectionUnprocessableEntity is response for CreateMCPConnection operation.
+type CreateMCPConnectionUnprocessableEntity struct{}
+
+func (*CreateMCPConnectionUnprocessableEntity) createMCPConnectionRes() {}
+
 // CreateProviderBadRequest is response for CreateProvider operation.
 type CreateProviderBadRequest struct{}
 
@@ -1620,6 +1655,46 @@ type DeleteHookUnauthorized struct{}
 
 func (*DeleteHookUnauthorized) deleteHookRes() {}
 
+// DeleteMCPConnectionBadRequest is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionBadRequest struct{}
+
+func (*DeleteMCPConnectionBadRequest) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionConflict is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionConflict struct{}
+
+func (*DeleteMCPConnectionConflict) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionForbidden is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionForbidden struct{}
+
+func (*DeleteMCPConnectionForbidden) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionNoContent is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionNoContent struct{}
+
+func (*DeleteMCPConnectionNoContent) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionNotFound is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionNotFound struct{}
+
+func (*DeleteMCPConnectionNotFound) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionServiceUnavailable is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionServiceUnavailable struct{}
+
+func (*DeleteMCPConnectionServiceUnavailable) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionUnauthorized is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionUnauthorized struct{}
+
+func (*DeleteMCPConnectionUnauthorized) deleteMCPConnectionRes() {}
+
+// DeleteMCPConnectionUnprocessableEntity is response for DeleteMCPConnection operation.
+type DeleteMCPConnectionUnprocessableEntity struct{}
+
+func (*DeleteMCPConnectionUnprocessableEntity) deleteMCPConnectionRes() {}
+
 // DeleteProviderBadRequest is response for DeleteProvider operation.
 type DeleteProviderBadRequest struct{}
 
@@ -1689,6 +1764,41 @@ func (*DeleteScheduleServiceUnavailable) deleteScheduleRes() {}
 type DeleteScheduleUnauthorized struct{}
 
 func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
+
+// DiagnoseMCPConnectionBadRequest is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionBadRequest struct{}
+
+func (*DiagnoseMCPConnectionBadRequest) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionConflict is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionConflict struct{}
+
+func (*DiagnoseMCPConnectionConflict) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionForbidden is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionForbidden struct{}
+
+func (*DiagnoseMCPConnectionForbidden) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionNotFound is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionNotFound struct{}
+
+func (*DiagnoseMCPConnectionNotFound) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionServiceUnavailable is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionServiceUnavailable struct{}
+
+func (*DiagnoseMCPConnectionServiceUnavailable) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionUnauthorized is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionUnauthorized struct{}
+
+func (*DiagnoseMCPConnectionUnauthorized) diagnoseMCPConnectionRes() {}
+
+// DiagnoseMCPConnectionUnprocessableEntity is response for DiagnoseMCPConnection operation.
+type DiagnoseMCPConnectionUnprocessableEntity struct{}
+
+func (*DiagnoseMCPConnectionUnprocessableEntity) diagnoseMCPConnectionRes() {}
 
 // DisableAccountPasskeyBadRequest is response for DisableAccountPasskey operation.
 type DisableAccountPasskeyBadRequest struct{}
@@ -1980,6 +2090,41 @@ func (*GetHookServiceUnavailable) getHookRes() {}
 type GetHookUnauthorized struct{}
 
 func (*GetHookUnauthorized) getHookRes() {}
+
+// GetMCPConnectionBadRequest is response for GetMCPConnection operation.
+type GetMCPConnectionBadRequest struct{}
+
+func (*GetMCPConnectionBadRequest) getMCPConnectionRes() {}
+
+// GetMCPConnectionConflict is response for GetMCPConnection operation.
+type GetMCPConnectionConflict struct{}
+
+func (*GetMCPConnectionConflict) getMCPConnectionRes() {}
+
+// GetMCPConnectionForbidden is response for GetMCPConnection operation.
+type GetMCPConnectionForbidden struct{}
+
+func (*GetMCPConnectionForbidden) getMCPConnectionRes() {}
+
+// GetMCPConnectionNotFound is response for GetMCPConnection operation.
+type GetMCPConnectionNotFound struct{}
+
+func (*GetMCPConnectionNotFound) getMCPConnectionRes() {}
+
+// GetMCPConnectionServiceUnavailable is response for GetMCPConnection operation.
+type GetMCPConnectionServiceUnavailable struct{}
+
+func (*GetMCPConnectionServiceUnavailable) getMCPConnectionRes() {}
+
+// GetMCPConnectionUnauthorized is response for GetMCPConnection operation.
+type GetMCPConnectionUnauthorized struct{}
+
+func (*GetMCPConnectionUnauthorized) getMCPConnectionRes() {}
+
+// GetMCPConnectionUnprocessableEntity is response for GetMCPConnection operation.
+type GetMCPConnectionUnprocessableEntity struct{}
+
+func (*GetMCPConnectionUnprocessableEntity) getMCPConnectionRes() {}
 
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
@@ -2766,6 +2911,130 @@ type ListHooksUnauthorized struct{}
 
 func (*ListHooksUnauthorized) listHooksRes() {}
 
+// ListMCPConnectionsBadRequest is response for ListMCPConnections operation.
+type ListMCPConnectionsBadRequest struct{}
+
+func (*ListMCPConnectionsBadRequest) listMCPConnectionsRes() {}
+
+// ListMCPConnectionsConflict is response for ListMCPConnections operation.
+type ListMCPConnectionsConflict struct{}
+
+func (*ListMCPConnectionsConflict) listMCPConnectionsRes() {}
+
+// ListMCPConnectionsForbidden is response for ListMCPConnections operation.
+type ListMCPConnectionsForbidden struct{}
+
+func (*ListMCPConnectionsForbidden) listMCPConnectionsRes() {}
+
+type ListMCPConnectionsLifecycle string
+
+const (
+	ListMCPConnectionsLifecycleActive  ListMCPConnectionsLifecycle = "active"
+	ListMCPConnectionsLifecycleDeleted ListMCPConnectionsLifecycle = "deleted"
+	ListMCPConnectionsLifecycleAll     ListMCPConnectionsLifecycle = "all"
+)
+
+// AllValues returns all ListMCPConnectionsLifecycle values.
+func (ListMCPConnectionsLifecycle) AllValues() []ListMCPConnectionsLifecycle {
+	return []ListMCPConnectionsLifecycle{
+		ListMCPConnectionsLifecycleActive,
+		ListMCPConnectionsLifecycleDeleted,
+		ListMCPConnectionsLifecycleAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListMCPConnectionsLifecycle) MarshalText() ([]byte, error) {
+	switch s {
+	case ListMCPConnectionsLifecycleActive:
+		return []byte(s), nil
+	case ListMCPConnectionsLifecycleDeleted:
+		return []byte(s), nil
+	case ListMCPConnectionsLifecycleAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListMCPConnectionsLifecycle) UnmarshalText(data []byte) error {
+	switch ListMCPConnectionsLifecycle(data) {
+	case ListMCPConnectionsLifecycleActive:
+		*s = ListMCPConnectionsLifecycleActive
+		return nil
+	case ListMCPConnectionsLifecycleDeleted:
+		*s = ListMCPConnectionsLifecycleDeleted
+		return nil
+	case ListMCPConnectionsLifecycleAll:
+		*s = ListMCPConnectionsLifecycleAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListMCPConnectionsNotFound is response for ListMCPConnections operation.
+type ListMCPConnectionsNotFound struct{}
+
+func (*ListMCPConnectionsNotFound) listMCPConnectionsRes() {}
+
+// ListMCPConnectionsServiceUnavailable is response for ListMCPConnections operation.
+type ListMCPConnectionsServiceUnavailable struct{}
+
+func (*ListMCPConnectionsServiceUnavailable) listMCPConnectionsRes() {}
+
+type ListMCPConnectionsSort string
+
+const (
+	ListMCPConnectionsSortAsc  ListMCPConnectionsSort = "asc"
+	ListMCPConnectionsSortDesc ListMCPConnectionsSort = "desc"
+)
+
+// AllValues returns all ListMCPConnectionsSort values.
+func (ListMCPConnectionsSort) AllValues() []ListMCPConnectionsSort {
+	return []ListMCPConnectionsSort{
+		ListMCPConnectionsSortAsc,
+		ListMCPConnectionsSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListMCPConnectionsSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListMCPConnectionsSortAsc:
+		return []byte(s), nil
+	case ListMCPConnectionsSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListMCPConnectionsSort) UnmarshalText(data []byte) error {
+	switch ListMCPConnectionsSort(data) {
+	case ListMCPConnectionsSortAsc:
+		*s = ListMCPConnectionsSortAsc
+		return nil
+	case ListMCPConnectionsSortDesc:
+		*s = ListMCPConnectionsSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListMCPConnectionsUnauthorized is response for ListMCPConnections operation.
+type ListMCPConnectionsUnauthorized struct{}
+
+func (*ListMCPConnectionsUnauthorized) listMCPConnectionsRes() {}
+
+// ListMCPConnectionsUnprocessableEntity is response for ListMCPConnections operation.
+type ListMCPConnectionsUnprocessableEntity struct{}
+
+func (*ListMCPConnectionsUnprocessableEntity) listMCPConnectionsRes() {}
+
 // ListProvidersBadRequest is response for ListProviders operation.
 type ListProvidersBadRequest struct{}
 
@@ -3182,6 +3451,835 @@ func (*LogoutSessionServiceUnavailable) logoutSessionRes() {}
 type LogoutSessionUnauthorized struct{}
 
 func (*LogoutSessionUnauthorized) logoutSessionRes() {}
+
+// Ref: #/components/schemas/MCPBinding
+type MCPBinding struct {
+	Key  string       `json:"key"`
+	Kind MCPValueKind `json:"kind"`
+}
+
+// GetKey returns the value of Key.
+func (s *MCPBinding) GetKey() string {
+	return s.Key
+}
+
+// GetKind returns the value of Kind.
+func (s *MCPBinding) GetKind() MCPValueKind {
+	return s.Kind
+}
+
+// SetKey sets the value of Key.
+func (s *MCPBinding) SetKey(val string) {
+	s.Key = val
+}
+
+// SetKind sets the value of Kind.
+func (s *MCPBinding) SetKind(val MCPValueKind) {
+	s.Kind = val
+}
+
+// Ref: #/components/schemas/MCPConnectionChange
+type MCPConnectionChange struct {
+	ExpectedVersion MCPVersion `json:"expected_version"`
+	Enabled         bool       `json:"enabled"`
+	Confirm         bool       `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *MCPConnectionChange) GetExpectedVersion() MCPVersion {
+	return s.ExpectedVersion
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *MCPConnectionChange) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *MCPConnectionChange) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *MCPConnectionChange) SetExpectedVersion(val MCPVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *MCPConnectionChange) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *MCPConnectionChange) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/MCPConnectionCommitted
+type MCPConnectionCommitted struct {
+	ID string `json:"id"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPConnectionCommitted) GetID() string {
+	return s.ID
+}
+
+// SetID sets the value of ID.
+func (s *MCPConnectionCommitted) SetID(val string) {
+	s.ID = val
+}
+
+func (*MCPConnectionCommitted) createMCPConnectionRes() {}
+func (*MCPConnectionCommitted) deleteMCPConnectionRes() {}
+func (*MCPConnectionCommitted) selectMCPConnectionRes() {}
+func (*MCPConnectionCommitted) updateMCPConnectionRes() {}
+
+// Ref: #/components/schemas/MCPConnectionEditor
+type MCPConnectionEditor struct {
+	Row                 MCPConnectionRow `json:"row"`
+	Command             string           `json:"command"`
+	Directory           string           `json:"directory"`
+	Args                string           `json:"args"`
+	URL                 string           `json:"url"`
+	TargetsAll          bool             `json:"targets_all"`
+	ProviderChoices     []string         `json:"provider_choices"`
+	Providers           []string         `json:"providers"`
+	Env                 []MCPBinding     `json:"env"`
+	Headers             []MCPBinding     `json:"headers"`
+	DiagnosticAvailable bool             `json:"diagnostic_available"`
+}
+
+// GetRow returns the value of Row.
+func (s *MCPConnectionEditor) GetRow() MCPConnectionRow {
+	return s.Row
+}
+
+// GetCommand returns the value of Command.
+func (s *MCPConnectionEditor) GetCommand() string {
+	return s.Command
+}
+
+// GetDirectory returns the value of Directory.
+func (s *MCPConnectionEditor) GetDirectory() string {
+	return s.Directory
+}
+
+// GetArgs returns the value of Args.
+func (s *MCPConnectionEditor) GetArgs() string {
+	return s.Args
+}
+
+// GetURL returns the value of URL.
+func (s *MCPConnectionEditor) GetURL() string {
+	return s.URL
+}
+
+// GetTargetsAll returns the value of TargetsAll.
+func (s *MCPConnectionEditor) GetTargetsAll() bool {
+	return s.TargetsAll
+}
+
+// GetProviderChoices returns the value of ProviderChoices.
+func (s *MCPConnectionEditor) GetProviderChoices() []string {
+	return s.ProviderChoices
+}
+
+// GetProviders returns the value of Providers.
+func (s *MCPConnectionEditor) GetProviders() []string {
+	return s.Providers
+}
+
+// GetEnv returns the value of Env.
+func (s *MCPConnectionEditor) GetEnv() []MCPBinding {
+	return s.Env
+}
+
+// GetHeaders returns the value of Headers.
+func (s *MCPConnectionEditor) GetHeaders() []MCPBinding {
+	return s.Headers
+}
+
+// GetDiagnosticAvailable returns the value of DiagnosticAvailable.
+func (s *MCPConnectionEditor) GetDiagnosticAvailable() bool {
+	return s.DiagnosticAvailable
+}
+
+// SetRow sets the value of Row.
+func (s *MCPConnectionEditor) SetRow(val MCPConnectionRow) {
+	s.Row = val
+}
+
+// SetCommand sets the value of Command.
+func (s *MCPConnectionEditor) SetCommand(val string) {
+	s.Command = val
+}
+
+// SetDirectory sets the value of Directory.
+func (s *MCPConnectionEditor) SetDirectory(val string) {
+	s.Directory = val
+}
+
+// SetArgs sets the value of Args.
+func (s *MCPConnectionEditor) SetArgs(val string) {
+	s.Args = val
+}
+
+// SetURL sets the value of URL.
+func (s *MCPConnectionEditor) SetURL(val string) {
+	s.URL = val
+}
+
+// SetTargetsAll sets the value of TargetsAll.
+func (s *MCPConnectionEditor) SetTargetsAll(val bool) {
+	s.TargetsAll = val
+}
+
+// SetProviderChoices sets the value of ProviderChoices.
+func (s *MCPConnectionEditor) SetProviderChoices(val []string) {
+	s.ProviderChoices = val
+}
+
+// SetProviders sets the value of Providers.
+func (s *MCPConnectionEditor) SetProviders(val []string) {
+	s.Providers = val
+}
+
+// SetEnv sets the value of Env.
+func (s *MCPConnectionEditor) SetEnv(val []MCPBinding) {
+	s.Env = val
+}
+
+// SetHeaders sets the value of Headers.
+func (s *MCPConnectionEditor) SetHeaders(val []MCPBinding) {
+	s.Headers = val
+}
+
+// SetDiagnosticAvailable sets the value of DiagnosticAvailable.
+func (s *MCPConnectionEditor) SetDiagnosticAvailable(val bool) {
+	s.DiagnosticAvailable = val
+}
+
+func (*MCPConnectionEditor) getMCPConnectionRes() {}
+
+// Ref: #/components/schemas/MCPConnectionForm
+type MCPConnectionForm struct {
+	PublicID        string         `json:"public_id"`
+	ExpectedVersion MCPVersion     `json:"expected_version"`
+	Transport       MCPTransport   `json:"transport"`
+	Command         string         `json:"command"`
+	Directory       string         `json:"directory"`
+	Args            string         `json:"args"`
+	URL             string         `json:"url"`
+	TargetsAll      bool           `json:"targets_all"`
+	Providers       []string       `json:"providers"`
+	Env             []MCPValueEdit `json:"env"`
+	Headers         []MCPValueEdit `json:"headers"`
+}
+
+// GetPublicID returns the value of PublicID.
+func (s *MCPConnectionForm) GetPublicID() string {
+	return s.PublicID
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *MCPConnectionForm) GetExpectedVersion() MCPVersion {
+	return s.ExpectedVersion
+}
+
+// GetTransport returns the value of Transport.
+func (s *MCPConnectionForm) GetTransport() MCPTransport {
+	return s.Transport
+}
+
+// GetCommand returns the value of Command.
+func (s *MCPConnectionForm) GetCommand() string {
+	return s.Command
+}
+
+// GetDirectory returns the value of Directory.
+func (s *MCPConnectionForm) GetDirectory() string {
+	return s.Directory
+}
+
+// GetArgs returns the value of Args.
+func (s *MCPConnectionForm) GetArgs() string {
+	return s.Args
+}
+
+// GetURL returns the value of URL.
+func (s *MCPConnectionForm) GetURL() string {
+	return s.URL
+}
+
+// GetTargetsAll returns the value of TargetsAll.
+func (s *MCPConnectionForm) GetTargetsAll() bool {
+	return s.TargetsAll
+}
+
+// GetProviders returns the value of Providers.
+func (s *MCPConnectionForm) GetProviders() []string {
+	return s.Providers
+}
+
+// GetEnv returns the value of Env.
+func (s *MCPConnectionForm) GetEnv() []MCPValueEdit {
+	return s.Env
+}
+
+// GetHeaders returns the value of Headers.
+func (s *MCPConnectionForm) GetHeaders() []MCPValueEdit {
+	return s.Headers
+}
+
+// SetPublicID sets the value of PublicID.
+func (s *MCPConnectionForm) SetPublicID(val string) {
+	s.PublicID = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *MCPConnectionForm) SetExpectedVersion(val MCPVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetTransport sets the value of Transport.
+func (s *MCPConnectionForm) SetTransport(val MCPTransport) {
+	s.Transport = val
+}
+
+// SetCommand sets the value of Command.
+func (s *MCPConnectionForm) SetCommand(val string) {
+	s.Command = val
+}
+
+// SetDirectory sets the value of Directory.
+func (s *MCPConnectionForm) SetDirectory(val string) {
+	s.Directory = val
+}
+
+// SetArgs sets the value of Args.
+func (s *MCPConnectionForm) SetArgs(val string) {
+	s.Args = val
+}
+
+// SetURL sets the value of URL.
+func (s *MCPConnectionForm) SetURL(val string) {
+	s.URL = val
+}
+
+// SetTargetsAll sets the value of TargetsAll.
+func (s *MCPConnectionForm) SetTargetsAll(val bool) {
+	s.TargetsAll = val
+}
+
+// SetProviders sets the value of Providers.
+func (s *MCPConnectionForm) SetProviders(val []string) {
+	s.Providers = val
+}
+
+// SetEnv sets the value of Env.
+func (s *MCPConnectionForm) SetEnv(val []MCPValueEdit) {
+	s.Env = val
+}
+
+// SetHeaders sets the value of Headers.
+func (s *MCPConnectionForm) SetHeaders(val []MCPValueEdit) {
+	s.Headers = val
+}
+
+// Ref: #/components/schemas/MCPConnectionPage
+type MCPConnectionPage struct {
+	Items     []MCPConnectionRow `json:"items"`
+	Total     int                `json:"total"`
+	Providers []string           `json:"providers"`
+}
+
+// GetItems returns the value of Items.
+func (s *MCPConnectionPage) GetItems() []MCPConnectionRow {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *MCPConnectionPage) GetTotal() int {
+	return s.Total
+}
+
+// GetProviders returns the value of Providers.
+func (s *MCPConnectionPage) GetProviders() []string {
+	return s.Providers
+}
+
+// SetItems sets the value of Items.
+func (s *MCPConnectionPage) SetItems(val []MCPConnectionRow) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *MCPConnectionPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetProviders sets the value of Providers.
+func (s *MCPConnectionPage) SetProviders(val []string) {
+	s.Providers = val
+}
+
+func (*MCPConnectionPage) listMCPConnectionsRes() {}
+
+// Ref: #/components/schemas/MCPConnectionResult
+type MCPConnectionResult struct {
+	ID        string `json:"id"`
+	ToolCount int    `json:"tool_count"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPConnectionResult) GetID() string {
+	return s.ID
+}
+
+// GetToolCount returns the value of ToolCount.
+func (s *MCPConnectionResult) GetToolCount() int {
+	return s.ToolCount
+}
+
+// SetID sets the value of ID.
+func (s *MCPConnectionResult) SetID(val string) {
+	s.ID = val
+}
+
+// SetToolCount sets the value of ToolCount.
+func (s *MCPConnectionResult) SetToolCount(val int) {
+	s.ToolCount = val
+}
+
+func (*MCPConnectionResult) createMCPConnectionRes() {}
+func (*MCPConnectionResult) updateMCPConnectionRes() {}
+
+// Ref: #/components/schemas/MCPConnectionRow
+type MCPConnectionRow struct {
+	ID             string           `json:"id"`
+	PublicID       string           `json:"public_id"`
+	Version        MCPVersion       `json:"version"`
+	Revision       string           `json:"revision"`
+	Source         string           `json:"source"`
+	Transport      MCPTransport     `json:"transport"`
+	Endpoint       string           `json:"endpoint"`
+	Targets        string           `json:"targets"`
+	State          string           `json:"state"`
+	Authorization  string           `json:"authorization"`
+	Recovery       string           `json:"recovery"`
+	Enabled        bool             `json:"enabled"`
+	Ready          bool             `json:"ready"`
+	ReadOnly       bool             `json:"read_only"`
+	Deleted        bool             `json:"deleted"`
+	ToolCount      int              `json:"tool_count"`
+	LastDiagnostic OptMCPDiagnostic `json:"last_diagnostic"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPConnectionRow) GetID() string {
+	return s.ID
+}
+
+// GetPublicID returns the value of PublicID.
+func (s *MCPConnectionRow) GetPublicID() string {
+	return s.PublicID
+}
+
+// GetVersion returns the value of Version.
+func (s *MCPConnectionRow) GetVersion() MCPVersion {
+	return s.Version
+}
+
+// GetRevision returns the value of Revision.
+func (s *MCPConnectionRow) GetRevision() string {
+	return s.Revision
+}
+
+// GetSource returns the value of Source.
+func (s *MCPConnectionRow) GetSource() string {
+	return s.Source
+}
+
+// GetTransport returns the value of Transport.
+func (s *MCPConnectionRow) GetTransport() MCPTransport {
+	return s.Transport
+}
+
+// GetEndpoint returns the value of Endpoint.
+func (s *MCPConnectionRow) GetEndpoint() string {
+	return s.Endpoint
+}
+
+// GetTargets returns the value of Targets.
+func (s *MCPConnectionRow) GetTargets() string {
+	return s.Targets
+}
+
+// GetState returns the value of State.
+func (s *MCPConnectionRow) GetState() string {
+	return s.State
+}
+
+// GetAuthorization returns the value of Authorization.
+func (s *MCPConnectionRow) GetAuthorization() string {
+	return s.Authorization
+}
+
+// GetRecovery returns the value of Recovery.
+func (s *MCPConnectionRow) GetRecovery() string {
+	return s.Recovery
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *MCPConnectionRow) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetReady returns the value of Ready.
+func (s *MCPConnectionRow) GetReady() bool {
+	return s.Ready
+}
+
+// GetReadOnly returns the value of ReadOnly.
+func (s *MCPConnectionRow) GetReadOnly() bool {
+	return s.ReadOnly
+}
+
+// GetDeleted returns the value of Deleted.
+func (s *MCPConnectionRow) GetDeleted() bool {
+	return s.Deleted
+}
+
+// GetToolCount returns the value of ToolCount.
+func (s *MCPConnectionRow) GetToolCount() int {
+	return s.ToolCount
+}
+
+// GetLastDiagnostic returns the value of LastDiagnostic.
+func (s *MCPConnectionRow) GetLastDiagnostic() OptMCPDiagnostic {
+	return s.LastDiagnostic
+}
+
+// SetID sets the value of ID.
+func (s *MCPConnectionRow) SetID(val string) {
+	s.ID = val
+}
+
+// SetPublicID sets the value of PublicID.
+func (s *MCPConnectionRow) SetPublicID(val string) {
+	s.PublicID = val
+}
+
+// SetVersion sets the value of Version.
+func (s *MCPConnectionRow) SetVersion(val MCPVersion) {
+	s.Version = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *MCPConnectionRow) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetSource sets the value of Source.
+func (s *MCPConnectionRow) SetSource(val string) {
+	s.Source = val
+}
+
+// SetTransport sets the value of Transport.
+func (s *MCPConnectionRow) SetTransport(val MCPTransport) {
+	s.Transport = val
+}
+
+// SetEndpoint sets the value of Endpoint.
+func (s *MCPConnectionRow) SetEndpoint(val string) {
+	s.Endpoint = val
+}
+
+// SetTargets sets the value of Targets.
+func (s *MCPConnectionRow) SetTargets(val string) {
+	s.Targets = val
+}
+
+// SetState sets the value of State.
+func (s *MCPConnectionRow) SetState(val string) {
+	s.State = val
+}
+
+// SetAuthorization sets the value of Authorization.
+func (s *MCPConnectionRow) SetAuthorization(val string) {
+	s.Authorization = val
+}
+
+// SetRecovery sets the value of Recovery.
+func (s *MCPConnectionRow) SetRecovery(val string) {
+	s.Recovery = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *MCPConnectionRow) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetReady sets the value of Ready.
+func (s *MCPConnectionRow) SetReady(val bool) {
+	s.Ready = val
+}
+
+// SetReadOnly sets the value of ReadOnly.
+func (s *MCPConnectionRow) SetReadOnly(val bool) {
+	s.ReadOnly = val
+}
+
+// SetDeleted sets the value of Deleted.
+func (s *MCPConnectionRow) SetDeleted(val bool) {
+	s.Deleted = val
+}
+
+// SetToolCount sets the value of ToolCount.
+func (s *MCPConnectionRow) SetToolCount(val int) {
+	s.ToolCount = val
+}
+
+// SetLastDiagnostic sets the value of LastDiagnostic.
+func (s *MCPConnectionRow) SetLastDiagnostic(val OptMCPDiagnostic) {
+	s.LastDiagnostic = val
+}
+
+// Ref: #/components/schemas/MCPDiagnostic
+type MCPDiagnostic struct {
+	Succeeded bool      `json:"succeeded"`
+	ToolCount int       `json:"tool_count"`
+	CheckedAt time.Time `json:"checked_at"`
+}
+
+// GetSucceeded returns the value of Succeeded.
+func (s *MCPDiagnostic) GetSucceeded() bool {
+	return s.Succeeded
+}
+
+// GetToolCount returns the value of ToolCount.
+func (s *MCPDiagnostic) GetToolCount() int {
+	return s.ToolCount
+}
+
+// GetCheckedAt returns the value of CheckedAt.
+func (s *MCPDiagnostic) GetCheckedAt() time.Time {
+	return s.CheckedAt
+}
+
+// SetSucceeded sets the value of Succeeded.
+func (s *MCPDiagnostic) SetSucceeded(val bool) {
+	s.Succeeded = val
+}
+
+// SetToolCount sets the value of ToolCount.
+func (s *MCPDiagnostic) SetToolCount(val int) {
+	s.ToolCount = val
+}
+
+// SetCheckedAt sets the value of CheckedAt.
+func (s *MCPDiagnostic) SetCheckedAt(val time.Time) {
+	s.CheckedAt = val
+}
+
+func (*MCPDiagnostic) diagnoseMCPConnectionRes() {}
+
+// Ref: #/components/schemas/MCPTransport
+type MCPTransport string
+
+const (
+	MCPTransportStdio MCPTransport = "stdio"
+	MCPTransportHTTP  MCPTransport = "http"
+	MCPTransportSse   MCPTransport = "sse"
+)
+
+// AllValues returns all MCPTransport values.
+func (MCPTransport) AllValues() []MCPTransport {
+	return []MCPTransport{
+		MCPTransportStdio,
+		MCPTransportHTTP,
+		MCPTransportSse,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPTransport) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPTransportStdio:
+		return []byte(s), nil
+	case MCPTransportHTTP:
+		return []byte(s), nil
+	case MCPTransportSse:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPTransport) UnmarshalText(data []byte) error {
+	switch MCPTransport(data) {
+	case MCPTransportStdio:
+		*s = MCPTransportStdio
+		return nil
+	case MCPTransportHTTP:
+		*s = MCPTransportHTTP
+		return nil
+	case MCPTransportSse:
+		*s = MCPTransportSse
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/MCPValueEdit
+type MCPValueEdit struct {
+	Key       string                `json:"key"`
+	Kind      MCPValueKind          `json:"kind"`
+	Operation MCPValueEditOperation `json:"operation"`
+	Value     string                `json:"value"`
+}
+
+// GetKey returns the value of Key.
+func (s *MCPValueEdit) GetKey() string {
+	return s.Key
+}
+
+// GetKind returns the value of Kind.
+func (s *MCPValueEdit) GetKind() MCPValueKind {
+	return s.Kind
+}
+
+// GetOperation returns the value of Operation.
+func (s *MCPValueEdit) GetOperation() MCPValueEditOperation {
+	return s.Operation
+}
+
+// GetValue returns the value of Value.
+func (s *MCPValueEdit) GetValue() string {
+	return s.Value
+}
+
+// SetKey sets the value of Key.
+func (s *MCPValueEdit) SetKey(val string) {
+	s.Key = val
+}
+
+// SetKind sets the value of Kind.
+func (s *MCPValueEdit) SetKind(val MCPValueKind) {
+	s.Kind = val
+}
+
+// SetOperation sets the value of Operation.
+func (s *MCPValueEdit) SetOperation(val MCPValueEditOperation) {
+	s.Operation = val
+}
+
+// SetValue sets the value of Value.
+func (s *MCPValueEdit) SetValue(val string) {
+	s.Value = val
+}
+
+type MCPValueEditOperation string
+
+const (
+	MCPValueEditOperationKeep   MCPValueEditOperation = "keep"
+	MCPValueEditOperationSet    MCPValueEditOperation = "set"
+	MCPValueEditOperationRemove MCPValueEditOperation = "remove"
+)
+
+// AllValues returns all MCPValueEditOperation values.
+func (MCPValueEditOperation) AllValues() []MCPValueEditOperation {
+	return []MCPValueEditOperation{
+		MCPValueEditOperationKeep,
+		MCPValueEditOperationSet,
+		MCPValueEditOperationRemove,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPValueEditOperation) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPValueEditOperationKeep:
+		return []byte(s), nil
+	case MCPValueEditOperationSet:
+		return []byte(s), nil
+	case MCPValueEditOperationRemove:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPValueEditOperation) UnmarshalText(data []byte) error {
+	switch MCPValueEditOperation(data) {
+	case MCPValueEditOperationKeep:
+		*s = MCPValueEditOperationKeep
+		return nil
+	case MCPValueEditOperationSet:
+		*s = MCPValueEditOperationSet
+		return nil
+	case MCPValueEditOperationRemove:
+		*s = MCPValueEditOperationRemove
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/MCPValueKind
+type MCPValueKind string
+
+const (
+	MCPValueKindLiteral     MCPValueKind = "literal"
+	MCPValueKindProtected   MCPValueKind = "protected"
+	MCPValueKindEnvironment MCPValueKind = "environment"
+)
+
+// AllValues returns all MCPValueKind values.
+func (MCPValueKind) AllValues() []MCPValueKind {
+	return []MCPValueKind{
+		MCPValueKindLiteral,
+		MCPValueKindProtected,
+		MCPValueKindEnvironment,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPValueKind) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPValueKindLiteral:
+		return []byte(s), nil
+	case MCPValueKindProtected:
+		return []byte(s), nil
+	case MCPValueKindEnvironment:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPValueKind) UnmarshalText(data []byte) error {
+	switch MCPValueKind(data) {
+	case MCPValueKindLiteral:
+		*s = MCPValueKindLiteral
+		return nil
+	case MCPValueKindProtected:
+		*s = MCPValueKindProtected
+		return nil
+	case MCPValueKindEnvironment:
+		*s = MCPValueKindEnvironment
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type MCPVersion string
 
 // Ref: #/components/schemas/NavGroup
 type NavGroup struct {
@@ -3717,6 +4815,98 @@ func (o OptListHooksState) Or(d ListHooksState) ListHooksState {
 	return d
 }
 
+// NewOptListMCPConnectionsLifecycle returns new OptListMCPConnectionsLifecycle with value set to v.
+func NewOptListMCPConnectionsLifecycle(v ListMCPConnectionsLifecycle) OptListMCPConnectionsLifecycle {
+	return OptListMCPConnectionsLifecycle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListMCPConnectionsLifecycle is optional ListMCPConnectionsLifecycle.
+type OptListMCPConnectionsLifecycle struct {
+	Value ListMCPConnectionsLifecycle
+	Set   bool
+}
+
+// IsSet returns true if OptListMCPConnectionsLifecycle was set.
+func (o OptListMCPConnectionsLifecycle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListMCPConnectionsLifecycle) Reset() {
+	var v ListMCPConnectionsLifecycle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListMCPConnectionsLifecycle) SetTo(v ListMCPConnectionsLifecycle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListMCPConnectionsLifecycle) Get() (v ListMCPConnectionsLifecycle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListMCPConnectionsLifecycle) Or(d ListMCPConnectionsLifecycle) ListMCPConnectionsLifecycle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListMCPConnectionsSort returns new OptListMCPConnectionsSort with value set to v.
+func NewOptListMCPConnectionsSort(v ListMCPConnectionsSort) OptListMCPConnectionsSort {
+	return OptListMCPConnectionsSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListMCPConnectionsSort is optional ListMCPConnectionsSort.
+type OptListMCPConnectionsSort struct {
+	Value ListMCPConnectionsSort
+	Set   bool
+}
+
+// IsSet returns true if OptListMCPConnectionsSort was set.
+func (o OptListMCPConnectionsSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListMCPConnectionsSort) Reset() {
+	var v ListMCPConnectionsSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListMCPConnectionsSort) SetTo(v ListMCPConnectionsSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListMCPConnectionsSort) Get() (v ListMCPConnectionsSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListMCPConnectionsSort) Or(d ListMCPConnectionsSort) ListMCPConnectionsSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListProvidersLifecycle returns new OptListProvidersLifecycle with value set to v.
 func NewOptListProvidersLifecycle(v ListProvidersLifecycle) OptListProvidersLifecycle {
 	return OptListProvidersLifecycle{
@@ -3941,6 +5131,52 @@ func (o OptListSchedulesState) Get() (v ListSchedulesState, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMCPDiagnostic returns new OptMCPDiagnostic with value set to v.
+func NewOptMCPDiagnostic(v MCPDiagnostic) OptMCPDiagnostic {
+	return OptMCPDiagnostic{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMCPDiagnostic is optional MCPDiagnostic.
+type OptMCPDiagnostic struct {
+	Value MCPDiagnostic
+	Set   bool
+}
+
+// IsSet returns true if OptMCPDiagnostic was set.
+func (o OptMCPDiagnostic) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMCPDiagnostic) Reset() {
+	var v MCPDiagnostic
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMCPDiagnostic) SetTo(v MCPDiagnostic) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMCPDiagnostic) Get() (v MCPDiagnostic, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMCPDiagnostic) Or(d MCPDiagnostic) MCPDiagnostic {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6032,6 +7268,46 @@ func (s *ScheduleState) UnmarshalText(data []byte) error {
 
 type ScheduleVersion string
 
+// SelectMCPConnectionBadRequest is response for SelectMCPConnection operation.
+type SelectMCPConnectionBadRequest struct{}
+
+func (*SelectMCPConnectionBadRequest) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionConflict is response for SelectMCPConnection operation.
+type SelectMCPConnectionConflict struct{}
+
+func (*SelectMCPConnectionConflict) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionForbidden is response for SelectMCPConnection operation.
+type SelectMCPConnectionForbidden struct{}
+
+func (*SelectMCPConnectionForbidden) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionNoContent is response for SelectMCPConnection operation.
+type SelectMCPConnectionNoContent struct{}
+
+func (*SelectMCPConnectionNoContent) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionNotFound is response for SelectMCPConnection operation.
+type SelectMCPConnectionNotFound struct{}
+
+func (*SelectMCPConnectionNotFound) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionServiceUnavailable is response for SelectMCPConnection operation.
+type SelectMCPConnectionServiceUnavailable struct{}
+
+func (*SelectMCPConnectionServiceUnavailable) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionUnauthorized is response for SelectMCPConnection operation.
+type SelectMCPConnectionUnauthorized struct{}
+
+func (*SelectMCPConnectionUnauthorized) selectMCPConnectionRes() {}
+
+// SelectMCPConnectionUnprocessableEntity is response for SelectMCPConnection operation.
+type SelectMCPConnectionUnprocessableEntity struct{}
+
+func (*SelectMCPConnectionUnprocessableEntity) selectMCPConnectionRes() {}
+
 // SelectProviderBadRequest is response for SelectProvider operation.
 type SelectProviderBadRequest struct{}
 
@@ -6402,6 +7678,41 @@ func (*UpdateHookUnauthorized) updateHookRes() {}
 type UpdateHookUnprocessableEntity struct{}
 
 func (*UpdateHookUnprocessableEntity) updateHookRes() {}
+
+// UpdateMCPConnectionBadRequest is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionBadRequest struct{}
+
+func (*UpdateMCPConnectionBadRequest) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionConflict is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionConflict struct{}
+
+func (*UpdateMCPConnectionConflict) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionForbidden is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionForbidden struct{}
+
+func (*UpdateMCPConnectionForbidden) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionNotFound is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionNotFound struct{}
+
+func (*UpdateMCPConnectionNotFound) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionServiceUnavailable is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionServiceUnavailable struct{}
+
+func (*UpdateMCPConnectionServiceUnavailable) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionUnauthorized is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionUnauthorized struct{}
+
+func (*UpdateMCPConnectionUnauthorized) updateMCPConnectionRes() {}
+
+// UpdateMCPConnectionUnprocessableEntity is response for UpdateMCPConnection operation.
+type UpdateMCPConnectionUnprocessableEntity struct{}
+
+func (*UpdateMCPConnectionUnprocessableEntity) updateMCPConnectionRes() {}
 
 // UpdateProviderBadRequest is response for UpdateProvider operation.
 type UpdateProviderBadRequest struct{}

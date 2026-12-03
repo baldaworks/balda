@@ -683,6 +683,290 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /mcp/connections:
+    get:
+      operationId: listMCPConnections
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionPage'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    post:
+      operationId: createMCPConnection
+      parameters:
+        - name: probe
+          in: query
+          description: Check the candidate without saving it
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionForm'
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionResult'
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}:
+    get:
+      operationId: getMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionEditor'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    put:
+      operationId: updateMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: probe
+          in: query
+          description: Check the candidate without saving it
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionForm'
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionResult'
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    delete:
+      operationId: deleteMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionChange'
+      responses:
+        '204':
+          description: MCP operation completed
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}/selection:
+    put:
+      operationId: selectMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionChange'
+      responses:
+        '204':
+          description: MCP operation completed
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}/diagnostic:
+    post:
+      operationId: diagnoseMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPDiagnostic'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
   /hooks:
     get:
       operationId: listHooks
@@ -2014,6 +2298,194 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    MCPVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
+    MCPTransport:
+      type: string
+      enum: [stdio, http, sse]
+    MCPValueKind:
+      type: string
+      enum: [literal, protected, environment]
+    MCPBinding:
+      type: object
+      required: [key, kind]
+      properties:
+        key:
+          type: string
+        kind:
+          $ref: '#/components/schemas/MCPValueKind'
+    MCPValueEdit:
+      type: object
+      required: [key, kind, operation, value]
+      properties:
+        key:
+          type: string
+        kind:
+          $ref: '#/components/schemas/MCPValueKind'
+        operation:
+          type: string
+          enum: [keep, set, remove]
+        value:
+          type: string
+          writeOnly: true
+    MCPDiagnostic:
+      type: object
+      required: [succeeded, tool_count, checked_at]
+      properties:
+        succeeded:
+          type: boolean
+        tool_count:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+    MCPConnectionRow:
+      type: object
+      required: [id, public_id, version, revision, source, transport, endpoint, targets, state, authorization, recovery, enabled, ready,
+        read_only, deleted, tool_count]
+      properties:
+        id:
+          type: string
+        public_id:
+          type: string
+        version:
+          $ref: '#/components/schemas/MCPVersion'
+        revision:
+          type: string
+        source:
+          type: string
+        transport:
+          $ref: '#/components/schemas/MCPTransport'
+        endpoint:
+          type: string
+        targets:
+          type: string
+        state:
+          type: string
+        authorization:
+          type: string
+        recovery:
+          type: string
+        enabled:
+          type: boolean
+        ready:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+        tool_count:
+          type: integer
+        last_diagnostic:
+          $ref: '#/components/schemas/MCPDiagnostic'
+    MCPConnectionPage:
+      type: object
+      required: [items, total, providers]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPConnectionRow'
+        total:
+          type: integer
+        providers:
+          type: array
+          items:
+            type: string
+    MCPConnectionEditor:
+      type: object
+      required: [row, command, directory, args, url, targets_all, provider_choices, providers, env, headers, diagnostic_available]
+      properties:
+        row:
+          $ref: '#/components/schemas/MCPConnectionRow'
+        command:
+          type: string
+        directory:
+          type: string
+        args:
+          type: string
+        url:
+          type: string
+        targets_all:
+          type: boolean
+        provider_choices:
+          type: array
+          items:
+            type: string
+        providers:
+          type: array
+          items:
+            type: string
+        env:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPBinding'
+        headers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPBinding'
+        diagnostic_available:
+          type: boolean
+    MCPConnectionForm:
+      type: object
+      required: [public_id, expected_version, transport, command, directory, args, url, targets_all, providers, env, headers]
+      properties:
+        public_id:
+          type: string
+          maxLength: 128
+        expected_version:
+          $ref: '#/components/schemas/MCPVersion'
+        transport:
+          $ref: '#/components/schemas/MCPTransport'
+        command:
+          type: string
+        directory:
+          type: string
+        args:
+          type: string
+        url:
+          type: string
+        targets_all:
+          type: boolean
+        providers:
+          type: array
+          items:
+            type: string
+        env:
+          type: array
+          maxItems: 258
+          items:
+            $ref: '#/components/schemas/MCPValueEdit'
+        headers:
+          type: array
+          maxItems: 258
+          items:
+            $ref: '#/components/schemas/MCPValueEdit'
+    MCPConnectionResult:
+      type: object
+      required: [id, tool_count]
+      properties:
+        id:
+          type: string
+        tool_count:
+          type: integer
+    MCPConnectionCommitted:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    MCPConnectionChange:
+      type: object
+      required: [expected_version, enabled, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/MCPVersion'
+        enabled:
+          type: boolean
+        confirm:
+          type: boolean
     HookVersion:
       type: string
       pattern: '^(0|[1-9][0-9]{0,18})$'

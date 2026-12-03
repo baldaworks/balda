@@ -66,6 +66,20 @@ func encodeCreateHookRequest(
 	return nil
 }
 
+func encodeCreateMCPConnectionRequest(
+	req *MCPConnectionForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateProviderRequest(
 	req *ProviderForm,
 	r *http.Request,
@@ -110,6 +124,20 @@ func encodeDeleteAliasRequest(
 
 func encodeDeleteHookRequest(
 	req *HookDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteMCPConnectionRequest(
+	req *MCPConnectionChange,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -304,6 +332,20 @@ func encodeRunScheduleRequest(
 	return nil
 }
 
+func encodeSelectMCPConnectionRequest(
+	req *MCPConnectionChange,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeSelectProviderRequest(
 	req *ProviderSelectRequest,
 	r *http.Request,
@@ -362,6 +404,20 @@ func encodeUpdateAccessUserRequest(
 
 func encodeUpdateHookRequest(
 	req *HookForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateMCPConnectionRequest(
+	req *MCPConnectionForm,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -206,6 +206,103 @@ func decodeCreateHookResponse(resp *http.Response) (res CreateHookRes, _ error) 
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateMCPConnectionResponse(resp *http.Response) (res CreateMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionResult
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionCommitted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &CreateMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &CreateMCPConnectionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -384,6 +481,71 @@ func decodeDeleteHookResponse(resp *http.Response) (res DeleteHookRes, _ error) 
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeDeleteMCPConnectionResponse(resp *http.Response) (res DeleteMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionCommitted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 204:
+		// Code 204.
+		return &DeleteMCPConnectionNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &DeleteMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteMCPConnectionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeDeleteProviderResponse(resp *http.Response) (res DeleteProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -434,6 +596,68 @@ func decodeDeleteScheduleResponse(resp *http.Response) (res DeleteScheduleRes, _
 	case 503:
 		// Code 503.
 		return &DeleteScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeDiagnoseMCPConnectionResponse(resp *http.Response) (res DiagnoseMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPDiagnostic
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &DiagnoseMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DiagnoseMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DiagnoseMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DiagnoseMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DiagnoseMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &DiagnoseMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &DiagnoseMCPConnectionServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -892,6 +1116,77 @@ func decodeGetHookResponse(resp *http.Response) (res GetHookRes, _ error) {
 	case 503:
 		// Code 503.
 		return &GetHookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetMCPConnectionResponse(resp *http.Response) (res GetMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionEditor
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &GetMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &GetMCPConnectionServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1465,6 +1760,77 @@ func decodeListHooksResponse(resp *http.Response) (res ListHooksRes, _ error) {
 	case 503:
 		// Code 503.
 		return &ListHooksServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListMCPConnectionsResponse(resp *http.Response) (res ListMCPConnectionsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListMCPConnectionsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListMCPConnectionsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListMCPConnectionsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListMCPConnectionsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListMCPConnectionsConflict{}, nil
+	case 422:
+		// Code 422.
+		return &ListMCPConnectionsUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &ListMCPConnectionsServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -2180,6 +2546,71 @@ func decodeRunScheduleResponse(resp *http.Response) (res RunScheduleRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeSelectMCPConnectionResponse(resp *http.Response) (res SelectMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionCommitted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 204:
+		// Code 204.
+		return &SelectMCPConnectionNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &SelectMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SelectMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SelectMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &SelectMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &SelectMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &SelectMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &SelectMCPConnectionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeSelectProviderResponse(resp *http.Response) (res SelectProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -2428,6 +2859,103 @@ func decodeUpdateHookResponse(resp *http.Response) (res UpdateHookRes, _ error) 
 	case 503:
 		// Code 503.
 		return &UpdateHookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeUpdateMCPConnectionResponse(resp *http.Response) (res UpdateMCPConnectionRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionResult
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionCommitted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &UpdateMCPConnectionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &UpdateMCPConnectionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &UpdateMCPConnectionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &UpdateMCPConnectionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &UpdateMCPConnectionConflict{}, nil
+	case 422:
+		// Code 422.
+		return &UpdateMCPConnectionUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &UpdateMCPConnectionServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

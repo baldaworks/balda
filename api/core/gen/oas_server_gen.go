@@ -24,6 +24,10 @@ type Handler interface {
 	//
 	// POST /hooks
 	CreateHook(ctx context.Context, req *HookForm) (CreateHookRes, error)
+	// CreateMCPConnection implements createMCPConnection operation.
+	//
+	// POST /mcp/connections
+	CreateMCPConnection(ctx context.Context, req *MCPConnectionForm, params CreateMCPConnectionParams) (CreateMCPConnectionRes, error)
 	// CreateProvider implements createProvider operation.
 	//
 	// POST /providers
@@ -40,6 +44,10 @@ type Handler interface {
 	//
 	// DELETE /hooks/{name}
 	DeleteHook(ctx context.Context, req *HookDeleteRequest, params DeleteHookParams) (DeleteHookRes, error)
+	// DeleteMCPConnection implements deleteMCPConnection operation.
+	//
+	// DELETE /mcp/connections/{id}
+	DeleteMCPConnection(ctx context.Context, req *MCPConnectionChange, params DeleteMCPConnectionParams) (DeleteMCPConnectionRes, error)
 	// DeleteProvider implements deleteProvider operation.
 	//
 	// DELETE /providers/{id}
@@ -48,6 +56,10 @@ type Handler interface {
 	//
 	// DELETE /schedules/{id}
 	DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (DeleteScheduleRes, error)
+	// DiagnoseMCPConnection implements diagnoseMCPConnection operation.
+	//
+	// POST /mcp/connections/{id}/diagnostic
+	DiagnoseMCPConnection(ctx context.Context, params DiagnoseMCPConnectionParams) (DiagnoseMCPConnectionRes, error)
 	// DisableAccountPasskey implements disableAccountPasskey operation.
 	//
 	// DELETE /account/passkey
@@ -76,6 +88,10 @@ type Handler interface {
 	//
 	// GET /hooks/{name}
 	GetHook(ctx context.Context, params GetHookParams) (GetHookRes, error)
+	// GetMCPConnection implements getMCPConnection operation.
+	//
+	// GET /mcp/connections/{id}
+	GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (GetMCPConnectionRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -112,6 +128,10 @@ type Handler interface {
 	//
 	// GET /hooks
 	ListHooks(ctx context.Context, params ListHooksParams) (ListHooksRes, error)
+	// ListMCPConnections implements listMCPConnections operation.
+	//
+	// GET /mcp/connections
+	ListMCPConnections(ctx context.Context, params ListMCPConnectionsParams) (ListMCPConnectionsRes, error)
 	// ListProviders implements listProviders operation.
 	//
 	// GET /providers
@@ -174,6 +194,10 @@ type Handler interface {
 	//
 	// POST /schedules/{id}/runs
 	RunSchedule(ctx context.Context, req *ScheduleRunRequest, params RunScheduleParams) (RunScheduleRes, error)
+	// SelectMCPConnection implements selectMCPConnection operation.
+	//
+	// PUT /mcp/connections/{id}/selection
+	SelectMCPConnection(ctx context.Context, req *MCPConnectionChange, params SelectMCPConnectionParams) (SelectMCPConnectionRes, error)
 	// SelectProvider implements selectProvider operation.
 	//
 	// PUT /providers/{id}/selection
@@ -194,6 +218,10 @@ type Handler interface {
 	//
 	// PUT /hooks/{name}
 	UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (UpdateHookRes, error)
+	// UpdateMCPConnection implements updateMCPConnection operation.
+	//
+	// PUT /mcp/connections/{id}
+	UpdateMCPConnection(ctx context.Context, req *MCPConnectionForm, params UpdateMCPConnectionParams) (UpdateMCPConnectionRes, error)
 	// UpdateProvider implements updateProvider operation.
 	//
 	// PUT /providers/{id}

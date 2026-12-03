@@ -72,7 +72,7 @@ func (a *httpApp) mcpAuthorizationRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+a.path("/mcp/connections/{connection_id}/oauth/retry"), a.mcpRetryAuthorization)
 }
 
-func (a *httpApp) mcpAuthority(p security.Principal) mcpcmd.Authority {
+func mcpAuthority(p security.Principal) mcpcmd.Authority {
 	return mcpcmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version, CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion, SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
 }
 
@@ -106,7 +106,7 @@ func (a *httpApp) mcpNativeMutationLimit(w http.ResponseWriter, r *http.Request,
 	if contextual, err := a.mcpView(r, p); err == nil {
 		page = contextual
 	}
-	return form, page, a.mcpAuthority(p), true
+	return form, page, mcpAuthority(p), true
 }
 
 func mcpBeginRequest(form url.Values, id string, authority mcpcmd.Authority) mcpcmd.BeginAuthorization {
@@ -262,7 +262,7 @@ func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 			a.mcpCallbackResult(w, r, mcpcmd.Item{}, mcpcmd.ErrUnavailable)
 			return
 		}
-		item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"), CallbackPath: callbackPath, Denied: query.Get("error") != "", Authority: a.mcpAuthority(p)})
+		item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"), CallbackPath: callbackPath, Denied: query.Get("error") != "", Authority: mcpAuthority(p)})
 		if err != nil {
 			a.mcpCallbackResult(w, r, item, err)
 			return
@@ -296,7 +296,7 @@ func (a *httpApp) mcpDeviceStatus(w http.ResponseWriter, r *http.Request) {
 		a.mcpAuthorizationError(w, r, page, mcpcmd.ErrUnavailable)
 		return
 	}
-	device, err := a.mcpAuthorizations.Device(r.Context(), r.PathValue("attempt_id"), a.mcpAuthority(p))
+	device, err := a.mcpAuthorizations.Device(r.Context(), r.PathValue("attempt_id"), mcpAuthority(p))
 	if err != nil {
 		a.mcpAuthorizationError(w, r, page, err)
 		return

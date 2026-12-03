@@ -202,6 +202,73 @@ func encodeCreateHookResponse(response CreateHookRes, w http.ResponseWriter, spa
 	}
 }
 
+func encodeCreateMCPConnectionResponse(response CreateMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *MCPConnectionCommitted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *CreateMCPConnectionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderWriteResult:
@@ -383,6 +450,66 @@ func encodeDeleteHookResponse(response DeleteHookRes, w http.ResponseWriter, spa
 	}
 }
 
+func encodeDeleteMCPConnectionResponse(response DeleteMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionCommitted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DeleteMCPConnectionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *DeleteMCPConnectionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeDeleteProviderResponse(response DeleteProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteProviderNoContent:
@@ -459,6 +586,61 @@ func encodeDeleteScheduleResponse(response DeleteScheduleRes, w http.ResponseWri
 		return nil
 
 	case *DeleteScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDiagnoseMCPConnectionResponse(response DiagnoseMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPDiagnostic:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DiagnoseMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DiagnoseMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DiagnoseMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DiagnoseMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DiagnoseMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DiagnoseMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *DiagnoseMCPConnectionServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -794,6 +976,61 @@ func encodeGetHookResponse(response GetHookRes, w http.ResponseWriter, span trac
 		return nil
 
 	case *GetHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetMCPConnectionResponse(response GetMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionEditor:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *GetMCPConnectionServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1209,6 +1446,61 @@ func encodeListHooksResponse(response ListHooksRes, w http.ResponseWriter, span 
 		return nil
 
 	case *ListHooksServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListMCPConnectionsResponse(response ListMCPConnectionsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListMCPConnectionsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListMCPConnectionsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListMCPConnectionsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListMCPConnectionsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListMCPConnectionsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListMCPConnectionsUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *ListMCPConnectionsServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1839,6 +2131,66 @@ func encodeRunScheduleResponse(response RunScheduleRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeSelectMCPConnectionResponse(response SelectMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionCommitted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SelectMCPConnectionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *SelectMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SelectMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SelectMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SelectMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SelectMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *SelectMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *SelectMCPConnectionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeSelectProviderResponse(response SelectProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SelectProviderNoContent:
@@ -2070,6 +2422,73 @@ func encodeUpdateHookResponse(response UpdateHookRes, w http.ResponseWriter, spa
 		return nil
 
 	case *UpdateHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateMCPConnectionResponse(response UpdateMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPConnectionResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *MCPConnectionCommitted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateMCPConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateMCPConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateMCPConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateMCPConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateMCPConnectionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateMCPConnectionUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *UpdateMCPConnectionServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
