@@ -230,6 +230,13 @@ func (UnimplementedHandler) GetAlias(ctx context.Context, params GetAliasParams)
 	return r, ht.ErrNotImplemented
 }
 
+// GetChatTranscript implements getChatTranscript operation.
+//
+// GET /chat-sessions/{id}
+func (UnimplementedHandler) GetChatTranscript(ctx context.Context, params GetChatTranscriptParams) (r GetChatTranscriptRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetHook implements getHook operation.
 //
 // GET /hooks/{name}
@@ -353,6 +360,13 @@ func (UnimplementedHandler) ListAccessUsers(ctx context.Context, params ListAcce
 //
 // GET /aliases
 func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesParams) (r ListAliasesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListChatSessions implements listChatSessions operation.
+//
+// GET /chat-sessions
+func (UnimplementedHandler) ListChatSessions(ctx context.Context, params ListChatSessionsParams) (r ListChatSessionsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

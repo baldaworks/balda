@@ -1550,6 +1550,56 @@ func encodeGetAliasResponse(response GetAliasRes, w http.ResponseWriter, span tr
 	}
 }
 
+func encodeGetChatTranscriptResponse(response GetChatTranscriptRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ChatTranscript:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetChatTranscriptBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetChatTranscriptUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetChatTranscriptForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetChatTranscriptNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetChatTranscriptConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetChatTranscriptServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetHookResponse(response GetHookRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *HookEditor:
@@ -2420,6 +2470,56 @@ func encodeListAliasesResponse(response ListAliasesRes, w http.ResponseWriter, s
 		return nil
 
 	case *ListAliasesServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListChatSessionsResponse(response ListChatSessionsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ChatArchivePage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListChatSessionsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListChatSessionsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListChatSessionsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListChatSessionsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListChatSessionsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListChatSessionsServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

@@ -683,6 +683,83 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /chat-sessions:
+    get:
+      operationId: listChatSessions
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: channel
+          in: query
+          schema: {type: string, maxLength: 40}
+        - name: status
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+      responses:
+        '200':
+          description: Bounded chat archive projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatArchivePage'
+        '400':
+          description: Invalid session address, filters or cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Archived session not found
+        '409':
+          description: Archive observation conflict
+        '503':
+          description: Operation unavailable
+  /chat-sessions/{id}:
+    get:
+      operationId: getChatTranscript
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 36}
+        - name: list_cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: channel
+          in: query
+          schema: {type: string, maxLength: 40}
+        - name: status
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+      responses:
+        '200':
+          description: Bounded chat archive projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatTranscript'
+        '400':
+          description: Invalid session address, filters or cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Archived session not found
+        '409':
+          description: Archive observation conflict
+        '503':
+          description: Operation unavailable
   /memory/facts:
     get:
       operationId: listMemoryFacts
@@ -3530,6 +3607,60 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    ChatSessionSummary:
+      type: object
+      required: [label, channel, locator, title, audience, subdivision, subdivision_label, person, status, end_reason, started, activity, ended, coverage_start, detail_path, message_count, partial]
+      properties:
+        label: {type: string}
+        channel: {type: string}
+        locator: {type: string}
+        title: {type: string}
+        audience: {type: string}
+        subdivision: {type: string}
+        subdivision_label: {type: string}
+        person: {type: string}
+        status: {type: string}
+        end_reason: {type: string}
+        started: {type: string}
+        activity: {type: string}
+        ended: {type: string}
+        coverage_start: {type: string}
+        detail_path: {type: string}
+        message_count: {type: integer, format: int64}
+        partial: {type: boolean}
+    ChatArchivePage:
+      type: object
+      required: [rows, older_path]
+      properties:
+        rows: {type: array, items: {$ref: "#/components/schemas/ChatSessionSummary"}}
+        older_path: {type: string}
+    ChatTranscript:
+      type: object
+      required: [session, messages, back_path, older_path, previous_path, next_path]
+      properties:
+        session: {$ref: '#/components/schemas/ChatSessionSummary'}
+        messages: {type: array, items: {$ref: "#/components/schemas/ChatArchiveMessage"}}
+        back_path: {type: string}
+        older_path: {type: string}
+        previous_path: {type: string}
+        next_path: {type: string}
+    ChatArchiveMessage:
+      type: object
+      required: [role, speaker, principal, username, at, text, attachments]
+      properties:
+        role: {type: string}
+        speaker: {type: string}
+        principal: {type: string}
+        username: {type: string}
+        at: {type: string}
+        text: {type: string}
+        attachments: {type: array, items: {$ref: "#/components/schemas/ChatArchiveAttachment"}}
+    ChatArchiveAttachment:
+      type: object
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string}
     MemoryFact:
       type: object
       required: [id, fact, created_at]

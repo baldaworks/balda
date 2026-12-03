@@ -1442,6 +1442,404 @@ type ChangeSkillUnauthorized struct{}
 
 func (*ChangeSkillUnauthorized) changeSkillRes() {}
 
+// Ref: #/components/schemas/ChatArchiveAttachment
+type ChatArchiveAttachment struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+// GetName returns the value of Name.
+func (s *ChatArchiveAttachment) GetName() string {
+	return s.Name
+}
+
+// GetKind returns the value of Kind.
+func (s *ChatArchiveAttachment) GetKind() string {
+	return s.Kind
+}
+
+// SetName sets the value of Name.
+func (s *ChatArchiveAttachment) SetName(val string) {
+	s.Name = val
+}
+
+// SetKind sets the value of Kind.
+func (s *ChatArchiveAttachment) SetKind(val string) {
+	s.Kind = val
+}
+
+// Ref: #/components/schemas/ChatArchiveMessage
+type ChatArchiveMessage struct {
+	Role        string                  `json:"role"`
+	Speaker     string                  `json:"speaker"`
+	Principal   string                  `json:"principal"`
+	Username    string                  `json:"username"`
+	At          string                  `json:"at"`
+	Text        string                  `json:"text"`
+	Attachments []ChatArchiveAttachment `json:"attachments"`
+}
+
+// GetRole returns the value of Role.
+func (s *ChatArchiveMessage) GetRole() string {
+	return s.Role
+}
+
+// GetSpeaker returns the value of Speaker.
+func (s *ChatArchiveMessage) GetSpeaker() string {
+	return s.Speaker
+}
+
+// GetPrincipal returns the value of Principal.
+func (s *ChatArchiveMessage) GetPrincipal() string {
+	return s.Principal
+}
+
+// GetUsername returns the value of Username.
+func (s *ChatArchiveMessage) GetUsername() string {
+	return s.Username
+}
+
+// GetAt returns the value of At.
+func (s *ChatArchiveMessage) GetAt() string {
+	return s.At
+}
+
+// GetText returns the value of Text.
+func (s *ChatArchiveMessage) GetText() string {
+	return s.Text
+}
+
+// GetAttachments returns the value of Attachments.
+func (s *ChatArchiveMessage) GetAttachments() []ChatArchiveAttachment {
+	return s.Attachments
+}
+
+// SetRole sets the value of Role.
+func (s *ChatArchiveMessage) SetRole(val string) {
+	s.Role = val
+}
+
+// SetSpeaker sets the value of Speaker.
+func (s *ChatArchiveMessage) SetSpeaker(val string) {
+	s.Speaker = val
+}
+
+// SetPrincipal sets the value of Principal.
+func (s *ChatArchiveMessage) SetPrincipal(val string) {
+	s.Principal = val
+}
+
+// SetUsername sets the value of Username.
+func (s *ChatArchiveMessage) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetAt sets the value of At.
+func (s *ChatArchiveMessage) SetAt(val string) {
+	s.At = val
+}
+
+// SetText sets the value of Text.
+func (s *ChatArchiveMessage) SetText(val string) {
+	s.Text = val
+}
+
+// SetAttachments sets the value of Attachments.
+func (s *ChatArchiveMessage) SetAttachments(val []ChatArchiveAttachment) {
+	s.Attachments = val
+}
+
+// Ref: #/components/schemas/ChatArchivePage
+type ChatArchivePage struct {
+	Rows      []ChatSessionSummary `json:"rows"`
+	OlderPath string               `json:"older_path"`
+}
+
+// GetRows returns the value of Rows.
+func (s *ChatArchivePage) GetRows() []ChatSessionSummary {
+	return s.Rows
+}
+
+// GetOlderPath returns the value of OlderPath.
+func (s *ChatArchivePage) GetOlderPath() string {
+	return s.OlderPath
+}
+
+// SetRows sets the value of Rows.
+func (s *ChatArchivePage) SetRows(val []ChatSessionSummary) {
+	s.Rows = val
+}
+
+// SetOlderPath sets the value of OlderPath.
+func (s *ChatArchivePage) SetOlderPath(val string) {
+	s.OlderPath = val
+}
+
+func (*ChatArchivePage) listChatSessionsRes() {}
+
+// Ref: #/components/schemas/ChatSessionSummary
+type ChatSessionSummary struct {
+	Label            string `json:"label"`
+	Channel          string `json:"channel"`
+	Locator          string `json:"locator"`
+	Title            string `json:"title"`
+	Audience         string `json:"audience"`
+	Subdivision      string `json:"subdivision"`
+	SubdivisionLabel string `json:"subdivision_label"`
+	Person           string `json:"person"`
+	Status           string `json:"status"`
+	EndReason        string `json:"end_reason"`
+	Started          string `json:"started"`
+	Activity         string `json:"activity"`
+	Ended            string `json:"ended"`
+	CoverageStart    string `json:"coverage_start"`
+	DetailPath       string `json:"detail_path"`
+	MessageCount     int64  `json:"message_count"`
+	Partial          bool   `json:"partial"`
+}
+
+// GetLabel returns the value of Label.
+func (s *ChatSessionSummary) GetLabel() string {
+	return s.Label
+}
+
+// GetChannel returns the value of Channel.
+func (s *ChatSessionSummary) GetChannel() string {
+	return s.Channel
+}
+
+// GetLocator returns the value of Locator.
+func (s *ChatSessionSummary) GetLocator() string {
+	return s.Locator
+}
+
+// GetTitle returns the value of Title.
+func (s *ChatSessionSummary) GetTitle() string {
+	return s.Title
+}
+
+// GetAudience returns the value of Audience.
+func (s *ChatSessionSummary) GetAudience() string {
+	return s.Audience
+}
+
+// GetSubdivision returns the value of Subdivision.
+func (s *ChatSessionSummary) GetSubdivision() string {
+	return s.Subdivision
+}
+
+// GetSubdivisionLabel returns the value of SubdivisionLabel.
+func (s *ChatSessionSummary) GetSubdivisionLabel() string {
+	return s.SubdivisionLabel
+}
+
+// GetPerson returns the value of Person.
+func (s *ChatSessionSummary) GetPerson() string {
+	return s.Person
+}
+
+// GetStatus returns the value of Status.
+func (s *ChatSessionSummary) GetStatus() string {
+	return s.Status
+}
+
+// GetEndReason returns the value of EndReason.
+func (s *ChatSessionSummary) GetEndReason() string {
+	return s.EndReason
+}
+
+// GetStarted returns the value of Started.
+func (s *ChatSessionSummary) GetStarted() string {
+	return s.Started
+}
+
+// GetActivity returns the value of Activity.
+func (s *ChatSessionSummary) GetActivity() string {
+	return s.Activity
+}
+
+// GetEnded returns the value of Ended.
+func (s *ChatSessionSummary) GetEnded() string {
+	return s.Ended
+}
+
+// GetCoverageStart returns the value of CoverageStart.
+func (s *ChatSessionSummary) GetCoverageStart() string {
+	return s.CoverageStart
+}
+
+// GetDetailPath returns the value of DetailPath.
+func (s *ChatSessionSummary) GetDetailPath() string {
+	return s.DetailPath
+}
+
+// GetMessageCount returns the value of MessageCount.
+func (s *ChatSessionSummary) GetMessageCount() int64 {
+	return s.MessageCount
+}
+
+// GetPartial returns the value of Partial.
+func (s *ChatSessionSummary) GetPartial() bool {
+	return s.Partial
+}
+
+// SetLabel sets the value of Label.
+func (s *ChatSessionSummary) SetLabel(val string) {
+	s.Label = val
+}
+
+// SetChannel sets the value of Channel.
+func (s *ChatSessionSummary) SetChannel(val string) {
+	s.Channel = val
+}
+
+// SetLocator sets the value of Locator.
+func (s *ChatSessionSummary) SetLocator(val string) {
+	s.Locator = val
+}
+
+// SetTitle sets the value of Title.
+func (s *ChatSessionSummary) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetAudience sets the value of Audience.
+func (s *ChatSessionSummary) SetAudience(val string) {
+	s.Audience = val
+}
+
+// SetSubdivision sets the value of Subdivision.
+func (s *ChatSessionSummary) SetSubdivision(val string) {
+	s.Subdivision = val
+}
+
+// SetSubdivisionLabel sets the value of SubdivisionLabel.
+func (s *ChatSessionSummary) SetSubdivisionLabel(val string) {
+	s.SubdivisionLabel = val
+}
+
+// SetPerson sets the value of Person.
+func (s *ChatSessionSummary) SetPerson(val string) {
+	s.Person = val
+}
+
+// SetStatus sets the value of Status.
+func (s *ChatSessionSummary) SetStatus(val string) {
+	s.Status = val
+}
+
+// SetEndReason sets the value of EndReason.
+func (s *ChatSessionSummary) SetEndReason(val string) {
+	s.EndReason = val
+}
+
+// SetStarted sets the value of Started.
+func (s *ChatSessionSummary) SetStarted(val string) {
+	s.Started = val
+}
+
+// SetActivity sets the value of Activity.
+func (s *ChatSessionSummary) SetActivity(val string) {
+	s.Activity = val
+}
+
+// SetEnded sets the value of Ended.
+func (s *ChatSessionSummary) SetEnded(val string) {
+	s.Ended = val
+}
+
+// SetCoverageStart sets the value of CoverageStart.
+func (s *ChatSessionSummary) SetCoverageStart(val string) {
+	s.CoverageStart = val
+}
+
+// SetDetailPath sets the value of DetailPath.
+func (s *ChatSessionSummary) SetDetailPath(val string) {
+	s.DetailPath = val
+}
+
+// SetMessageCount sets the value of MessageCount.
+func (s *ChatSessionSummary) SetMessageCount(val int64) {
+	s.MessageCount = val
+}
+
+// SetPartial sets the value of Partial.
+func (s *ChatSessionSummary) SetPartial(val bool) {
+	s.Partial = val
+}
+
+// Ref: #/components/schemas/ChatTranscript
+type ChatTranscript struct {
+	Session      ChatSessionSummary   `json:"session"`
+	Messages     []ChatArchiveMessage `json:"messages"`
+	BackPath     string               `json:"back_path"`
+	OlderPath    string               `json:"older_path"`
+	PreviousPath string               `json:"previous_path"`
+	NextPath     string               `json:"next_path"`
+}
+
+// GetSession returns the value of Session.
+func (s *ChatTranscript) GetSession() ChatSessionSummary {
+	return s.Session
+}
+
+// GetMessages returns the value of Messages.
+func (s *ChatTranscript) GetMessages() []ChatArchiveMessage {
+	return s.Messages
+}
+
+// GetBackPath returns the value of BackPath.
+func (s *ChatTranscript) GetBackPath() string {
+	return s.BackPath
+}
+
+// GetOlderPath returns the value of OlderPath.
+func (s *ChatTranscript) GetOlderPath() string {
+	return s.OlderPath
+}
+
+// GetPreviousPath returns the value of PreviousPath.
+func (s *ChatTranscript) GetPreviousPath() string {
+	return s.PreviousPath
+}
+
+// GetNextPath returns the value of NextPath.
+func (s *ChatTranscript) GetNextPath() string {
+	return s.NextPath
+}
+
+// SetSession sets the value of Session.
+func (s *ChatTranscript) SetSession(val ChatSessionSummary) {
+	s.Session = val
+}
+
+// SetMessages sets the value of Messages.
+func (s *ChatTranscript) SetMessages(val []ChatArchiveMessage) {
+	s.Messages = val
+}
+
+// SetBackPath sets the value of BackPath.
+func (s *ChatTranscript) SetBackPath(val string) {
+	s.BackPath = val
+}
+
+// SetOlderPath sets the value of OlderPath.
+func (s *ChatTranscript) SetOlderPath(val string) {
+	s.OlderPath = val
+}
+
+// SetPreviousPath sets the value of PreviousPath.
+func (s *ChatTranscript) SetPreviousPath(val string) {
+	s.PreviousPath = val
+}
+
+// SetNextPath sets the value of NextPath.
+func (s *ChatTranscript) SetNextPath(val string) {
+	s.NextPath = val
+}
+
+func (*ChatTranscript) getChatTranscriptRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -2470,6 +2868,36 @@ func (*GetAliasServiceUnavailable) getAliasRes() {}
 type GetAliasUnauthorized struct{}
 
 func (*GetAliasUnauthorized) getAliasRes() {}
+
+// GetChatTranscriptBadRequest is response for GetChatTranscript operation.
+type GetChatTranscriptBadRequest struct{}
+
+func (*GetChatTranscriptBadRequest) getChatTranscriptRes() {}
+
+// GetChatTranscriptConflict is response for GetChatTranscript operation.
+type GetChatTranscriptConflict struct{}
+
+func (*GetChatTranscriptConflict) getChatTranscriptRes() {}
+
+// GetChatTranscriptForbidden is response for GetChatTranscript operation.
+type GetChatTranscriptForbidden struct{}
+
+func (*GetChatTranscriptForbidden) getChatTranscriptRes() {}
+
+// GetChatTranscriptNotFound is response for GetChatTranscript operation.
+type GetChatTranscriptNotFound struct{}
+
+func (*GetChatTranscriptNotFound) getChatTranscriptRes() {}
+
+// GetChatTranscriptServiceUnavailable is response for GetChatTranscript operation.
+type GetChatTranscriptServiceUnavailable struct{}
+
+func (*GetChatTranscriptServiceUnavailable) getChatTranscriptRes() {}
+
+// GetChatTranscriptUnauthorized is response for GetChatTranscript operation.
+type GetChatTranscriptUnauthorized struct{}
+
+func (*GetChatTranscriptUnauthorized) getChatTranscriptRes() {}
 
 // GetHookBadRequest is response for GetHook operation.
 type GetHookBadRequest struct{}
@@ -3742,6 +4170,36 @@ func (s *ListAliasesSort) UnmarshalText(data []byte) error {
 type ListAliasesUnauthorized struct{}
 
 func (*ListAliasesUnauthorized) listAliasesRes() {}
+
+// ListChatSessionsBadRequest is response for ListChatSessions operation.
+type ListChatSessionsBadRequest struct{}
+
+func (*ListChatSessionsBadRequest) listChatSessionsRes() {}
+
+// ListChatSessionsConflict is response for ListChatSessions operation.
+type ListChatSessionsConflict struct{}
+
+func (*ListChatSessionsConflict) listChatSessionsRes() {}
+
+// ListChatSessionsForbidden is response for ListChatSessions operation.
+type ListChatSessionsForbidden struct{}
+
+func (*ListChatSessionsForbidden) listChatSessionsRes() {}
+
+// ListChatSessionsNotFound is response for ListChatSessions operation.
+type ListChatSessionsNotFound struct{}
+
+func (*ListChatSessionsNotFound) listChatSessionsRes() {}
+
+// ListChatSessionsServiceUnavailable is response for ListChatSessions operation.
+type ListChatSessionsServiceUnavailable struct{}
+
+func (*ListChatSessionsServiceUnavailable) listChatSessionsRes() {}
+
+// ListChatSessionsUnauthorized is response for ListChatSessions operation.
+type ListChatSessionsUnauthorized struct{}
+
+func (*ListChatSessionsUnauthorized) listChatSessionsRes() {}
 
 // ListHooksBadRequest is response for ListHooks operation.
 type ListHooksBadRequest struct{}

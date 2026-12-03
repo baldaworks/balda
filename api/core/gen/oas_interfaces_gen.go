@@ -125,6 +125,10 @@ type GetAliasRes interface {
 	getAliasRes()
 }
 
+type GetChatTranscriptRes interface {
+	getChatTranscriptRes()
+}
+
 type GetHookRes interface {
 	getHookRes()
 }
@@ -195,6 +199,10 @@ type ListAccessUsersRes interface {
 
 type ListAliasesRes interface {
 	listAliasesRes()
+}
+
+type ListChatSessionsRes interface {
+	listChatSessionsRes()
 }
 
 type ListHooksRes interface {

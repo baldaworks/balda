@@ -132,6 +132,10 @@ type Handler interface {
 	//
 	// GET /aliases/{name}
 	GetAlias(ctx context.Context, params GetAliasParams) (GetAliasRes, error)
+	// GetChatTranscript implements getChatTranscript operation.
+	//
+	// GET /chat-sessions/{id}
+	GetChatTranscript(ctx context.Context, params GetChatTranscriptParams) (GetChatTranscriptRes, error)
 	// GetHook implements getHook operation.
 	//
 	// GET /hooks/{name}
@@ -204,6 +208,10 @@ type Handler interface {
 	//
 	// GET /aliases
 	ListAliases(ctx context.Context, params ListAliasesParams) (ListAliasesRes, error)
+	// ListChatSessions implements listChatSessions operation.
+	//
+	// GET /chat-sessions
+	ListChatSessions(ctx context.Context, params ListChatSessionsParams) (ListChatSessionsRes, error)
 	// ListHooks implements listHooks operation.
 	//
 	// GET /hooks
