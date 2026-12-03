@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/hookcmd"
@@ -170,6 +171,7 @@ func TestFreshLifetimeReplacesColdPersistedSession(t *testing.T) {
 		retainedProviderID = "retained-provider"
 		retainedBinding    = `{"RootProviderID":"retained-provider","Entries":[{"ProviderID":"retained-provider","Source":"managed","RevisionID":"revision"}],"Reproducible":true,"Warnings":null}`
 	)
+	f.runtime.RecipeModel = "configured-model"
 	f.runtime.ProviderID = retainedProviderID
 	f.runtime.ProviderBindingJSON = retainedBinding
 	f.builder.metadata = AgentMetadata{
@@ -233,7 +235,7 @@ func TestFreshLifetimeReplacesColdPersistedSession(t *testing.T) {
 	}
 	saved, _, err := f.provider.Sessions().GetBySessionID(t.Context(), request.SessionID)
 	if err != nil || saved.ArchiveID == oldArchive || saved.RuntimeSnapshotID != freshLifetimeCurrentCatalog || saved.ProviderBindingJSON != retainedBinding ||
-		saved.WorkspaceDir != record.WorkspaceDir || saved.BranchName != record.BranchName || !sameOptionalModel(saved.RequestedModel, record.RequestedModel) || saved.EffectiveModel != requested {
+		saved.WorkspaceDir != record.WorkspaceDir || saved.BranchName != record.BranchName || saved.RequestedModel != nil || saved.EffectiveModel != "configured-model" {
 		t.Fatalf("cold reset metadata = %+v, %v", saved, err)
 	}
 	created, err := f.runtime.SessionSvc.Get(t.Context(), &adksession.GetRequest{AppName: baldaRuntimeAppName, UserID: saved.UserID, SessionID: saved.ArchiveID})
@@ -248,7 +250,7 @@ func TestFreshLifetimeReplacesColdPersistedSession(t *testing.T) {
 	}
 	wantConfiguration := sessioncmd.ConfigurationSummary{
 		ProviderID: retainedProviderID, ProviderType: "codex", ConfiguredModel: "configured-model",
-		RequestedModel: &requested, ReasoningEffort: "high", MCPServers: []string{"grafana", "know"},
+		ReasoningEffort: "high", MCPServers: []string{"grafana", "know"},
 	}
 	if !reflect.DeepEqual(result.Activation.Configuration, wantConfiguration) {
 		t.Fatalf("cold reset configuration = %#v, want %#v", result.Activation.Configuration, wantConfiguration)
@@ -505,8 +507,10 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 	oldArchiveID := incumbent.ArchiveID()
 	oldGeneration := incumbent.Generation()
 	oldSnapshot := incumbent.RuntimeSnapshotID()
-	oldBinding := incumbent.ProviderBindingJSON()
-	oldModel := incumbent.EffectiveModel()
+	active := *runtimeManager.sessionRuntime
+	active.ProviderBindingJSON = strings.Replace(publicationBinding, `"revision"`, `"next"`, 1)
+	active.RecipeModel = "admin-selected-model"
+	runtimeManager.sessionRuntime = &active
 	providerBuilds := len(runtimeManager.sessionRequests)
 	initialFreshCreates := f.builder.freshCalls
 
@@ -533,7 +537,7 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 		t.Fatalf("unpublished runtime builds = %d, want 1", len(runtimeManager.unpublishedRequests))
 	}
 	buildRequest := runtimeManager.unpublishedRequests[0]
-	if buildRequest.RuntimeSnapshotID != oldSnapshot || buildRequest.ProviderBindingJSON != oldBinding || buildRequest.ModelOverride != nil {
+	if buildRequest.RuntimeSnapshotID != oldSnapshot || buildRequest.ProviderBindingJSON != active.ProviderBindingJSON || buildRequest.ModelOverride != nil {
 		t.Fatalf("unpublished build request = %+v", buildRequest)
 	}
 	if prepared.operation.Kind != string(baldastate.RuntimeOperationKindLifetimePreference) || prepared.operation.TargetRequestedModel != nil {
@@ -552,7 +556,7 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 	}
 	if result.Activation == nil || result.Activation.Kind != sessioncmd.ActivationCreated ||
 		result.Activation.SessionID != topic.GetSessionID() || result.Activation.Label != "saved" ||
-		result.Activation.Runtime.ProviderID != freshLifetimeProviderID || result.Activation.Runtime.EffectiveModel != oldModel {
+		result.Activation.Runtime.ProviderID != freshLifetimeProviderID || result.Activation.Runtime.EffectiveModel != active.RecipeModel {
 		t.Fatalf("fresh lifetime activation = %#v", result.Activation)
 	}
 	current, err := topic.AcquireRuntime()
@@ -563,7 +567,7 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 		t.Fatalf("stable/runtime identity = %q/%q/%q", topic.GetSessionID(), topic.GetUserID(), topic.GetAgentSessionID())
 	}
 	if current.SessionID() != targetID || current.ArchiveID() != targetID || current.Generation() != oldGeneration+1 ||
-		current.RuntimeSnapshotID() != oldSnapshot || current.ProviderBindingJSON() != oldBinding || current.EffectiveModel() != oldModel {
+		current.RuntimeSnapshotID() != oldSnapshot || current.ProviderBindingJSON() != active.ProviderBindingJSON || current.EffectiveModel() != active.RecipeModel {
 		t.Fatalf("published runtime = session %q archive %q generation %d snapshot %q binding %q model %q",
 			current.SessionID(), current.ArchiveID(), current.Generation(), current.RuntimeSnapshotID(), current.ProviderBindingJSON(), current.EffectiveModel())
 	}
@@ -586,7 +590,7 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 	}
 	record, found, err := f.provider.Sessions().GetBySessionID(t.Context(), request.SessionID)
 	if err != nil || !found || record.ArchiveID != targetID || record.RuntimeGeneration != oldGeneration+1 ||
-		record.RuntimeSnapshotID != oldSnapshot || record.ProviderBindingJSON != oldBinding || record.EffectiveModel != oldModel {
+		record.RuntimeSnapshotID != oldSnapshot || record.ProviderBindingJSON != active.ProviderBindingJSON || record.EffectiveModel != active.RecipeModel {
 		t.Fatalf("durable metadata = %#v, %t, %v", record, found, err)
 	}
 
@@ -663,7 +667,7 @@ func TestFreshLifetimeLegacyPreparedReplayKeepsDeliveredSharedPath(t *testing.T)
 		t.Fatal("missing incumbent runtime")
 	}
 	request := FreshLifetimeRequest{OperationID: "legacy-prepared-reset", SessionID: topic.GetSessionID(), InputHash: strings.Repeat("f", 64)}
-	legacy := freshLifetimeIntent(request, value, nil, value.effectiveModel, manager.currentTime())
+	legacy := legacyLifetimeIntent(request, value, nil, value.effectiveModel, manager.currentTime())
 	legacy.Kind = string(baldastate.RuntimeOperationKindLifetime)
 	legacy.TargetRequestedModel = nil
 	if _, err := manager.runtimeOperations.Begin(t.Context(), legacy); err != nil {
@@ -718,7 +722,7 @@ func TestFreshLifetimeLegacyFinalizesBeforeSlotSwap(t *testing.T) {
 		SessionID:   topic.GetSessionID(),
 		InputHash:   strings.Repeat("9", 64),
 	}
-	legacy := freshLifetimeIntent(request, value, nil, value.effectiveModel, manager.currentTime())
+	legacy := legacyLifetimeIntent(request, value, nil, value.effectiveModel, manager.currentTime())
 	legacy.Kind = string(baldastate.RuntimeOperationKindLifetime)
 	if _, err := manager.runtimeOperations.Begin(t.Context(), legacy); err != nil {
 		t.Fatal(err)
@@ -1751,5 +1755,18 @@ func TestFreshLifetimeSelectionFailureLeavesPredecessorAndNoOperation(t *testing
 	}
 	if _, err := manager.archive.Pending(t.Context(), topic.locator.ChannelType, topic.locator.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("pending archive=%v", err)
+	}
+}
+func legacyLifetimeIntent(request FreshLifetimeRequest, value runtimeSlotValue, requested *string, projection string, at time.Time) baldastate.RuntimeOperationRecord {
+	at = at.UTC()
+	targetID := deterministicFreshLifetimeID(request)
+	return baldastate.RuntimeOperationRecord{
+		OperationID: request.OperationID, SessionID: request.SessionID, InputHash: request.InputHash,
+		Kind: string(baldastate.RuntimeOperationKindLifetimePreference), State: baldastate.RuntimeOperationPrepared,
+		ExpectedArchiveID: value.archiveID, ExpectedGeneration: value.generation,
+		TargetArchiveID: targetID, TargetSnapshotID: value.runtime.RuntimeSnapshotID,
+		TargetProviderBindingJSON: value.runtime.ProviderBindingJSON, TargetModel: projection,
+		TargetRequestedModel: cloneOptionalModel(requested),
+		CreatedAt:            at, UpdatedAt: at,
 	}
 }

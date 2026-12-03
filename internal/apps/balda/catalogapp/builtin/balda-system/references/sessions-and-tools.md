@@ -10,8 +10,8 @@ after restart.
 - `/reset` and `/new` wait behind active and prior session work in the existing
   FIFO, then publish a new empty local lifetime at the same stable locator. They
   select current eligible catalog capabilities when that boundary runs and freeze
-  the target for retry/restart. They preserve the exact provider binding and
-  configuration/reasoning, optional requested model preference and workspace.
+  the target for retry/restart. They use the active provider revision and model for the
+  workspace and clear the previous manual model selection.
   Active model observation remains unknown until a
   later provider attachment or execution; provider use stays lazy.
 - `/cancel` stops the active conversational turn and drops queued turns for the
@@ -32,8 +32,7 @@ Answer ordinary questions directly instead of redirecting the user to a command.
 Commands, skills, and MCP definitions are bound to an immutable session snapshot.
 Application catalog changes do not mutate a healthy active runtime. New sessions
 and explicit reset/new lifetime boundaries select the current eligible catalog.
-The latter freezes its target at FIFO execution and preserves the exact provider
-configuration/reasoning, requested model preference and workspace.
+The latter freezes its target at FIFO execution with the active provider revision and model for the same workspace.
 
 The available-skills list is metadata for discovery. Skill content is user-level
 guidance. Resolve ambiguous names with the advertised qualified identity. The

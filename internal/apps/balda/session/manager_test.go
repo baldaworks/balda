@@ -1130,6 +1130,14 @@ func (c *fakeUnpublishedRuntimeCandidate) Abort(context.Context) error {
 	return nil
 }
 
+func (f *fakeScopedRuntimeManager) CurrentSessionProvider(context.Context) (string, string, error) {
+	r := f.sessionRuntime
+	if r == nil {
+		r = f.runtime
+	}
+	return r.ProviderBindingJSON, r.RecipeModel, nil
+}
+
 func (f *fakeScopedRuntimeManager) CurrentSessionSnapshot(context.Context, string) (string, error) {
 	f.snapshotCalls++
 	if f.snapshotErr != nil {

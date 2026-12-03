@@ -432,6 +432,14 @@ func TestHostedReplacementTransfersRealRuntimeBaseAcrossDrainAndReset(t *testing
 		WorkingDir:     t.TempDir(),
 		SessionService: service,
 	})
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = provider.Close() })
+	providerService := providers.New(map[string]agentconfig.Config{
+		"provider": {Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{Model: "recipe-model"}},
+	}, provider.ProviderManagement(), nil)
 	capabilities := &integrationCapabilityBinder{}
 	runtimeManager := baldaagent.NewRuntimeManager(baldaagent.RuntimeManagerParams{
 		Builder:          builder,
@@ -439,14 +447,10 @@ func TestHostedReplacementTransfersRealRuntimeBaseAcrossDrainAndReset(t *testing
 		WorkingDir:       t.TempDir(),
 		StateDir:         t.TempDir(),
 		CapabilityBinder: capabilities,
+		ProviderService:  providerService,
 		MCPRegistry:      mcpregistry.New(nil),
 		Logger:           zerolog.Nop(),
 	})
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = provider.Close() })
 	manager, err := baldasession.NewManager(baldasession.ManagerParams{
 		Archive:            provider.ChatArchive(),
 		AgentBuilder:       SessionAgentBuilderAdapter{Builder: builder},
@@ -710,10 +714,10 @@ func TestApplyingHostedReplacementRecoveryAdoptsPromotedBaseAfterPreCommitFailur
 		t.Fatalf("reset publication=%+v,%v", resetResult, err)
 	}
 	afterReset, found, err := provider.Sessions().GetBySessionID(t.Context(), locator.SessionID)
-	if err != nil || !found || afterReset.RequestedModel == nil || *afterReset.RequestedModel != target || afterReset.EffectiveModel != target ||
+	if err != nil || !found || afterReset.RequestedModel != nil || afterReset.EffectiveModel != "recipe-model" ||
 		afterReset.ArchiveID == beforeReset.ArchiveID || afterReset.RuntimeGeneration != beforeReset.RuntimeGeneration+1 ||
 		afterReset.ProviderBindingJSON != beforeReset.ProviderBindingJSON || afterReset.WorkspaceDir != beforeReset.WorkspaceDir {
-		t.Fatal("completed fresh lifetime lost explicit user preference or retained identity")
+		t.Fatalf("reset after model recovery = %+v, want active recipe and cleared preference", afterReset)
 	}
 
 	if capabilities.closeCalls.Load() != 1 {

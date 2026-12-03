@@ -101,12 +101,12 @@ func (s *sqlRuntimeOperationStore) Begin(ctx context.Context, intent RuntimeOper
 	}
 
 	_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_runtime_operations(
-		operation_id,session_id,input_hash,kind,state,expected_archive_id,expected_generation,
+		operation_id,session_id,input_hash,kind,state,expected_archive_id,expected_generation,expected_provider_binding_json,expected_effective_model,
 		target_archive_id,target_snapshot_id,target_provider_binding_json,target_configuration_summary_json,target_model,target_requested_model,
 		outcome,reason_code,created_at,updated_at,terminal_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`),
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`),
 		intent.OperationID, intent.SessionID, intent.InputHash, intent.Kind, intent.State,
-		intent.ExpectedArchiveID, intent.ExpectedGeneration, intent.TargetArchiveID,
+		intent.ExpectedArchiveID, intent.ExpectedGeneration, intent.ExpectedProviderBindingJSON, intent.ExpectedEffectiveModel, intent.TargetArchiveID,
 		intent.TargetSnapshotID, intent.TargetProviderBindingJSON, intent.TargetConfigurationSummaryJSON, intent.TargetModel,
 		intent.TargetRequestedModel,
 		intent.Outcome, intent.ReasonCode, runtimeOperationTime(intent.CreatedAt), runtimeOperationTime(intent.UpdatedAt))
@@ -123,6 +123,7 @@ func sameRuntimeOperationIntent(a, b RuntimeOperationRecord) bool {
 	return a.OperationID == b.OperationID && a.SessionID == b.SessionID && a.InputHash == b.InputHash &&
 		a.Kind == b.Kind && a.ExpectedArchiveID == b.ExpectedArchiveID && a.ExpectedGeneration == b.ExpectedGeneration &&
 		a.TargetArchiveID == b.TargetArchiveID && a.TargetSnapshotID == b.TargetSnapshotID &&
+		a.ExpectedProviderBindingJSON == b.ExpectedProviderBindingJSON && a.ExpectedEffectiveModel == b.ExpectedEffectiveModel &&
 		a.TargetProviderBindingJSON == b.TargetProviderBindingJSON &&
 		a.TargetConfigurationSummaryJSON == b.TargetConfigurationSummaryJSON && a.TargetModel == b.TargetModel &&
 		sameOptionalString(a.TargetRequestedModel, b.TargetRequestedModel)
@@ -356,7 +357,7 @@ type runtimeOperationQuerier interface {
 }
 
 func (s *sqlRuntimeOperationStore) get(ctx context.Context, q runtimeOperationQuerier, where string, args ...any) (RuntimeOperationRecord, bool, error) {
-	query := `SELECT operation_id,session_id,input_hash,kind,state,expected_archive_id,expected_generation,
+	query := `SELECT operation_id,session_id,input_hash,kind,state,expected_archive_id,expected_generation,expected_provider_binding_json,expected_effective_model,
 		target_archive_id,target_snapshot_id,target_provider_binding_json,target_configuration_summary_json,target_model,target_requested_model,outcome,reason_code,
 		created_at,updated_at,terminal_at FROM balda_runtime_operations WHERE ` + where + ` LIMIT 1`
 	var record RuntimeOperationRecord
@@ -365,7 +366,7 @@ func (s *sqlRuntimeOperationStore) get(ctx context.Context, q runtimeOperationQu
 	var terminalAt sql.NullString
 	err := q.QueryRowContext(ctx, s.users.bind(query), args...).Scan(
 		&record.OperationID, &record.SessionID, &record.InputHash, &record.Kind, &state,
-		&record.ExpectedArchiveID, &generation, &record.TargetArchiveID, &record.TargetSnapshotID,
+		&record.ExpectedArchiveID, &generation, &record.ExpectedProviderBindingJSON, &record.ExpectedEffectiveModel, &record.TargetArchiveID, &record.TargetSnapshotID,
 		&record.TargetProviderBindingJSON, &record.TargetConfigurationSummaryJSON, &record.TargetModel, &record.TargetRequestedModel, &record.Outcome, &record.ReasonCode,
 		&createdAt, &updatedAt, &terminalAt)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -388,8 +389,9 @@ func (s *sqlRuntimeOperationStore) get(ctx context.Context, q runtimeOperationQu
 		parsed, err = time.Parse(time.RFC3339Nano, terminalAt.String)
 		record.TerminalAt = &parsed
 	}
+	rawExpectedBinding := record.ExpectedProviderBindingJSON
 	rawBinding := record.TargetProviderBindingJSON
-	if err != nil || prepareRuntimeOperationRecord(&record) != nil || rawBinding != record.TargetProviderBindingJSON ||
+	if err != nil || prepareRuntimeOperationRecord(&record) != nil || rawBinding != record.TargetProviderBindingJSON || rawExpectedBinding != record.ExpectedProviderBindingJSON ||
 		!validRuntimeOperationKind(record.Kind) ||
 		(record.State == RuntimeOperationTerminal && (!validRuntimeOperationOutcome(RuntimeOperationOutcome(record.Outcome)) || !validRuntimeOperationReason(RuntimeOperationReason(record.ReasonCode)))) ||
 		(record.State != RuntimeOperationTerminal && (record.Outcome != "" || record.ReasonCode != "")) {

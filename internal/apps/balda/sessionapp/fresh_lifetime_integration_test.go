@@ -14,9 +14,11 @@ import (
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
 	"github.com/baldaworks/balda/internal/apps/balda/lifetimeapp"
+
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+
 	"github.com/rs/zerolog"
 	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
@@ -27,6 +29,7 @@ const freshLifetimeCurrentSnapshot = "catalog-B"
 
 type freshLifetimeRuntimeManager struct {
 	runtime         *baldasession.BuiltRuntime
+	activeBinding   string
 	currentSnapshot string
 	selections      atomic.Int32
 	calls           atomic.Int32
@@ -66,7 +69,17 @@ func (m *freshLifetimeRuntimeManager) CurrentSessionSnapshot(context.Context, st
 	return m.runtime.RuntimeSnapshotID, nil
 }
 
-func (*freshLifetimeRuntimeManager) DescribeSessionConfiguration(context.Context, baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
+func (m *freshLifetimeRuntimeManager) CurrentSessionProvider(context.Context) (string, string, error) {
+	if m.activeBinding != "" {
+		return m.activeBinding, "model-current", nil
+	}
+	return m.runtime.ProviderBindingJSON, m.runtime.RecipeModel, nil
+}
+
+func (m *freshLifetimeRuntimeManager) DescribeSessionConfiguration(_ context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
+	if m.activeBinding != "" && request.ProviderBindingJSON == m.runtime.ProviderBindingJSON {
+		return sessioncmd.ConfigurationSummary{}, errors.New("obsolete configured provider revision")
+	}
 	return sessioncmd.ConfigurationSummary{
 		ProviderID: freshLifetimeIntegrationProviderID, ProviderType: "codex", ConfiguredModel: "model-current",
 		ReasoningEffort: "high", MCPServers: []string{"grafana"},
@@ -137,7 +150,7 @@ func TestColdFreshLifetimeUsesProductionAdapterWithoutProviderRuntime(t *testing
 		t.Fatal(err)
 	}
 	agentRuntime.RuntimeSnapshotID = integrationRuntimeSnapshotID
-	agentRuntime.ProviderBindingJSON = integrationProviderBindingJSON
+	agentRuntime.ProviderBindingJSON = `{"RootProviderID":"provider","Entries":[{"ProviderID":"provider","Source":"configured","RevisionID":"configured-v1:old"}],"Reproducible":false,"Warnings":["provider provider depends on configured external values"]}`
 	agentRuntime.ProviderID = freshLifetimeIntegrationProviderID
 	t.Cleanup(func() { _ = agentRuntime.Close() })
 
@@ -177,6 +190,7 @@ func TestColdFreshLifetimeUsesProductionAdapterWithoutProviderRuntime(t *testing
 	runtimeManager.builds.Store(0)
 	runtimeCalls := runtimeManager.calls.Load()
 
+	runtimeManager.activeBinding = `{"RootProviderID":"provider","Entries":[{"ProviderID":"provider","Source":"managed","RevisionID":"admin-selected"}],"Reproducible":true,"Warnings":null}`
 	cold := newManager()
 	t.Cleanup(func() { _ = cold.Stop(context.Background()) })
 	request := baldasession.FreshLifetimeRequest{
@@ -197,7 +211,7 @@ func TestColdFreshLifetimeUsesProductionAdapterWithoutProviderRuntime(t *testing
 		t.Fatal("cold reset eagerly published a TopicSession")
 	}
 	after, found, err := provider.Sessions().GetBySessionID(t.Context(), locator.SessionID)
-	if err != nil || !found || after.ArchiveID == before.ArchiveID || after.ProviderBindingJSON != before.ProviderBindingJSON || after.RuntimeSnapshotID != freshLifetimeCurrentSnapshot {
+	if err != nil || !found || after.ArchiveID == before.ArchiveID || after.ProviderBindingJSON == before.ProviderBindingJSON || after.EffectiveModel != "model-current" || after.RuntimeSnapshotID != freshLifetimeCurrentSnapshot {
 		t.Fatalf("reset record = %+v, %t, %v", after, found, err)
 	}
 	if sessionService.createCalls.Load() != 1 || runtimeManager.builds.Load() != 0 || runtimeManager.calls.Load() != runtimeCalls {

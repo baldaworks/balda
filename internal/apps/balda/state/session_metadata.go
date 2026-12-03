@@ -78,6 +78,7 @@ func prepareRuntimeOperationRecord(record *RuntimeOperationRecord) error {
 	if !optionalStructuralPublicValue(record.ExpectedArchiveID, maxRuntimeArchiveIDBytes) ||
 		!optionalStructuralPublicValue(record.TargetArchiveID, maxRuntimeArchiveIDBytes) ||
 		!optionalStructuralPublicValue(record.TargetSnapshotID, maxRuntimeSnapshotIDBytes) ||
+		!optionalStructuralPublicValue(record.ExpectedEffectiveModel, maxEffectiveModelBytes) ||
 		!optionalStructuralPublicValue(record.TargetModel, maxEffectiveModelBytes) ||
 		!optionalStructuralPublicValue(record.Outcome, maxRuntimeOutcomeBytes) ||
 		!optionalStructuralPublicValue(record.ReasonCode, maxRuntimeOutcomeBytes) {
@@ -105,6 +106,16 @@ func prepareRuntimeOperationRecord(record *RuntimeOperationRecord) error {
 		if record.TargetRequestedModel != nil {
 			return fmt.Errorf("target_requested_model is not supported")
 		}
+	}
+	if record.ExpectedProviderBindingJSON != "" {
+		if RuntimeOperationKind(record.Kind) != RuntimeOperationKindLifetimePreference {
+			return fmt.Errorf("unexpected predecessor binding")
+		}
+		if err := prepareTargetProviderBinding(&record.ExpectedProviderBindingJSON); err != nil {
+			return err
+		}
+	} else if record.ExpectedEffectiveModel != "" {
+		return fmt.Errorf("missing predecessor binding")
 	}
 	if err := prepareTargetProviderBinding(&record.TargetProviderBindingJSON); err != nil {
 		return err

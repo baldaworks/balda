@@ -189,6 +189,11 @@ func (a SessionRuntimeManagerAdapter) CurrentSessionSnapshot(ctx context.Context
 	return a.Manager.CurrentSessionSnapshot(ctx, workspaceDir)
 }
 
+// CurrentSessionProvider resolves the active graph for new sessions.
+func (a SessionRuntimeManagerAdapter) CurrentSessionProvider(ctx context.Context) (string, string, error) {
+	return a.Manager.CurrentSessionProvider(ctx)
+}
+
 // DescribeSessionConfiguration forwards the metadata-only retained descriptor.
 func (a SessionRuntimeManagerAdapter) DescribeSessionConfiguration(ctx context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
 	return a.Manager.DescribeSessionConfiguration(ctx, baldaagent.SessionRuntimeRequest{

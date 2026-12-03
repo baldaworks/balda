@@ -147,6 +147,10 @@ func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = current.Close() }()
+	selectedBinding, selectedModel, err := manager.CurrentSessionProvider(t.Context())
+	if err != nil || selectedBinding != current.ProviderBindingJSON || selectedModel != current.RecipeModel {
+		t.Fatalf("active reset target = %q, %q, %v; want new session graph and model", selectedBinding, selectedModel, err)
+	}
 	if current.RecipeModel != "new-model" {
 		t.Fatalf("current recipe receipt = %q, want managed new-model", current.RecipeModel)
 	}

@@ -382,8 +382,8 @@ Administration → Providers combines two sources in one provider-ID namespace:
 - `managed` rows live in the selected state database and support create, edit,
   enable, disable, and delete.
 
-Each managed edit creates an immutable revision. Changes affect new sessions;
-`/reset` and `/new` preserve the active session's exact provider binding. Disable and
+Each managed edit creates an immutable revision. Changes affect new sessions and explicit replacements through
+`/reset` and `/new`. Both commands also clear the previous manual model selection. Disable and
 delete stop new bindings while retained revisions remain available to existing
 exact bindings. A state-version conflict returns its original HTTP error and
 requires reopening the page before retrying.
@@ -741,8 +741,7 @@ that snapshot; on failure, Balda may replace the saved ADK session with a fresh
 one using current eligible capabilities. No management action itself resets a
 session. New sessions and explicit `/reset` or `/new` lifetime boundaries select
 current eligible catalog capabilities. The latter selects only when the queued
-FIFO boundary runs and preserves the exact provider configuration/reasoning,
-requested model preference and workspace.
+FIFO boundary runs and selects the active provider configuration, model and reasoning for the same workspace.
 
 Enabled describes selection policy, rather than readiness. Current catalog,
 runtime health and **Activation outcome** remain separate. If durable acceptance
@@ -1359,8 +1358,7 @@ the origin. Disable/remove require confirmation. Remove excludes the source
 from new selection while retaining archived instructions/resources and session
 pins. Management does not reset or repin existing lifetimes. New sessions and
 explicit `/reset` or `/new` FIFO boundaries select current eligible catalog
-capabilities; the latter preserves provider configuration/reasoning, requested
-model preference and workspace.
+capabilities; the latter selects the active provider revision and model for the same workspace.
 
 GET pages read retained metadata only. **Refresh sources** explicitly rebuilds
 eligible global roots with current managed/plugin/configured sources. Normal
