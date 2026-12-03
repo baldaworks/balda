@@ -3,10 +3,16 @@ import Layout from '../Layout';
 export default function Overview({ total }: { total: number }) {
     return (
         <Layout title="Overview">
-            <section>
-                <h2>Recurring schedules</h2>
-                <p>{total} schedules</p>
-                <Link href="/schedules">View schedules</Link>
+            <section className="card">
+                <header className="card-header">
+                    <h2 className="card-title">Recurring schedules</h2>
+                </header>
+                <div className="card-body">
+                    <p>{total} schedules</p>
+                    <Link className="btn btn-outline-primary" href="/schedules">
+                        View schedules
+                    </Link>
+                </div>
             </section>
         </Layout>
     );
