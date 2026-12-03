@@ -3,6 +3,7 @@ package backoffice
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/aliases"
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
@@ -683,4 +685,58 @@ func TestCoreMCPCommittedChangeRecovery(t *testing.T) {
 	require.Equal(t, http.StatusAccepted, w.Code)
 	require.JSONEq(t, `{"id":"saved"}`, w.Body.String())
 	require.Equal(t, "no-store", w.Header().Get("Cache-Control"))
+}
+
+func TestCoreMCPAuthorizationHandoff(t *testing.T) {
+	now := time.Now()
+	query := url.Values{
+		"state":        {"fixture-state"},
+		"redirect_uri": {"https://backoffice.example/backoffice/mcp/oauth/callback"},
+	}
+	started := mcpcmd.BrowserAuthorization{
+		ID: "attempt", ConnectionID: "connection", ExpiresAt: now.Add(10 * time.Minute),
+		AuthorizationURL: "https://issuer.example/authorize?" + query.Encode(),
+	}
+	principal := mcpPrincipal{Principal: security.Principal{AccessExpiresAt: now.Add(2 * time.Minute)}, AccessToken: "fixture-access"}
+	var handoffs mcpBrowserHandoffs
+	result, err := handoffs.begin(started, principal)
+	require.NoError(t, err)
+	require.Equal(t, principal.Principal.AccessExpiresAt, result.ExpiresAt)
+	browser, ok := result.Browser.Get()
+	require.True(t, ok)
+	require.Equal(t, "/backoffice/mcp/oauth/callback", browser.CallbackPath)
+	require.True(t, browser.CallbackSecure)
+	require.NotContains(t, browser.CallbackTicket, principal.AccessToken)
+
+	entry, matched := handoffs.take("legacy-state", browser.CallbackTicket, true)
+	require.False(t, matched)
+	require.Empty(t, entry.access)
+	entry, matched = handoffs.take("fixture-state", "ordinary-browser-cookie", true)
+	require.True(t, matched)
+	require.Empty(t, entry.access)
+	entry, matched = handoffs.take("fixture-state", browser.CallbackTicket, false)
+	require.True(t, matched)
+	require.Empty(t, entry.access)
+	entry, matched = handoffs.take("fixture-state", browser.CallbackTicket, true)
+	require.True(t, matched)
+	require.Equal(t, principal.AccessToken, entry.access)
+	entry, matched = handoffs.take("fixture-state", browser.CallbackTicket, true)
+	require.True(t, matched)
+	require.Empty(t, entry.access)
+
+	result, err = handoffs.begin(started, principal)
+	require.NoError(t, err)
+	browser, _ = result.Browser.Get()
+	key := sha256.Sum256([]byte("fixture-state"))
+	entry = handoffs.entries[key]
+	entry.expiresAt = now.Add(-time.Second)
+	handoffs.entries[key] = entry
+	entry, matched = handoffs.take("fixture-state", browser.CallbackTicket, true)
+	require.True(t, matched)
+	require.Empty(t, entry.access)
+
+	var restarted mcpBrowserHandoffs
+	entry, matched = restarted.take("fixture-state", browser.CallbackTicket, true)
+	require.True(t, matched)
+	require.Empty(t, entry.access)
 }

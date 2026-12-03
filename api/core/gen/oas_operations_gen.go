@@ -6,7 +6,9 @@ package coreapi
 type OperationName = string
 
 const (
+	BeginMCPAuthorizationOperation       OperationName = "BeginMCPAuthorization"
 	CancelAccessInvitationOperation      OperationName = "CancelAccessInvitation"
+	CancelMCPAuthorizationOperation      OperationName = "CancelMCPAuthorization"
 	CreateAccessUserOperation            OperationName = "CreateAccessUser"
 	CreateAliasOperation                 OperationName = "CreateAlias"
 	CreateHookOperation                  OperationName = "CreateHook"
@@ -20,6 +22,7 @@ const (
 	DeleteScheduleOperation              OperationName = "DeleteSchedule"
 	DiagnoseMCPConnectionOperation       OperationName = "DiagnoseMCPConnection"
 	DisableAccountPasskeyOperation       OperationName = "DisableAccountPasskey"
+	DisconnectMCPAuthorizationOperation  OperationName = "DisconnectMCPAuthorization"
 	FinishAccountPasskeyOperation        OperationName = "FinishAccountPasskey"
 	GetAccessUserOperation               OperationName = "GetAccessUser"
 	GetAccountOperation                  OperationName = "GetAccount"
@@ -27,6 +30,7 @@ const (
 	GetAliasOperation                    OperationName = "GetAlias"
 	GetHookOperation                     OperationName = "GetHook"
 	GetMCPConnectionOperation            OperationName = "GetMCPConnection"
+	GetMCPDeviceAuthorizationOperation   OperationName = "GetMCPDeviceAuthorization"
 	GetOverviewOperation                 OperationName = "GetOverview"
 	GetProviderOperation                 OperationName = "GetProvider"
 	GetScheduleOperation                 OperationName = "GetSchedule"
@@ -48,6 +52,7 @@ const (
 	ReplaceAccountPasswordOperation      OperationName = "ReplaceAccountPassword"
 	ResetAccessCredentialOperation       OperationName = "ResetAccessCredential"
 	RetargetAliasOperation               OperationName = "RetargetAlias"
+	RetryMCPAuthorizationOperation       OperationName = "RetryMCPAuthorization"
 	RevokeAccessSessionOperation         OperationName = "RevokeAccessSession"
 	RevokeAccountSessionOperation        OperationName = "RevokeAccountSession"
 	RunScheduleOperation                 OperationName = "RunSchedule"

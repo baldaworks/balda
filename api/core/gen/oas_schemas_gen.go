@@ -1216,6 +1216,41 @@ func (s *Bearer) SetRoles(val []string) {
 	s.Roles = val
 }
 
+// BeginMCPAuthorizationBadRequest is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationBadRequest struct{}
+
+func (*BeginMCPAuthorizationBadRequest) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationConflict is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationConflict struct{}
+
+func (*BeginMCPAuthorizationConflict) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationForbidden is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationForbidden struct{}
+
+func (*BeginMCPAuthorizationForbidden) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationNotFound is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationNotFound struct{}
+
+func (*BeginMCPAuthorizationNotFound) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationServiceUnavailable is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationServiceUnavailable struct{}
+
+func (*BeginMCPAuthorizationServiceUnavailable) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationUnauthorized is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationUnauthorized struct{}
+
+func (*BeginMCPAuthorizationUnauthorized) beginMCPAuthorizationRes() {}
+
+// BeginMCPAuthorizationUnprocessableEntity is response for BeginMCPAuthorization operation.
+type BeginMCPAuthorizationUnprocessableEntity struct{}
+
+func (*BeginMCPAuthorizationUnprocessableEntity) beginMCPAuthorizationRes() {}
+
 // CancelAccessInvitationBadRequest is response for CancelAccessInvitation operation.
 type CancelAccessInvitationBadRequest struct{}
 
@@ -1276,6 +1311,46 @@ func (*CancelAccessInvitationServiceUnavailable) cancelAccessInvitationRes() {}
 type CancelAccessInvitationUnauthorized struct{}
 
 func (*CancelAccessInvitationUnauthorized) cancelAccessInvitationRes() {}
+
+// CancelMCPAuthorizationBadRequest is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationBadRequest struct{}
+
+func (*CancelMCPAuthorizationBadRequest) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationConflict is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationConflict struct{}
+
+func (*CancelMCPAuthorizationConflict) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationForbidden is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationForbidden struct{}
+
+func (*CancelMCPAuthorizationForbidden) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationNoContent is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationNoContent struct{}
+
+func (*CancelMCPAuthorizationNoContent) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationNotFound is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationNotFound struct{}
+
+func (*CancelMCPAuthorizationNotFound) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationServiceUnavailable is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationServiceUnavailable struct{}
+
+func (*CancelMCPAuthorizationServiceUnavailable) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationUnauthorized is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationUnauthorized struct{}
+
+func (*CancelMCPAuthorizationUnauthorized) cancelMCPAuthorizationRes() {}
+
+// CancelMCPAuthorizationUnprocessableEntity is response for CancelMCPAuthorization operation.
+type CancelMCPAuthorizationUnprocessableEntity struct{}
+
+func (*CancelMCPAuthorizationUnprocessableEntity) cancelMCPAuthorizationRes() {}
 
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
@@ -1856,6 +1931,46 @@ type DisableAccountPasskeyUnauthorized struct{}
 
 func (*DisableAccountPasskeyUnauthorized) disableAccountPasskeyRes() {}
 
+// DisconnectMCPAuthorizationBadRequest is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationBadRequest struct{}
+
+func (*DisconnectMCPAuthorizationBadRequest) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationConflict is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationConflict struct{}
+
+func (*DisconnectMCPAuthorizationConflict) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationForbidden is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationForbidden struct{}
+
+func (*DisconnectMCPAuthorizationForbidden) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationNoContent is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationNoContent struct{}
+
+func (*DisconnectMCPAuthorizationNoContent) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationNotFound is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationNotFound struct{}
+
+func (*DisconnectMCPAuthorizationNotFound) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationServiceUnavailable is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationServiceUnavailable struct{}
+
+func (*DisconnectMCPAuthorizationServiceUnavailable) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationUnauthorized is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationUnauthorized struct{}
+
+func (*DisconnectMCPAuthorizationUnauthorized) disconnectMCPAuthorizationRes() {}
+
+// DisconnectMCPAuthorizationUnprocessableEntity is response for DisconnectMCPAuthorization operation.
+type DisconnectMCPAuthorizationUnprocessableEntity struct{}
+
+func (*DisconnectMCPAuthorizationUnprocessableEntity) disconnectMCPAuthorizationRes() {}
+
 // FinishAccountPasskeyBadRequest is response for FinishAccountPasskey operation.
 type FinishAccountPasskeyBadRequest struct{}
 
@@ -2125,6 +2240,41 @@ func (*GetMCPConnectionUnauthorized) getMCPConnectionRes() {}
 type GetMCPConnectionUnprocessableEntity struct{}
 
 func (*GetMCPConnectionUnprocessableEntity) getMCPConnectionRes() {}
+
+// GetMCPDeviceAuthorizationBadRequest is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationBadRequest struct{}
+
+func (*GetMCPDeviceAuthorizationBadRequest) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationConflict is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationConflict struct{}
+
+func (*GetMCPDeviceAuthorizationConflict) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationForbidden is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationForbidden struct{}
+
+func (*GetMCPDeviceAuthorizationForbidden) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationNotFound is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationNotFound struct{}
+
+func (*GetMCPDeviceAuthorizationNotFound) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationServiceUnavailable is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationServiceUnavailable struct{}
+
+func (*GetMCPDeviceAuthorizationServiceUnavailable) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationUnauthorized is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationUnauthorized struct{}
+
+func (*GetMCPDeviceAuthorizationUnauthorized) getMCPDeviceAuthorizationRes() {}
+
+// GetMCPDeviceAuthorizationUnprocessableEntity is response for GetMCPDeviceAuthorization operation.
+type GetMCPDeviceAuthorizationUnprocessableEntity struct{}
+
+func (*GetMCPDeviceAuthorizationUnprocessableEntity) getMCPDeviceAuthorizationRes() {}
 
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
@@ -3452,6 +3602,274 @@ type LogoutSessionUnauthorized struct{}
 
 func (*LogoutSessionUnauthorized) logoutSessionRes() {}
 
+// Ref: #/components/schemas/MCPAuthorizationAttempt
+type MCPAuthorizationAttempt struct {
+	ID        string    `json:"id"`
+	Device    bool      `json:"device"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPAuthorizationAttempt) GetID() string {
+	return s.ID
+}
+
+// GetDevice returns the value of Device.
+func (s *MCPAuthorizationAttempt) GetDevice() bool {
+	return s.Device
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *MCPAuthorizationAttempt) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// SetID sets the value of ID.
+func (s *MCPAuthorizationAttempt) SetID(val string) {
+	s.ID = val
+}
+
+// SetDevice sets the value of Device.
+func (s *MCPAuthorizationAttempt) SetDevice(val bool) {
+	s.Device = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *MCPAuthorizationAttempt) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// Ref: #/components/schemas/MCPAuthorizationStarted
+type MCPAuthorizationStarted struct {
+	ID           string                   `json:"id"`
+	ConnectionID string                   `json:"connection_id"`
+	ExpiresAt    time.Time                `json:"expires_at"`
+	Browser      OptMCPBrowserStart       `json:"browser"`
+	Device       OptMCPDeviceInstructions `json:"device"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPAuthorizationStarted) GetID() string {
+	return s.ID
+}
+
+// GetConnectionID returns the value of ConnectionID.
+func (s *MCPAuthorizationStarted) GetConnectionID() string {
+	return s.ConnectionID
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *MCPAuthorizationStarted) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// GetBrowser returns the value of Browser.
+func (s *MCPAuthorizationStarted) GetBrowser() OptMCPBrowserStart {
+	return s.Browser
+}
+
+// GetDevice returns the value of Device.
+func (s *MCPAuthorizationStarted) GetDevice() OptMCPDeviceInstructions {
+	return s.Device
+}
+
+// SetID sets the value of ID.
+func (s *MCPAuthorizationStarted) SetID(val string) {
+	s.ID = val
+}
+
+// SetConnectionID sets the value of ConnectionID.
+func (s *MCPAuthorizationStarted) SetConnectionID(val string) {
+	s.ConnectionID = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *MCPAuthorizationStarted) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// SetBrowser sets the value of Browser.
+func (s *MCPAuthorizationStarted) SetBrowser(val OptMCPBrowserStart) {
+	s.Browser = val
+}
+
+// SetDevice sets the value of Device.
+func (s *MCPAuthorizationStarted) SetDevice(val OptMCPDeviceInstructions) {
+	s.Device = val
+}
+
+func (*MCPAuthorizationStarted) beginMCPAuthorizationRes() {}
+
+// Ref: #/components/schemas/MCPBeginAuthorization
+type MCPBeginAuthorization struct {
+	Flow             MCPBeginAuthorizationFlow             `json:"flow"`
+	ConnectionID     OptString                             `json:"connection_id"`
+	Definition       OptMCPConnectionForm                  `json:"definition"`
+	ClientID         string                                `json:"client_id"`
+	ClientAuthMethod MCPBeginAuthorizationClientAuthMethod `json:"client_auth_method"`
+	ClientSecret     string                                `json:"client_secret"`
+	Scopes           []string                              `json:"scopes"`
+}
+
+// GetFlow returns the value of Flow.
+func (s *MCPBeginAuthorization) GetFlow() MCPBeginAuthorizationFlow {
+	return s.Flow
+}
+
+// GetConnectionID returns the value of ConnectionID.
+func (s *MCPBeginAuthorization) GetConnectionID() OptString {
+	return s.ConnectionID
+}
+
+// GetDefinition returns the value of Definition.
+func (s *MCPBeginAuthorization) GetDefinition() OptMCPConnectionForm {
+	return s.Definition
+}
+
+// GetClientID returns the value of ClientID.
+func (s *MCPBeginAuthorization) GetClientID() string {
+	return s.ClientID
+}
+
+// GetClientAuthMethod returns the value of ClientAuthMethod.
+func (s *MCPBeginAuthorization) GetClientAuthMethod() MCPBeginAuthorizationClientAuthMethod {
+	return s.ClientAuthMethod
+}
+
+// GetClientSecret returns the value of ClientSecret.
+func (s *MCPBeginAuthorization) GetClientSecret() string {
+	return s.ClientSecret
+}
+
+// GetScopes returns the value of Scopes.
+func (s *MCPBeginAuthorization) GetScopes() []string {
+	return s.Scopes
+}
+
+// SetFlow sets the value of Flow.
+func (s *MCPBeginAuthorization) SetFlow(val MCPBeginAuthorizationFlow) {
+	s.Flow = val
+}
+
+// SetConnectionID sets the value of ConnectionID.
+func (s *MCPBeginAuthorization) SetConnectionID(val OptString) {
+	s.ConnectionID = val
+}
+
+// SetDefinition sets the value of Definition.
+func (s *MCPBeginAuthorization) SetDefinition(val OptMCPConnectionForm) {
+	s.Definition = val
+}
+
+// SetClientID sets the value of ClientID.
+func (s *MCPBeginAuthorization) SetClientID(val string) {
+	s.ClientID = val
+}
+
+// SetClientAuthMethod sets the value of ClientAuthMethod.
+func (s *MCPBeginAuthorization) SetClientAuthMethod(val MCPBeginAuthorizationClientAuthMethod) {
+	s.ClientAuthMethod = val
+}
+
+// SetClientSecret sets the value of ClientSecret.
+func (s *MCPBeginAuthorization) SetClientSecret(val string) {
+	s.ClientSecret = val
+}
+
+// SetScopes sets the value of Scopes.
+func (s *MCPBeginAuthorization) SetScopes(val []string) {
+	s.Scopes = val
+}
+
+type MCPBeginAuthorizationClientAuthMethod string
+
+const (
+	MCPBeginAuthorizationClientAuthMethodNone              MCPBeginAuthorizationClientAuthMethod = "none"
+	MCPBeginAuthorizationClientAuthMethodClientSecretBasic MCPBeginAuthorizationClientAuthMethod = "client_secret_basic"
+	MCPBeginAuthorizationClientAuthMethodClientSecretPost  MCPBeginAuthorizationClientAuthMethod = "client_secret_post"
+)
+
+// AllValues returns all MCPBeginAuthorizationClientAuthMethod values.
+func (MCPBeginAuthorizationClientAuthMethod) AllValues() []MCPBeginAuthorizationClientAuthMethod {
+	return []MCPBeginAuthorizationClientAuthMethod{
+		MCPBeginAuthorizationClientAuthMethodNone,
+		MCPBeginAuthorizationClientAuthMethodClientSecretBasic,
+		MCPBeginAuthorizationClientAuthMethodClientSecretPost,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPBeginAuthorizationClientAuthMethod) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPBeginAuthorizationClientAuthMethodNone:
+		return []byte(s), nil
+	case MCPBeginAuthorizationClientAuthMethodClientSecretBasic:
+		return []byte(s), nil
+	case MCPBeginAuthorizationClientAuthMethodClientSecretPost:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPBeginAuthorizationClientAuthMethod) UnmarshalText(data []byte) error {
+	switch MCPBeginAuthorizationClientAuthMethod(data) {
+	case MCPBeginAuthorizationClientAuthMethodNone:
+		*s = MCPBeginAuthorizationClientAuthMethodNone
+		return nil
+	case MCPBeginAuthorizationClientAuthMethodClientSecretBasic:
+		*s = MCPBeginAuthorizationClientAuthMethodClientSecretBasic
+		return nil
+	case MCPBeginAuthorizationClientAuthMethodClientSecretPost:
+		*s = MCPBeginAuthorizationClientAuthMethodClientSecretPost
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type MCPBeginAuthorizationFlow string
+
+const (
+	MCPBeginAuthorizationFlowBrowser MCPBeginAuthorizationFlow = "browser"
+	MCPBeginAuthorizationFlowDevice  MCPBeginAuthorizationFlow = "device"
+)
+
+// AllValues returns all MCPBeginAuthorizationFlow values.
+func (MCPBeginAuthorizationFlow) AllValues() []MCPBeginAuthorizationFlow {
+	return []MCPBeginAuthorizationFlow{
+		MCPBeginAuthorizationFlowBrowser,
+		MCPBeginAuthorizationFlowDevice,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPBeginAuthorizationFlow) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPBeginAuthorizationFlowBrowser:
+		return []byte(s), nil
+	case MCPBeginAuthorizationFlowDevice:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPBeginAuthorizationFlow) UnmarshalText(data []byte) error {
+	switch MCPBeginAuthorizationFlow(data) {
+	case MCPBeginAuthorizationFlowBrowser:
+		*s = MCPBeginAuthorizationFlowBrowser
+		return nil
+	case MCPBeginAuthorizationFlowDevice:
+		*s = MCPBeginAuthorizationFlowDevice
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/MCPBinding
 type MCPBinding struct {
 	Key  string       `json:"key"`
@@ -3476,6 +3894,54 @@ func (s *MCPBinding) SetKey(val string) {
 // SetKind sets the value of Kind.
 func (s *MCPBinding) SetKind(val MCPValueKind) {
 	s.Kind = val
+}
+
+// Ref: #/components/schemas/MCPBrowserStart
+type MCPBrowserStart struct {
+	AuthorizationURL string `json:"authorization_url"`
+	CallbackPath     string `json:"callback_path"`
+	CallbackSecure   bool   `json:"callback_secure"`
+	CallbackTicket   string `json:"callback_ticket"`
+}
+
+// GetAuthorizationURL returns the value of AuthorizationURL.
+func (s *MCPBrowserStart) GetAuthorizationURL() string {
+	return s.AuthorizationURL
+}
+
+// GetCallbackPath returns the value of CallbackPath.
+func (s *MCPBrowserStart) GetCallbackPath() string {
+	return s.CallbackPath
+}
+
+// GetCallbackSecure returns the value of CallbackSecure.
+func (s *MCPBrowserStart) GetCallbackSecure() bool {
+	return s.CallbackSecure
+}
+
+// GetCallbackTicket returns the value of CallbackTicket.
+func (s *MCPBrowserStart) GetCallbackTicket() string {
+	return s.CallbackTicket
+}
+
+// SetAuthorizationURL sets the value of AuthorizationURL.
+func (s *MCPBrowserStart) SetAuthorizationURL(val string) {
+	s.AuthorizationURL = val
+}
+
+// SetCallbackPath sets the value of CallbackPath.
+func (s *MCPBrowserStart) SetCallbackPath(val string) {
+	s.CallbackPath = val
+}
+
+// SetCallbackSecure sets the value of CallbackSecure.
+func (s *MCPBrowserStart) SetCallbackSecure(val bool) {
+	s.CallbackSecure = val
+}
+
+// SetCallbackTicket sets the value of CallbackTicket.
+func (s *MCPBrowserStart) SetCallbackTicket(val string) {
+	s.CallbackTicket = val
 }
 
 // Ref: #/components/schemas/MCPConnectionChange
@@ -3530,24 +3996,32 @@ func (s *MCPConnectionCommitted) SetID(val string) {
 	s.ID = val
 }
 
-func (*MCPConnectionCommitted) createMCPConnectionRes() {}
-func (*MCPConnectionCommitted) deleteMCPConnectionRes() {}
-func (*MCPConnectionCommitted) selectMCPConnectionRes() {}
-func (*MCPConnectionCommitted) updateMCPConnectionRes() {}
+func (*MCPConnectionCommitted) beginMCPAuthorizationRes() {}
+func (*MCPConnectionCommitted) createMCPConnectionRes()   {}
+func (*MCPConnectionCommitted) deleteMCPConnectionRes()   {}
+func (*MCPConnectionCommitted) selectMCPConnectionRes()   {}
+func (*MCPConnectionCommitted) updateMCPConnectionRes()   {}
 
 // Ref: #/components/schemas/MCPConnectionEditor
 type MCPConnectionEditor struct {
-	Row                 MCPConnectionRow `json:"row"`
-	Command             string           `json:"command"`
-	Directory           string           `json:"directory"`
-	Args                string           `json:"args"`
-	URL                 string           `json:"url"`
-	TargetsAll          bool             `json:"targets_all"`
-	ProviderChoices     []string         `json:"provider_choices"`
-	Providers           []string         `json:"providers"`
-	Env                 []MCPBinding     `json:"env"`
-	Headers             []MCPBinding     `json:"headers"`
-	DiagnosticAvailable bool             `json:"diagnostic_available"`
+	Row                    MCPConnectionRow           `json:"row"`
+	Command                string                     `json:"command"`
+	Directory              string                     `json:"directory"`
+	Args                   string                     `json:"args"`
+	URL                    string                     `json:"url"`
+	TargetsAll             bool                       `json:"targets_all"`
+	ProviderChoices        []string                   `json:"provider_choices"`
+	Providers              []string                   `json:"providers"`
+	Env                    []MCPBinding               `json:"env"`
+	Headers                []MCPBinding               `json:"headers"`
+	DiagnosticAvailable    bool                       `json:"diagnostic_available"`
+	AuthorizationEnabled   bool                       `json:"authorization_enabled"`
+	AuthorizationAvailable bool                       `json:"authorization_available"`
+	CanDisconnect          bool                       `json:"can_disconnect"`
+	CanRetry               bool                       `json:"can_retry"`
+	ClientID               string                     `json:"client_id"`
+	Scopes                 string                     `json:"scopes"`
+	Attempt                OptMCPAuthorizationAttempt `json:"attempt"`
 }
 
 // GetRow returns the value of Row.
@@ -3605,6 +4079,41 @@ func (s *MCPConnectionEditor) GetDiagnosticAvailable() bool {
 	return s.DiagnosticAvailable
 }
 
+// GetAuthorizationEnabled returns the value of AuthorizationEnabled.
+func (s *MCPConnectionEditor) GetAuthorizationEnabled() bool {
+	return s.AuthorizationEnabled
+}
+
+// GetAuthorizationAvailable returns the value of AuthorizationAvailable.
+func (s *MCPConnectionEditor) GetAuthorizationAvailable() bool {
+	return s.AuthorizationAvailable
+}
+
+// GetCanDisconnect returns the value of CanDisconnect.
+func (s *MCPConnectionEditor) GetCanDisconnect() bool {
+	return s.CanDisconnect
+}
+
+// GetCanRetry returns the value of CanRetry.
+func (s *MCPConnectionEditor) GetCanRetry() bool {
+	return s.CanRetry
+}
+
+// GetClientID returns the value of ClientID.
+func (s *MCPConnectionEditor) GetClientID() string {
+	return s.ClientID
+}
+
+// GetScopes returns the value of Scopes.
+func (s *MCPConnectionEditor) GetScopes() string {
+	return s.Scopes
+}
+
+// GetAttempt returns the value of Attempt.
+func (s *MCPConnectionEditor) GetAttempt() OptMCPAuthorizationAttempt {
+	return s.Attempt
+}
+
 // SetRow sets the value of Row.
 func (s *MCPConnectionEditor) SetRow(val MCPConnectionRow) {
 	s.Row = val
@@ -3658,6 +4167,41 @@ func (s *MCPConnectionEditor) SetHeaders(val []MCPBinding) {
 // SetDiagnosticAvailable sets the value of DiagnosticAvailable.
 func (s *MCPConnectionEditor) SetDiagnosticAvailable(val bool) {
 	s.DiagnosticAvailable = val
+}
+
+// SetAuthorizationEnabled sets the value of AuthorizationEnabled.
+func (s *MCPConnectionEditor) SetAuthorizationEnabled(val bool) {
+	s.AuthorizationEnabled = val
+}
+
+// SetAuthorizationAvailable sets the value of AuthorizationAvailable.
+func (s *MCPConnectionEditor) SetAuthorizationAvailable(val bool) {
+	s.AuthorizationAvailable = val
+}
+
+// SetCanDisconnect sets the value of CanDisconnect.
+func (s *MCPConnectionEditor) SetCanDisconnect(val bool) {
+	s.CanDisconnect = val
+}
+
+// SetCanRetry sets the value of CanRetry.
+func (s *MCPConnectionEditor) SetCanRetry(val bool) {
+	s.CanRetry = val
+}
+
+// SetClientID sets the value of ClientID.
+func (s *MCPConnectionEditor) SetClientID(val string) {
+	s.ClientID = val
+}
+
+// SetScopes sets the value of Scopes.
+func (s *MCPConnectionEditor) SetScopes(val string) {
+	s.Scopes = val
+}
+
+// SetAttempt sets the value of Attempt.
+func (s *MCPConnectionEditor) SetAttempt(val OptMCPAuthorizationAttempt) {
+	s.Attempt = val
 }
 
 func (*MCPConnectionEditor) getMCPConnectionRes() {}
@@ -3789,9 +4333,10 @@ func (s *MCPConnectionForm) SetHeaders(val []MCPValueEdit) {
 
 // Ref: #/components/schemas/MCPConnectionPage
 type MCPConnectionPage struct {
-	Items     []MCPConnectionRow `json:"items"`
-	Total     int                `json:"total"`
-	Providers []string           `json:"providers"`
+	Items                []MCPConnectionRow `json:"items"`
+	Total                int                `json:"total"`
+	Providers            []string           `json:"providers"`
+	AuthorizationEnabled bool               `json:"authorization_enabled"`
 }
 
 // GetItems returns the value of Items.
@@ -3809,6 +4354,11 @@ func (s *MCPConnectionPage) GetProviders() []string {
 	return s.Providers
 }
 
+// GetAuthorizationEnabled returns the value of AuthorizationEnabled.
+func (s *MCPConnectionPage) GetAuthorizationEnabled() bool {
+	return s.AuthorizationEnabled
+}
+
 // SetItems sets the value of Items.
 func (s *MCPConnectionPage) SetItems(val []MCPConnectionRow) {
 	s.Items = val
@@ -3822,6 +4372,11 @@ func (s *MCPConnectionPage) SetTotal(val int) {
 // SetProviders sets the value of Providers.
 func (s *MCPConnectionPage) SetProviders(val []string) {
 	s.Providers = val
+}
+
+// SetAuthorizationEnabled sets the value of AuthorizationEnabled.
+func (s *MCPConnectionPage) SetAuthorizationEnabled(val bool) {
+	s.AuthorizationEnabled = val
 }
 
 func (*MCPConnectionPage) listMCPConnectionsRes() {}
@@ -4046,6 +4601,155 @@ func (s *MCPConnectionRow) SetLastDiagnostic(val OptMCPDiagnostic) {
 	s.LastDiagnostic = val
 }
 
+// Ref: #/components/schemas/MCPDeviceInstructions
+type MCPDeviceInstructions struct {
+	VerificationURI         string `json:"verification_uri"`
+	VerificationURIComplete string `json:"verification_uri_complete"`
+	UserCode                string `json:"user_code"`
+}
+
+// GetVerificationURI returns the value of VerificationURI.
+func (s *MCPDeviceInstructions) GetVerificationURI() string {
+	return s.VerificationURI
+}
+
+// GetVerificationURIComplete returns the value of VerificationURIComplete.
+func (s *MCPDeviceInstructions) GetVerificationURIComplete() string {
+	return s.VerificationURIComplete
+}
+
+// GetUserCode returns the value of UserCode.
+func (s *MCPDeviceInstructions) GetUserCode() string {
+	return s.UserCode
+}
+
+// SetVerificationURI sets the value of VerificationURI.
+func (s *MCPDeviceInstructions) SetVerificationURI(val string) {
+	s.VerificationURI = val
+}
+
+// SetVerificationURIComplete sets the value of VerificationURIComplete.
+func (s *MCPDeviceInstructions) SetVerificationURIComplete(val string) {
+	s.VerificationURIComplete = val
+}
+
+// SetUserCode sets the value of UserCode.
+func (s *MCPDeviceInstructions) SetUserCode(val string) {
+	s.UserCode = val
+}
+
+// Ref: #/components/schemas/MCPDeviceStatus
+type MCPDeviceStatus struct {
+	ID           string                `json:"id"`
+	ConnectionID string                `json:"connection_id"`
+	ExpiresAt    time.Time             `json:"expires_at"`
+	Status       MCPDeviceStatusStatus `json:"status"`
+}
+
+// GetID returns the value of ID.
+func (s *MCPDeviceStatus) GetID() string {
+	return s.ID
+}
+
+// GetConnectionID returns the value of ConnectionID.
+func (s *MCPDeviceStatus) GetConnectionID() string {
+	return s.ConnectionID
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *MCPDeviceStatus) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// GetStatus returns the value of Status.
+func (s *MCPDeviceStatus) GetStatus() MCPDeviceStatusStatus {
+	return s.Status
+}
+
+// SetID sets the value of ID.
+func (s *MCPDeviceStatus) SetID(val string) {
+	s.ID = val
+}
+
+// SetConnectionID sets the value of ConnectionID.
+func (s *MCPDeviceStatus) SetConnectionID(val string) {
+	s.ConnectionID = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *MCPDeviceStatus) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// SetStatus sets the value of Status.
+func (s *MCPDeviceStatus) SetStatus(val MCPDeviceStatusStatus) {
+	s.Status = val
+}
+
+func (*MCPDeviceStatus) getMCPDeviceAuthorizationRes() {}
+
+type MCPDeviceStatusStatus string
+
+const (
+	MCPDeviceStatusStatusPending    MCPDeviceStatusStatus = "pending"
+	MCPDeviceStatusStatusAuthorized MCPDeviceStatusStatus = "authorized"
+	MCPDeviceStatusStatusDenied     MCPDeviceStatusStatus = "denied"
+	MCPDeviceStatusStatusExpired    MCPDeviceStatusStatus = "expired"
+	MCPDeviceStatusStatusFailed     MCPDeviceStatusStatus = "failed"
+)
+
+// AllValues returns all MCPDeviceStatusStatus values.
+func (MCPDeviceStatusStatus) AllValues() []MCPDeviceStatusStatus {
+	return []MCPDeviceStatusStatus{
+		MCPDeviceStatusStatusPending,
+		MCPDeviceStatusStatusAuthorized,
+		MCPDeviceStatusStatusDenied,
+		MCPDeviceStatusStatusExpired,
+		MCPDeviceStatusStatusFailed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s MCPDeviceStatusStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case MCPDeviceStatusStatusPending:
+		return []byte(s), nil
+	case MCPDeviceStatusStatusAuthorized:
+		return []byte(s), nil
+	case MCPDeviceStatusStatusDenied:
+		return []byte(s), nil
+	case MCPDeviceStatusStatusExpired:
+		return []byte(s), nil
+	case MCPDeviceStatusStatusFailed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *MCPDeviceStatusStatus) UnmarshalText(data []byte) error {
+	switch MCPDeviceStatusStatus(data) {
+	case MCPDeviceStatusStatusPending:
+		*s = MCPDeviceStatusStatusPending
+		return nil
+	case MCPDeviceStatusStatusAuthorized:
+		*s = MCPDeviceStatusStatusAuthorized
+		return nil
+	case MCPDeviceStatusStatusDenied:
+		*s = MCPDeviceStatusStatusDenied
+		return nil
+	case MCPDeviceStatusStatusExpired:
+		*s = MCPDeviceStatusStatusExpired
+		return nil
+	case MCPDeviceStatusStatusFailed:
+		*s = MCPDeviceStatusStatusFailed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/MCPDiagnostic
 type MCPDiagnostic struct {
 	Succeeded bool      `json:"succeeded"`
@@ -4084,6 +4788,36 @@ func (s *MCPDiagnostic) SetCheckedAt(val time.Time) {
 }
 
 func (*MCPDiagnostic) diagnoseMCPConnectionRes() {}
+
+// Ref: #/components/schemas/MCPRetryAuthorization
+type MCPRetryAuthorization struct {
+	ExpectedRevision string `json:"expected_revision"`
+}
+
+// GetExpectedRevision returns the value of ExpectedRevision.
+func (s *MCPRetryAuthorization) GetExpectedRevision() string {
+	return s.ExpectedRevision
+}
+
+// SetExpectedRevision sets the value of ExpectedRevision.
+func (s *MCPRetryAuthorization) SetExpectedRevision(val string) {
+	s.ExpectedRevision = val
+}
+
+// Ref: #/components/schemas/MCPRevokeAuthorization
+type MCPRevokeAuthorization struct {
+	Confirm bool `json:"confirm"`
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *MCPRevokeAuthorization) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *MCPRevokeAuthorization) SetConfirm(val bool) {
+	s.Confirm = val
+}
 
 // Ref: #/components/schemas/MCPTransport
 type MCPTransport string
@@ -5131,6 +5865,190 @@ func (o OptListSchedulesState) Get() (v ListSchedulesState, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMCPAuthorizationAttempt returns new OptMCPAuthorizationAttempt with value set to v.
+func NewOptMCPAuthorizationAttempt(v MCPAuthorizationAttempt) OptMCPAuthorizationAttempt {
+	return OptMCPAuthorizationAttempt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMCPAuthorizationAttempt is optional MCPAuthorizationAttempt.
+type OptMCPAuthorizationAttempt struct {
+	Value MCPAuthorizationAttempt
+	Set   bool
+}
+
+// IsSet returns true if OptMCPAuthorizationAttempt was set.
+func (o OptMCPAuthorizationAttempt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMCPAuthorizationAttempt) Reset() {
+	var v MCPAuthorizationAttempt
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMCPAuthorizationAttempt) SetTo(v MCPAuthorizationAttempt) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMCPAuthorizationAttempt) Get() (v MCPAuthorizationAttempt, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMCPAuthorizationAttempt) Or(d MCPAuthorizationAttempt) MCPAuthorizationAttempt {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMCPBrowserStart returns new OptMCPBrowserStart with value set to v.
+func NewOptMCPBrowserStart(v MCPBrowserStart) OptMCPBrowserStart {
+	return OptMCPBrowserStart{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMCPBrowserStart is optional MCPBrowserStart.
+type OptMCPBrowserStart struct {
+	Value MCPBrowserStart
+	Set   bool
+}
+
+// IsSet returns true if OptMCPBrowserStart was set.
+func (o OptMCPBrowserStart) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMCPBrowserStart) Reset() {
+	var v MCPBrowserStart
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMCPBrowserStart) SetTo(v MCPBrowserStart) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMCPBrowserStart) Get() (v MCPBrowserStart, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMCPBrowserStart) Or(d MCPBrowserStart) MCPBrowserStart {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMCPConnectionForm returns new OptMCPConnectionForm with value set to v.
+func NewOptMCPConnectionForm(v MCPConnectionForm) OptMCPConnectionForm {
+	return OptMCPConnectionForm{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMCPConnectionForm is optional MCPConnectionForm.
+type OptMCPConnectionForm struct {
+	Value MCPConnectionForm
+	Set   bool
+}
+
+// IsSet returns true if OptMCPConnectionForm was set.
+func (o OptMCPConnectionForm) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMCPConnectionForm) Reset() {
+	var v MCPConnectionForm
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMCPConnectionForm) SetTo(v MCPConnectionForm) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMCPConnectionForm) Get() (v MCPConnectionForm, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMCPConnectionForm) Or(d MCPConnectionForm) MCPConnectionForm {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptMCPDeviceInstructions returns new OptMCPDeviceInstructions with value set to v.
+func NewOptMCPDeviceInstructions(v MCPDeviceInstructions) OptMCPDeviceInstructions {
+	return OptMCPDeviceInstructions{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptMCPDeviceInstructions is optional MCPDeviceInstructions.
+type OptMCPDeviceInstructions struct {
+	Value MCPDeviceInstructions
+	Set   bool
+}
+
+// IsSet returns true if OptMCPDeviceInstructions was set.
+func (o OptMCPDeviceInstructions) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptMCPDeviceInstructions) Reset() {
+	var v MCPDeviceInstructions
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptMCPDeviceInstructions) SetTo(v MCPDeviceInstructions) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptMCPDeviceInstructions) Get() (v MCPDeviceInstructions, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptMCPDeviceInstructions) Or(d MCPDeviceInstructions) MCPDeviceInstructions {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -6729,6 +7647,46 @@ func (*RetargetAliasServiceUnavailable) retargetAliasRes() {}
 type RetargetAliasUnauthorized struct{}
 
 func (*RetargetAliasUnauthorized) retargetAliasRes() {}
+
+// RetryMCPAuthorizationBadRequest is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationBadRequest struct{}
+
+func (*RetryMCPAuthorizationBadRequest) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationConflict is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationConflict struct{}
+
+func (*RetryMCPAuthorizationConflict) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationForbidden is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationForbidden struct{}
+
+func (*RetryMCPAuthorizationForbidden) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationNoContent is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationNoContent struct{}
+
+func (*RetryMCPAuthorizationNoContent) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationNotFound is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationNotFound struct{}
+
+func (*RetryMCPAuthorizationNotFound) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationServiceUnavailable is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationServiceUnavailable struct{}
+
+func (*RetryMCPAuthorizationServiceUnavailable) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationUnauthorized is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationUnauthorized struct{}
+
+func (*RetryMCPAuthorizationUnauthorized) retryMCPAuthorizationRes() {}
+
+// RetryMCPAuthorizationUnprocessableEntity is response for RetryMCPAuthorization operation.
+type RetryMCPAuthorizationUnprocessableEntity struct{}
+
+func (*RetryMCPAuthorizationUnprocessableEntity) retryMCPAuthorizationRes() {}
 
 // RevokeAccessSessionBadRequest is response for RevokeAccessSession operation.
 type RevokeAccessSessionBadRequest struct{}

@@ -11,6 +11,73 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+func encodeBeginMCPAuthorizationResponse(response BeginMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPAuthorizationStarted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *MCPConnectionCommitted:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *BeginMCPAuthorizationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *BeginMCPAuthorizationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *BeginMCPAuthorizationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *BeginMCPAuthorizationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *BeginMCPAuthorizationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *BeginMCPAuthorizationUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *BeginMCPAuthorizationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCancelAccessInvitationResponse(response CancelAccessInvitationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *CancelAccessInvitationNoContent:
@@ -44,6 +111,54 @@ func encodeCancelAccessInvitationResponse(response CancelAccessInvitationRes, w 
 		return nil
 
 	case *CancelAccessInvitationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeCancelMCPAuthorizationResponse(response CancelMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CancelMCPAuthorizationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *CancelMCPAuthorizationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CancelMCPAuthorizationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CancelMCPAuthorizationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CancelMCPAuthorizationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CancelMCPAuthorizationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CancelMCPAuthorizationUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *CancelMCPAuthorizationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -701,6 +816,54 @@ func encodeDisableAccountPasskeyResponse(response DisableAccountPasskeyRes, w ht
 	}
 }
 
+func encodeDisconnectMCPAuthorizationResponse(response DisconnectMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DisconnectMCPAuthorizationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *DisconnectMCPAuthorizationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeFinishAccountPasskeyResponse(response FinishAccountPasskeyRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SessionCredentials:
@@ -1031,6 +1194,61 @@ func encodeGetMCPConnectionResponse(response GetMCPConnectionRes, w http.Respons
 		return nil
 
 	case *GetMCPConnectionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetMCPDeviceAuthorizationResponse(response GetMCPDeviceAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MCPDeviceStatus:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *GetMCPDeviceAuthorizationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1985,6 +2203,54 @@ func encodeRetargetAliasResponse(response RetargetAliasRes, w http.ResponseWrite
 		return nil
 
 	case *RetargetAliasServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRetryMCPAuthorizationResponse(response RetryMCPAuthorizationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RetryMCPAuthorizationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RetryMCPAuthorizationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RetryMCPAuthorizationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RetryMCPAuthorizationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RetryMCPAuthorizationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RetryMCPAuthorizationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RetryMCPAuthorizationUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *RetryMCPAuthorizationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

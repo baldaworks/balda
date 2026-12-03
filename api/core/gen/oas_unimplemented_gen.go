@@ -13,10 +13,24 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// BeginMCPAuthorization implements beginMCPAuthorization operation.
+//
+// POST /mcp/oauth/attempts
+func (UnimplementedHandler) BeginMCPAuthorization(ctx context.Context, req *MCPBeginAuthorization) (r BeginMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CancelAccessInvitation implements cancelAccessInvitation operation.
 //
 // DELETE /access/users/{user_id}/invitations/{channel}/{invitation_id}
 func (UnimplementedHandler) CancelAccessInvitation(ctx context.Context, req *CancelAccessInvitationRequest, params CancelAccessInvitationParams) (r CancelAccessInvitationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// CancelMCPAuthorization implements cancelMCPAuthorization operation.
+//
+// DELETE /mcp/oauth/attempts/{id}
+func (UnimplementedHandler) CancelMCPAuthorization(ctx context.Context, params CancelMCPAuthorizationParams) (r CancelMCPAuthorizationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -111,6 +125,13 @@ func (UnimplementedHandler) DisableAccountPasskey(ctx context.Context, req *Disa
 	return r, ht.ErrNotImplemented
 }
 
+// DisconnectMCPAuthorization implements disconnectMCPAuthorization operation.
+//
+// POST /mcp/connections/{id}/oauth/disconnect
+func (UnimplementedHandler) DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (r DisconnectMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // FinishAccountPasskey implements finishAccountPasskey operation.
 //
 // POST /account/passkey/registration/finish
@@ -157,6 +178,13 @@ func (UnimplementedHandler) GetHook(ctx context.Context, params GetHookParams) (
 //
 // GET /mcp/connections/{id}
 func (UnimplementedHandler) GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (r GetMCPConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetMCPDeviceAuthorization implements getMCPDeviceAuthorization operation.
+//
+// GET /mcp/oauth/device/{id}
+func (UnimplementedHandler) GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (r GetMCPDeviceAuthorizationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -310,6 +338,13 @@ func (UnimplementedHandler) ResetAccessCredential(ctx context.Context, req *Rese
 //
 // PUT /aliases/{name}
 func (UnimplementedHandler) RetargetAlias(ctx context.Context, req *AliasRetargetRequest, params RetargetAliasParams) (r RetargetAliasRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RetryMCPAuthorization implements retryMCPAuthorization operation.
+//
+// POST /mcp/connections/{id}/oauth/retry
+func (UnimplementedHandler) RetryMCPAuthorization(ctx context.Context, req *MCPRetryAuthorization, params RetryMCPAuthorizationParams) (r RetryMCPAuthorizationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

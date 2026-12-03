@@ -8,10 +8,18 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// BeginMCPAuthorization implements beginMCPAuthorization operation.
+	//
+	// POST /mcp/oauth/attempts
+	BeginMCPAuthorization(ctx context.Context, req *MCPBeginAuthorization) (BeginMCPAuthorizationRes, error)
 	// CancelAccessInvitation implements cancelAccessInvitation operation.
 	//
 	// DELETE /access/users/{user_id}/invitations/{channel}/{invitation_id}
 	CancelAccessInvitation(ctx context.Context, req *CancelAccessInvitationRequest, params CancelAccessInvitationParams) (CancelAccessInvitationRes, error)
+	// CancelMCPAuthorization implements cancelMCPAuthorization operation.
+	//
+	// DELETE /mcp/oauth/attempts/{id}
+	CancelMCPAuthorization(ctx context.Context, params CancelMCPAuthorizationParams) (CancelMCPAuthorizationRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -64,6 +72,10 @@ type Handler interface {
 	//
 	// DELETE /account/passkey
 	DisableAccountPasskey(ctx context.Context, req *DisableAccountPasskeyRequest) (DisableAccountPasskeyRes, error)
+	// DisconnectMCPAuthorization implements disconnectMCPAuthorization operation.
+	//
+	// POST /mcp/connections/{id}/oauth/disconnect
+	DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (DisconnectMCPAuthorizationRes, error)
 	// FinishAccountPasskey implements finishAccountPasskey operation.
 	//
 	// POST /account/passkey/registration/finish
@@ -92,6 +104,10 @@ type Handler interface {
 	//
 	// GET /mcp/connections/{id}
 	GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (GetMCPConnectionRes, error)
+	// GetMCPDeviceAuthorization implements getMCPDeviceAuthorization operation.
+	//
+	// GET /mcp/oauth/device/{id}
+	GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (GetMCPDeviceAuthorizationRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -182,6 +198,10 @@ type Handler interface {
 	//
 	// PUT /aliases/{name}
 	RetargetAlias(ctx context.Context, req *AliasRetargetRequest, params RetargetAliasParams) (RetargetAliasRes, error)
+	// RetryMCPAuthorization implements retryMCPAuthorization operation.
+	//
+	// POST /mcp/connections/{id}/oauth/retry
+	RetryMCPAuthorization(ctx context.Context, req *MCPRetryAuthorization, params RetryMCPAuthorizationParams) (RetryMCPAuthorizationRes, error)
 	// RevokeAccessSession implements revokeAccessSession operation.
 	//
 	// DELETE /access/users/{user_id}/sessions/{session_id}

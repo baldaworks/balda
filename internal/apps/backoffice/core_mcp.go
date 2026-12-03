@@ -15,15 +15,20 @@ import (
 
 type mcpPrincipalKey struct{}
 
+type mcpPrincipal struct {
+	Principal   security.Principal
+	AccessToken string
+}
+
 func (a *coreApplication) mcpActor(ctx context.Context) (mcpcmd.Authority, error) {
-	p, ok := ctx.Value(mcpPrincipalKey{}).(security.Principal)
+	p, ok := ctx.Value(mcpPrincipalKey{}).(mcpPrincipal)
 	if !ok {
 		return mcpcmd.Authority{}, security.ErrForbidden
 	}
 	if a.mcp == nil {
 		return mcpcmd.Authority{}, mcpcmd.ErrUnavailable
 	}
-	return mcpAuthority(p), nil
+	return mcpAuthority(p.Principal), nil
 }
 
 func coreMCPDiagnostic(r mcpcmd.DiagnosticResult) coreapi.MCPDiagnostic {
@@ -95,11 +100,12 @@ func (a *coreApplication) ListMCPConnections(ctx context.Context, params coreapi
 		start = (page - 1) * size
 	}
 	return &coreapi.MCPConnectionPage{Items: rows[start : start+min(size, total-start)], Total: total,
-		Providers: append([]string{}, providers...)}, nil
+		Providers: append([]string{}, providers...), AuthorizationEnabled: a.mcpAuthorizations != nil}, nil
 }
 
 func (a *coreApplication) GetMCPConnection(ctx context.Context, params coreapi.GetMCPConnectionParams) (coreapi.GetMCPConnectionRes, error) {
-	if _, err := a.mcpActor(ctx); err != nil {
+	authority, err := a.mcpActor(ctx)
+	if err != nil {
 		return nil, err
 	}
 	item, err := a.mcp.Get(ctx, params.ID)
@@ -111,12 +117,25 @@ func (a *coreApplication) GetMCPConnection(ctx context.Context, params coreapi.G
 		return nil, err
 	}
 	editor := webui.ProjectMCPEditor(item, providers, false)
-	return &coreapi.MCPConnectionEditor{
+	result := &coreapi.MCPConnectionEditor{
 		Row: coreMCPRow(item), Command: editor.Command, Directory: editor.Directory, Args: editor.Args, URL: editor.URL,
 		TargetsAll: editor.All, ProviderChoices: append([]string{}, providers...),
 		Providers: append([]string{}, item.Definition.Targets.Providers...), Env: coreMCPBindings(editor.Env),
 		Headers: coreMCPBindings(editor.Headers), DiagnosticAvailable: editor.DiagnosticAvailable,
-	}, nil
+		AuthorizationEnabled:   a.mcpAuthorizations != nil,
+		AuthorizationAvailable: a.mcpAuthorizations != nil && editor.AuthorizationAvailable,
+		CanDisconnect:          editor.CanDisconnect, CanRetry: editor.CanRetry, ClientID: editor.ClientID, Scopes: editor.Scopes,
+	}
+	if result.AuthorizationAvailable {
+		attempt, found, err := a.mcpAuthorizations.CurrentAttempt(ctx, params.ID, authority)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			result.Attempt.SetTo(coreapi.MCPAuthorizationAttempt{ID: attempt.ID, Device: attempt.Device, ExpiresAt: attempt.ExpiresAt})
+		}
+	}
+	return result, nil
 }
 
 func coreMCPDefinition(req *coreapi.MCPConnectionForm) (mcpcmd.Definition, mcpcmd.ValueEdits, error) {

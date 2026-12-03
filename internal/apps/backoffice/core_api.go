@@ -33,6 +33,9 @@ type coreApplication struct {
 	aliases        AliasesOperations
 	hooks          HookOperations
 	mcp            MCPOperations
+
+	mcpAuthorizations  MCPAuthorizations
+	mcpBrowserHandoffs *mcpBrowserHandoffs
 }
 
 type authorityKey struct{}
@@ -45,11 +48,16 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	authorizations := r.sharedMCPAuthorizations
+	if authorizations == nil {
+		authorizations = r.mcpAuthorizations
+	}
 	app := &coreApplication{
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
 		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp,
+		mcpAuthorizations: authorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
@@ -62,7 +70,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 			return
 		}
 		var limit int64 = 128 << 10
-		if (r.Method == http.MethodPost || r.Method == http.MethodPut) && strings.HasPrefix(r.URL.Path, "/mcp/connections") {
+		if (r.Method == http.MethodPost || r.Method == http.MethodPut) && (strings.HasPrefix(r.URL.Path, "/mcp/connections") || r.URL.Path == "/mcp/oauth/attempts") {
 			limit = 1 << 20
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
@@ -81,7 +89,7 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusForbidden
 	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, mcpcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
-	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
+	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
 		code = http.StatusNotFound
 	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, hookcmd.ErrConflict), errors.Is(err, mcpcmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
 		code = http.StatusConflict
@@ -129,8 +137,9 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 	switch operation {
 	case coreapi.ListMCPConnectionsOperation, coreapi.GetMCPConnectionOperation, coreapi.CreateMCPConnectionOperation,
 		coreapi.UpdateMCPConnectionOperation, coreapi.SelectMCPConnectionOperation, coreapi.DeleteMCPConnectionOperation,
-		coreapi.DiagnoseMCPConnectionOperation:
-		return context.WithValue(ctx, mcpPrincipalKey{}, p), nil
+		coreapi.DiagnoseMCPConnectionOperation, coreapi.BeginMCPAuthorizationOperation, coreapi.CancelMCPAuthorizationOperation,
+		coreapi.GetMCPDeviceAuthorizationOperation, coreapi.DisconnectMCPAuthorizationOperation, coreapi.RetryMCPAuthorizationOperation:
+		return context.WithValue(ctx, mcpPrincipalKey{}, mcpPrincipal{Principal: p, AccessToken: b.Token}), nil
 	case coreapi.ListHooksOperation, coreapi.GetHookOperation, coreapi.CreateHookOperation,
 		coreapi.UpdateHookOperation, coreapi.DeleteHookOperation:
 		return context.WithValue(ctx, hookPrincipalKey{}, p), nil

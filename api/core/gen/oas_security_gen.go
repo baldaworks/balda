@@ -34,7 +34,9 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 
 // operationRolesBearer is a private map storing roles per operation.
 var operationRolesBearer = map[string][]string{
+	BeginMCPAuthorizationOperation:       []string{},
 	CancelAccessInvitationOperation:      []string{},
+	CancelMCPAuthorizationOperation:      []string{},
 	CreateAccessUserOperation:            []string{},
 	CreateAliasOperation:                 []string{},
 	CreateHookOperation:                  []string{},
@@ -48,6 +50,7 @@ var operationRolesBearer = map[string][]string{
 	DeleteScheduleOperation:              []string{},
 	DiagnoseMCPConnectionOperation:       []string{},
 	DisableAccountPasskeyOperation:       []string{},
+	DisconnectMCPAuthorizationOperation:  []string{},
 	FinishAccountPasskeyOperation:        []string{},
 	GetAccessUserOperation:               []string{},
 	GetAccountOperation:                  []string{},
@@ -55,6 +58,7 @@ var operationRolesBearer = map[string][]string{
 	GetAliasOperation:                    []string{},
 	GetHookOperation:                     []string{},
 	GetMCPConnectionOperation:            []string{},
+	GetMCPDeviceAuthorizationOperation:   []string{},
 	GetOverviewOperation:                 []string{},
 	GetProviderOperation:                 []string{},
 	GetScheduleOperation:                 []string{},
@@ -74,6 +78,7 @@ var operationRolesBearer = map[string][]string{
 	ReplaceAccountPasswordOperation:      []string{},
 	ResetAccessCredentialOperation:       []string{},
 	RetargetAliasOperation:               []string{},
+	RetryMCPAuthorizationOperation:       []string{},
 	RevokeAccessSessionOperation:         []string{},
 	RevokeAccountSessionOperation:        []string{},
 	RunScheduleOperation:                 []string{},

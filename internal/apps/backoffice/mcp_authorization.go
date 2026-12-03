@@ -230,7 +230,6 @@ func (a *httpApp) mcpCallbackHandler(next http.Handler) http.Handler {
 
 func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 	callbackPath := r.URL.EscapedPath()
-	r = a.browser.RestoreOAuthCallbackCredential(w, r)
 	// Preserve protocol input privately, then give every browser guard/error
 	// responder a metadata-only return path. Never replay a callback after refresh.
 	query, parseErr := url.ParseQuery(r.URL.RawQuery)
@@ -242,6 +241,10 @@ func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 			parseErr = mcpcmd.ErrInvalid
 		}
 	}
+	if a.serveMCPBrowserHandoff(w, r, query, parseErr) {
+		return
+	}
+	r = a.browser.RestoreOAuthCallbackCredential(w, r)
 	safe := r.Clone(context.WithValue(r.Context(), mcpCallbackKey{}, true))
 	safeURL := *r.URL
 	safeURL.Path, safeURL.RawPath, safeURL.RawQuery = a.path("/mcp"), "", ""
@@ -415,9 +418,14 @@ func mcpAuthorizationFailure(err error) (int, string) {
 // Redirect every callback outcome to metadata before rendering. A failed callback
 // must not leave its code/state in the browser location or a history entry.
 func (a *httpApp) mcpCallbackResult(w http.ResponseWriter, r *http.Request, item mcpcmd.Item, err error) {
+	location := a.path("/mcp/oauth/return")
+	http.Redirect(w, r, location+"?oauth_result="+mcpCallbackOutcome(item, err), http.StatusSeeOther)
+}
+
+func mcpCallbackOutcome(item mcpcmd.Item, err error) string {
 	result := mcpOAuthUnavailable
 	switch {
-	case item.Authorization == mcpcmd.GrantAuthorized:
+	case err == nil, item.Authorization == mcpcmd.GrantAuthorized:
 		result = mcpOAuthAuthorizedPending
 	case errors.Is(err, mcpcmd.ErrInvalid):
 		result = mcpOAuthInvalid
@@ -430,6 +438,5 @@ func (a *httpApp) mcpCallbackResult(w http.ResponseWriter, r *http.Request, item
 	case errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt):
 		result = mcpOAuthEnded
 	}
-	location := a.path("/mcp/oauth/return")
-	http.Redirect(w, r, location+"?oauth_result="+result, http.StatusSeeOther)
+	return result
 }

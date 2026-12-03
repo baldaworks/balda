@@ -13,6 +13,103 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
+func decodeBeginMCPAuthorizationResponse(resp *http.Response) (res BeginMCPAuthorizationRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPAuthorizationStarted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPConnectionCommitted
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &BeginMCPAuthorizationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &BeginMCPAuthorizationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &BeginMCPAuthorizationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &BeginMCPAuthorizationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &BeginMCPAuthorizationConflict{}, nil
+	case 422:
+		// Code 422.
+		return &BeginMCPAuthorizationUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &BeginMCPAuthorizationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCancelAccessInvitationResponse(resp *http.Response) (res CancelAccessInvitationRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -36,6 +133,36 @@ func decodeCancelAccessInvitationResponse(resp *http.Response) (res CancelAccess
 	case 503:
 		// Code 503.
 		return &CancelAccessInvitationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeCancelMCPAuthorizationResponse(resp *http.Response) (res CancelMCPAuthorizationRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &CancelMCPAuthorizationNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &CancelMCPAuthorizationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CancelMCPAuthorizationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CancelMCPAuthorizationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CancelMCPAuthorizationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CancelMCPAuthorizationConflict{}, nil
+	case 422:
+		// Code 422.
+		return &CancelMCPAuthorizationUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &CancelMCPAuthorizationServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -730,6 +857,36 @@ func decodeDisableAccountPasskeyResponse(resp *http.Response) (res DisableAccoun
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeDisconnectMCPAuthorizationResponse(resp *http.Response) (res DisconnectMCPAuthorizationRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DisconnectMCPAuthorizationNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DisconnectMCPAuthorizationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DisconnectMCPAuthorizationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DisconnectMCPAuthorizationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DisconnectMCPAuthorizationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DisconnectMCPAuthorizationConflict{}, nil
+	case 422:
+		// Code 422.
+		return &DisconnectMCPAuthorizationUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &DisconnectMCPAuthorizationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeFinishAccountPasskeyResponse(resp *http.Response) (res FinishAccountPasskeyRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -1187,6 +1344,77 @@ func decodeGetMCPConnectionResponse(resp *http.Response) (res GetMCPConnectionRe
 	case 503:
 		// Code 503.
 		return &GetMCPConnectionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetMCPDeviceAuthorizationResponse(resp *http.Response) (res GetMCPDeviceAuthorizationRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MCPDeviceStatus
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetMCPDeviceAuthorizationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetMCPDeviceAuthorizationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetMCPDeviceAuthorizationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetMCPDeviceAuthorizationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetMCPDeviceAuthorizationConflict{}, nil
+	case 422:
+		// Code 422.
+		return &GetMCPDeviceAuthorizationUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &GetMCPDeviceAuthorizationServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -2429,6 +2657,36 @@ func decodeRetargetAliasResponse(resp *http.Response) (res RetargetAliasRes, _ e
 	case 503:
 		// Code 503.
 		return &RetargetAliasServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRetryMCPAuthorizationResponse(resp *http.Response) (res RetryMCPAuthorizationRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RetryMCPAuthorizationNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RetryMCPAuthorizationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RetryMCPAuthorizationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RetryMCPAuthorizationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RetryMCPAuthorizationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RetryMCPAuthorizationConflict{}, nil
+	case 422:
+		// Code 422.
+		return &RetryMCPAuthorizationUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &RetryMCPAuthorizationServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

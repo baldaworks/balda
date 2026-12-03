@@ -49,6 +49,8 @@ type httpApp struct {
 	basePath          string
 	publicOrigin      string
 	webhookURLPrefix  string
+
+	mcpBrowserHandoffs *mcpBrowserHandoffs
 }
 
 func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {

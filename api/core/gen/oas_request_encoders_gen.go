@@ -10,6 +10,20 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 )
 
+func encodeBeginMCPAuthorizationRequest(
+	req *MCPBeginAuthorization,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCancelAccessInvitationRequest(
 	req *CancelAccessInvitationRequest,
 	r *http.Request,
@@ -178,6 +192,20 @@ func encodeDisableAccountPasskeyRequest(
 	return nil
 }
 
+func encodeDisconnectMCPAuthorizationRequest(
+	req *MCPRevokeAuthorization,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeFinishAccountPasskeyRequest(
 	req *FinishAccountPasskeyRequest,
 	r *http.Request,
@@ -278,6 +306,20 @@ func encodeResetAccessCredentialRequest(
 
 func encodeRetargetAliasRequest(
 	req *AliasRetargetRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRetryMCPAuthorizationRequest(
+	req *MCPRetryAuthorization,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
