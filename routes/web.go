@@ -72,7 +72,7 @@ func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) 
 		return nil, unauthorized(r)
 	}
 	if time.Now().Add(10 * time.Second).Before(expiry) {
-		return client, nil
+		return shareViewer(r, client)
 	}
 	refreshed, err := client.RefreshSession(r, &coreapi.RefreshRequest{RefreshToken: sessionString(r, "refresh"), CsrfToken: sessionString(r, "coreCSRF")})
 	if err != nil {
@@ -85,7 +85,7 @@ func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) 
 		if err != nil {
 			return nil, web.Abort(503)
 		}
-		return client, nil
+		return shareViewer(r, client)
 	case *coreapi.RefreshSessionUnauthorized, *coreapi.RefreshSessionForbidden:
 		return nil, unauthorized(r)
 	case *coreapi.RefreshSessionConflict:
@@ -102,8 +102,10 @@ func Web(router *routing.Router, _ *config.Config) {
 	b := backend{endpoint: endpoint, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	router = router.Prefix("/v2")
 	b.authRoutes(router)
-	router.Get("/", func(r *web.Request) *web.Response { return b.list(r, true) })
-	router.Get("/schedules", func(r *web.Request) *web.Response { return b.list(r, false) })
+	router.Get("/", b.overview)
+	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
+	router.Get("/agent", b.agent)
+	router.Get("/schedules", b.list)
 	router.Get("/schedules/{id}", b.detail)
 	router.Post("/schedules", b.createSchedule)
 	router.Put("/schedules/{id}", b.updateSchedule)
@@ -111,30 +113,22 @@ func Web(router *routing.Router, _ *config.Config) {
 	router.Post("/schedules/{id}/runs", b.runSchedule)
 	router.Delete("/schedules/{id}", b.deleteSchedule)
 }
-func (b backend) list(r *web.Request, overview bool) *web.Response {
+func (b backend) list(r *web.Request) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
 		return fail
 	}
 	f := filters{Lifecycle: "active", State: "all", Sort: "asc", Page: 1}
-	if !overview {
-		if err := r.QueryInto(&f); err != nil {
-			return web.Fail(err)
-		}
+	if err := r.QueryInto(&f); err != nil {
+		return web.Fail(err)
 	}
-	size := 10
-	if overview {
-		size = 1
-	}
+	const size = 10
 	res, err := client.ListSchedules(r, coreapi.ListSchedulesParams{Lifecycle: coreapi.NewOptListSchedulesLifecycle(coreapi.ListSchedulesLifecycle(f.Lifecycle)), State: coreapi.NewOptListSchedulesState(coreapi.ListSchedulesState(f.State)), Sort: coreapi.NewOptListSchedulesSort(coreapi.ListSchedulesSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size)})
 	if err != nil {
 		return web.Abort(503)
 	}
 	switch result := res.(type) {
 	case *coreapi.ListSchedulesOK:
-		if overview {
-			return inertia.Render("Overview", inertia.Props{"total": result.Total})
-		}
 		if r.URL.Query().Get("new") == "1" {
 			location := scheduleListPath(r.URL.Query())
 			return inertia.Render("ScheduleEditor", inertia.Props{

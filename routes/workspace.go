@@ -1,0 +1,94 @@
+package routes
+
+import (
+	"net/http"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+)
+
+var navigationRoutes = map[string]string{
+	"/overview":  "/v2",
+	"/agent":     "/v2/agent",
+	"/schedules": schedulesPath,
+}
+
+func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {
+	if r.Method != http.MethodGet {
+		return client, nil
+	}
+	result, err := client.GetViewer(r)
+	if err != nil {
+		return nil, web.Abort(http.StatusServiceUnavailable)
+	}
+	switch viewer := result.(type) {
+	case *coreapi.Viewer:
+		groups := make([]coreapi.NavGroup, 0, len(viewer.Navigation))
+		for _, group := range viewer.Navigation {
+			items := make([]coreapi.NavItem, 0, len(group.Items))
+			for _, item := range group.Items {
+				href, published := navigationRoutes[item.Href]
+				if published {
+					item.Href = href
+					items = append(items, item)
+				}
+			}
+			if len(items) > 0 {
+				group.Items = items
+				groups = append(groups, group)
+			}
+		}
+		viewer.Navigation = groups
+		inertia.Share(r, "viewer", viewer)
+		return client, nil
+	case *coreapi.GetViewerUnauthorized:
+		return nil, unauthorized(r)
+	case *coreapi.GetViewerForbidden:
+		return nil, web.Abort(http.StatusForbidden)
+	default:
+		return nil, web.Abort(http.StatusServiceUnavailable)
+	}
+}
+
+func (b backend) overview(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	result, err := client.GetOverview(r)
+	if err != nil {
+		return web.Abort(http.StatusServiceUnavailable)
+	}
+	switch overview := result.(type) {
+	case *coreapi.Overview:
+		return inertia.Render("Overview", inertia.Props{"integrations": overview.Integrations})
+	case *coreapi.GetOverviewUnauthorized:
+		return unauthorized(r)
+	case *coreapi.GetOverviewForbidden:
+		return web.Abort(http.StatusForbidden)
+	default:
+		return web.Abort(http.StatusServiceUnavailable)
+	}
+}
+
+func (b backend) agent(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	result, err := client.GetAgent(r)
+	if err != nil {
+		return web.Abort(http.StatusServiceUnavailable)
+	}
+	switch agent := result.(type) {
+	case *coreapi.Agent:
+		return inertia.Render("Agent", inertia.Props{"agent": agent})
+	case *coreapi.GetAgentUnauthorized:
+		return unauthorized(r)
+	case *coreapi.GetAgentForbidden:
+		return web.Abort(http.StatusForbidden)
+	default:
+		return web.Abort(http.StatusServiceUnavailable)
+	}
+}
