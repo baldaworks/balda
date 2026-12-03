@@ -139,6 +139,7 @@ func (a *httpApp) handler() (http.Handler, error) {
 	mux.HandleFunc("POST "+a.path("/providers/{provider_id}"), a.providerUpdate)
 	mux.HandleFunc("POST "+a.path("/providers/{provider_id}/selection"), a.providerSelection)
 	mux.HandleFunc("POST "+a.path("/providers/{provider_id}/delete"), a.providerDelete)
+	mux.Handle("GET "+a.path("/v2/schedules"), a.browser.Authenticate(a.browser.RequireAdministrator(http.HandlerFunc(a.schedulesV2))))
 	for _, route := range []string{"/schedules", "/schedules/{schedule_id}"} {
 		mux.Handle("GET "+a.path(route), a.browser.Authenticate(a.browser.RequireAdministrator(http.HandlerFunc(a.schedulesPage))))
 	}

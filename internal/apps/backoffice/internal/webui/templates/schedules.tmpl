@@ -2,12 +2,17 @@
 <div class="container-fluid">
 <header class="content-header"><div><p class="section-kicker">Operations</p><h1>{{if .Schedules.Editor}}{{if .Schedules.Editor.New}}Add schedule{{else}}{{.Schedules.Editor.ID}}{{end}}{{else}}Schedules{{end}}</h1><p>View recurring work and manage schedules created in Backoffice.</p></div>{{if .Schedules.Editor}}<a class="btn btn-outline-secondary" href="{{path .Schedules.Lifecycle.ListPath}}" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML" hx-push-url="true">All schedules</a>{{else}}<a class="btn btn-primary" href="{{path .Schedules.Lifecycle.CreatePath}}" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML" hx-push-url="true">Add schedule</a>{{end}}</header>
 {{if .Error}}<div id="schedule-form-error" class="alert alert-danger" role="alert"><h2 class="h5">{{.Error.Heading}}</h2><p class="mb-0">{{.Error.Message}}</p></div>{{end}}
-{{if .Schedules.Editor}}{{template "schedule-editor" .}}{{else}}{{template "lifecycle-filter" .Schedules.Lifecycle}}
-<section class="card"><header class="card-header"><h2 class="card-title">Recurring schedules</h2><span class="count-badge">{{len .Schedules.Rows}}</span></header>
+{{if .Schedules.Editor}}{{template "schedule-editor" .}}{{else}}{{if .Schedules.Controls}}
+<form method="get" class="card card-body mb-3"><div class="action-row">
+<label>Lifecycle <select class="form-select" name="lifecycle"><option value="active" {{if eq .Schedules.Lifecycle.Selected "active"}}selected{{end}}>Active</option><option value="deleted" {{if eq .Schedules.Lifecycle.Selected "deleted"}}selected{{end}}>Deleted</option><option value="all" {{if eq .Schedules.Lifecycle.Selected "all"}}selected{{end}}>All</option></select></label>
+<label>Sort by schedule ID <select class="form-select" name="sort"><option value="asc" {{if eq .Schedules.Controls.Sort "asc"}}selected{{end}}>Ascending</option><option value="desc" {{if eq .Schedules.Controls.Sort "desc"}}selected{{end}}>Descending</option></select></label>
+<button class="btn btn-primary" type="submit">Apply</button></div></form>
+{{else}}{{template "lifecycle-filter" .Schedules.Lifecycle}}{{end}}
+<section class="card"><header class="card-header"><h2 class="card-title">Recurring schedules</h2><span class="count-badge">{{if .Schedules.Controls}}{{.Schedules.Controls.Total}}{{else}}{{len .Schedules.Rows}}{{end}}</span></header>
 <div class="card-body"><p class="text-body-secondary mb-0">Configuration schedules are read-only. Backoffice schedules remain available after a restart. All times are UTC.</p></div>
 {{template "table-scroll-hint" "schedules-table-scroll-hint"}}<div class="table-responsive" role="region" aria-label="Schedules table" data-table-scroll-region data-table-scroll-hint="schedules-table-scroll-hint"><table class="table table-hover access-table schedule-inventory-table"><thead><tr><th scope="col">Schedule</th><th scope="col">Source</th><th scope="col">Report to</th><th scope="col">State</th><th scope="col">Next run</th><th scope="col">Last run</th></tr></thead><tbody>
 {{range .Schedules.Rows}}<tr><td><a href="{{path .DetailPath}}" hx-boost="true" hx-target="#main-content" hx-swap="outerHTML" hx-push-url="true">{{.ID}}</a><div class="small text-body-secondary text-break">{{.Cron}}</div></td><td class="text-nowrap">{{.Source}}</td><td class="text-break">{{.Locator}}</td><td><span class="status-chip {{if .Enabled}}status-chip--success{{else}}status-chip--warning{{end}}">{{if .Deleted}}Deleted{{else if .Enabled}}{{.Status}}{{else}}Disabled{{end}}</span></td><td>{{.NextRun}}</td><td>{{.LastRun}}</td></tr>{{else}}<tr><td colspan="6"><span class="empty-table-message">{{.Schedules.EmptyMessage}}</span></td></tr>{{end}}
-</tbody></table></div></section>{{end}}
+</tbody></table></div>{{with .Schedules.Controls}}{{if or .Previous .Next}}<nav class="card-body action-row" aria-label="Schedule list pages">{{if .Previous}}<a href="{{.Previous}}">Previous page</a>{{end}}{{if .Next}}<a href="{{.Next}}">Next page</a>{{end}}</nav>{{end}}{{end}}</section>{{end}}
 </div></main>{{end}}
 
 {{define "schedule-editor"}}{{with .Schedules.Editor}}

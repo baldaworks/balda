@@ -12,7 +12,7 @@ const viewports = [
   { width: 390, height: 844 },
 ];
 const states = new Map([
-  ['schedules', 200], ['schedules-empty', 200], ['schedules/new', 200],
+  ['schedules', 200], ['v2/schedules', 200], ['schedules-empty', 200], ['schedules/new', 200],
   ['schedules/daily-summary', 200], ['schedules-disabled', 200], ['schedules-deleted', 200],
   ['schedules-all', 200], ['schedules/deleted-summary', 200],
   ['schedules-config', 200], ['schedules-history', 200], ['schedules-long', 200],
@@ -28,7 +28,7 @@ async function checkState(page, state, status, viewport) {
   assert.equal(response.status(), status, `${label} full-page status`);
   assert.equal(await page.locator('main#main-content').count(), 1, `${label} one main`);
   assert.equal(await page.locator('main').getAttribute('hx-history'), 'false', `${label} private history`);
-  const family = state.startsWith('schedules') ? 'Schedules' : 'Aliases';
+  const family = state.includes('schedules') ? 'Schedules' : 'Aliases';
   assert.deepEqual(
     (await page.locator('.app-sidebar [data-nav-link][aria-current="page"]').allTextContents()).map(text => text.trim()),
     [family],
@@ -44,7 +44,14 @@ async function checkState(page, state, status, viewport) {
   assert.equal((html.match(/id="main-content"/g) || []).length, 1, `${label} fragment main`);
   assert.ok(!/<html|<body|class="app-sidebar"/.test(html), `${label} fragment excludes shell`);
 
-  if (state === 'schedules') {
+  if (state === 'v2/schedules') {
+    await page.getByLabel('Lifecycle').selectOption('all');
+    await page.getByLabel('Sort by schedule ID').selectOption('desc');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await page.waitForURL(url => url.searchParams.get('sort') === 'desc');
+    const ids = await page.locator('.schedule-inventory-table tbody tr td:first-child a').allTextContents();
+    assert.deepEqual(ids, ['deleted-summary', 'daily-summary', 'config:morning']);
+  } else if (state === 'schedules') {
     assert.deepEqual(await page.getByRole('columnheader').allTextContents(), ['Schedule', 'Source', 'Report to', 'State', 'Next run', 'Last run']);
   } else if (state === 'schedules/new') {
     await page.getByLabel('Schedule ID').focus();

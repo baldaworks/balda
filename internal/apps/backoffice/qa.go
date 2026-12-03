@@ -95,6 +95,21 @@ func QAHandler(basePath string) (http.Handler, error) {
 		if chatPage, chatOK := qaChatRequest(r, name); chatOK {
 			page, templateName, status, ok = chatPage, webui.TemplateChatArchive, http.StatusOK, true
 		}
+		if name == "v2/schedules" {
+			query, err := readScheduleListQuery(r)
+			page = qaSchedules()
+			switch query.Lifecycle {
+			case lifecycleDeleted:
+				page = qaDeletedSchedules()
+			case lifecycleAll:
+				page = qaAllSchedules()
+			}
+			if err != nil || paginateSchedules(r.URL, page.Schedules, query) != nil {
+				http.Error(w, "Invalid schedule list query", http.StatusBadRequest)
+				return
+			}
+			templateName, status, ok = webui.TemplateSchedules, http.StatusOK, true
+		}
 		if !ok {
 			http.NotFound(w, r)
 			return

@@ -7,8 +7,15 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 )
 
+// ScheduleListControls contains navigation for the v2 inventory.
+type ScheduleListControls struct {
+	Sort, Previous, Next string
+	Total                int
+}
+
 // SchedulesView is the administrator inventory or one schedule editor.
 type SchedulesView struct {
+	Controls     *ScheduleListControls
 	Rows         []ScheduleRow
 	Editor       *ScheduleEditor
 	Lifecycle    LifecycleView

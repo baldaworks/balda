@@ -120,17 +120,23 @@ func (a *httpApp) schedulesView(r *http.Request, p security.Principal) (webui.Pa
 		page.Schedules.Editor.HistoryLoaded = true
 		return page, nil
 	}
+	view, err := a.scheduleInventory(r, p, selected)
+	page.Schedules = view
+	return page, err
+}
+
+func (a *httpApp) scheduleInventory(r *http.Request, p security.Principal, selected string) (*webui.SchedulesView, error) {
 	items, err := a.schedules.InventoryByFilter(r.Context(), a.scheduleAuthority(p), schedulecmd.InventoryFilter(selected))
 	if err != nil {
-		return page, err
+		return nil, err
 	}
-	page.Schedules = &webui.SchedulesView{Lifecycle: lifecycle, EmptyMessage: "No schedules match this lifecycle filter."}
+	view := &webui.SchedulesView{Lifecycle: lifecycleView("/schedules", selected), EmptyMessage: "No schedules match this lifecycle filter."}
 	for _, item := range items {
 		row := webui.ProjectScheduleRow(item)
 		row.DetailPath = lifecyclePath(row.DetailPath, selected)
-		page.Schedules.Rows = append(page.Schedules.Rows, row)
+		view.Rows = append(view.Rows, row)
 	}
-	return page, nil
+	return view, nil
 }
 
 func scheduleHistoryCursor(query url.Values) (time.Time, string, error) {

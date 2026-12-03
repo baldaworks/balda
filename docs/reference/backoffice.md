@@ -1431,3 +1431,14 @@ views. `chatarchivebackofficeapp` binds the SQL-only `chatarchiveapp.Reader`;
 `chatarchivecmd` holds neutral read values and `state` owns persisted summaries,
 keysets and the current durable authority fence. Startup and lazy restoration
 order are unchanged.
+
+## Backoffice v2 schedule inventory
+
+Open `/backoffice/v2/schedules` as an administrator. This first v2 screen uses
+Laravel Go to validate the GET form and paginate the inventory returned by
+Balda's schedule service. The default view shows active schedules ordered by
+ID, 20 per page. Applying a filter or changing the sort starts a new page
+sequence. Creation and detail links open the existing schedule forms.
+
+The synthetic preview is available at `/qa/ui/v2/schedules` when running
+the Backoffice QA server. Production and preview both respect deployment prefixes.
