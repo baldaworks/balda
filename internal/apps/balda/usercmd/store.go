@@ -87,7 +87,14 @@ const (
 )
 
 // Store persists canonical users and security state without exposing plaintext credentials.
+type ServiceAccountStore interface {
+	CreateServiceAccount(ctx context.Context, name string, role Role, digest string) error
+	ServiceAccountRole(ctx context.Context, digest string) (Role, error)
+	RevokeServiceAccount(ctx context.Context, name string) error
+}
+
 type Store interface {
+	ServiceAccountStore
 	MFAStore
 	CreateUser(ctx context.Context, user User, secret CredentialSecret, audit AuditEvent) error
 	UpdateUser(ctx context.Context, user User, expectedVersion uint64, audit AuditEvent) error

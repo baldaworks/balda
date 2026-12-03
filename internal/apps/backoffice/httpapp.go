@@ -49,6 +49,8 @@ type httpApp struct {
 	basePath          string
 	publicOrigin      string
 	webhookURLPrefix  string
+
+	mcpBrowserHandoffs *mcpBrowserHandoffs
 }
 
 func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
@@ -56,27 +58,17 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 	if err != nil {
 		return nil, err
 	}
-	service, err := security.NewService(store, security.Config{
-		AccessTTL: config.Server.AccessTokenTTL, RefreshTTL: config.Server.RefreshTokenTTL,
-		Origin: config.Server.PublicURL, CeremonyTTL: config.Server.CeremonyTTL,
-	})
+	service, err := newSecurityService(store, config.Server)
 	if err != nil {
 		return nil, err
 	}
 	bindingChoices := configuredBindingChannels(config.Balda)
-	webhookURLBasePath := config.Server.BasePath
-	if config.Server.WebhookURLBasePath != nil {
-		webhookURLBasePath = *config.Server.WebhookURLBasePath
-	}
-	webhookOrigin := config.Server.PublicURL
-	if config.Server.WebhookPublicOrigin != nil {
-		webhookOrigin = *config.Server.WebhookPublicOrigin
-	}
+	webhookOrigin, webhookPrefix := webhookPublicEndpoint(config.Server)
 	app := &httpApp{renderer: renderer, security: service, access: access.NewService(store), auditLog: audit.NewService(store), cards: ProjectCapabilityCards(config.Balda), agent: webui.AgentView{
 		ProviderID: config.Agent.ProviderID, ProviderType: config.Agent.ProviderType, Profile: config.Agent.Profile,
 		Model: config.Agent.Model, ReasoningEffort: config.Agent.ReasoningEffort, GlobalInstruction: config.Agent.GlobalInstruction,
 	}, bindingChoices: bindingChoices, qa: config.Server.QAUI, basePath: config.Server.BasePath, publicOrigin: webhookOrigin,
-		webhookURLPrefix: webhookOrigin + webhookroutecmd.CanonicalPath(webhookURLBasePath, "")}
+		webhookURLPrefix: webhookPrefix}
 	browser, err := security.NewBrowser(service, security.HTTPConfig{
 		TrustedOrigin: config.Server.PublicURL, SecureCookies: config.Server.SecureCookies, BasePath: config.Server.BasePath,
 		ErrorHandler:      app.renderSecurityError,
@@ -90,6 +82,18 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 	}
 	app.browser = browser
 	return app, nil
+}
+
+func webhookPublicEndpoint(config ResolvedServerConfig) (string, string) {
+	basePath := config.BasePath
+	if config.WebhookURLBasePath != nil {
+		basePath = *config.WebhookURLBasePath
+	}
+	origin := config.PublicURL
+	if config.WebhookPublicOrigin != nil {
+		origin = *config.WebhookPublicOrigin
+	}
+	return origin, origin + webhookroutecmd.CanonicalPath(basePath, "")
 }
 
 func (a *httpApp) handler() (http.Handler, error) {
@@ -367,47 +371,10 @@ func (a *httpApp) audit(w http.ResponseWriter, r *http.Request) {
 		a.renderAuditError(w, r, principal.User, request, fromText, toText, err)
 		return
 	}
-	events := make([]webui.AuditView, 0, len(page.Events))
-	actor := access.Actor{User: principal.User, SessionID: principal.FamilyID}
-	knownUsers := make(map[string]string)
-	userName := func(id string) (string, error) {
-		if name, ok := knownUsers[id]; ok {
-			return name, nil
-		}
-		user, lookupErr := a.access.GetUser(r.Context(), actor, id)
-		if errors.Is(lookupErr, usercmd.ErrNotFound) {
-			knownUsers[id] = ""
-			return "", nil
-		}
-		if lookupErr != nil {
-			return "", lookupErr
-		}
-		knownUsers[id] = user.DisplayName
-		return user.DisplayName, nil
-	}
-	for _, event := range page.Events {
-		view := webui.ProjectAudit(event)
-		if event.ActorUserID != "" {
-			name, lookupErr := userName(event.ActorUserID)
-			if lookupErr != nil {
-				a.renderAuditError(w, r, principal.User, request, fromText, toText, lookupErr)
-				return
-			}
-			if name != "" {
-				view.ActorName = name
-			}
-		}
-		if event.TargetType == usercmd.AuditTargetUser && event.TargetID != "" {
-			name, lookupErr := userName(event.TargetID)
-			if lookupErr != nil {
-				a.renderAuditError(w, r, principal.User, request, fromText, toText, lookupErr)
-				return
-			}
-			if name != "" {
-				view.TargetName = name
-			}
-		}
-		events = append(events, view)
+	events, err := projectAuditEvents(r.Context(), a.access, principal, page.Events)
+	if err != nil {
+		a.renderAuditError(w, r, principal.User, request, fromText, toText, err)
+		return
 	}
 	nextURL := ""
 	if page.NextAfterID != "" {
@@ -822,5 +789,12 @@ func securityHeaders(next http.Handler, basePath string) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		next.ServeHTTP(w, r)
+	})
+}
+
+func newSecurityService(store usercmd.Store, server ResolvedServerConfig) (*security.Service, error) {
+	return security.NewService(store, security.Config{
+		AccessTTL: server.AccessTokenTTL, RefreshTTL: server.RefreshTokenTTL,
+		Origin: server.PublicURL, CeremonyTTL: server.CeremonyTTL,
 	})
 }

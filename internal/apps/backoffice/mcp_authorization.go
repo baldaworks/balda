@@ -72,7 +72,7 @@ func (a *httpApp) mcpAuthorizationRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+a.path("/mcp/connections/{connection_id}/oauth/retry"), a.mcpRetryAuthorization)
 }
 
-func (a *httpApp) mcpAuthority(p security.Principal) mcpcmd.Authority {
+func mcpAuthority(p security.Principal) mcpcmd.Authority {
 	return mcpcmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version, CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion, SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
 }
 
@@ -106,7 +106,7 @@ func (a *httpApp) mcpNativeMutationLimit(w http.ResponseWriter, r *http.Request,
 	if contextual, err := a.mcpView(r, p); err == nil {
 		page = contextual
 	}
-	return form, page, a.mcpAuthority(p), true
+	return form, page, mcpAuthority(p), true
 }
 
 func mcpBeginRequest(form url.Values, id string, authority mcpcmd.Authority) mcpcmd.BeginAuthorization {
@@ -230,7 +230,6 @@ func (a *httpApp) mcpCallbackHandler(next http.Handler) http.Handler {
 
 func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 	callbackPath := r.URL.EscapedPath()
-	r = a.browser.RestoreOAuthCallbackCredential(w, r)
 	// Preserve protocol input privately, then give every browser guard/error
 	// responder a metadata-only return path. Never replay a callback after refresh.
 	query, parseErr := url.ParseQuery(r.URL.RawQuery)
@@ -242,6 +241,10 @@ func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 			parseErr = mcpcmd.ErrInvalid
 		}
 	}
+	if a.serveMCPBrowserHandoff(w, r, query, parseErr) {
+		return
+	}
+	r = a.browser.RestoreOAuthCallbackCredential(w, r)
 	safe := r.Clone(context.WithValue(r.Context(), mcpCallbackKey{}, true))
 	safeURL := *r.URL
 	safeURL.Path, safeURL.RawPath, safeURL.RawQuery = a.path("/mcp"), "", ""
@@ -262,7 +265,7 @@ func (a *httpApp) mcpCallback(w http.ResponseWriter, r *http.Request) {
 			a.mcpCallbackResult(w, r, mcpcmd.Item{}, mcpcmd.ErrUnavailable)
 			return
 		}
-		item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"), CallbackPath: callbackPath, Denied: query.Get("error") != "", Authority: a.mcpAuthority(p)})
+		item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"), CallbackPath: callbackPath, Denied: query.Get("error") != "", Authority: mcpAuthority(p)})
 		if err != nil {
 			a.mcpCallbackResult(w, r, item, err)
 			return
@@ -296,7 +299,7 @@ func (a *httpApp) mcpDeviceStatus(w http.ResponseWriter, r *http.Request) {
 		a.mcpAuthorizationError(w, r, page, mcpcmd.ErrUnavailable)
 		return
 	}
-	device, err := a.mcpAuthorizations.Device(r.Context(), r.PathValue("attempt_id"), a.mcpAuthority(p))
+	device, err := a.mcpAuthorizations.Device(r.Context(), r.PathValue("attempt_id"), mcpAuthority(p))
 	if err != nil {
 		a.mcpAuthorizationError(w, r, page, err)
 		return
@@ -415,9 +418,14 @@ func mcpAuthorizationFailure(err error) (int, string) {
 // Redirect every callback outcome to metadata before rendering. A failed callback
 // must not leave its code/state in the browser location or a history entry.
 func (a *httpApp) mcpCallbackResult(w http.ResponseWriter, r *http.Request, item mcpcmd.Item, err error) {
+	location := a.path("/mcp/oauth/return")
+	http.Redirect(w, r, location+"?oauth_result="+mcpCallbackOutcome(item, err), http.StatusSeeOther)
+}
+
+func mcpCallbackOutcome(item mcpcmd.Item, err error) string {
 	result := mcpOAuthUnavailable
 	switch {
-	case item.Authorization == mcpcmd.GrantAuthorized:
+	case err == nil, item.Authorization == mcpcmd.GrantAuthorized:
 		result = mcpOAuthAuthorizedPending
 	case errors.Is(err, mcpcmd.ErrInvalid):
 		result = mcpOAuthInvalid
@@ -430,6 +438,5 @@ func (a *httpApp) mcpCallbackResult(w http.ResponseWriter, r *http.Request, item
 	case errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt):
 		result = mcpOAuthEnded
 	}
-	location := a.path("/mcp/oauth/return")
-	http.Redirect(w, r, location+"?oauth_result="+result, http.StatusSeeOther)
+	return result
 }

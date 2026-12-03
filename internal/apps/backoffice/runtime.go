@@ -45,6 +45,9 @@ type Runtime struct {
 	mcpAuthorizations MCPAuthorizations
 	invitations       BindingInvitations
 	bindingChannels   BindingChannels
+
+	sharedMCPAuthorizations MCPAuthorizations
+	mcpBrowserHandoffs      mcpBrowserHandoffs
 }
 
 // HandlerServices supplies operations whose OAuth attempts belong to the shared handler.
@@ -165,7 +168,11 @@ func (r *Runtime) Handler(ctx context.Context, browserConfig ResolvedServerConfi
 	if (r.mcp != nil && services.MCP == nil) || (r.mcpAuthorizations != nil && services.MCPAuthorizations == nil) {
 		return nil, fmt.Errorf("shared Backoffice handler requires its own MCP services")
 	}
-	return r.handler(browserConfig, services)
+	handler, err := r.handler(browserConfig, services)
+	if err == nil {
+		r.sharedMCPAuthorizations = services.MCPAuthorizations
+	}
+	return handler, err
 }
 
 func (r *Runtime) handler(browserConfig ResolvedServerConfig, services HandlerServices) (http.Handler, error) {
@@ -186,6 +193,7 @@ func (r *Runtime) handler(browserConfig ResolvedServerConfig, services HandlerSe
 	httpApplication.plugins = r.plugins
 	httpApplication.skills = r.skills
 	httpApplication.mcpAuthorizations = services.MCPAuthorizations
+	httpApplication.mcpBrowserHandoffs = &r.mcpBrowserHandoffs
 	httpApplication.invitations = r.invitations
 	httpApplication.bindingChannels = r.bindingChannels
 	handler, err := httpApplication.handler()

@@ -1,6 +1,19 @@
 version: "3"
 
 tasks:
+  state-migration-create:
+    desc: Create SQL migrations for both state backends
+    requires:
+      vars: [MIGRATION_NAME]
+    cmds:
+      - go tool goose -s -dir internal/apps/balda/state/migrations create {{shellQuote .MIGRATION_NAME}} sql
+      - go tool goose -s -dir internal/apps/balda/state/postgres_migrations create {{shellQuote .MIGRATION_NAME}} sql
+
+  core-api-generate:
+    desc: Generate the Core API server and typed client
+    cmds:
+      - go run github.com/ogen-go/ogen/cmd/ogen@v1.27.0 --target api/core/gen --package coreapi api/core/openapi.yaml
+
   deps-update:
     desc: Update the Go modules specified in MODULES
     requires:

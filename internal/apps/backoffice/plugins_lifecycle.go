@@ -155,6 +155,10 @@ func (a *httpApp) pluginLifecycleMutation(w http.ResponseWriter, r *http.Request
 			page.Plugins.PluginDetail = webui.ProjectPluginDetail(detail)
 		}
 	}
+	if operation == plugincmd.RecoverPublication {
+		a.pluginError(w, r, page, plugincmd.ErrInvalid)
+		return
+	}
 	if err := request.Validate(); err != nil {
 		a.pluginError(w, r, page, err)
 		return

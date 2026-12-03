@@ -21,6 +21,17 @@ internal/apps/backoffice/config_test.go|TestResolveExplicitRefreshTTL|out-of-sco
 internal/apps/backoffice/config_test.go|TestResolveServerConfig|out-of-scope-backoffice-feature
 internal/apps/backoffice/confirmation_conditions_browser_test.go|TestConfirmationConditionsBrowser|out-of-scope-backoffice-feature
 internal/apps/backoffice/confirmations_browser_test.go|TestConfirmationsLayoutBrowser|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreAccessAdministration|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreAccountPasswordAndSession|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreAliasesAdministration|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreHooksAdministration|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreMCPAuthorizationHandoff|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreMCPCommittedChangeRecovery|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreProvidersAdministration|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreScheduleMutations|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreScheduleRoutes|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreSkillOutcomePreservesAcceptedPending|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreWebhookSecretWriteOnly|out-of-scope-backoffice-feature
 internal/apps/backoffice/fact_memory_browser_test.go|TestFactMemoryApplicationBrowser|out-of-scope-backoffice-feature
 internal/apps/backoffice/fact_memory_layout_browser_test.go|TestFactMemoryLayoutBrowser|out-of-scope-backoffice-feature
 internal/apps/backoffice/fact_memory_test.go|TestFactMemoryHTTPManagement|out-of-scope-backoffice-feature

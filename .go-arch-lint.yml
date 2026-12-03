@@ -11,6 +11,14 @@ exclude:
   - .config
 
 vendors:
+  core_openapi_runtime:
+    in:
+      - github.com/go-faster/errors
+      - github.com/go-faster/jx
+      - github.com/ogen-go/ogen/**
+      - go.opentelemetry.io/otel
+      - go.opentelemetry.io/otel/**
+
   native_hook_process_runtime:
     in:
       - golang.org/x/sys/unix
@@ -324,6 +332,11 @@ components:
   user_security:
     in:
       - internal/apps/balda/userpassword
+
+  # The versioned generated HTTP transport stays independent of product policy.
+  core_openapi:
+    in:
+      - api/core/gen
 
   # Separate Backoffice application behavior and composition-facing use cases.
   backoffice_application:
@@ -1047,8 +1060,16 @@ deps:
       - user_security
     anyVendorDeps: true
 
+  core_openapi:
+    # The HTTP server receives application-owned implementations of its ports.
+    # Static imports remain checked and the generated package stays independent.
+    deepScan: false
+    canUse:
+      - core_openapi_runtime
+
   backoffice_application:
     mayDependOn:
+      - core_openapi
       - chat_archive_contracts
       - hook_contracts
       - memory_contracts

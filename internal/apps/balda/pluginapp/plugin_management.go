@@ -74,6 +74,21 @@ func (s *Service) ManagementMutatePlugin(ctx context.Context, r plugincmd.Plugin
 	if token != r.ExpectedState {
 		return outcome, plugincmd.ErrConflict
 	}
+	if r.Operation == plugincmd.RecoverPublication {
+		if len(observed.Pending) == 0 {
+			return outcome, plugincmd.ErrConflict
+		}
+		if err := s.managementAuthority(ctx, r.Authority); err != nil {
+			return outcome, err
+		}
+		outcome.Accepted = true
+		_, err := s.managed.reconcilePending(ctx, r.PluginName)
+		if err != nil {
+			outcome.RecoveryPending = true
+			return outcome, plugincmd.ErrRecoveryPending
+		}
+		return outcome, nil
+	}
 	if (r.Operation == plugincmd.Install) != (observed.Install == nil) {
 		return outcome, plugincmd.ErrConflict
 	}

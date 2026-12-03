@@ -1,0 +1,5134 @@
+openapi: 3.0.3
+info:
+  title: Balda Core API
+  version: 1.0.0
+servers:
+  - url: /api/core/v1
+security:
+  - bearer: []
+paths:
+  /auth/login:
+    post:
+      operationId: loginSession
+      summary: Start a Core browser session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '202':
+          description: WebAuthn assertion required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingLogin'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/verify:
+    post:
+      operationId: verifySession
+      summary: Complete a pending WebAuthn login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Rotate the session credentials
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '409':
+          description: Refresh already in progress
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/logout:
+    post:
+      operationId: logoutSession
+      summary: Revoke the current session
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /viewer:
+    get:
+      operationId: getViewer
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Viewer'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
+  /overview:
+    get:
+      operationId: getOverview
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
+  /agent:
+    get:
+      operationId: getAgent
+      responses:
+        '200':
+          description: Authorized workspace information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: A normal browser session is required
+        '503':
+          description: Identity store unavailable
+  /account:
+    get:
+      operationId: getAccount
+      parameters:
+        - name: after_session
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/password:
+    put:
+      operationId: replaceAccountPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPasswordRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/sessions/{session_id}:
+    delete:
+      operationId: revokeAccountSession
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeAccountSessionRequest'
+      responses:
+        '204':
+          description: Account operation completed
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey/registration:
+    post:
+      operationId: startAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPasskeyChallenge'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey/registration/finish:
+    post:
+      operationId: finishAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /account/passkey:
+    delete:
+      operationId: disableAccountPasskey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisableAccountPasskeyRequest'
+      responses:
+        '200':
+          description: Account operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked access, or incorrect password
+        '403':
+          description: Operation not allowed
+        '404':
+          description: Session not found
+        '409':
+          description: Session or account changed
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /access/users:
+    get:
+      operationId: listAccessUsers
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/AccessRole'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AccessStatus'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUserPage'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+    post:
+      operationId: createAccessUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessUserRequest'
+      responses:
+        '201':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUser'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}:
+    get:
+      operationId: getAccessUser
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: after_session
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUserDetails'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+    put:
+      operationId: updateAccessUser
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAccessUserRequest'
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUser'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/credential:
+    put:
+      operationId: resetAccessCredential
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetAccessCredentialRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/bindings/{binding_id}:
+    delete:
+      operationId: removeAccessBinding
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: binding_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveAccessBindingRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/sessions/{session_id}:
+    delete:
+      operationId: revokeAccessSession
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeAccountSessionRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/invitations/{channel}:
+    post:
+      operationId: issueAccessInvitation
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueAccessInvitationRequest'
+      responses:
+        '201':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessInvitationReveal'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/invitations/{channel}/{invitation_id}:
+    delete:
+      operationId: cancelAccessInvitation
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: invitation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAccessInvitationRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/binding-channels/{channel}/refresh:
+    post:
+      operationId: refreshAccessBindingChannel
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /audit:
+    get:
+      operationId: listAuditEvents
+      parameters:
+        - name: action
+          in: query
+          schema: {type: string}
+        - name: outcome
+          in: query
+          schema: {type: string}
+        - name: target
+          in: query
+          schema: {type: string}
+        - name: actor
+          in: query
+          schema: {type: string}
+        - name: from
+          in: query
+          schema: {type: string}
+        - name: to
+          in: query
+          schema: {type: string}
+        - name: after
+          in: query
+          schema: {type: string}
+        - name: limit
+          in: query
+          schema: {type: integer}
+      responses:
+        '200':
+          description: Authorized read-only audit page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventPage'
+        '400':
+          description: Invalid audit filters or cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditFilterOptions'
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '503':
+          description: Operation unavailable
+  /chat-sessions:
+    get:
+      operationId: listChatSessions
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: channel
+          in: query
+          schema: {type: string, maxLength: 40}
+        - name: status
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+      responses:
+        '200':
+          description: Bounded chat archive projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatArchivePage'
+        '400':
+          description: Invalid session address, filters or cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Archived session not found
+        '409':
+          description: Archive observation conflict
+        '503':
+          description: Operation unavailable
+  /chat-sessions/{id}:
+    get:
+      operationId: getChatTranscript
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 36}
+        - name: list_cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: channel
+          in: query
+          schema: {type: string, maxLength: 40}
+        - name: status
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: cursor
+          in: query
+          schema: {type: string, maxLength: 2048}
+      responses:
+        '200':
+          description: Bounded chat archive projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatTranscript'
+        '400':
+          description: Invalid session address, filters or cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Archived session not found
+        '409':
+          description: Archive observation conflict
+        '503':
+          description: Operation unavailable
+  /memory/facts:
+    get:
+      operationId: listMemoryFacts
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFactPage'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    post:
+      operationId: createMemoryFact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactCreate'
+      responses:
+        '201':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFact'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+  /memory/facts/{id}:
+    get:
+      operationId: getMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFactEditor'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    put:
+      operationId: editMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactEdit'
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFact'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    delete:
+      operationId: deleteMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactDelete'
+      responses:
+        '204':
+          description: Fact deleted
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+  /plugins:
+    get:
+      operationId: listInstalledPlugins
+      parameters:
+        - name: selection
+          in: query
+          schema: {type: string, enum: [all, enabled, disabled, pending], default: all}
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalledPluginPage'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/installed/{name}:
+    get:
+      operationId: getInstalledPlugin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalledPluginDetail'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/installed/{name}/review:
+    get:
+      operationId: reviewPlugin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+        - name: marketplace
+          in: query
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginReview'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/actions:
+    post:
+      operationId: applyPluginAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginAction'
+      responses:
+        '200':
+          description: Requested plugin state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginActionOutcome'
+        '400':
+          description: Invalid plugin selection or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Plugin not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/marketplaces:
+    get:
+      operationId: listPluginMarketplaces
+      parameters:
+        - name: discovery
+          in: query
+          schema: {type: string, enum: [all, pending, ready, failed], default: all}
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplacePage'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+    post:
+      operationId: createPluginMarketplace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceCreate'
+      responses:
+        '201':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplace'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/marketplaces/{name}:
+    get:
+      operationId: getPluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplaceDetail'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+    delete:
+      operationId: removePluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceMutation'
+      responses:
+        '204':
+          description: Marketplace removed
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/marketplaces/{name}/refresh:
+    post:
+      operationId: refreshPluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceMutation'
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplace'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /skills:
+    get:
+      operationId: listSkills
+      parameters:
+        - name: ownership
+          in: query
+          schema:
+            type: string
+            enum: [all, managed, plugin, unmanaged]
+            default: all
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillPage'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/managed/{id}:
+    get:
+      operationId: getManagedSkill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/contributions/{id}:
+    get:
+      operationId: getSkillContribution
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/review:
+    post:
+      operationId: reviewSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillReviewRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillCandidate'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/accept:
+    post:
+      operationId: acceptSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillAcceptRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/managed/{id}/selection:
+    post:
+      operationId: changeSkill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillChangeRequest'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/refresh:
+    post:
+      operationId: refreshSkills
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillExpectedState'
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /skills/retry-publication:
+    post:
+      operationId: retrySkillPublication
+      responses:
+        '200':
+          description: Skill operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillOutcome'
+        '400':
+          description: Invalid form or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Skill not found
+        '409':
+          description: Catalog changed or review expired
+        '503':
+          description: Skill operation unavailable
+  /webhooks:
+    get:
+      operationId: listWebhooks
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookPage'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    post:
+      operationId: createWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookForm'
+      responses:
+        '201':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecret'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}:
+    get:
+      operationId: getWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEditor'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    put:
+      operationId: updateWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookForm'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    delete:
+      operationId: deleteWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/selection:
+    put:
+      operationId: selectWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/rotate:
+    post:
+      operationId: rotateWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecret'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/test:
+    post:
+      operationId: testWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookTest'
+      responses:
+        '202':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookTestResult'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/history:
+    get:
+      operationId: listWebhookHistory
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: before_at
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: before_job_id
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookHistoryPage'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/history/{job_id}:
+    get:
+      operationId: getWebhookHistory
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookHistoryDetail'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /mcp/oauth/attempts:
+    post:
+      operationId: beginMCPAuthorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPBeginAuthorization'
+      responses:
+        '200':
+          description: MCP authorization operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPAuthorizationStarted'
+        '202':
+          description: The connection was saved and authorization could not start
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid authorization request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator or attempt authority required
+        '404':
+          description: Connection or active attempt not found
+        '409':
+          description: Connection or authorization changed
+        '422':
+          description: Worker authorization is required or was denied
+        '503':
+          description: MCP authorization unavailable
+  /mcp/oauth/attempts/{id}:
+    delete:
+      operationId: cancelMCPAuthorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '204':
+          description: MCP authorization operation completed
+        '400':
+          description: Invalid authorization request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator or attempt authority required
+        '404':
+          description: Connection or active attempt not found
+        '409':
+          description: Connection or authorization changed
+        '422':
+          description: Worker authorization is required or was denied
+        '503':
+          description: MCP authorization unavailable
+  /mcp/oauth/device/{id}:
+    get:
+      operationId: getMCPDeviceAuthorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: MCP authorization operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPDeviceStatus'
+        '400':
+          description: Invalid authorization request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator or attempt authority required
+        '404':
+          description: Connection or active attempt not found
+        '409':
+          description: Connection or authorization changed
+        '422':
+          description: Worker authorization is required or was denied
+        '503':
+          description: MCP authorization unavailable
+  /mcp/connections/{id}/oauth/disconnect:
+    post:
+      operationId: disconnectMCPAuthorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPRevokeAuthorization'
+      responses:
+        '204':
+          description: MCP authorization operation completed
+        '400':
+          description: Invalid authorization request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator or attempt authority required
+        '404':
+          description: Connection or active attempt not found
+        '409':
+          description: Connection or authorization changed
+        '422':
+          description: Worker authorization is required or was denied
+        '503':
+          description: MCP authorization unavailable
+  /mcp/connections/{id}/oauth/retry:
+    post:
+      operationId: retryMCPAuthorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPRetryAuthorization'
+      responses:
+        '204':
+          description: MCP authorization operation completed
+        '400':
+          description: Invalid authorization request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator or attempt authority required
+        '404':
+          description: Connection or active attempt not found
+        '409':
+          description: Connection or authorization changed
+        '422':
+          description: Worker authorization is required or was denied
+        '503':
+          description: MCP authorization unavailable
+  /mcp/connections:
+    get:
+      operationId: listMCPConnections
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionPage'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    post:
+      operationId: createMCPConnection
+      parameters:
+        - name: probe
+          in: query
+          description: Check the candidate without saving it
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionForm'
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionResult'
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}:
+    get:
+      operationId: getMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionEditor'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    put:
+      operationId: updateMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: probe
+          in: query
+          description: Check the candidate without saving it
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionForm'
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionResult'
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+    delete:
+      operationId: deleteMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionChange'
+      responses:
+        '204':
+          description: MCP operation completed
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}/selection:
+    put:
+      operationId: selectMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MCPConnectionChange'
+      responses:
+        '204':
+          description: MCP operation completed
+        '202':
+          description: The change was committed but its current state could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPConnectionCommitted'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /mcp/connections/{id}/diagnostic:
+    post:
+      operationId: diagnoseMCPConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: MCP operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MCPDiagnostic'
+        '400':
+          description: Invalid transport, target or value operation
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Connection not found
+        '409':
+          description: Connection or authority version changed
+        '422':
+          description: Worker authorization is required
+        '503':
+          description: MCP operation unavailable
+  /hooks:
+    get:
+      operationId: listHooks
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [all, enabled, disabled]
+            default: all
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Hook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
+    post:
+      operationId: createHook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookForm'
+      responses:
+        '201':
+          description: Hook created
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '422':
+          description: Native tool hooks are unavailable for this provider
+        '503':
+          description: Hook management unavailable
+  /hooks/{name}:
+    get:
+      operationId: getHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Hook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookEditor'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
+    put:
+      operationId: updateHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookForm'
+      responses:
+        '204':
+          description: Hook updated
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '422':
+          description: Native tool hooks are unavailable for this provider
+        '503':
+          description: Hook management unavailable
+    delete:
+      operationId: deleteHook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HookDeleteRequest'
+      responses:
+        '204':
+          description: Hook operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such hook
+        '409':
+          description: Hook conflict or version changed
+        '503':
+          description: Hook management unavailable
+  /aliases:
+    get:
+      operationId: listAliases
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AliasPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    post:
+      operationId: createAlias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasCreateRequest'
+      responses:
+        '201':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+  /aliases/{name}:
+    get:
+      operationId: getAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    put:
+      operationId: retargetAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasRetargetRequest'
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    delete:
+      operationId: deleteAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasDeleteRequest'
+      responses:
+        '204':
+          description: Alias operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+  /providers:
+    get:
+      operationId: listProviders
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    post:
+      operationId: createProvider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderForm'
+      responses:
+        '201':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderWriteResult'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderEditor'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    put:
+      operationId: updateProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderForm'
+      responses:
+        '200':
+          description: Provider operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderWriteResult'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+    delete:
+      operationId: deleteProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderDeleteRequest'
+      responses:
+        '204':
+          description: Provider operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+  /providers/{id}/selection:
+    put:
+      operationId: selectProvider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderSelectRequest'
+      responses:
+        '204':
+          description: Provider operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden or configured provider
+        '404':
+          description: No such provider
+        '409':
+          description: Provider inventory version changed
+        '503':
+          description: Provider management unavailable
+  /schedules:
+    get:
+      operationId: listSchedules
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [all, active, disabled]
+            default: all
+        - name: sort
+          in: query
+          schema:
+            type: string
+            description: Direction of sorting by schedule ID
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Matching schedules in stable ID order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Schedule'
+                  total:
+                    type: integer
+                    minimum: 0
+        '400':
+          description: Invalid query parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions
+        '503':
+          description: Schedule inventory unavailable
+    post:
+      operationId: createSchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateScheduleRequest'
+      responses:
+        '201':
+          description: Schedule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}:
+    get:
+      operationId: getSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: include_deleted
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Schedule details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid query parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Unknown schedule
+        '503':
+          description: Schedule inventory unavailable
+    put:
+      operationId: updateSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateScheduleRequest'
+      responses:
+        '200':
+          description: Schedule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
+    delete:
+      operationId: deleteSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: expected_version
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ScheduleVersion'
+      responses:
+        '204':
+          description: Schedule deleted
+        '400':
+          description: Invalid schedule fields or version
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule
+        '409':
+          description: Schedule ID or version conflict
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}/selection:
+    put:
+      operationId: setScheduleEnabled
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleSelection'
+      responses:
+        '200':
+          description: Schedule operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}/runs:
+    get:
+      operationId: listScheduleRuns
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: before_at
+          in: query
+          schema:
+            type: string
+        - name: before_id
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 99
+            default: 20
+      responses:
+        '200':
+          description: Schedule history in descending request order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRunPage'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+    post:
+      operationId: runSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRunRequest'
+      responses:
+        '200':
+          description: Run admitted or previously admitted under the same key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRun'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}/runs/{run_id}:
+    get:
+      operationId: getScheduleRun
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: One schedule run including guarded input and output
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRunDetail'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Viewer:
+      type: object
+      required: [username, role, navigation]
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+        navigation:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavGroup'
+    NavGroup:
+      type: object
+      required: [id, label, items]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavItem'
+    NavItem:
+      type: object
+      required: [label, href, icon]
+      properties:
+        label:
+          type: string
+        href:
+          type: string
+        icon:
+          type: string
+    Overview:
+      type: object
+      required: [integrations]
+      properties:
+        integrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewIntegration'
+    OverviewIntegration:
+      type: object
+      required: [id, name, mode, route_count, settings, endpoints]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mode:
+          type: string
+        route_count:
+          type: integer
+          minimum: 0
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewSetting'
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewEndpoint'
+    OverviewSetting:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+    OverviewEndpoint:
+      type: object
+      required: [label, url]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+    Agent:
+      type: object
+      required: [profile, provider_id, provider_type, model, reasoning_effort, global_instruction]
+      properties:
+        profile:
+          type: string
+        provider_id:
+          type: string
+        provider_type:
+          type: string
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        global_instruction:
+          type: string
+    Account:
+      type: object
+      required: [username, display_name, role, bindings, sessions]
+      properties:
+        username:
+          type: string
+        display_name:
+          type: string
+        role:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountBinding'
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountSession'
+        next_session:
+          type: string
+        passkey:
+          $ref: '#/components/schemas/AccountPasskeyStatus'
+    AccountBinding:
+      type: object
+      required: [channel, principal, display_name, provider_username, provider_first_name]
+      properties:
+        channel:
+          type: string
+        principal:
+          type: string
+        display_name:
+          type: string
+        provider_username:
+          type: string
+        provider_first_name:
+          type: string
+    AccountSession:
+      type: object
+      required: [id, assurance, current, created_at, last_seen_at, expires_at, device, peer]
+      properties:
+        id:
+          type: string
+        assurance:
+          type: string
+        current:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        device:
+          type: string
+        peer:
+          type: string
+    AccountPasskeyStatus:
+      type: object
+      required: [enabled, available]
+      properties:
+        enabled:
+          type: boolean
+        available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+    AccountPasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    RevokeAccountSessionRequest:
+      type: object
+      required: [confirm_current]
+      properties:
+        confirm_current:
+          type: boolean
+    AccountPasskeyMode:
+      type: string
+      enum: [enable, replace]
+    StartAccountPasskeyRequest:
+      type: object
+      required: [mode, password, confirm, browser, csrf]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AccountPasskeyMode'
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+    FinishAccountPasskeyRequest:
+      type: object
+      required: [mode, transaction, browser, csrf, attestation]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AccountPasskeyMode'
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+        attestation:
+          type: object
+          additionalProperties: true
+    DisableAccountPasskeyRequest:
+      type: object
+      required: [password, confirm]
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+    AccountPasskeyChallenge:
+      type: object
+      required: [transaction, options]
+      properties:
+        transaction:
+          type: string
+        options:
+          type: object
+          additionalProperties: true
+    AccessUser:
+      type: object
+      required: [id, display_name, username, role, status, version, credential_version, credential_state, primary, bindings]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        credential_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        credential_state:
+          type: string
+        primary:
+          type: boolean
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessBinding'
+    AccessBinding:
+      type: object
+      required: [id, channel, principal, display_name, provider_username, provider_first_name]
+      properties:
+        id:
+          type: string
+        channel:
+          type: string
+        principal:
+          type: string
+        display_name:
+          type: string
+        provider_username:
+          type: string
+        provider_first_name:
+          type: string
+    AccessUserPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessUser'
+        total:
+          type: integer
+          minimum: 0
+    AccessUserDetails:
+      type: object
+      required: [user, own, sessions, channels]
+      properties:
+        user:
+          $ref: '#/components/schemas/AccessUser'
+        own:
+          type: boolean
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountSession'
+        next_session:
+          type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessBindingChannel'
+    AccessBindingChannel:
+      type: object
+      required: [channel, bot_name, bot_username, endpoint, ready, disabled, active, pending]
+      properties:
+        channel:
+          type: string
+        bot_name:
+          type: string
+        bot_username:
+          type: string
+        endpoint:
+          type: string
+        ready:
+          type: boolean
+        disabled:
+          type: boolean
+        active:
+          type: boolean
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessInvitation'
+    AccessInvitation:
+      type: object
+      required: [id, version, expires_at, current, expired]
+      properties:
+        id:
+          type: string
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+        expired:
+          type: boolean
+    AccessInvitationReveal:
+      type: object
+      required: [payload, command, dm_command, bot_url, expires_at]
+      properties:
+        payload:
+          type: string
+        command:
+          type: string
+        dm_command:
+          type: string
+        bot_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    CreateAccessUserRequest:
+      type: object
+      required: [display_name, username, role, status, temporary_password]
+      properties:
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        temporary_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    UpdateAccessUserRequest:
+      type: object
+      required: [display_name, username, role, status, expected_version, confirm_bot_impact]
+      properties:
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm_bot_impact:
+          type: boolean
+    ResetAccessCredentialRequest:
+      type: object
+      required: [expected_user_version, expected_credential_version, temporary_password, confirm]
+      properties:
+        expected_user_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        expected_credential_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        temporary_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+    RemoveAccessBindingRequest:
+      type: object
+      required: [expected_version, confirm_bot_impact]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm_bot_impact:
+          type: boolean
+    IssueAccessInvitationRequest:
+      type: object
+      required: [expected_version, replace]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        replace:
+          type: boolean
+    CancelAccessInvitationRequest:
+      type: object
+      required: [version, confirm]
+      properties:
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm:
+          type: boolean
+    AccessRole:
+      type: string
+      enum: [administrator, operator]
+    AccessStatus:
+      type: string
+      enum: [active, disabled]
+    AuditFilterOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: {type: string}
+        label: {type: string}
+    AuditFilterOptions:
+      type: object
+      required: [actions, targets]
+      properties:
+        actions: {type: array, items: {$ref: "#/components/schemas/AuditFilterOption"}}
+        targets: {type: array, items: {$ref: "#/components/schemas/AuditFilterOption"}}
+    AuditEventView:
+      type: object
+      required: [id, action, action_label, outcome, actor_user_id, actor_session_id, actor_name, actor_service_account, target_type, target_id, target_name, occurred_at]
+      properties:
+        id: {type: string}
+        action: {type: string}
+        action_label: {type: string}
+        outcome: {type: string}
+        actor_user_id: {type: string}
+        actor_session_id: {type: string}
+        actor_name: {type: string}
+        actor_service_account: {type: string}
+        target_type: {type: string}
+        target_id: {type: string}
+        target_name: {type: string}
+        occurred_at: {type: string, format: date-time}
+    AuditEventPage:
+      type: object
+      required: [events, next_after_id, options]
+      properties:
+        events: {type: array, items: {$ref: "#/components/schemas/AuditEventView"}}
+        next_after_id: {type: string}
+        options: {$ref: '#/components/schemas/AuditFilterOptions'}
+    ChatSessionSummary:
+      type: object
+      required: [label, channel, locator, title, audience, subdivision, subdivision_label, person, status, end_reason, started, activity, ended, coverage_start, detail_path, message_count, partial]
+      properties:
+        label: {type: string}
+        channel: {type: string}
+        locator: {type: string}
+        title: {type: string}
+        audience: {type: string}
+        subdivision: {type: string}
+        subdivision_label: {type: string}
+        person: {type: string}
+        status: {type: string}
+        end_reason: {type: string}
+        started: {type: string}
+        activity: {type: string}
+        ended: {type: string}
+        coverage_start: {type: string}
+        detail_path: {type: string}
+        message_count: {type: integer, format: int64}
+        partial: {type: boolean}
+    ChatArchivePage:
+      type: object
+      required: [rows, older_path]
+      properties:
+        rows: {type: array, items: {$ref: "#/components/schemas/ChatSessionSummary"}}
+        older_path: {type: string}
+    ChatTranscript:
+      type: object
+      required: [session, messages, back_path, older_path, previous_path, next_path]
+      properties:
+        session: {$ref: '#/components/schemas/ChatSessionSummary'}
+        messages: {type: array, items: {$ref: "#/components/schemas/ChatArchiveMessage"}}
+        back_path: {type: string}
+        older_path: {type: string}
+        previous_path: {type: string}
+        next_path: {type: string}
+    ChatArchiveMessage:
+      type: object
+      required: [role, speaker, principal, username, at, text, attachments]
+      properties:
+        role: {type: string}
+        speaker: {type: string}
+        principal: {type: string}
+        username: {type: string}
+        at: {type: string}
+        text: {type: string}
+        attachments: {type: array, items: {$ref: "#/components/schemas/ChatArchiveAttachment"}}
+    ChatArchiveAttachment:
+      type: object
+      required: [name, kind]
+      properties:
+        name: {type: string}
+        kind: {type: string}
+    MemoryFact:
+      type: object
+      required: [id, fact, created_at]
+      properties:
+        id: {type: string}
+        fact: {type: string}
+        created_at: {type: string}
+    MemoryFactPage:
+      type: object
+      required: [items, total, total_facts, enabled, updated_at]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/MemoryFact"}}
+        total: {type: integer}
+        total_facts: {type: integer}
+        enabled: {type: boolean}
+        updated_at: {type: string}
+    MemoryFactEditor:
+      type: object
+      required: [row, expected_version]
+      properties:
+        row: {$ref: '#/components/schemas/MemoryFact'}
+        expected_version: {type: string}
+    MemoryFactCreate:
+      type: object
+      required: [fact]
+      properties:
+        fact: {type: string}
+    MemoryFactEdit:
+      type: object
+      required: [fact, expected_version]
+      properties:
+        fact: {type: string}
+        expected_version: {type: string}
+    MemoryFactDelete:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version: {type: string}
+        confirm: {type: boolean}
+    InstalledPlugin:
+      type: object
+      required: [name, version, marketplace, description, revision, detail_path, enabled, recovery_pending, declares_balda_extension]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        marketplace: {type: string}
+        description: {type: string}
+        revision: {type: string}
+        detail_path: {type: string}
+        enabled: {type: boolean}
+        recovery_pending: {type: boolean}
+        declares_balda_extension: {type: boolean}
+    InstalledPluginPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/InstalledPlugin"}}
+        total: {type: integer}
+    InstalledPluginDetail:
+      type: object
+      required: [row, expected_state, current_catalog, runtime_health, origin_available, removed, can_enable, revision_current, desired_mcp_servers, ready_mcp_servers, degraded_mcp_servers, revisions, contributions, diagnostics]
+      properties:
+        row: {$ref: '#/components/schemas/InstalledPlugin'}
+        expected_state: {type: string}
+        current_catalog: {type: string}
+        runtime_health: {type: string}
+        origin_available: {type: boolean}
+        removed: {type: boolean}
+        can_enable: {type: boolean}
+        revision_current: {type: boolean}
+        desired_mcp_servers: {type: integer}
+        ready_mcp_servers: {type: integer}
+        degraded_mcp_servers: {type: integer}
+        revisions: {type: array, items: {$ref: "#/components/schemas/PluginRevision"}}
+        contributions: {type: array, items: {$ref: "#/components/schemas/PluginContributionTable"}}
+        diagnostics: {type: array, items: {type: string}}
+    PluginRevision:
+      type: object
+      required: [version, revision, retained_at, available, current]
+      properties:
+        version: {type: string}
+        revision: {type: string}
+        retained_at: {type: string}
+        available: {type: boolean}
+        current: {type: boolean}
+    PluginContribution:
+      type: object
+      required: [name, description, transport]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        transport: {type: string}
+    PluginContributionTable:
+      type: object
+      required: [label, items]
+      properties:
+        label: {type: string}
+        items: {type: array, items: {$ref: "#/components/schemas/PluginContribution"}}
+    PluginReview:
+      type: object
+      required: [name, version, marketplace, description, revision, expected_state, candidate_token, capabilities, diagnostics]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        marketplace: {type: string}
+        description: {type: string}
+        revision: {type: string}
+        expected_state: {type: string}
+        candidate_token: {type: string}
+        capabilities: {$ref: '#/components/schemas/PluginCapabilities'}
+        diagnostics: {type: array, items: {type: string}}
+    PluginCapabilities:
+      type: object
+      required: [commands, skills, mcp_servers, diagnostics]
+      properties:
+        commands: {type: integer}
+        skills: {type: integer}
+        mcp_servers: {type: integer}
+        diagnostics: {type: integer}
+    PluginAction:
+      type: object
+      required: [name, operation, marketplace, expected_state, candidate_token, revision, confirm]
+      properties:
+        name: {type: string}
+        operation: {type: string, enum: [install, upgrade, enable, disable, rollback, remove, recover-publication]}
+        marketplace: {type: string}
+        expected_state: {type: string}
+        candidate_token: {type: string}
+        revision: {type: string}
+        confirm: {type: boolean}
+    PluginActionOutcome:
+      type: object
+      required: [name, recovery_pending]
+      properties:
+        name: {type: string}
+        recovery_pending: {type: boolean}
+    PluginMarketplace:
+      type: object
+      required: [name, source, ref, sparse, detail_path, expected_state, last_attempt, last_successful, resolved_revision, failed, available_plugins]
+      properties:
+        name: {type: string}
+        source: {type: string}
+        ref: {type: string}
+        sparse: {type: string}
+        detail_path: {type: string}
+        expected_state: {type: string}
+        last_attempt: {type: string}
+        last_successful: {type: string}
+        resolved_revision: {type: string}
+        failed: {type: boolean}
+        available_plugins: {type: integer}
+    PluginMarketplaceCandidate:
+      type: object
+      required: [name, version, description, marketplace, revision, review_label, diagnostic, installed_path, installed, reviewable, declares_balda_extension]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        description: {type: string}
+        marketplace: {type: string}
+        revision: {type: string}
+        review_label: {type: string}
+        diagnostic: {type: string}
+        installed_path: {type: string}
+        installed: {type: boolean}
+        reviewable: {type: boolean}
+        declares_balda_extension: {type: boolean}
+    PluginMarketplacePage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/PluginMarketplace"}}
+        total: {type: integer}
+    PluginMarketplaceDetail:
+      type: object
+      required: [row, candidates, failure, diagnostics]
+      properties:
+        row: {$ref: '#/components/schemas/PluginMarketplace'}
+        candidates: {type: array, items: {$ref: "#/components/schemas/PluginMarketplaceCandidate"}}
+        failure: {type: string}
+        diagnostics: {type: string}
+    PluginMarketplaceCreate:
+      type: object
+      required: [name, source, ref, sparse]
+      properties:
+        name: {type: string}
+        source: {type: string}
+        ref: {type: string}
+        sparse: {type: array, items: {type: string}}
+    PluginMarketplaceMutation:
+      type: object
+      required: [expected_state, confirm]
+      properties:
+        expected_state: {type: string}
+        confirm: {type: boolean}
+    SkillRow:
+      type: object
+      required: [name, qualified_id, description, ownership, source_label, revision, current_revision, enabled, pending, detail_path, plugin_path, managed_id]
+      properties:
+        name:
+          type: string
+        qualified_id:
+          type: string
+        description:
+          type: string
+        ownership:
+          type: string
+        source_label:
+          type: string
+        revision:
+          type: string
+        current_revision:
+          type: string
+        enabled:
+          type: boolean
+        pending:
+          type: boolean
+        detail_path:
+          type: string
+        plugin_path:
+          type: string
+        managed_id:
+          type: string
+    SkillMetadata:
+      type: object
+      required: [expected_state, pending, diagnostics]
+      properties:
+        expected_state:
+          type: string
+        pending:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            type: string
+    SkillPage:
+      type: object
+      required: [items, total, metadata]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillRow'
+        total:
+          type: integer
+        metadata:
+          $ref: '#/components/schemas/SkillMetadata'
+    SkillDetail:
+      type: object
+      required: [row, metadata]
+      properties:
+        row:
+          $ref: '#/components/schemas/SkillRow'
+        metadata:
+          $ref: '#/components/schemas/SkillMetadata'
+    SkillReviewRequest:
+      type: object
+      required: [expected_state]
+      properties:
+        expected_state:
+          type: string
+        managed_id:
+          type: string
+          maxLength: 4096
+        source:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+        ref:
+          type: string
+          maxLength: 4096
+        path:
+          type: string
+          maxLength: 4096
+    SkillCandidate:
+      type: object
+      required: [handle, entry, skill_path, resolved_commit, expires_at]
+      properties:
+        handle:
+          type: string
+        entry:
+          $ref: '#/components/schemas/SkillRow'
+        skill_path:
+          type: string
+        resolved_commit:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    SkillAcceptRequest:
+      type: object
+      required: [handle]
+      properties:
+        handle:
+          type: string
+    SkillChangeRequest:
+      type: object
+      required: [expected_state, operation, confirm]
+      properties:
+        expected_state:
+          type: string
+        operation:
+          type: string
+          enum: [enable, disable, remove]
+        confirm:
+          type: boolean
+    SkillExpectedState:
+      type: object
+      required: [expected_state]
+      properties:
+        expected_state:
+          type: string
+    SkillOutcome:
+      type: object
+      required: [path, pending]
+      properties:
+        path:
+          type: string
+        pending:
+          type: boolean
+    WebhookVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
+    WebhookDedupeSource:
+      type: string
+      enum: [request_id, body_sha256, header]
+    WebhookRow:
+      type: object
+      required: [name, url, source, report_to, state, version, enabled, read_only, deleted]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        source:
+          type: string
+        report_to:
+          type: string
+        state:
+          type: string
+        version:
+          $ref: '#/components/schemas/WebhookVersion'
+        enabled:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+    WebhookPage:
+      type: object
+      required: [items, total, url_prefix, missing_public_origin]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookRow'
+        total:
+          type: integer
+        url_prefix:
+          type: string
+        missing_public_origin:
+          type: boolean
+    WebhookEditor:
+      type: object
+      required: [row, name, url_prefix, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header, auth_label, test_key]
+      properties:
+        row:
+          $ref: '#/components/schemas/WebhookRow'
+        name:
+          type: string
+        url_prefix:
+          type: string
+        prompt_template:
+          type: string
+        report_to:
+          type: string
+        ack_on_delivery:
+          type: boolean
+        dedupe_source:
+          $ref: '#/components/schemas/WebhookDedupeSource'
+        dedupe_header:
+          type: string
+        auth_label:
+          type: string
+        test_key:
+          type: string
+    WebhookForm:
+      type: object
+      required: [name, expected_version, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header]
+      properties:
+        name:
+          type: string
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        prompt_template:
+          type: string
+        report_to:
+          type: string
+        ack_on_delivery:
+          type: boolean
+        dedupe_source:
+          $ref: '#/components/schemas/WebhookDedupeSource'
+        dedupe_header:
+          type: string
+    WebhookChange:
+      type: object
+      required: [expected_version, enabled, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        enabled:
+          type: boolean
+        confirm:
+          type: boolean
+    WebhookSecret:
+      type: object
+      required: [name, url, secret]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        secret:
+          type: string
+    WebhookTest:
+      type: object
+      required: [expected_version, body, request_key, confirm, confirm_disabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        body:
+          type: string
+          maxLength: 1048576
+        request_key:
+          type: string
+        confirm:
+          type: boolean
+        confirm_disabled:
+          type: boolean
+    WebhookTestResult:
+      type: object
+      required: [job_id, duplicate]
+      properties:
+        job_id:
+          type: string
+        duplicate:
+          type: boolean
+    WebhookHistoryRow:
+      type: object
+      required: [job_id, requested, source, state, delivery_state]
+      properties:
+        job_id:
+          type: string
+        requested:
+          type: string
+          format: date-time
+        source:
+          type: string
+        state:
+          type: string
+        delivery_state:
+          type: string
+    WebhookHistoryCursor:
+      type: object
+      required: [before_at, before_job_id]
+      properties:
+        before_at:
+          type: string
+          format: date-time
+        before_job_id:
+          type: string
+    WebhookHistoryPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookHistoryRow'
+        next:
+          $ref: '#/components/schemas/WebhookHistoryCursor'
+    WebhookHistoryDetail:
+      type: object
+      required: [job_id, source, requested, state, input, input_available, output, has_report_to, report_to, delivery_state, delivery_payload]
+      properties:
+        job_id:
+          type: string
+        source:
+          type: string
+        requested:
+          type: string
+          format: date-time
+        state:
+          type: string
+        input:
+          type: string
+        input_available:
+          type: boolean
+        output:
+          type: string
+        has_report_to:
+          type: boolean
+        report_to:
+          type: string
+        delivery_state:
+          type: string
+        delivery_payload:
+          type: string
+    MCPBeginAuthorization:
+      type: object
+      required: [flow, client_id, client_auth_method, client_secret]
+      properties:
+        flow:
+          type: string
+          enum: [browser, device]
+        connection_id:
+          type: string
+        definition:
+          $ref: '#/components/schemas/MCPConnectionForm'
+        client_id:
+          type: string
+          maxLength: 1024
+        client_auth_method:
+          type: string
+          enum: [none, client_secret_basic, client_secret_post]
+        client_secret:
+          type: string
+          writeOnly: true
+          maxLength: 16384
+        scopes:
+          type: array
+          items:
+            type: string
+    MCPAuthorizationStarted:
+      type: object
+      required: [id, connection_id, expires_at]
+      properties:
+        id:
+          type: string
+        connection_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        browser:
+          $ref: '#/components/schemas/MCPBrowserStart'
+        device:
+          $ref: '#/components/schemas/MCPDeviceInstructions'
+    MCPBrowserStart:
+      type: object
+      required: [authorization_url, callback_path, callback_secure, callback_ticket]
+      properties:
+        authorization_url:
+          type: string
+        callback_path:
+          type: string
+        callback_secure:
+          type: boolean
+        callback_ticket:
+          type: string
+    MCPDeviceInstructions:
+      type: object
+      required: [verification_uri, verification_uri_complete, user_code]
+      properties:
+        verification_uri:
+          type: string
+        verification_uri_complete:
+          type: string
+        user_code:
+          type: string
+    MCPDeviceStatus:
+      type: object
+      required: [id, connection_id, expires_at, status]
+      properties:
+        id:
+          type: string
+        connection_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, authorized, denied, expired, failed]
+    MCPAuthorizationAttempt:
+      type: object
+      required: [id, device, expires_at]
+      properties:
+        id:
+          type: string
+        device:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+    MCPRevokeAuthorization:
+      type: object
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+    MCPRetryAuthorization:
+      type: object
+      required: [expected_revision]
+      properties:
+        expected_revision:
+          type: string
+          minLength: 1
+    MCPVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
+    MCPTransport:
+      type: string
+      enum: [stdio, http, sse]
+    MCPValueKind:
+      type: string
+      enum: [literal, protected, environment]
+    MCPBinding:
+      type: object
+      required: [key, kind]
+      properties:
+        key:
+          type: string
+        kind:
+          $ref: '#/components/schemas/MCPValueKind'
+    MCPValueEdit:
+      type: object
+      required: [key, kind, operation, value]
+      properties:
+        key:
+          type: string
+        kind:
+          $ref: '#/components/schemas/MCPValueKind'
+        operation:
+          type: string
+          enum: [keep, set, remove]
+        value:
+          type: string
+          writeOnly: true
+    MCPDiagnostic:
+      type: object
+      required: [succeeded, tool_count, checked_at]
+      properties:
+        succeeded:
+          type: boolean
+        tool_count:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+    MCPConnectionRow:
+      type: object
+      required: [id, public_id, version, revision, source, transport, endpoint, targets, state, authorization, recovery, enabled, ready,
+        read_only, deleted, tool_count]
+      properties:
+        id:
+          type: string
+        public_id:
+          type: string
+        version:
+          $ref: '#/components/schemas/MCPVersion'
+        revision:
+          type: string
+        source:
+          type: string
+        transport:
+          $ref: '#/components/schemas/MCPTransport'
+        endpoint:
+          type: string
+        targets:
+          type: string
+        state:
+          type: string
+        authorization:
+          type: string
+        recovery:
+          type: string
+        enabled:
+          type: boolean
+        ready:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+        tool_count:
+          type: integer
+        last_diagnostic:
+          $ref: '#/components/schemas/MCPDiagnostic'
+    MCPConnectionPage:
+      type: object
+      required: [items, total, providers, authorization_enabled]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPConnectionRow'
+        total:
+          type: integer
+        providers:
+          type: array
+          items:
+            type: string
+        authorization_enabled:
+          type: boolean
+    MCPConnectionEditor:
+      type: object
+      required: [row, command, directory, args, url, targets_all, provider_choices, providers, env, headers, diagnostic_available, authorization_enabled, authorization_available, can_disconnect, can_retry, client_id, scopes]
+      properties:
+        row:
+          $ref: '#/components/schemas/MCPConnectionRow'
+        command:
+          type: string
+        directory:
+          type: string
+        args:
+          type: string
+        url:
+          type: string
+        targets_all:
+          type: boolean
+        provider_choices:
+          type: array
+          items:
+            type: string
+        providers:
+          type: array
+          items:
+            type: string
+        env:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPBinding'
+        headers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MCPBinding'
+        diagnostic_available:
+          type: boolean
+        authorization_enabled:
+          type: boolean
+        authorization_available:
+          type: boolean
+        can_disconnect:
+          type: boolean
+        can_retry:
+          type: boolean
+        client_id:
+          type: string
+        scopes:
+          type: string
+        attempt:
+          $ref: '#/components/schemas/MCPAuthorizationAttempt'
+    MCPConnectionForm:
+      type: object
+      required: [public_id, expected_version, transport, command, directory, args, url, targets_all, providers, env, headers]
+      properties:
+        public_id:
+          type: string
+          maxLength: 128
+        expected_version:
+          $ref: '#/components/schemas/MCPVersion'
+        transport:
+          $ref: '#/components/schemas/MCPTransport'
+        command:
+          type: string
+        directory:
+          type: string
+        args:
+          type: string
+        url:
+          type: string
+        targets_all:
+          type: boolean
+        providers:
+          type: array
+          items:
+            type: string
+        env:
+          type: array
+          maxItems: 258
+          items:
+            $ref: '#/components/schemas/MCPValueEdit'
+        headers:
+          type: array
+          maxItems: 258
+          items:
+            $ref: '#/components/schemas/MCPValueEdit'
+    MCPConnectionResult:
+      type: object
+      required: [id, tool_count]
+      properties:
+        id:
+          type: string
+        tool_count:
+          type: integer
+    MCPConnectionCommitted:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    MCPConnectionChange:
+      type: object
+      required: [expected_version, enabled, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/MCPVersion'
+        enabled:
+          type: boolean
+        confirm:
+          type: boolean
+    HookVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,18})$'
+    HookEvent:
+      type: string
+      enum: [SessionStart, UserPromptSubmit, Stop, SessionEnd, PreToolUse, PostToolUse]
+    HookMetadata:
+      type: object
+      required: [version, events, capabilities]
+      properties:
+        version:
+          $ref: '#/components/schemas/HookVersion'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/HookEvent'
+        capabilities:
+          type: string
+    HookRow:
+      type: object
+      required: [name, event, provider, enabled]
+      properties:
+        name:
+          type: string
+        event:
+          $ref: '#/components/schemas/HookEvent'
+        provider:
+          type: string
+        enabled:
+          type: boolean
+    HookPage:
+      type: object
+      required: [items, total, metadata]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HookRow'
+        total:
+          type: integer
+        metadata:
+          $ref: '#/components/schemas/HookMetadata'
+    HookEditor:
+      type: object
+      required: [definition, metadata]
+      properties:
+        definition:
+          $ref: '#/components/schemas/HookForm'
+        metadata:
+          $ref: '#/components/schemas/HookMetadata'
+    HookForm:
+      type: object
+      required: [name, event, provider, enabled, command, args, matcher, timeout_seconds, expected_version]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        event:
+          $ref: '#/components/schemas/HookEvent'
+        provider:
+          type: string
+          maxLength: 128
+        enabled:
+          type: boolean
+        command:
+          type: string
+          maxLength: 4096
+        args:
+          type: array
+          maxItems: 32
+          items:
+            type: string
+            maxLength: 8192
+        matcher:
+          type: string
+          maxLength: 256
+        timeout_seconds:
+          type: integer
+          minimum: 0
+        expected_version:
+          $ref: '#/components/schemas/HookVersion'
+    HookDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/HookVersion'
+        confirm:
+          type: boolean
+    Alias:
+      type: object
+      required: [name, locator_ref, version]
+      properties:
+        name:
+          type: string
+        locator_ref:
+          type: string
+        version:
+          $ref: '#/components/schemas/AliasVersion'
+    AliasPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alias'
+        total:
+          type: integer
+    AliasVersion:
+      type: string
+      pattern: '^[1-9][0-9]{0,19}$'
+    AliasCreateRequest:
+      type: object
+      required: [name, locator_ref]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        locator_ref:
+          type: string
+          minLength: 1
+          maxLength: 512
+    AliasRetargetRequest:
+      type: object
+      required: [expected_version, locator_ref]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/AliasVersion'
+        locator_ref:
+          type: string
+          minLength: 1
+          maxLength: 512
+    AliasDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/AliasVersion'
+        confirm:
+          type: boolean
+    ProviderRow:
+      type: object
+      required: [id, source, type, model_or_mode, members, state, revision, reproducible, read_only, deleted, enabled, version]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        type:
+          type: string
+        model_or_mode:
+          type: string
+        members:
+          type: string
+        state:
+          type: string
+        revision:
+          type: string
+        reproducible:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+        enabled:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/ProviderVersion'
+    ProviderType:
+      type: object
+      required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id]
+      properties:
+        type:
+          type: string
+        driver_class:
+          type: string
+        show_api_key:
+          type: boolean
+        require_api_key:
+          type: boolean
+        show_environment:
+          type: boolean
+        show_reasoning:
+          type: boolean
+        show_timeout:
+          type: boolean
+        show_bridge_version:
+          type: boolean
+        show_registry_id:
+          type: boolean
+    ProviderEditor:
+      type: object
+      required: [row, driver, settings, has_api_key, environment_names]
+      properties:
+        row:
+          $ref: '#/components/schemas/ProviderRow'
+        driver:
+          $ref: '#/components/schemas/ProviderType'
+        settings:
+          $ref: '#/components/schemas/ProviderSettings'
+        has_api_key:
+          type: boolean
+        environment_names:
+          type: array
+          items:
+            type: string
+    ProviderSettings:
+      type: object
+      required: [model, reasoning_effort, mode, timeout, bridge_version, registry_id, model_config_id, reasoning_effort_config_id, extra_args, inherit_env, pool_members, mcp_servers, system_instructions]
+      properties:
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        mode:
+          type: string
+        timeout:
+          type: string
+        bridge_version:
+          type: string
+        registry_id:
+          type: string
+        model_config_id:
+          type: string
+        reasoning_effort_config_id:
+          type: string
+        extra_args:
+          type: string
+        inherit_env:
+          type: string
+        pool_members:
+          type: string
+        mcp_servers:
+          type: string
+        system_instructions:
+          type: string
+    ProviderPage:
+      type: object
+      required: [items, total, version, types]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderRow'
+        total:
+          type: integer
+          minimum: 0
+        version:
+          $ref: '#/components/schemas/ProviderVersion'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderType'
+    ProviderForm:
+      type: object
+      required: [id, type, expected_version]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        mode:
+          type: string
+        timeout:
+          type: string
+        bridge_version:
+          type: string
+        registry_id:
+          type: string
+        model_config_id:
+          type: string
+        reasoning_effort_config_id:
+          type: string
+        extra_args:
+          type: string
+        inherit_env:
+          type: string
+        pool_members:
+          type: string
+        mcp_servers:
+          type: string
+        system_instructions:
+          type: string
+        api_key_action:
+          type: string
+          enum: [keep, replace, clear]
+        api_key:
+          type: string
+        environment_action:
+          type: string
+          enum: [keep, replace, clear]
+        environment:
+          type: string
+    ProviderDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        confirm:
+          type: boolean
+    ProviderSelectRequest:
+      type: object
+      required: [expected_version, confirm, enabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ProviderVersion'
+        confirm:
+          type: boolean
+        enabled:
+          type: boolean
+    ProviderWriteResult:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+    ProviderVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
+    Schedule:
+      type: object
+      required: [id, cron, state]
+      properties:
+        id:
+          type: string
+        cron:
+          type: string
+        state:
+          type: string
+          enum: [active, disabled]
+        archived:
+          type: boolean
+        source:
+          type: string
+        next_run_at:
+          type: string
+          format: date-time
+        last_run_at:
+          type: string
+          format: date-time
+        report_to:
+          type: string
+          description: Configured delivery alias or public locator returned in the schedule inventory.
+        definition:
+          $ref: '#/components/schemas/ScheduleDefinition'
+    ScheduleDefinition:
+      type: object
+      required: [source, version, report_to, content, keep_session]
+      properties:
+        source:
+          type: string
+        version:
+          type: string
+          pattern: '^(0|[1-9][0-9]{0,18})$'
+        report_to:
+          type: string
+        content:
+          type: string
+        keep_session:
+          type: boolean
+    ScheduleVersion:
+      type: string
+      pattern: '^[1-9][0-9]{0,18}$'
+    CreateScheduleRequest:
+      type: object
+      required: [id, cron, report_to, content, keep_session]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        cron:
+          type: string
+          minLength: 1
+          maxLength: 128
+        report_to:
+          type: string
+          maxLength: 512
+        content:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        keep_session:
+          type: boolean
+    UpdateScheduleRequest:
+      type: object
+      required: [expected_version, cron, report_to, content, keep_session]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        cron:
+          type: string
+          minLength: 1
+          maxLength: 128
+        report_to:
+          type: string
+          maxLength: 512
+        content:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        keep_session:
+          type: boolean
+    ScheduleSelection:
+      type: object
+      required: [expected_version, enabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        enabled:
+          type: boolean
+    ScheduleRunRequest:
+      type: object
+      required: [request_key, confirm_disabled]
+      properties:
+        request_key:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{8,128}$'
+        confirm_disabled:
+          type: boolean
+    ScheduleRunPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleRun'
+        next_before_at:
+          type: string
+        next_before_id:
+          type: string
+    ScheduleRun:
+      type: object
+      required: [id, requested_at, trigger, state]
+      properties:
+        id:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        due_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        trigger:
+          type: string
+        state:
+          type: string
+        failure:
+          type: string
+    ScheduleRunDetail:
+      type: object
+      required: [run, report_to, input, output]
+      properties:
+        run:
+          $ref: '#/components/schemas/ScheduleRun'
+        report_to:
+          type: string
+        input:
+          type: string
+        output:
+          type: string
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      - browser
+      - csrf
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+    VerifyRequest:
+      type: object
+      required:
+      - transaction
+      - browser
+      - csrf
+      - assertion
+      properties:
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+        assertion:
+          type: object
+          additionalProperties: true
+    RefreshRequest:
+      type: object
+      required:
+      - refreshToken
+      - csrfToken
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        csrfToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+    SessionCredentials:
+      type: object
+      required:
+      - accessToken
+      - refreshToken
+      - csrfToken
+      - accessExpiresAt
+      - refreshExpiresAt
+      - assurance
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        csrfToken:
+          type: string
+          minLength: 1
+          maxLength: 256
+        accessExpiresAt:
+          type: string
+          format: date-time
+        refreshExpiresAt:
+          type: string
+          format: date-time
+        assurance:
+          type: string
+    PendingLogin:
+      type: object
+      required:
+      - transaction
+      - options
+      properties:
+        transaction:
+          type: string
+          minLength: 1
+          maxLength: 128
+        options:
+          type: object
+          additionalProperties: true

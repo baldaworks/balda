@@ -19,6 +19,19 @@ type sqlScheduleManagementStore struct {
 var _ ScheduleManagementStore = (*sqlScheduleManagementStore)(nil)
 
 func (s *sqlScheduleManagementStore) CheckAuthority(ctx context.Context, a schedulecmd.Authority) error {
+	if a.ServiceAccountDigest != "" {
+		role, err := s.users.ServiceAccountRole(ctx, a.ServiceAccountDigest)
+		if errors.Is(err, usercmd.ErrNotFound) {
+			return schedulecmd.ErrForbidden
+		}
+		if err != nil {
+			return schedulecmd.ErrUnavailable
+		}
+		if role != usercmd.RoleAdministrator {
+			return schedulecmd.ErrForbidden
+		}
+		return nil
+	}
 	if err := validateScheduleAuthority(a); err != nil {
 		return err
 	}
@@ -95,7 +108,7 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 	}
 	audit := m.Audit
 	audit.Reason = scheduleMutationReason(m)
-	if err := s.users.insertAudit(ctx, tx, audit); err != nil {
+	if err := s.users.insertAudit(ctx, tx, authority.attributeAudit(audit)); err != nil {
 		return schedulecmd.ErrUnavailable
 	}
 	if err := authority.checkTime(m.Authority); err != nil {
@@ -109,7 +122,7 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 
 // AdmitManualRun makes the run intent and audit event one authority-checked write.
 func (s *sqlScheduleManagementStore) AdmitManualRun(ctx context.Context, a ScheduleManualAdmission) (bool, error) {
-	if err := validateScheduleAuthority(a.Authority); err != nil {
+	if err := validateSchedulePrincipal(a.Authority); err != nil {
 		return false, err
 	}
 	if err := validateScheduleRun(a.Run); err != nil || a.Run.Trigger != ScheduleRunTriggerManual ||
@@ -190,7 +203,7 @@ func (s *sqlScheduleManagementStore) AdmitManualRun(ctx context.Context, a Sched
 	}
 	audit := a.Audit
 	audit.Reason = "Schedule run requested"
-	if err := s.users.insertAudit(ctx, tx, audit); err != nil {
+	if err := s.users.insertAudit(ctx, tx, authority.attributeAudit(audit)); err != nil {
 		return false, schedulecmd.ErrUnavailable
 	}
 	if err := authority.checkTime(a.Authority); err != nil {
@@ -224,7 +237,7 @@ func scheduleMutationReason(m ScheduleMutation) string {
 
 func validateScheduleMutation(m ScheduleMutation) error {
 	r, a := m.Record, m.Authority
-	if err := validateScheduleAuthority(a); err != nil {
+	if err := validateSchedulePrincipal(a); err != nil {
 		return err
 	}
 	if strings.TrimSpace(r.JobID) == "" || len(r.JobID) > 128 || r.Source != ScheduledJobSourceManaged ||
@@ -259,8 +272,18 @@ func validateScheduleMutation(m ScheduleMutation) error {
 	return nil
 }
 
+func validateSchedulePrincipal(a schedulecmd.Authority) error {
+	if a.ServiceAccountDigest == "" {
+		return validateScheduleAuthority(a)
+	}
+	if a.At.IsZero() || a.UserID != "" || a.SessionID != "" {
+		return schedulecmd.ErrInvalid
+	}
+	return nil
+}
+
 func validateScheduleAuthority(a schedulecmd.Authority) error {
-	if a.UserID == "" || a.UserVersion == 0 || a.CredentialVersion == 0 ||
+	if a.ServiceAccountDigest != "" || a.UserID == "" || a.UserVersion == 0 || a.CredentialVersion == 0 ||
 		a.SessionID == "" || a.SessionVersion == 0 || a.At.IsZero() {
 		return schedulecmd.ErrInvalid
 	}
@@ -268,10 +291,26 @@ func validateScheduleAuthority(a schedulecmd.Authority) error {
 }
 
 type lockedScheduleAuthority struct {
-	browser lockedBrowserAuthority
+	browser        lockedBrowserAuthority
+	serviceAccount string
 }
 
 func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql.Tx, a schedulecmd.Authority) (lockedScheduleAuthority, error) {
+	if a.ServiceAccountDigest != "" {
+		var name string
+		var role usercmd.Role
+		err := tx.QueryRowContext(ctx, s.users.bind(`SELECT name, role FROM balda_core_service_accounts
+			WHERE token_digest = ?`)+s.users.forUpdate, a.ServiceAccountDigest).Scan(&name, &role)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
+		case err != nil:
+			return lockedScheduleAuthority{}, schedulecmd.ErrUnavailable
+		case role != usercmd.RoleAdministrator:
+			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
+		}
+		return lockedScheduleAuthority{serviceAccount: name}, nil
+	}
 	locked, err := s.users.checkBrowserAuthority(ctx, tx, scheduleBrowserAuthority(a))
 	if err != nil {
 		return lockedScheduleAuthority{}, scheduleAuthorityError(err)
@@ -279,7 +318,19 @@ func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql
 	return lockedScheduleAuthority{browser: locked}, nil
 }
 
+func (a lockedScheduleAuthority) attributeAudit(event usercmd.AuditEvent) usercmd.AuditEvent {
+	if a.serviceAccount != "" {
+		// The identity comes from the locked credential row, never from the request.
+		event.ActorUserID = "service-account:" + a.serviceAccount
+		event.Source = "core-service-account"
+	}
+	return event
+}
+
 func (a lockedScheduleAuthority) checkTime(request schedulecmd.Authority) error {
+	if a.serviceAccount != "" {
+		return nil
+	}
 	if err := a.browser.checkTime(scheduleBrowserAuthority(request)); err != nil {
 		return scheduleAuthorityError(err)
 	}

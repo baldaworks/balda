@@ -92,7 +92,7 @@ func (a *httpApp) mcpDiagnostic(w http.ResponseWriter, r *http.Request) {
 		a.mcpError(w, r, a.mcpBasePage(r, principal), mcpcmd.ErrUnavailable)
 		return
 	}
-	_, diagnosticErr := a.mcp.DiagnoseCurrent(r.Context(), r.PathValue("connection_id"), a.mcpAuthority(principal))
+	_, diagnosticErr := a.mcp.DiagnoseCurrent(r.Context(), r.PathValue("connection_id"), mcpAuthority(principal))
 	page, err := a.mcpView(r, principal)
 	if err != nil {
 		a.mcpError(w, r, page, err)
@@ -154,7 +154,7 @@ func (a *httpApp) mcpView(r *http.Request, p security.Principal) (webui.Page, er
 	page.MCP.Editor.Row.DetailPath = lifecyclePath(page.MCP.Editor.Row.DetailPath, selected)
 	page.MCP.Editor.DiagnosticPath = lifecyclePath(page.MCP.Editor.DiagnosticPath, selected)
 	if a.mcpAuthorizations != nil && page.MCP.Editor.AuthorizationAvailable {
-		attempt, found, err := a.mcpAuthorizations.CurrentAttempt(r.Context(), id, a.mcpAuthority(p))
+		attempt, found, err := a.mcpAuthorizations.CurrentAttempt(r.Context(), id, mcpAuthority(p))
 		if err != nil {
 			return page, err
 		}
@@ -187,7 +187,7 @@ func (a *httpApp) mcpMutation(w http.ResponseWriter, r *http.Request) (url.Value
 		a.mcpError(w, r, page, mcpcmd.ErrForbidden)
 		return nil, page, mcpcmd.Authority{}, false
 	}
-	authority := a.mcpAuthority(p)
+	authority := mcpAuthority(p)
 	return form, page, authority, true
 }
 

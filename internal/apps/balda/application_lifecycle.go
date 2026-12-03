@@ -326,6 +326,13 @@ func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (
 	if err := p.HTTPRegistry.AddBackoffice("backoffice", handler); err != nil {
 		return nil, err
 	}
+	core, err := p.Backoffice.CoreHandler()
+	if err != nil {
+		return nil, err
+	}
+	if err := p.HTTPRegistry.AddCore("core", core); err != nil {
+		return nil, err
+	}
 	for _, provider := range p.GatewayCallbacks {
 		callbacks, err := provider(ctx)
 		if err != nil {

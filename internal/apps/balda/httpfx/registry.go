@@ -22,6 +22,8 @@ type route struct {
 // Registry checks path ownership before assembling the shared HTTP handler.
 // Build it before listening; do not mutate it after calling Handler.
 type Registry struct {
+	corePath       string
+	core           route
 	backofficePath string
 	webhookPath    string
 	gatewayPath    string
@@ -37,6 +39,7 @@ func NewRegistry(basePath string) (*Registry, error) {
 		return nil, fmt.Errorf("invalid shared http base path %q", basePath)
 	}
 	return &Registry{
+		corePath:       basePath + "/api/core/v1",
 		backofficePath: basePath + "/backoffice",
 		webhookPath:    basePath + "/webhooks",
 		gatewayPath:    basePath + "/gateway",
@@ -56,6 +59,18 @@ func (r *Registry) AddBackoffice(owner string, handler http.Handler) error {
 	return nil
 }
 
+// AddCore mounts the management API with its version prefix stripped.
+func (r *Registry) AddCore(owner string, handler http.Handler) error {
+	if err := validateContribution(owner, handler); err != nil {
+		return err
+	}
+	if r.core.handler != nil {
+		return routeConflict(r.corePath, owner, r.core.owner)
+	}
+	r.core = route{owner: owner, handler: http.StripPrefix(r.corePath, handler)}
+	return nil
+}
+
 // AddGateway registers one exact callback path.
 func (r *Registry) AddGateway(owner, routePath string, handler http.Handler) error {
 	if err := validateContribution(owner, handler); err != nil {
@@ -66,6 +81,9 @@ func (r *Registry) AddGateway(owner, routePath string, handler http.Handler) err
 	}
 	if existing, exists := r.exact[routePath]; exists {
 		return routeConflict(routePath, owner, existing.owner)
+	}
+	if within(routePath, r.corePath) {
+		return routeConflict(routePath, owner, areaOwner(r.core.owner, "core"))
 	}
 	if within(routePath, r.backofficePath) {
 		return routeConflict(routePath, owner, areaOwner(r.backoffice.owner, "backoffice"))
@@ -106,10 +124,19 @@ func (r *Registry) Handler() http.Handler {
 	for routePath, contribution := range r.exact {
 		exact[routePath] = contribution
 	}
+	core, corePath := r.core, r.corePath
 	backoffice, webhooks, lookup := r.backoffice, r.webhooks, r.lookup
 	backofficePath, gatewayPath, webhookPath := r.backofficePath, r.gatewayPath, r.webhookPath
 	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
+		if within(path, corePath) {
+			if core.handler == nil {
+				http.NotFound(w, request)
+			} else {
+				core.handler.ServeHTTP(w, request)
+			}
+			return
+		}
 		if within(path, backofficePath) {
 			if backoffice.handler != nil {
 				backoffice.handler.ServeHTTP(w, request)

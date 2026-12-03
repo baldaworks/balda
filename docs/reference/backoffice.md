@@ -1040,6 +1040,10 @@ escaped. Forms use the current CSRF token and same-origin guard, and durable
 writes recheck current administrator, credential, MFA and browser-session
 versions. Session refresh returns to the requested Schedules page.
 
+The versioned Core schedule inventory at `/api/core/v1/schedules` exposes
+`report_to` when a delivery alias or locator is configured. The list response
+omits instruction content.
+
 The inventory defaults to **Active**; **Deleted** and **All** expose archived
 managed definitions and their retained history. Creating the same ID after a
 managed deletion recreates it at a newer generation with the newly submitted
