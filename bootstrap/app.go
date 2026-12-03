@@ -3,7 +3,9 @@ package bootstrap
 import (
 	"context"
 	"hash/maphash"
+	"net/http"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/baldaworks/backoffice-v2/resources"
@@ -31,7 +33,20 @@ func Options() laravel.Options {
 				}
 				return next(r)
 			}))
-			m.Replace(middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment"}})
+			for index, handler := range m.Global {
+				if _, ok := handler.(middleware.TrimStrings); !ok {
+					continue
+				}
+				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment"}}
+				m.Global[index] = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+					if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/v2/mcp/connections") {
+						// MCP arguments and binding values are passed verbatim.
+						return next(r)
+					}
+					return trim.Handle(r, next)
+				})
+				break
+			}
 			serializeSessions(&m.Web)
 			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})
 		},
