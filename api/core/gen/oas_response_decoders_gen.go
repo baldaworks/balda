@@ -108,6 +108,74 @@ func decodeCreateAccessUserResponse(resp *http.Response) (res CreateAccessUserRe
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateAliasResponse(resp *http.Response) (res CreateAliasRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response Alias
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateAliasBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateAliasUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateAliasForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateAliasNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateAliasConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CreateAliasServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -228,6 +296,33 @@ func decodeCreateScheduleResponse(resp *http.Response) (res CreateScheduleRes, _
 	case 503:
 		// Code 503.
 		return &CreateScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeDeleteAliasResponse(resp *http.Response) (res DeleteAliasRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DeleteAliasNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteAliasBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteAliasUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteAliasForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteAliasNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteAliasConflict{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteAliasServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -604,6 +699,74 @@ func decodeGetAgentResponse(resp *http.Response) (res GetAgentRes, _ error) {
 	case 503:
 		// Code 503.
 		return &GetAgentServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetAliasResponse(resp *http.Response) (res GetAliasRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response Alias
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetAliasBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetAliasUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetAliasForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetAliasNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetAliasConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetAliasServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1041,6 +1204,74 @@ func decodeListAccessUsersResponse(resp *http.Response) (res ListAccessUsersRes,
 	case 503:
 		// Code 503.
 		return &ListAccessUsersServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListAliasesResponse(resp *http.Response) (res ListAliasesRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AliasPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListAliasesBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListAliasesUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListAliasesForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListAliasesNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListAliasesConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListAliasesServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1571,6 +1802,74 @@ func decodeResetAccessCredentialResponse(resp *http.Response) (res ResetAccessCr
 	case 503:
 		// Code 503.
 		return &ResetAccessCredentialServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRetargetAliasResponse(resp *http.Response) (res RetargetAliasRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response Alias
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RetargetAliasBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RetargetAliasUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RetargetAliasForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RetargetAliasNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RetargetAliasConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RetargetAliasServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

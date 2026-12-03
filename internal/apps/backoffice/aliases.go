@@ -59,7 +59,7 @@ func (a *httpApp) aliasesView(r *http.Request, p security.Principal) (webui.Page
 	}
 	name := r.PathValue("alias_name")
 	if name != "" {
-		record, err := a.aliases.Get(r.Context(), name, a.aliasAuthority(p))
+		record, err := a.aliases.Get(r.Context(), name, aliasAuthority(p))
 		if err != nil {
 			return page, err
 		}
@@ -72,7 +72,7 @@ func (a *httpApp) aliasesView(r *http.Request, p security.Principal) (webui.Page
 		page.Aliases = &webui.AliasesView{Editor: webui.ProjectAliasEditor(aliascmd.Record{}, true)}
 		return page, nil
 	}
-	records, err := a.aliases.List(r.Context(), a.aliasAuthority(p))
+	records, err := a.aliases.List(r.Context(), aliasAuthority(p))
 	if err != nil {
 		return page, err
 	}
@@ -84,7 +84,7 @@ func (a *httpApp) aliasesView(r *http.Request, p security.Principal) (webui.Page
 	return page, nil
 }
 
-func (a *httpApp) aliasAuthority(p security.Principal) aliascmd.Authority {
+func aliasAuthority(p security.Principal) aliascmd.Authority {
 	return aliascmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
@@ -100,7 +100,7 @@ func (a *httpApp) aliasMutation(w http.ResponseWriter, r *http.Request) (url.Val
 		a.aliasError(w, r, page, err)
 		return nil, page, aliascmd.Authority{}, false
 	}
-	return form, page, a.aliasAuthority(p), true
+	return form, page, aliasAuthority(p), true
 }
 
 func (a *httpApp) aliasCreate(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +117,7 @@ func (a *httpApp) aliasRetarget(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	version, err := aliasVersion(form)
+	version, err := aliasVersion(form.Get("expected_version"))
 	if err != nil {
 		a.aliasError(w, r, page, err)
 		return
@@ -132,7 +132,7 @@ func (a *httpApp) aliasDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	version, err := aliasVersion(form)
+	version, err := aliasVersion(form.Get("expected_version"))
 	if err != nil || form.Get("confirm") != checkedFormValue {
 		a.aliasError(w, r, page, aliascmd.ErrInvalid)
 		return
@@ -141,8 +141,8 @@ func (a *httpApp) aliasDelete(w http.ResponseWriter, r *http.Request) {
 	a.aliasResult(w, r, page, "", err)
 }
 
-func aliasVersion(form url.Values) (uint64, error) {
-	version, err := strconv.ParseUint(strings.TrimSpace(form.Get("expected_version")), 10, 64)
+func aliasVersion(value string) (uint64, error) {
+	version, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
 	if err != nil || version == 0 {
 		return 0, aliascmd.ErrInvalid
 	}
@@ -184,7 +184,7 @@ func retainAliasDraft(page *webui.Page, form url.Values) {
 	editor := page.Aliases.Editor
 	if editor.New {
 		editor.Row.Name = strings.TrimSpace(form.Get("name"))
-	} else if version, err := aliasVersion(form); err == nil {
+	} else if version, err := aliasVersion(form.Get("expected_version")); err == nil {
 		editor.Row.Version = version
 	}
 	editor.Row.LocatorRef = strings.TrimSpace(form.Get("locator_ref"))

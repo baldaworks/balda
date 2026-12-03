@@ -12,6 +12,7 @@ import (
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/balda/aliases"
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
@@ -510,4 +511,64 @@ func TestCoreProvidersAdministration(t *testing.T) {
 	require.Contains(t, string(body), "FIXTURE_ENV")
 	require.NotContains(t, string(body), "fixture-protected-value")
 	req(http.MethodPut, "/configured", &input, http.StatusForbidden)
+}
+
+func TestCoreAliasesAdministration(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	tokens := map[usercmd.Role]string{}
+	for _, role := range []usercmd.Role{usercmd.RoleAdministrator, usercmd.RoleOperator} {
+		user := bootstrapTestUser(string(role), usercmd.CredentialStateActive, role == usercmd.RoleAdministrator, time.Now().UTC())
+		user.Role = role
+		createAccessTestUser(t, provider.Users(), user)
+		session, err := service.Login(t.Context(), user.Username, []byte(validPassword))
+		require.NoError(t, err)
+		tokens[role] = session.AccessToken
+	}
+	runtime := Runtime{config: cfg, provider: provider, aliases: aliases.New(provider.Aliases())}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	request := func(method, suffix, body, token string, status int) []byte {
+		t.Helper()
+		r := httptest.NewRequest(method, "/api/core/v1/aliases"+suffix, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code, "%s %s", method, suffix)
+		return w.Body.Bytes()
+	}
+	admin := tokens[usercmd.RoleAdministrator]
+	operator := tokens[usercmd.RoleOperator]
+	machine, err := runtime.CreateServiceAccount(t.Context(), "alias-service", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	request(http.MethodGet, "", "", "", http.StatusUnauthorized)
+	request(http.MethodGet, "", "", operator, http.StatusForbidden)
+	request(http.MethodGet, "", "", machine, http.StatusForbidden)
+	request(http.MethodPost, "", `{"name":"hello","locator_ref":"bad"}`, admin, http.StatusBadRequest)
+	for _, name := range []string{"fixture-a", "fixture-b", "different"} {
+		request(http.MethodPost, "", `{"name":"`+name+`","locator_ref":"telegram:-1003953132277:0"}`, admin, http.StatusCreated)
+	}
+	var page coreapi.AliasPage
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "?q=FIXTURE&sort=desc&per_page=1&page=2", "", admin, http.StatusOK), &page))
+	require.Equal(t, 2, page.Total)
+	require.Equal(t, []coreapi.Alias{{Name: "fixture-a", LocatorRef: "telegram:-1003953132277:0", Version: "1"}}, page.Items)
+	const retarget = `{"expected_version":"1","locator_ref":"telegram:-1003953132278:0"}`
+	request(http.MethodPut, "/fixture-a", retarget, operator, http.StatusForbidden)
+	request(http.MethodPut, "/fixture-a", retarget, admin, http.StatusOK)
+	request(http.MethodPut, "/fixture-a", retarget, admin, http.StatusConflict)
+	require.JSONEq(t, `{"name":"fixture-a","locator_ref":"telegram:-1003953132278:0","version":"2"}`,
+		string(request(http.MethodGet, "/fixture-a", "", admin, http.StatusOK)))
+	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":false}`, admin, http.StatusBadRequest)
+	request(http.MethodDelete, "/fixture-a", `{"expected_version":"1","confirm":true}`, admin, http.StatusConflict)
+	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":true}`, admin, http.StatusNoContent)
+	request(http.MethodGet, "/fixture-a", "", admin, http.StatusNotFound)
 }

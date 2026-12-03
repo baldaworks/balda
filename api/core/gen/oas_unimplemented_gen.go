@@ -27,6 +27,13 @@ func (UnimplementedHandler) CreateAccessUser(ctx context.Context, req *CreateAcc
 	return r, ht.ErrNotImplemented
 }
 
+// CreateAlias implements createAlias operation.
+//
+// POST /aliases
+func (UnimplementedHandler) CreateAlias(ctx context.Context, req *AliasCreateRequest) (r CreateAliasRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateProvider implements createProvider operation.
 //
 // POST /providers
@@ -38,6 +45,13 @@ func (UnimplementedHandler) CreateProvider(ctx context.Context, req *ProviderFor
 //
 // POST /schedules
 func (UnimplementedHandler) CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (r CreateScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteAlias implements deleteAlias operation.
+//
+// DELETE /aliases/{name}
+func (UnimplementedHandler) DeleteAlias(ctx context.Context, req *AliasDeleteRequest, params DeleteAliasParams) (r DeleteAliasRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -90,6 +104,13 @@ func (UnimplementedHandler) GetAgent(ctx context.Context) (r GetAgentRes, _ erro
 	return r, ht.ErrNotImplemented
 }
 
+// GetAlias implements getAlias operation.
+//
+// GET /aliases/{name}
+func (UnimplementedHandler) GetAlias(ctx context.Context, params GetAliasParams) (r GetAliasRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetOverview implements getOverview operation.
 //
 // GET /overview
@@ -136,6 +157,13 @@ func (UnimplementedHandler) IssueAccessInvitation(ctx context.Context, req *Issu
 //
 // GET /access/users
 func (UnimplementedHandler) ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (r ListAccessUsersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListAliases implements listAliases operation.
+//
+// GET /aliases
+func (UnimplementedHandler) ListAliases(ctx context.Context, params ListAliasesParams) (r ListAliasesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -212,6 +240,13 @@ func (UnimplementedHandler) ReplaceAccountPassword(ctx context.Context, req *Acc
 //
 // PUT /access/users/{user_id}/credential
 func (UnimplementedHandler) ResetAccessCredential(ctx context.Context, req *ResetAccessCredentialRequest, params ResetAccessCredentialParams) (r ResetAccessCredentialRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RetargetAlias implements retargetAlias operation.
+//
+// PUT /aliases/{name}
+func (UnimplementedHandler) RetargetAlias(ctx context.Context, req *AliasRetargetRequest, params RetargetAliasParams) (r RetargetAliasRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

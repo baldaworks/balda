@@ -104,6 +104,56 @@ func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.Respons
 	}
 }
 
+func encodeCreateAliasResponse(response CreateAliasRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Alias:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateAliasBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateAliasUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateAliasForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateAliasNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateAliasConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateAliasServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderWriteResult:
@@ -189,6 +239,49 @@ func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWri
 		return nil
 
 	case *CreateScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteAliasResponse(response DeleteAliasRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteAliasNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteAliasBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteAliasUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteAliasForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteAliasNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteAliasConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteAliasServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -520,6 +613,56 @@ func encodeGetAgentResponse(response GetAgentRes, w http.ResponseWriter, span tr
 	}
 }
 
+func encodeGetAliasResponse(response GetAliasRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Alias:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetAliasBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetAliasUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetAliasForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetAliasNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetAliasConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetAliasServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Overview:
@@ -825,6 +968,56 @@ func encodeListAccessUsersResponse(response ListAccessUsersRes, w http.ResponseW
 		return nil
 
 	case *ListAccessUsersServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListAliasesResponse(response ListAliasesRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AliasPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListAliasesBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListAliasesUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListAliasesForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListAliasesNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListAliasesConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListAliasesServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1259,6 +1452,56 @@ func encodeResetAccessCredentialResponse(response ResetAccessCredentialRes, w ht
 		return nil
 
 	case *ResetAccessCredentialServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRetargetAliasResponse(response RetargetAliasRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Alias:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RetargetAliasBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RetargetAliasUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RetargetAliasForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RetargetAliasNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RetargetAliasConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RetargetAliasServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

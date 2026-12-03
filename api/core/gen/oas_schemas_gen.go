@@ -1042,6 +1042,155 @@ func (s *Agent) SetGlobalInstruction(val string) {
 
 func (*Agent) getAgentRes() {}
 
+// Ref: #/components/schemas/Alias
+type Alias struct {
+	Name       string       `json:"name"`
+	LocatorRef string       `json:"locator_ref"`
+	Version    AliasVersion `json:"version"`
+}
+
+// GetName returns the value of Name.
+func (s *Alias) GetName() string {
+	return s.Name
+}
+
+// GetLocatorRef returns the value of LocatorRef.
+func (s *Alias) GetLocatorRef() string {
+	return s.LocatorRef
+}
+
+// GetVersion returns the value of Version.
+func (s *Alias) GetVersion() AliasVersion {
+	return s.Version
+}
+
+// SetName sets the value of Name.
+func (s *Alias) SetName(val string) {
+	s.Name = val
+}
+
+// SetLocatorRef sets the value of LocatorRef.
+func (s *Alias) SetLocatorRef(val string) {
+	s.LocatorRef = val
+}
+
+// SetVersion sets the value of Version.
+func (s *Alias) SetVersion(val AliasVersion) {
+	s.Version = val
+}
+
+func (*Alias) createAliasRes()   {}
+func (*Alias) getAliasRes()      {}
+func (*Alias) retargetAliasRes() {}
+
+// Ref: #/components/schemas/AliasCreateRequest
+type AliasCreateRequest struct {
+	Name       string `json:"name"`
+	LocatorRef string `json:"locator_ref"`
+}
+
+// GetName returns the value of Name.
+func (s *AliasCreateRequest) GetName() string {
+	return s.Name
+}
+
+// GetLocatorRef returns the value of LocatorRef.
+func (s *AliasCreateRequest) GetLocatorRef() string {
+	return s.LocatorRef
+}
+
+// SetName sets the value of Name.
+func (s *AliasCreateRequest) SetName(val string) {
+	s.Name = val
+}
+
+// SetLocatorRef sets the value of LocatorRef.
+func (s *AliasCreateRequest) SetLocatorRef(val string) {
+	s.LocatorRef = val
+}
+
+// Ref: #/components/schemas/AliasDeleteRequest
+type AliasDeleteRequest struct {
+	ExpectedVersion AliasVersion `json:"expected_version"`
+	Confirm         bool         `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *AliasDeleteRequest) GetExpectedVersion() AliasVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *AliasDeleteRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *AliasDeleteRequest) SetExpectedVersion(val AliasVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *AliasDeleteRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/AliasPage
+type AliasPage struct {
+	Items []Alias `json:"items"`
+	Total int     `json:"total"`
+}
+
+// GetItems returns the value of Items.
+func (s *AliasPage) GetItems() []Alias {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *AliasPage) GetTotal() int {
+	return s.Total
+}
+
+// SetItems sets the value of Items.
+func (s *AliasPage) SetItems(val []Alias) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *AliasPage) SetTotal(val int) {
+	s.Total = val
+}
+
+func (*AliasPage) listAliasesRes() {}
+
+// Ref: #/components/schemas/AliasRetargetRequest
+type AliasRetargetRequest struct {
+	ExpectedVersion AliasVersion `json:"expected_version"`
+	LocatorRef      string       `json:"locator_ref"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *AliasRetargetRequest) GetExpectedVersion() AliasVersion {
+	return s.ExpectedVersion
+}
+
+// GetLocatorRef returns the value of LocatorRef.
+func (s *AliasRetargetRequest) GetLocatorRef() string {
+	return s.LocatorRef
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *AliasRetargetRequest) SetExpectedVersion(val AliasVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetLocatorRef sets the value of LocatorRef.
+func (s *AliasRetargetRequest) SetLocatorRef(val string) {
+	s.LocatorRef = val
+}
+
+type AliasVersion string
+
 type Bearer struct {
 	Token string
 	Roles []string
@@ -1217,6 +1366,36 @@ type CreateAccessUserUnauthorized struct{}
 
 func (*CreateAccessUserUnauthorized) createAccessUserRes() {}
 
+// CreateAliasBadRequest is response for CreateAlias operation.
+type CreateAliasBadRequest struct{}
+
+func (*CreateAliasBadRequest) createAliasRes() {}
+
+// CreateAliasConflict is response for CreateAlias operation.
+type CreateAliasConflict struct{}
+
+func (*CreateAliasConflict) createAliasRes() {}
+
+// CreateAliasForbidden is response for CreateAlias operation.
+type CreateAliasForbidden struct{}
+
+func (*CreateAliasForbidden) createAliasRes() {}
+
+// CreateAliasNotFound is response for CreateAlias operation.
+type CreateAliasNotFound struct{}
+
+func (*CreateAliasNotFound) createAliasRes() {}
+
+// CreateAliasServiceUnavailable is response for CreateAlias operation.
+type CreateAliasServiceUnavailable struct{}
+
+func (*CreateAliasServiceUnavailable) createAliasRes() {}
+
+// CreateAliasUnauthorized is response for CreateAlias operation.
+type CreateAliasUnauthorized struct{}
+
+func (*CreateAliasUnauthorized) createAliasRes() {}
+
 // CreateProviderBadRequest is response for CreateProvider operation.
 type CreateProviderBadRequest struct{}
 
@@ -1330,6 +1509,41 @@ func (*CreateScheduleServiceUnavailable) createScheduleRes() {}
 type CreateScheduleUnauthorized struct{}
 
 func (*CreateScheduleUnauthorized) createScheduleRes() {}
+
+// DeleteAliasBadRequest is response for DeleteAlias operation.
+type DeleteAliasBadRequest struct{}
+
+func (*DeleteAliasBadRequest) deleteAliasRes() {}
+
+// DeleteAliasConflict is response for DeleteAlias operation.
+type DeleteAliasConflict struct{}
+
+func (*DeleteAliasConflict) deleteAliasRes() {}
+
+// DeleteAliasForbidden is response for DeleteAlias operation.
+type DeleteAliasForbidden struct{}
+
+func (*DeleteAliasForbidden) deleteAliasRes() {}
+
+// DeleteAliasNoContent is response for DeleteAlias operation.
+type DeleteAliasNoContent struct{}
+
+func (*DeleteAliasNoContent) deleteAliasRes() {}
+
+// DeleteAliasNotFound is response for DeleteAlias operation.
+type DeleteAliasNotFound struct{}
+
+func (*DeleteAliasNotFound) deleteAliasRes() {}
+
+// DeleteAliasServiceUnavailable is response for DeleteAlias operation.
+type DeleteAliasServiceUnavailable struct{}
+
+func (*DeleteAliasServiceUnavailable) deleteAliasRes() {}
+
+// DeleteAliasUnauthorized is response for DeleteAlias operation.
+type DeleteAliasUnauthorized struct{}
+
+func (*DeleteAliasUnauthorized) deleteAliasRes() {}
 
 // DeleteProviderBadRequest is response for DeleteProvider operation.
 type DeleteProviderBadRequest struct{}
@@ -1632,6 +1846,36 @@ type GetAgentUnauthorized struct{}
 
 func (*GetAgentUnauthorized) getAgentRes() {}
 
+// GetAliasBadRequest is response for GetAlias operation.
+type GetAliasBadRequest struct{}
+
+func (*GetAliasBadRequest) getAliasRes() {}
+
+// GetAliasConflict is response for GetAlias operation.
+type GetAliasConflict struct{}
+
+func (*GetAliasConflict) getAliasRes() {}
+
+// GetAliasForbidden is response for GetAlias operation.
+type GetAliasForbidden struct{}
+
+func (*GetAliasForbidden) getAliasRes() {}
+
+// GetAliasNotFound is response for GetAlias operation.
+type GetAliasNotFound struct{}
+
+func (*GetAliasNotFound) getAliasRes() {}
+
+// GetAliasServiceUnavailable is response for GetAlias operation.
+type GetAliasServiceUnavailable struct{}
+
+func (*GetAliasServiceUnavailable) getAliasRes() {}
+
+// GetAliasUnauthorized is response for GetAlias operation.
+type GetAliasUnauthorized struct{}
+
+func (*GetAliasUnauthorized) getAliasRes() {}
+
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
 
@@ -1873,6 +2117,77 @@ func (s *ListAccessUsersSort) UnmarshalText(data []byte) error {
 type ListAccessUsersUnauthorized struct{}
 
 func (*ListAccessUsersUnauthorized) listAccessUsersRes() {}
+
+// ListAliasesBadRequest is response for ListAliases operation.
+type ListAliasesBadRequest struct{}
+
+func (*ListAliasesBadRequest) listAliasesRes() {}
+
+// ListAliasesConflict is response for ListAliases operation.
+type ListAliasesConflict struct{}
+
+func (*ListAliasesConflict) listAliasesRes() {}
+
+// ListAliasesForbidden is response for ListAliases operation.
+type ListAliasesForbidden struct{}
+
+func (*ListAliasesForbidden) listAliasesRes() {}
+
+// ListAliasesNotFound is response for ListAliases operation.
+type ListAliasesNotFound struct{}
+
+func (*ListAliasesNotFound) listAliasesRes() {}
+
+// ListAliasesServiceUnavailable is response for ListAliases operation.
+type ListAliasesServiceUnavailable struct{}
+
+func (*ListAliasesServiceUnavailable) listAliasesRes() {}
+
+type ListAliasesSort string
+
+const (
+	ListAliasesSortAsc  ListAliasesSort = "asc"
+	ListAliasesSortDesc ListAliasesSort = "desc"
+)
+
+// AllValues returns all ListAliasesSort values.
+func (ListAliasesSort) AllValues() []ListAliasesSort {
+	return []ListAliasesSort{
+		ListAliasesSortAsc,
+		ListAliasesSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListAliasesSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListAliasesSortAsc:
+		return []byte(s), nil
+	case ListAliasesSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListAliasesSort) UnmarshalText(data []byte) error {
+	switch ListAliasesSort(data) {
+	case ListAliasesSortAsc:
+		*s = ListAliasesSortAsc
+		return nil
+	case ListAliasesSortDesc:
+		*s = ListAliasesSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListAliasesUnauthorized is response for ListAliases operation.
+type ListAliasesUnauthorized struct{}
+
+func (*ListAliasesUnauthorized) listAliasesRes() {}
 
 // ListProvidersBadRequest is response for ListProviders operation.
 type ListProvidersBadRequest struct{}
@@ -2681,6 +2996,52 @@ func (o OptListAccessUsersSort) Get() (v ListAccessUsersSort, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListAccessUsersSort) Or(d ListAccessUsersSort) ListAccessUsersSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListAliasesSort returns new OptListAliasesSort with value set to v.
+func NewOptListAliasesSort(v ListAliasesSort) OptListAliasesSort {
+	return OptListAliasesSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListAliasesSort is optional ListAliasesSort.
+type OptListAliasesSort struct {
+	Value ListAliasesSort
+	Set   bool
+}
+
+// IsSet returns true if OptListAliasesSort was set.
+func (o OptListAliasesSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListAliasesSort) Reset() {
+	var v ListAliasesSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListAliasesSort) SetTo(v ListAliasesSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListAliasesSort) Get() (v ListAliasesSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListAliasesSort) Or(d ListAliasesSort) ListAliasesSort {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -4433,6 +4794,36 @@ func (*ResetAccessCredentialServiceUnavailable) resetAccessCredentialRes() {}
 type ResetAccessCredentialUnauthorized struct{}
 
 func (*ResetAccessCredentialUnauthorized) resetAccessCredentialRes() {}
+
+// RetargetAliasBadRequest is response for RetargetAlias operation.
+type RetargetAliasBadRequest struct{}
+
+func (*RetargetAliasBadRequest) retargetAliasRes() {}
+
+// RetargetAliasConflict is response for RetargetAlias operation.
+type RetargetAliasConflict struct{}
+
+func (*RetargetAliasConflict) retargetAliasRes() {}
+
+// RetargetAliasForbidden is response for RetargetAlias operation.
+type RetargetAliasForbidden struct{}
+
+func (*RetargetAliasForbidden) retargetAliasRes() {}
+
+// RetargetAliasNotFound is response for RetargetAlias operation.
+type RetargetAliasNotFound struct{}
+
+func (*RetargetAliasNotFound) retargetAliasRes() {}
+
+// RetargetAliasServiceUnavailable is response for RetargetAlias operation.
+type RetargetAliasServiceUnavailable struct{}
+
+func (*RetargetAliasServiceUnavailable) retargetAliasRes() {}
+
+// RetargetAliasUnauthorized is response for RetargetAlias operation.
+type RetargetAliasUnauthorized struct{}
+
+func (*RetargetAliasUnauthorized) retargetAliasRes() {}
 
 // RevokeAccessSessionBadRequest is response for RevokeAccessSession operation.
 type RevokeAccessSessionBadRequest struct{}

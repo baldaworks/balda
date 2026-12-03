@@ -9,12 +9,20 @@ type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
 
+type CreateAliasRes interface {
+	createAliasRes()
+}
+
 type CreateProviderRes interface {
 	createProviderRes()
 }
 
 type CreateScheduleRes interface {
 	createScheduleRes()
+}
+
+type DeleteAliasRes interface {
+	deleteAliasRes()
 }
 
 type DeleteProviderRes interface {
@@ -45,6 +53,10 @@ type GetAgentRes interface {
 	getAgentRes()
 }
 
+type GetAliasRes interface {
+	getAliasRes()
+}
+
 type GetOverviewRes interface {
 	getOverviewRes()
 }
@@ -71,6 +83,10 @@ type IssueAccessInvitationRes interface {
 
 type ListAccessUsersRes interface {
 	listAccessUsersRes()
+}
+
+type ListAliasesRes interface {
+	listAliasesRes()
 }
 
 type ListProvidersRes interface {
@@ -111,6 +127,10 @@ type ReplaceAccountPasswordRes interface {
 
 type ResetAccessCredentialRes interface {
 	resetAccessCredentialRes()
+}
+
+type RetargetAliasRes interface {
+	retargetAliasRes()
 }
 
 type RevokeAccessSessionRes interface {

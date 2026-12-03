@@ -16,6 +16,10 @@ type Handler interface {
 	//
 	// POST /access/users
 	CreateAccessUser(ctx context.Context, req *CreateAccessUserRequest) (CreateAccessUserRes, error)
+	// CreateAlias implements createAlias operation.
+	//
+	// POST /aliases
+	CreateAlias(ctx context.Context, req *AliasCreateRequest) (CreateAliasRes, error)
 	// CreateProvider implements createProvider operation.
 	//
 	// POST /providers
@@ -24,6 +28,10 @@ type Handler interface {
 	//
 	// POST /schedules
 	CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (CreateScheduleRes, error)
+	// DeleteAlias implements deleteAlias operation.
+	//
+	// DELETE /aliases/{name}
+	DeleteAlias(ctx context.Context, req *AliasDeleteRequest, params DeleteAliasParams) (DeleteAliasRes, error)
 	// DeleteProvider implements deleteProvider operation.
 	//
 	// DELETE /providers/{id}
@@ -52,6 +60,10 @@ type Handler interface {
 	//
 	// GET /agent
 	GetAgent(ctx context.Context) (GetAgentRes, error)
+	// GetAlias implements getAlias operation.
+	//
+	// GET /aliases/{name}
+	GetAlias(ctx context.Context, params GetAliasParams) (GetAliasRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -80,6 +92,10 @@ type Handler interface {
 	//
 	// GET /access/users
 	ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (ListAccessUsersRes, error)
+	// ListAliases implements listAliases operation.
+	//
+	// GET /aliases
+	ListAliases(ctx context.Context, params ListAliasesParams) (ListAliasesRes, error)
 	// ListProviders implements listProviders operation.
 	//
 	// GET /providers
@@ -126,6 +142,10 @@ type Handler interface {
 	//
 	// PUT /access/users/{user_id}/credential
 	ResetAccessCredential(ctx context.Context, req *ResetAccessCredentialRequest, params ResetAccessCredentialParams) (ResetAccessCredentialRes, error)
+	// RetargetAlias implements retargetAlias operation.
+	//
+	// PUT /aliases/{name}
+	RetargetAlias(ctx context.Context, req *AliasRetargetRequest, params RetargetAliasParams) (RetargetAliasRes, error)
 	// RevokeAccessSession implements revokeAccessSession operation.
 	//
 	// DELETE /access/users/{user_id}/sessions/{session_id}

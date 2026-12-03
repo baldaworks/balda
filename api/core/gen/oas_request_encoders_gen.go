@@ -38,6 +38,20 @@ func encodeCreateAccessUserRequest(
 	return nil
 }
 
+func encodeCreateAliasRequest(
+	req *AliasCreateRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateProviderRequest(
 	req *ProviderForm,
 	r *http.Request,
@@ -54,6 +68,20 @@ func encodeCreateProviderRequest(
 
 func encodeCreateScheduleRequest(
 	req *CreateScheduleRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteAliasRequest(
+	req *AliasDeleteRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -180,6 +208,20 @@ func encodeReplaceAccountPasswordRequest(
 
 func encodeResetAccessCredentialRequest(
 	req *ResetAccessCredentialRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRetargetAliasRequest(
+	req *AliasRetargetRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -683,6 +683,173 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /aliases:
+    get:
+      operationId: listAliases
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AliasPage'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    post:
+      operationId: createAlias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasCreateRequest'
+      responses:
+        '201':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+  /aliases/{name}:
+    get:
+      operationId: getAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    put:
+      operationId: retargetAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasRetargetRequest'
+      responses:
+        '200':
+          description: Alias operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alias'
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
+    delete:
+      operationId: deleteAlias
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AliasDeleteRequest'
+      responses:
+        '204':
+          description: Alias operation completed
+        '400':
+          description: Inapplicable or invalid fields
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: No such alias
+        '409':
+          description: Alias conflict or version changed
+        '503':
+          description: Alias management unavailable
   /providers:
     get:
       operationId: listProviders
@@ -1678,6 +1845,59 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    Alias:
+      type: object
+      required: [name, locator_ref, version]
+      properties:
+        name:
+          type: string
+        locator_ref:
+          type: string
+        version:
+          $ref: '#/components/schemas/AliasVersion'
+    AliasPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alias'
+        total:
+          type: integer
+    AliasVersion:
+      type: string
+      pattern: '^[1-9][0-9]{0,19}$'
+    AliasCreateRequest:
+      type: object
+      required: [name, locator_ref]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        locator_ref:
+          type: string
+          minLength: 1
+          maxLength: 512
+    AliasRetargetRequest:
+      type: object
+      required: [expected_version, locator_ref]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/AliasVersion'
+        locator_ref:
+          type: string
+          minLength: 1
+          maxLength: 512
+    AliasDeleteRequest:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/AliasVersion'
+        confirm:
+          type: boolean
     ProviderRow:
       type: object
       required: [id, source, type, model_or_mode, members, state, revision, reproducible, read_only, deleted, enabled, version]
