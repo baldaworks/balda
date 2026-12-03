@@ -20,6 +20,7 @@ var navigationRoutes = map[string]string{
 	"/webhooks":  webhooksPath,
 	"/skills":    skillsPath,
 	"/plugins":   pluginsPath,
+	"/memory":    memoryPath,
 }
 
 func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.Response) {
