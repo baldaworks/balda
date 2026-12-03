@@ -52,7 +52,7 @@ func (a *coreApplication) GetAccount(ctx context.Context, params coreapi.GetAcco
 	user := webui.ProjectUser(authority.Principal.User)
 	result := &coreapi.Account{
 		Username: user.Username, DisplayName: user.DisplayName, Role: user.Role,
-		Bindings: make([]coreapi.AccountBinding, 0, len(user.Bindings)), Sessions: make([]coreapi.AccountSession, 0, len(sessions.Sessions)),
+		Bindings: make([]coreapi.AccountBinding, 0, len(user.Bindings)), Sessions: projectAccountSessions(sessions, authority.Principal.FamilyID),
 	}
 	for _, binding := range user.Bindings {
 		result.Bindings = append(result.Bindings, coreapi.AccountBinding{
@@ -60,13 +60,7 @@ func (a *coreApplication) GetAccount(ctx context.Context, params coreapi.GetAcco
 			ProviderUsername: binding.ProviderUsername, ProviderFirstName: binding.ProviderFirstName,
 		})
 	}
-	for _, session := range sessions.Sessions {
-		result.Sessions = append(result.Sessions, coreapi.AccountSession{
-			ID: session.ID, Assurance: string(session.Assurance), Current: session.ID == authority.Principal.FamilyID,
-			CreatedAt: session.CreatedAt, LastSeenAt: session.LastSeenAt, ExpiresAt: session.ExpiresAt,
-			Device: session.DeviceLabel, Peer: session.ConnectionPeer,
-		})
-	}
+
 	if sessions.NextAfterID != "" {
 		result.NextSession.SetTo(sessions.NextAfterID)
 	}
@@ -172,4 +166,16 @@ func (a *coreApplication) DisableAccountPasskey(ctx context.Context, request *co
 		return nil, accountError(err)
 	}
 	return credentialResponse(c), nil
+}
+
+func projectAccountSessions(page usercmd.SessionPage, currentID string) []coreapi.AccountSession {
+	result := make([]coreapi.AccountSession, 0, len(page.Sessions))
+	for _, session := range page.Sessions {
+		result = append(result, coreapi.AccountSession{
+			ID: session.ID, Assurance: string(session.Assurance), Current: session.ID == currentID,
+			CreatedAt: session.CreatedAt, LastSeenAt: session.LastSeenAt, ExpiresAt: session.ExpiresAt,
+			Device: session.DeviceLabel, Peer: session.ConnectionPeer,
+		})
+	}
+	return result
 }

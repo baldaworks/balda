@@ -8,6 +8,14 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// CancelAccessInvitation implements cancelAccessInvitation operation.
+	//
+	// DELETE /access/users/{user_id}/invitations/{channel}/{invitation_id}
+	CancelAccessInvitation(ctx context.Context, req *CancelAccessInvitationRequest, params CancelAccessInvitationParams) (CancelAccessInvitationRes, error)
+	// CreateAccessUser implements createAccessUser operation.
+	//
+	// POST /access/users
+	CreateAccessUser(ctx context.Context, req *CreateAccessUserRequest) (CreateAccessUserRes, error)
 	// CreateSchedule implements createSchedule operation.
 	//
 	// POST /schedules
@@ -24,6 +32,10 @@ type Handler interface {
 	//
 	// POST /account/passkey/registration/finish
 	FinishAccountPasskey(ctx context.Context, req *FinishAccountPasskeyRequest) (FinishAccountPasskeyRes, error)
+	// GetAccessUser implements getAccessUser operation.
+	//
+	// GET /access/users/{user_id}
+	GetAccessUser(ctx context.Context, params GetAccessUserParams) (GetAccessUserRes, error)
 	// GetAccount implements getAccount operation.
 	//
 	// GET /account
@@ -48,6 +60,14 @@ type Handler interface {
 	//
 	// GET /viewer
 	GetViewer(ctx context.Context) (GetViewerRes, error)
+	// IssueAccessInvitation implements issueAccessInvitation operation.
+	//
+	// POST /access/users/{user_id}/invitations/{channel}
+	IssueAccessInvitation(ctx context.Context, req *IssueAccessInvitationRequest, params IssueAccessInvitationParams) (IssueAccessInvitationRes, error)
+	// ListAccessUsers implements listAccessUsers operation.
+	//
+	// GET /access/users
+	ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (ListAccessUsersRes, error)
 	// ListScheduleRuns implements listScheduleRuns operation.
 	//
 	// GET /schedules/{id}/runs
@@ -68,16 +88,32 @@ type Handler interface {
 	//
 	// POST /auth/logout
 	LogoutSession(ctx context.Context) (LogoutSessionRes, error)
+	// RefreshAccessBindingChannel implements refreshAccessBindingChannel operation.
+	//
+	// POST /access/binding-channels/{channel}/refresh
+	RefreshAccessBindingChannel(ctx context.Context, params RefreshAccessBindingChannelParams) (RefreshAccessBindingChannelRes, error)
 	// RefreshSession implements refreshSession operation.
 	//
 	// Rotate the session credentials.
 	//
 	// POST /auth/refresh
 	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// RemoveAccessBinding implements removeAccessBinding operation.
+	//
+	// DELETE /access/users/{user_id}/bindings/{binding_id}
+	RemoveAccessBinding(ctx context.Context, req *RemoveAccessBindingRequest, params RemoveAccessBindingParams) (RemoveAccessBindingRes, error)
 	// ReplaceAccountPassword implements replaceAccountPassword operation.
 	//
 	// PUT /account/password
 	ReplaceAccountPassword(ctx context.Context, req *AccountPasswordRequest) (ReplaceAccountPasswordRes, error)
+	// ResetAccessCredential implements resetAccessCredential operation.
+	//
+	// PUT /access/users/{user_id}/credential
+	ResetAccessCredential(ctx context.Context, req *ResetAccessCredentialRequest, params ResetAccessCredentialParams) (ResetAccessCredentialRes, error)
+	// RevokeAccessSession implements revokeAccessSession operation.
+	//
+	// DELETE /access/users/{user_id}/sessions/{session_id}
+	RevokeAccessSession(ctx context.Context, req *RevokeAccountSessionRequest, params RevokeAccessSessionParams) (RevokeAccessSessionRes, error)
 	// RevokeAccountSession implements revokeAccountSession operation.
 	//
 	// DELETE /account/sessions/{session_id}
@@ -94,6 +130,10 @@ type Handler interface {
 	//
 	// POST /account/passkey/registration
 	StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (StartAccountPasskeyRes, error)
+	// UpdateAccessUser implements updateAccessUser operation.
+	//
+	// PUT /access/users/{user_id}
+	UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (UpdateAccessUserRes, error)
 	// UpdateSchedule implements updateSchedule operation.
 	//
 	// PUT /schedules/{id}

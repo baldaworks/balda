@@ -10,6 +10,8 @@ import (
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/balda/auth"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
@@ -312,4 +314,119 @@ func TestCoreAccountPasswordAndSession(t *testing.T) {
 	request(http.MethodDelete, revokePath, credentials.AccessToken, coreapi.RevokeAccountSessionRequest{}, http.StatusBadRequest)
 	request(http.MethodDelete, revokePath, credentials.AccessToken, coreapi.RevokeAccountSessionRequest{ConfirmCurrent: true}, http.StatusNoContent)
 	request(http.MethodGet, "/account", credentials.AccessToken, nil, http.StatusUnauthorized)
+}
+
+func TestCoreAccessAdministration(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	cfg.Balda.Telegram.Enabled = true
+	securityService, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	tokens := map[usercmd.Role]string{}
+	for _, role := range []usercmd.Role{usercmd.RoleAdministrator, usercmd.RoleOperator} {
+		user := bootstrapTestUser(string(role), usercmd.CredentialStateActive, role == usercmd.RoleAdministrator, time.Now().UTC())
+		user.Role = role
+		createAccessTestUser(t, provider.Users(), user)
+		session, err := securityService.Login(t.Context(), user.Username, []byte(validPassword))
+		require.NoError(t, err)
+		tokens[role] = session.AccessToken
+	}
+	invitations, err := auth.NewBindingInvitations(provider.Users().(usercmd.InvitationStore))
+	require.NoError(t, err)
+	channels := auth.NewBindingChannels([]string{"telegram"})
+	integration := usercmd.BindingIntegration{ChannelType: "telegram", Key: "123"}
+	require.NoError(t, channels.Register(usercmd.BindingChannel{Integration: integration, BotUsername: "fixture_bot"}))
+	runtime := Runtime{config: cfg, provider: provider, invitations: invitations, bindingChannels: channels}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	request := func(method, suffix, token string, body any, status int) []byte {
+		t.Helper()
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest(method, "/api/core/v1/access"+suffix, strings.NewReader(string(data)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp := httptest.NewRecorder()
+		handler.ServeHTTP(resp, req)
+		require.Equal(t, status, resp.Code, "%s %s", method, suffix)
+		require.Equal(t, "no-store", resp.Header().Get("Cache-Control"))
+		return resp.Body.Bytes()
+	}
+
+	admin := tokens[usercmd.RoleAdministrator]
+	request(http.MethodGet, "/users", tokens[usercmd.RoleOperator], nil, http.StatusForbidden)
+	request(http.MethodPut, "/users/administrator", admin, coreapi.UpdateAccessUserRequest{
+		Username: "administrator", DisplayName: "administrator", Role: coreapi.AccessRoleOperator,
+		Status: coreapi.AccessStatusDisabled, ExpectedVersion: "1",
+	}, http.StatusConflict)
+	operator, err := securityService.ValidateAccess(t.Context(), tokens[usercmd.RoleOperator])
+	require.NoError(t, err)
+	sessionPath := "/sessions/" + url.PathEscape(operator.FamilyID)
+	request(http.MethodDelete, "/users/administrator"+sessionPath, admin, coreapi.RevokeAccountSessionRequest{}, http.StatusNotFound)
+	request(http.MethodDelete, "/users/operator"+sessionPath, admin, coreapi.RevokeAccountSessionRequest{}, http.StatusNoContent)
+
+	client, err := runtime.CreateServiceAccount(t.Context(), "fixture-admin", usercmd.RoleAdministrator)
+	require.NoError(t, err)
+	request(http.MethodGet, "/users", client, nil, http.StatusForbidden)
+	newUser := coreapi.CreateAccessUserRequest{
+		Username: "fixture", DisplayName: "Fixture Person", Role: coreapi.AccessRoleOperator, Status: coreapi.AccessStatusActive,
+		TemporaryPassword: validPassword,
+	}
+	var user coreapi.AccessUser
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, "/users", admin, newUser, http.StatusCreated), &user))
+	request(http.MethodPost, "/users", admin, newUser, http.StatusConflict)
+	path := "/users/" + user.ID
+	var page coreapi.AccessUserPage
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, "/users?q=person&role=operator&sort=desc&per_page=1", admin, nil, http.StatusOK), &page))
+	require.Len(t, page.Items, 1)
+	require.Equal(t, user.ID, page.Items[0].ID)
+
+	var reveal coreapi.AccessInvitationReveal
+	invitePath := path + "/invitations/telegram"
+	req := coreapi.IssueAccessInvitationRequest{ExpectedVersion: user.Version}
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, admin, req, http.StatusCreated), &reveal))
+	require.NotEmpty(t, reveal.Payload)
+	request(http.MethodPost, invitePath, admin, req, http.StatusConflict)
+	body := request(http.MethodGet, path, admin, nil, http.StatusOK)
+	require.NotContains(t, string(body), reveal.Payload)
+	var details coreapi.AccessUserDetails
+	require.NoError(t, json.Unmarshal(body, &details))
+	require.Len(t, details.Channels, 1)
+	require.Len(t, details.Channels[0].Pending, 1)
+	pending := details.Channels[0].Pending[0]
+	cancel := coreapi.CancelAccessInvitationRequest{Version: pending.Version, Confirm: true}
+	request(http.MethodDelete, invitePath+"/"+pending.ID, admin, cancel, http.StatusNoContent)
+
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, admin, req, http.StatusCreated), &reveal))
+	locator := deliverycmd.Locator{ChannelType: "telegram", AddressKey: "456", SessionID: "456"}
+	_, err = invitations.Consume(t.Context(), usercmd.BindingProof{
+		Payload: reveal.Payload, Integration: integration, Principal: "456", Direct: true, Locator: locator,
+	})
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, path, admin, nil, http.StatusOK), &details))
+	require.Len(t, details.User.Bindings, 1)
+	bindingPath := path + "/bindings/" + details.User.Bindings[0].ID
+	request(http.MethodDelete, bindingPath, admin, coreapi.RemoveAccessBindingRequest{ExpectedVersion: details.User.Version}, http.StatusBadRequest)
+	request(http.MethodDelete, bindingPath, admin, coreapi.RemoveAccessBindingRequest{
+		ExpectedVersion: details.User.Version, ConfirmBotImpact: true,
+	}, http.StatusNoContent)
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, path, admin, nil, http.StatusOK), &details))
+	require.Empty(t, details.User.Bindings)
+	request(http.MethodPut, path, admin, coreapi.UpdateAccessUserRequest{
+		Username: user.Username, DisplayName: "Updated fixture", Role: coreapi.AccessRoleOperator,
+		Status: coreapi.AccessStatusActive, ExpectedVersion: user.Version,
+	}, http.StatusConflict)
+	request(http.MethodPut, path, admin, coreapi.UpdateAccessUserRequest{
+		Username: user.Username, DisplayName: "Updated fixture", Role: coreapi.AccessRoleOperator,
+		Status: coreapi.AccessStatusActive, ExpectedVersion: details.User.Version,
+	}, http.StatusOK)
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, path, admin, nil, http.StatusOK), &details))
+	request(http.MethodPut, path+"/credential", admin, coreapi.ResetAccessCredentialRequest{
+		ExpectedUserVersion: details.User.Version, ExpectedCredentialVersion: details.User.CredentialVersion,
+		TemporaryPassword: "local replacement password!", Confirm: true,
+	}, http.StatusNoContent)
 }

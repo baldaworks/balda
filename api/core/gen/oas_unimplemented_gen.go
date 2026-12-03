@@ -13,6 +13,20 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
+// CancelAccessInvitation implements cancelAccessInvitation operation.
+//
+// DELETE /access/users/{user_id}/invitations/{channel}/{invitation_id}
+func (UnimplementedHandler) CancelAccessInvitation(ctx context.Context, req *CancelAccessInvitationRequest, params CancelAccessInvitationParams) (r CancelAccessInvitationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// CreateAccessUser implements createAccessUser operation.
+//
+// POST /access/users
+func (UnimplementedHandler) CreateAccessUser(ctx context.Context, req *CreateAccessUserRequest) (r CreateAccessUserRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateSchedule implements createSchedule operation.
 //
 // POST /schedules
@@ -38,6 +52,13 @@ func (UnimplementedHandler) DisableAccountPasskey(ctx context.Context, req *Disa
 //
 // POST /account/passkey/registration/finish
 func (UnimplementedHandler) FinishAccountPasskey(ctx context.Context, req *FinishAccountPasskeyRequest) (r FinishAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetAccessUser implements getAccessUser operation.
+//
+// GET /access/users/{user_id}
+func (UnimplementedHandler) GetAccessUser(ctx context.Context, params GetAccessUserParams) (r GetAccessUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -83,6 +104,20 @@ func (UnimplementedHandler) GetViewer(ctx context.Context) (r GetViewerRes, _ er
 	return r, ht.ErrNotImplemented
 }
 
+// IssueAccessInvitation implements issueAccessInvitation operation.
+//
+// POST /access/users/{user_id}/invitations/{channel}
+func (UnimplementedHandler) IssueAccessInvitation(ctx context.Context, req *IssueAccessInvitationRequest, params IssueAccessInvitationParams) (r IssueAccessInvitationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListAccessUsers implements listAccessUsers operation.
+//
+// GET /access/users
+func (UnimplementedHandler) ListAccessUsers(ctx context.Context, params ListAccessUsersParams) (r ListAccessUsersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListScheduleRuns implements listScheduleRuns operation.
 //
 // GET /schedules/{id}/runs
@@ -115,6 +150,13 @@ func (UnimplementedHandler) LogoutSession(ctx context.Context) (r LogoutSessionR
 	return r, ht.ErrNotImplemented
 }
 
+// RefreshAccessBindingChannel implements refreshAccessBindingChannel operation.
+//
+// POST /access/binding-channels/{channel}/refresh
+func (UnimplementedHandler) RefreshAccessBindingChannel(ctx context.Context, params RefreshAccessBindingChannelParams) (r RefreshAccessBindingChannelRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RefreshSession implements refreshSession operation.
 //
 // Rotate the session credentials.
@@ -124,10 +166,31 @@ func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequ
 	return r, ht.ErrNotImplemented
 }
 
+// RemoveAccessBinding implements removeAccessBinding operation.
+//
+// DELETE /access/users/{user_id}/bindings/{binding_id}
+func (UnimplementedHandler) RemoveAccessBinding(ctx context.Context, req *RemoveAccessBindingRequest, params RemoveAccessBindingParams) (r RemoveAccessBindingRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ReplaceAccountPassword implements replaceAccountPassword operation.
 //
 // PUT /account/password
 func (UnimplementedHandler) ReplaceAccountPassword(ctx context.Context, req *AccountPasswordRequest) (r ReplaceAccountPasswordRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ResetAccessCredential implements resetAccessCredential operation.
+//
+// PUT /access/users/{user_id}/credential
+func (UnimplementedHandler) ResetAccessCredential(ctx context.Context, req *ResetAccessCredentialRequest, params ResetAccessCredentialParams) (r ResetAccessCredentialRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RevokeAccessSession implements revokeAccessSession operation.
+//
+// DELETE /access/users/{user_id}/sessions/{session_id}
+func (UnimplementedHandler) RevokeAccessSession(ctx context.Context, req *RevokeAccountSessionRequest, params RevokeAccessSessionParams) (r RevokeAccessSessionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -156,6 +219,13 @@ func (UnimplementedHandler) SetScheduleEnabled(ctx context.Context, req *Schedul
 //
 // POST /account/passkey/registration
 func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (r StartAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateAccessUser implements updateAccessUser operation.
+//
+// PUT /access/users/{user_id}
+func (UnimplementedHandler) UpdateAccessUser(ctx context.Context, req *UpdateAccessUserRequest, params UpdateAccessUserParams) (r UpdateAccessUserRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

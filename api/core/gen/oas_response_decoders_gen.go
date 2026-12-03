@@ -13,6 +13,101 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
+func decodeCancelAccessInvitationResponse(resp *http.Response) (res CancelAccessInvitationRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &CancelAccessInvitationNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &CancelAccessInvitationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CancelAccessInvitationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CancelAccessInvitationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CancelAccessInvitationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CancelAccessInvitationConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CancelAccessInvitationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeCreateAccessUserResponse(resp *http.Response) (res CreateAccessUserRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccessUser
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateAccessUserBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateAccessUserUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateAccessUserForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateAccessUserNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateAccessUserConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CreateAccessUserServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateScheduleResponse(resp *http.Response) (res CreateScheduleRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -237,6 +332,74 @@ func decodeFinishAccountPasskeyResponse(resp *http.Response) (res FinishAccountP
 	case 503:
 		// Code 503.
 		return &FinishAccountPasskeyServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetAccessUserResponse(resp *http.Response) (res GetAccessUserRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccessUserDetails
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetAccessUserBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetAccessUserUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetAccessUserForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetAccessUserNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetAccessUserConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetAccessUserServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -601,6 +764,133 @@ func decodeGetViewerResponse(resp *http.Response) (res GetViewerRes, _ error) {
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeIssueAccessInvitationResponse(resp *http.Response) (res IssueAccessInvitationRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccessInvitationReveal
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &IssueAccessInvitationBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &IssueAccessInvitationUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &IssueAccessInvitationForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &IssueAccessInvitationNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &IssueAccessInvitationConflict{}, nil
+	case 503:
+		// Code 503.
+		return &IssueAccessInvitationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListAccessUsersResponse(resp *http.Response) (res ListAccessUsersRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccessUserPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListAccessUsersBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListAccessUsersUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListAccessUsersForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListAccessUsersNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListAccessUsersConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListAccessUsersServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeListScheduleRunsResponse(resp *http.Response) (res ListScheduleRunsRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -852,6 +1142,33 @@ func decodeLogoutSessionResponse(resp *http.Response) (res LogoutSessionRes, _ e
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeRefreshAccessBindingChannelResponse(resp *http.Response) (res RefreshAccessBindingChannelRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RefreshAccessBindingChannelNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RefreshAccessBindingChannelBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RefreshAccessBindingChannelUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RefreshAccessBindingChannelForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RefreshAccessBindingChannelNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RefreshAccessBindingChannelConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RefreshAccessBindingChannelServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -910,6 +1227,33 @@ func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _
 	case 503:
 		// Code 503.
 		return &RefreshSessionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRemoveAccessBindingResponse(resp *http.Response) (res RemoveAccessBindingRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RemoveAccessBindingNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RemoveAccessBindingBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RemoveAccessBindingUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RemoveAccessBindingForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RemoveAccessBindingNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RemoveAccessBindingConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RemoveAccessBindingServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -978,6 +1322,60 @@ func decodeReplaceAccountPasswordResponse(resp *http.Response) (res ReplaceAccou
 	case 503:
 		// Code 503.
 		return &ReplaceAccountPasswordServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeResetAccessCredentialResponse(resp *http.Response) (res ResetAccessCredentialRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &ResetAccessCredentialNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &ResetAccessCredentialBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ResetAccessCredentialUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ResetAccessCredentialForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ResetAccessCredentialNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ResetAccessCredentialConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ResetAccessCredentialServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRevokeAccessSessionResponse(resp *http.Response) (res RevokeAccessSessionRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RevokeAccessSessionNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RevokeAccessSessionBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RevokeAccessSessionUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RevokeAccessSessionForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RevokeAccessSessionNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RevokeAccessSessionConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RevokeAccessSessionServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1191,6 +1589,74 @@ func decodeStartAccountPasskeyResponse(resp *http.Response) (res StartAccountPas
 	case 503:
 		// Code 503.
 		return &StartAccountPasskeyServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeUpdateAccessUserResponse(resp *http.Response) (res UpdateAccessUserRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response AccessUser
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &UpdateAccessUserBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &UpdateAccessUserUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &UpdateAccessUserForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &UpdateAccessUserNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &UpdateAccessUserConflict{}, nil
+	case 503:
+		// Code 503.
+		return &UpdateAccessUserServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

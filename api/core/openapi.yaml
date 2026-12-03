@@ -319,6 +319,370 @@ paths:
           description: Session or account changed
         '503':
           description: Identity store or WebAuthn unavailable
+  /access/users:
+    get:
+      operationId: listAccessUsers
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/AccessRole'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AccessStatus'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUserPage'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+    post:
+      operationId: createAccessUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessUserRequest'
+      responses:
+        '201':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUser'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}:
+    get:
+      operationId: getAccessUser
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: after_session
+          in: query
+          schema:
+            type: string
+            maxLength: 128
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUserDetails'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+    put:
+      operationId: updateAccessUser
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAccessUserRequest'
+      responses:
+        '200':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessUser'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/credential:
+    put:
+      operationId: resetAccessCredential
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetAccessCredentialRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/bindings/{binding_id}:
+    delete:
+      operationId: removeAccessBinding
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: binding_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveAccessBindingRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/sessions/{session_id}:
+    delete:
+      operationId: revokeAccessSession
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeAccountSessionRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/invitations/{channel}:
+    post:
+      operationId: issueAccessInvitation
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueAccessInvitationRequest'
+      responses:
+        '201':
+          description: Access operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessInvitationReveal'
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/users/{user_id}/invitations/{channel}/{invitation_id}:
+    delete:
+      operationId: cancelAccessInvitation
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: invitation_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAccessInvitationRequest'
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
+  /access/binding-channels/{channel}/refresh:
+    post:
+      operationId: refreshAccessBindingChannel
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '204':
+          description: Access operation completed
+        '400':
+          description: Invalid input or missing confirmation
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Administrator authorization required
+        '404':
+          description: Unknown user, session or binding
+        '409':
+          description: Changed version or access policy conflict
+        '503':
+          description: Access operation unavailable
   /schedules:
     get:
       operationId: listSchedules
@@ -902,6 +1266,214 @@ components:
         options:
           type: object
           additionalProperties: true
+    AccessUser:
+      type: object
+      required: [id, display_name, username, role, status, version, credential_version, credential_state, primary, bindings]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        credential_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        credential_state:
+          type: string
+        primary:
+          type: boolean
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessBinding'
+    AccessBinding:
+      type: object
+      required: [id, channel, principal, display_name, provider_username, provider_first_name]
+      properties:
+        id:
+          type: string
+        channel:
+          type: string
+        principal:
+          type: string
+        display_name:
+          type: string
+        provider_username:
+          type: string
+        provider_first_name:
+          type: string
+    AccessUserPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessUser'
+        total:
+          type: integer
+          minimum: 0
+    AccessUserDetails:
+      type: object
+      required: [user, own, sessions, channels]
+      properties:
+        user:
+          $ref: '#/components/schemas/AccessUser'
+        own:
+          type: boolean
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountSession'
+        next_session:
+          type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessBindingChannel'
+    AccessBindingChannel:
+      type: object
+      required: [channel, bot_name, bot_username, endpoint, ready, disabled, active, pending]
+      properties:
+        channel:
+          type: string
+        bot_name:
+          type: string
+        bot_username:
+          type: string
+        endpoint:
+          type: string
+        ready:
+          type: boolean
+        disabled:
+          type: boolean
+        active:
+          type: boolean
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessInvitation'
+    AccessInvitation:
+      type: object
+      required: [id, version, expires_at, current, expired]
+      properties:
+        id:
+          type: string
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+        expired:
+          type: boolean
+    AccessInvitationReveal:
+      type: object
+      required: [payload, command, dm_command, bot_url, expires_at]
+      properties:
+        payload:
+          type: string
+        command:
+          type: string
+        dm_command:
+          type: string
+        bot_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    CreateAccessUserRequest:
+      type: object
+      required: [display_name, username, role, status, temporary_password]
+      properties:
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        temporary_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    UpdateAccessUserRequest:
+      type: object
+      required: [display_name, username, role, status, expected_version, confirm_bot_impact]
+      properties:
+        display_name:
+          type: string
+          maxLength: 256
+        username:
+          type: string
+          minLength: 1
+          maxLength: 256
+        role:
+          $ref: '#/components/schemas/AccessRole'
+        status:
+          $ref: '#/components/schemas/AccessStatus'
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm_bot_impact:
+          type: boolean
+    ResetAccessCredentialRequest:
+      type: object
+      required: [expected_user_version, expected_credential_version, temporary_password, confirm]
+      properties:
+        expected_user_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        expected_credential_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        temporary_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        confirm:
+          type: boolean
+    RemoveAccessBindingRequest:
+      type: object
+      required: [expected_version, confirm_bot_impact]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm_bot_impact:
+          type: boolean
+    IssueAccessInvitationRequest:
+      type: object
+      required: [expected_version, replace]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        replace:
+          type: boolean
+    CancelAccessInvitationRequest:
+      type: object
+      required: [version, confirm]
+      properties:
+        version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        confirm:
+          type: boolean
+    AccessRole:
+      type: string
+      enum: [administrator, operator]
+    AccessStatus:
+      type: string
+      enum: [active, disabled]
     Schedule:
       type: object
       required: [id, cron, state]

@@ -11,6 +11,99 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+func encodeCancelAccessInvitationResponse(response CancelAccessInvitationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CancelAccessInvitationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *CancelAccessInvitationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CancelAccessInvitationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CancelAccessInvitationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CancelAccessInvitationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CancelAccessInvitationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CancelAccessInvitationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccessUser:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateAccessUserBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateAccessUserUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateAccessUserForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateAccessUserNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateAccessUserConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateAccessUserServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -189,6 +282,56 @@ func encodeFinishAccountPasskeyResponse(response FinishAccountPasskeyRes, w http
 		return nil
 
 	case *FinishAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetAccessUserResponse(response GetAccessUserRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccessUserDetails:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetAccessUserBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetAccessUserUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetAccessUserForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetAccessUserNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetAccessUserConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetAccessUserServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -449,6 +592,106 @@ func encodeGetViewerResponse(response GetViewerRes, w http.ResponseWriter, span 
 	}
 }
 
+func encodeIssueAccessInvitationResponse(response IssueAccessInvitationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccessInvitationReveal:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *IssueAccessInvitationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *IssueAccessInvitationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *IssueAccessInvitationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *IssueAccessInvitationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *IssueAccessInvitationConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *IssueAccessInvitationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListAccessUsersResponse(response ListAccessUsersRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccessUserPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListAccessUsersBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListAccessUsersUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListAccessUsersForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListAccessUsersNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListAccessUsersConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListAccessUsersServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListScheduleRunsResponse(response ListScheduleRunsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ScheduleRunPage:
@@ -614,6 +857,49 @@ func encodeLogoutSessionResponse(response LogoutSessionRes, w http.ResponseWrite
 	}
 }
 
+func encodeRefreshAccessBindingChannelResponse(response RefreshAccessBindingChannelRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RefreshAccessBindingChannelNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RefreshAccessBindingChannelBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RefreshAccessBindingChannelUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RefreshAccessBindingChannelForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RefreshAccessBindingChannelNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RefreshAccessBindingChannelConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RefreshAccessBindingChannelServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SessionCredentials:
@@ -644,6 +930,49 @@ func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWri
 		return nil
 
 	case *RefreshSessionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRemoveAccessBindingResponse(response RemoveAccessBindingRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RemoveAccessBindingNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RemoveAccessBindingBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RemoveAccessBindingUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RemoveAccessBindingForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RemoveAccessBindingNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RemoveAccessBindingConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RemoveAccessBindingServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -694,6 +1023,92 @@ func encodeReplaceAccountPasswordResponse(response ReplaceAccountPasswordRes, w 
 		return nil
 
 	case *ReplaceAccountPasswordServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeResetAccessCredentialResponse(response ResetAccessCredentialRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ResetAccessCredentialNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *ResetAccessCredentialBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ResetAccessCredentialUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ResetAccessCredentialForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ResetAccessCredentialNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ResetAccessCredentialConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ResetAccessCredentialServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRevokeAccessSessionResponse(response RevokeAccessSessionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RevokeAccessSessionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RevokeAccessSessionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RevokeAccessSessionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RevokeAccessSessionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RevokeAccessSessionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RevokeAccessSessionConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RevokeAccessSessionServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -887,6 +1302,56 @@ func encodeStartAccountPasskeyResponse(response StartAccountPasskeyRes, w http.R
 		return nil
 
 	case *StartAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateAccessUserResponse(response UpdateAccessUserRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *AccessUser:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateAccessUserBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateAccessUserUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateAccessUserForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateAccessUserNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateAccessUserConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateAccessUserServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

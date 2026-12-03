@@ -9,6 +9,578 @@ import (
 	"github.com/go-faster/jx"
 )
 
+// Ref: #/components/schemas/AccessBinding
+type AccessBinding struct {
+	ID                string `json:"id"`
+	Channel           string `json:"channel"`
+	Principal         string `json:"principal"`
+	DisplayName       string `json:"display_name"`
+	ProviderUsername  string `json:"provider_username"`
+	ProviderFirstName string `json:"provider_first_name"`
+}
+
+// GetID returns the value of ID.
+func (s *AccessBinding) GetID() string {
+	return s.ID
+}
+
+// GetChannel returns the value of Channel.
+func (s *AccessBinding) GetChannel() string {
+	return s.Channel
+}
+
+// GetPrincipal returns the value of Principal.
+func (s *AccessBinding) GetPrincipal() string {
+	return s.Principal
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *AccessBinding) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetProviderUsername returns the value of ProviderUsername.
+func (s *AccessBinding) GetProviderUsername() string {
+	return s.ProviderUsername
+}
+
+// GetProviderFirstName returns the value of ProviderFirstName.
+func (s *AccessBinding) GetProviderFirstName() string {
+	return s.ProviderFirstName
+}
+
+// SetID sets the value of ID.
+func (s *AccessBinding) SetID(val string) {
+	s.ID = val
+}
+
+// SetChannel sets the value of Channel.
+func (s *AccessBinding) SetChannel(val string) {
+	s.Channel = val
+}
+
+// SetPrincipal sets the value of Principal.
+func (s *AccessBinding) SetPrincipal(val string) {
+	s.Principal = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *AccessBinding) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetProviderUsername sets the value of ProviderUsername.
+func (s *AccessBinding) SetProviderUsername(val string) {
+	s.ProviderUsername = val
+}
+
+// SetProviderFirstName sets the value of ProviderFirstName.
+func (s *AccessBinding) SetProviderFirstName(val string) {
+	s.ProviderFirstName = val
+}
+
+// Ref: #/components/schemas/AccessBindingChannel
+type AccessBindingChannel struct {
+	Channel     string             `json:"channel"`
+	BotName     string             `json:"bot_name"`
+	BotUsername string             `json:"bot_username"`
+	Endpoint    string             `json:"endpoint"`
+	Ready       bool               `json:"ready"`
+	Disabled    bool               `json:"disabled"`
+	Active      bool               `json:"active"`
+	Pending     []AccessInvitation `json:"pending"`
+}
+
+// GetChannel returns the value of Channel.
+func (s *AccessBindingChannel) GetChannel() string {
+	return s.Channel
+}
+
+// GetBotName returns the value of BotName.
+func (s *AccessBindingChannel) GetBotName() string {
+	return s.BotName
+}
+
+// GetBotUsername returns the value of BotUsername.
+func (s *AccessBindingChannel) GetBotUsername() string {
+	return s.BotUsername
+}
+
+// GetEndpoint returns the value of Endpoint.
+func (s *AccessBindingChannel) GetEndpoint() string {
+	return s.Endpoint
+}
+
+// GetReady returns the value of Ready.
+func (s *AccessBindingChannel) GetReady() bool {
+	return s.Ready
+}
+
+// GetDisabled returns the value of Disabled.
+func (s *AccessBindingChannel) GetDisabled() bool {
+	return s.Disabled
+}
+
+// GetActive returns the value of Active.
+func (s *AccessBindingChannel) GetActive() bool {
+	return s.Active
+}
+
+// GetPending returns the value of Pending.
+func (s *AccessBindingChannel) GetPending() []AccessInvitation {
+	return s.Pending
+}
+
+// SetChannel sets the value of Channel.
+func (s *AccessBindingChannel) SetChannel(val string) {
+	s.Channel = val
+}
+
+// SetBotName sets the value of BotName.
+func (s *AccessBindingChannel) SetBotName(val string) {
+	s.BotName = val
+}
+
+// SetBotUsername sets the value of BotUsername.
+func (s *AccessBindingChannel) SetBotUsername(val string) {
+	s.BotUsername = val
+}
+
+// SetEndpoint sets the value of Endpoint.
+func (s *AccessBindingChannel) SetEndpoint(val string) {
+	s.Endpoint = val
+}
+
+// SetReady sets the value of Ready.
+func (s *AccessBindingChannel) SetReady(val bool) {
+	s.Ready = val
+}
+
+// SetDisabled sets the value of Disabled.
+func (s *AccessBindingChannel) SetDisabled(val bool) {
+	s.Disabled = val
+}
+
+// SetActive sets the value of Active.
+func (s *AccessBindingChannel) SetActive(val bool) {
+	s.Active = val
+}
+
+// SetPending sets the value of Pending.
+func (s *AccessBindingChannel) SetPending(val []AccessInvitation) {
+	s.Pending = val
+}
+
+// Ref: #/components/schemas/AccessInvitation
+type AccessInvitation struct {
+	ID        string          `json:"id"`
+	Version   ScheduleVersion `json:"version"`
+	ExpiresAt time.Time       `json:"expires_at"`
+	Current   bool            `json:"current"`
+	Expired   bool            `json:"expired"`
+}
+
+// GetID returns the value of ID.
+func (s *AccessInvitation) GetID() string {
+	return s.ID
+}
+
+// GetVersion returns the value of Version.
+func (s *AccessInvitation) GetVersion() ScheduleVersion {
+	return s.Version
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *AccessInvitation) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// GetCurrent returns the value of Current.
+func (s *AccessInvitation) GetCurrent() bool {
+	return s.Current
+}
+
+// GetExpired returns the value of Expired.
+func (s *AccessInvitation) GetExpired() bool {
+	return s.Expired
+}
+
+// SetID sets the value of ID.
+func (s *AccessInvitation) SetID(val string) {
+	s.ID = val
+}
+
+// SetVersion sets the value of Version.
+func (s *AccessInvitation) SetVersion(val ScheduleVersion) {
+	s.Version = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *AccessInvitation) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+// SetCurrent sets the value of Current.
+func (s *AccessInvitation) SetCurrent(val bool) {
+	s.Current = val
+}
+
+// SetExpired sets the value of Expired.
+func (s *AccessInvitation) SetExpired(val bool) {
+	s.Expired = val
+}
+
+// Ref: #/components/schemas/AccessInvitationReveal
+type AccessInvitationReveal struct {
+	Payload   string    `json:"payload"`
+	Command   string    `json:"command"`
+	DmCommand string    `json:"dm_command"`
+	BotURL    string    `json:"bot_url"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// GetPayload returns the value of Payload.
+func (s *AccessInvitationReveal) GetPayload() string {
+	return s.Payload
+}
+
+// GetCommand returns the value of Command.
+func (s *AccessInvitationReveal) GetCommand() string {
+	return s.Command
+}
+
+// GetDmCommand returns the value of DmCommand.
+func (s *AccessInvitationReveal) GetDmCommand() string {
+	return s.DmCommand
+}
+
+// GetBotURL returns the value of BotURL.
+func (s *AccessInvitationReveal) GetBotURL() string {
+	return s.BotURL
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *AccessInvitationReveal) GetExpiresAt() time.Time {
+	return s.ExpiresAt
+}
+
+// SetPayload sets the value of Payload.
+func (s *AccessInvitationReveal) SetPayload(val string) {
+	s.Payload = val
+}
+
+// SetCommand sets the value of Command.
+func (s *AccessInvitationReveal) SetCommand(val string) {
+	s.Command = val
+}
+
+// SetDmCommand sets the value of DmCommand.
+func (s *AccessInvitationReveal) SetDmCommand(val string) {
+	s.DmCommand = val
+}
+
+// SetBotURL sets the value of BotURL.
+func (s *AccessInvitationReveal) SetBotURL(val string) {
+	s.BotURL = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *AccessInvitationReveal) SetExpiresAt(val time.Time) {
+	s.ExpiresAt = val
+}
+
+func (*AccessInvitationReveal) issueAccessInvitationRes() {}
+
+// Ref: #/components/schemas/AccessRole
+type AccessRole string
+
+const (
+	AccessRoleAdministrator AccessRole = "administrator"
+	AccessRoleOperator      AccessRole = "operator"
+)
+
+// AllValues returns all AccessRole values.
+func (AccessRole) AllValues() []AccessRole {
+	return []AccessRole{
+		AccessRoleAdministrator,
+		AccessRoleOperator,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AccessRole) MarshalText() ([]byte, error) {
+	switch s {
+	case AccessRoleAdministrator:
+		return []byte(s), nil
+	case AccessRoleOperator:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AccessRole) UnmarshalText(data []byte) error {
+	switch AccessRole(data) {
+	case AccessRoleAdministrator:
+		*s = AccessRoleAdministrator
+		return nil
+	case AccessRoleOperator:
+		*s = AccessRoleOperator
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AccessStatus
+type AccessStatus string
+
+const (
+	AccessStatusActive   AccessStatus = "active"
+	AccessStatusDisabled AccessStatus = "disabled"
+)
+
+// AllValues returns all AccessStatus values.
+func (AccessStatus) AllValues() []AccessStatus {
+	return []AccessStatus{
+		AccessStatusActive,
+		AccessStatusDisabled,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s AccessStatus) MarshalText() ([]byte, error) {
+	switch s {
+	case AccessStatusActive:
+		return []byte(s), nil
+	case AccessStatusDisabled:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *AccessStatus) UnmarshalText(data []byte) error {
+	switch AccessStatus(data) {
+	case AccessStatusActive:
+		*s = AccessStatusActive
+		return nil
+	case AccessStatusDisabled:
+		*s = AccessStatusDisabled
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/AccessUser
+type AccessUser struct {
+	ID                string          `json:"id"`
+	DisplayName       string          `json:"display_name"`
+	Username          string          `json:"username"`
+	Role              AccessRole      `json:"role"`
+	Status            AccessStatus    `json:"status"`
+	Version           ScheduleVersion `json:"version"`
+	CredentialVersion ScheduleVersion `json:"credential_version"`
+	CredentialState   string          `json:"credential_state"`
+	Primary           bool            `json:"primary"`
+	Bindings          []AccessBinding `json:"bindings"`
+}
+
+// GetID returns the value of ID.
+func (s *AccessUser) GetID() string {
+	return s.ID
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *AccessUser) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetUsername returns the value of Username.
+func (s *AccessUser) GetUsername() string {
+	return s.Username
+}
+
+// GetRole returns the value of Role.
+func (s *AccessUser) GetRole() AccessRole {
+	return s.Role
+}
+
+// GetStatus returns the value of Status.
+func (s *AccessUser) GetStatus() AccessStatus {
+	return s.Status
+}
+
+// GetVersion returns the value of Version.
+func (s *AccessUser) GetVersion() ScheduleVersion {
+	return s.Version
+}
+
+// GetCredentialVersion returns the value of CredentialVersion.
+func (s *AccessUser) GetCredentialVersion() ScheduleVersion {
+	return s.CredentialVersion
+}
+
+// GetCredentialState returns the value of CredentialState.
+func (s *AccessUser) GetCredentialState() string {
+	return s.CredentialState
+}
+
+// GetPrimary returns the value of Primary.
+func (s *AccessUser) GetPrimary() bool {
+	return s.Primary
+}
+
+// GetBindings returns the value of Bindings.
+func (s *AccessUser) GetBindings() []AccessBinding {
+	return s.Bindings
+}
+
+// SetID sets the value of ID.
+func (s *AccessUser) SetID(val string) {
+	s.ID = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *AccessUser) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetUsername sets the value of Username.
+func (s *AccessUser) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetRole sets the value of Role.
+func (s *AccessUser) SetRole(val AccessRole) {
+	s.Role = val
+}
+
+// SetStatus sets the value of Status.
+func (s *AccessUser) SetStatus(val AccessStatus) {
+	s.Status = val
+}
+
+// SetVersion sets the value of Version.
+func (s *AccessUser) SetVersion(val ScheduleVersion) {
+	s.Version = val
+}
+
+// SetCredentialVersion sets the value of CredentialVersion.
+func (s *AccessUser) SetCredentialVersion(val ScheduleVersion) {
+	s.CredentialVersion = val
+}
+
+// SetCredentialState sets the value of CredentialState.
+func (s *AccessUser) SetCredentialState(val string) {
+	s.CredentialState = val
+}
+
+// SetPrimary sets the value of Primary.
+func (s *AccessUser) SetPrimary(val bool) {
+	s.Primary = val
+}
+
+// SetBindings sets the value of Bindings.
+func (s *AccessUser) SetBindings(val []AccessBinding) {
+	s.Bindings = val
+}
+
+func (*AccessUser) createAccessUserRes() {}
+func (*AccessUser) updateAccessUserRes() {}
+
+// Ref: #/components/schemas/AccessUserDetails
+type AccessUserDetails struct {
+	User        AccessUser             `json:"user"`
+	Own         bool                   `json:"own"`
+	Sessions    []AccountSession       `json:"sessions"`
+	NextSession OptString              `json:"next_session"`
+	Channels    []AccessBindingChannel `json:"channels"`
+}
+
+// GetUser returns the value of User.
+func (s *AccessUserDetails) GetUser() AccessUser {
+	return s.User
+}
+
+// GetOwn returns the value of Own.
+func (s *AccessUserDetails) GetOwn() bool {
+	return s.Own
+}
+
+// GetSessions returns the value of Sessions.
+func (s *AccessUserDetails) GetSessions() []AccountSession {
+	return s.Sessions
+}
+
+// GetNextSession returns the value of NextSession.
+func (s *AccessUserDetails) GetNextSession() OptString {
+	return s.NextSession
+}
+
+// GetChannels returns the value of Channels.
+func (s *AccessUserDetails) GetChannels() []AccessBindingChannel {
+	return s.Channels
+}
+
+// SetUser sets the value of User.
+func (s *AccessUserDetails) SetUser(val AccessUser) {
+	s.User = val
+}
+
+// SetOwn sets the value of Own.
+func (s *AccessUserDetails) SetOwn(val bool) {
+	s.Own = val
+}
+
+// SetSessions sets the value of Sessions.
+func (s *AccessUserDetails) SetSessions(val []AccountSession) {
+	s.Sessions = val
+}
+
+// SetNextSession sets the value of NextSession.
+func (s *AccessUserDetails) SetNextSession(val OptString) {
+	s.NextSession = val
+}
+
+// SetChannels sets the value of Channels.
+func (s *AccessUserDetails) SetChannels(val []AccessBindingChannel) {
+	s.Channels = val
+}
+
+func (*AccessUserDetails) getAccessUserRes() {}
+
+// Ref: #/components/schemas/AccessUserPage
+type AccessUserPage struct {
+	Items []AccessUser `json:"items"`
+	Total int          `json:"total"`
+}
+
+// GetItems returns the value of Items.
+func (s *AccessUserPage) GetItems() []AccessUser {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *AccessUserPage) GetTotal() int {
+	return s.Total
+}
+
+// SetItems sets the value of Items.
+func (s *AccessUserPage) SetItems(val []AccessUser) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *AccessUserPage) SetTotal(val int) {
+	s.Total = val
+}
+
+func (*AccessUserPage) listAccessUsersRes() {}
+
 // Ref: #/components/schemas/Account
 type Account struct {
 	Username    string                  `json:"username"`
@@ -495,6 +1067,156 @@ func (s *Bearer) SetRoles(val []string) {
 	s.Roles = val
 }
 
+// CancelAccessInvitationBadRequest is response for CancelAccessInvitation operation.
+type CancelAccessInvitationBadRequest struct{}
+
+func (*CancelAccessInvitationBadRequest) cancelAccessInvitationRes() {}
+
+// CancelAccessInvitationConflict is response for CancelAccessInvitation operation.
+type CancelAccessInvitationConflict struct{}
+
+func (*CancelAccessInvitationConflict) cancelAccessInvitationRes() {}
+
+// CancelAccessInvitationForbidden is response for CancelAccessInvitation operation.
+type CancelAccessInvitationForbidden struct{}
+
+func (*CancelAccessInvitationForbidden) cancelAccessInvitationRes() {}
+
+// CancelAccessInvitationNoContent is response for CancelAccessInvitation operation.
+type CancelAccessInvitationNoContent struct{}
+
+func (*CancelAccessInvitationNoContent) cancelAccessInvitationRes() {}
+
+// CancelAccessInvitationNotFound is response for CancelAccessInvitation operation.
+type CancelAccessInvitationNotFound struct{}
+
+func (*CancelAccessInvitationNotFound) cancelAccessInvitationRes() {}
+
+// Ref: #/components/schemas/CancelAccessInvitationRequest
+type CancelAccessInvitationRequest struct {
+	Version ScheduleVersion `json:"version"`
+	Confirm bool            `json:"confirm"`
+}
+
+// GetVersion returns the value of Version.
+func (s *CancelAccessInvitationRequest) GetVersion() ScheduleVersion {
+	return s.Version
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *CancelAccessInvitationRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetVersion sets the value of Version.
+func (s *CancelAccessInvitationRequest) SetVersion(val ScheduleVersion) {
+	s.Version = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *CancelAccessInvitationRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// CancelAccessInvitationServiceUnavailable is response for CancelAccessInvitation operation.
+type CancelAccessInvitationServiceUnavailable struct{}
+
+func (*CancelAccessInvitationServiceUnavailable) cancelAccessInvitationRes() {}
+
+// CancelAccessInvitationUnauthorized is response for CancelAccessInvitation operation.
+type CancelAccessInvitationUnauthorized struct{}
+
+func (*CancelAccessInvitationUnauthorized) cancelAccessInvitationRes() {}
+
+// CreateAccessUserBadRequest is response for CreateAccessUser operation.
+type CreateAccessUserBadRequest struct{}
+
+func (*CreateAccessUserBadRequest) createAccessUserRes() {}
+
+// CreateAccessUserConflict is response for CreateAccessUser operation.
+type CreateAccessUserConflict struct{}
+
+func (*CreateAccessUserConflict) createAccessUserRes() {}
+
+// CreateAccessUserForbidden is response for CreateAccessUser operation.
+type CreateAccessUserForbidden struct{}
+
+func (*CreateAccessUserForbidden) createAccessUserRes() {}
+
+// CreateAccessUserNotFound is response for CreateAccessUser operation.
+type CreateAccessUserNotFound struct{}
+
+func (*CreateAccessUserNotFound) createAccessUserRes() {}
+
+// Ref: #/components/schemas/CreateAccessUserRequest
+type CreateAccessUserRequest struct {
+	DisplayName       string       `json:"display_name"`
+	Username          string       `json:"username"`
+	Role              AccessRole   `json:"role"`
+	Status            AccessStatus `json:"status"`
+	TemporaryPassword string       `json:"temporary_password"`
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *CreateAccessUserRequest) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetUsername returns the value of Username.
+func (s *CreateAccessUserRequest) GetUsername() string {
+	return s.Username
+}
+
+// GetRole returns the value of Role.
+func (s *CreateAccessUserRequest) GetRole() AccessRole {
+	return s.Role
+}
+
+// GetStatus returns the value of Status.
+func (s *CreateAccessUserRequest) GetStatus() AccessStatus {
+	return s.Status
+}
+
+// GetTemporaryPassword returns the value of TemporaryPassword.
+func (s *CreateAccessUserRequest) GetTemporaryPassword() string {
+	return s.TemporaryPassword
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *CreateAccessUserRequest) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetUsername sets the value of Username.
+func (s *CreateAccessUserRequest) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetRole sets the value of Role.
+func (s *CreateAccessUserRequest) SetRole(val AccessRole) {
+	s.Role = val
+}
+
+// SetStatus sets the value of Status.
+func (s *CreateAccessUserRequest) SetStatus(val AccessStatus) {
+	s.Status = val
+}
+
+// SetTemporaryPassword sets the value of TemporaryPassword.
+func (s *CreateAccessUserRequest) SetTemporaryPassword(val string) {
+	s.TemporaryPassword = val
+}
+
+// CreateAccessUserServiceUnavailable is response for CreateAccessUser operation.
+type CreateAccessUserServiceUnavailable struct{}
+
+func (*CreateAccessUserServiceUnavailable) createAccessUserRes() {}
+
+// CreateAccessUserUnauthorized is response for CreateAccessUser operation.
+type CreateAccessUserUnauthorized struct{}
+
+func (*CreateAccessUserUnauthorized) createAccessUserRes() {}
+
 // CreateScheduleBadRequest is response for CreateSchedule operation.
 type CreateScheduleBadRequest struct{}
 
@@ -770,6 +1492,36 @@ type FinishAccountPasskeyUnauthorized struct{}
 
 func (*FinishAccountPasskeyUnauthorized) finishAccountPasskeyRes() {}
 
+// GetAccessUserBadRequest is response for GetAccessUser operation.
+type GetAccessUserBadRequest struct{}
+
+func (*GetAccessUserBadRequest) getAccessUserRes() {}
+
+// GetAccessUserConflict is response for GetAccessUser operation.
+type GetAccessUserConflict struct{}
+
+func (*GetAccessUserConflict) getAccessUserRes() {}
+
+// GetAccessUserForbidden is response for GetAccessUser operation.
+type GetAccessUserForbidden struct{}
+
+func (*GetAccessUserForbidden) getAccessUserRes() {}
+
+// GetAccessUserNotFound is response for GetAccessUser operation.
+type GetAccessUserNotFound struct{}
+
+func (*GetAccessUserNotFound) getAccessUserRes() {}
+
+// GetAccessUserServiceUnavailable is response for GetAccessUser operation.
+type GetAccessUserServiceUnavailable struct{}
+
+func (*GetAccessUserServiceUnavailable) getAccessUserRes() {}
+
+// GetAccessUserUnauthorized is response for GetAccessUser operation.
+type GetAccessUserUnauthorized struct{}
+
+func (*GetAccessUserUnauthorized) getAccessUserRes() {}
+
 // GetAccountBadRequest is response for GetAccount operation.
 type GetAccountBadRequest struct{}
 
@@ -899,6 +1651,133 @@ func (*GetViewerServiceUnavailable) getViewerRes() {}
 type GetViewerUnauthorized struct{}
 
 func (*GetViewerUnauthorized) getViewerRes() {}
+
+// IssueAccessInvitationBadRequest is response for IssueAccessInvitation operation.
+type IssueAccessInvitationBadRequest struct{}
+
+func (*IssueAccessInvitationBadRequest) issueAccessInvitationRes() {}
+
+// IssueAccessInvitationConflict is response for IssueAccessInvitation operation.
+type IssueAccessInvitationConflict struct{}
+
+func (*IssueAccessInvitationConflict) issueAccessInvitationRes() {}
+
+// IssueAccessInvitationForbidden is response for IssueAccessInvitation operation.
+type IssueAccessInvitationForbidden struct{}
+
+func (*IssueAccessInvitationForbidden) issueAccessInvitationRes() {}
+
+// IssueAccessInvitationNotFound is response for IssueAccessInvitation operation.
+type IssueAccessInvitationNotFound struct{}
+
+func (*IssueAccessInvitationNotFound) issueAccessInvitationRes() {}
+
+// Ref: #/components/schemas/IssueAccessInvitationRequest
+type IssueAccessInvitationRequest struct {
+	ExpectedVersion ScheduleVersion `json:"expected_version"`
+	Replace         bool            `json:"replace"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *IssueAccessInvitationRequest) GetExpectedVersion() ScheduleVersion {
+	return s.ExpectedVersion
+}
+
+// GetReplace returns the value of Replace.
+func (s *IssueAccessInvitationRequest) GetReplace() bool {
+	return s.Replace
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *IssueAccessInvitationRequest) SetExpectedVersion(val ScheduleVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetReplace sets the value of Replace.
+func (s *IssueAccessInvitationRequest) SetReplace(val bool) {
+	s.Replace = val
+}
+
+// IssueAccessInvitationServiceUnavailable is response for IssueAccessInvitation operation.
+type IssueAccessInvitationServiceUnavailable struct{}
+
+func (*IssueAccessInvitationServiceUnavailable) issueAccessInvitationRes() {}
+
+// IssueAccessInvitationUnauthorized is response for IssueAccessInvitation operation.
+type IssueAccessInvitationUnauthorized struct{}
+
+func (*IssueAccessInvitationUnauthorized) issueAccessInvitationRes() {}
+
+// ListAccessUsersBadRequest is response for ListAccessUsers operation.
+type ListAccessUsersBadRequest struct{}
+
+func (*ListAccessUsersBadRequest) listAccessUsersRes() {}
+
+// ListAccessUsersConflict is response for ListAccessUsers operation.
+type ListAccessUsersConflict struct{}
+
+func (*ListAccessUsersConflict) listAccessUsersRes() {}
+
+// ListAccessUsersForbidden is response for ListAccessUsers operation.
+type ListAccessUsersForbidden struct{}
+
+func (*ListAccessUsersForbidden) listAccessUsersRes() {}
+
+// ListAccessUsersNotFound is response for ListAccessUsers operation.
+type ListAccessUsersNotFound struct{}
+
+func (*ListAccessUsersNotFound) listAccessUsersRes() {}
+
+// ListAccessUsersServiceUnavailable is response for ListAccessUsers operation.
+type ListAccessUsersServiceUnavailable struct{}
+
+func (*ListAccessUsersServiceUnavailable) listAccessUsersRes() {}
+
+type ListAccessUsersSort string
+
+const (
+	ListAccessUsersSortAsc  ListAccessUsersSort = "asc"
+	ListAccessUsersSortDesc ListAccessUsersSort = "desc"
+)
+
+// AllValues returns all ListAccessUsersSort values.
+func (ListAccessUsersSort) AllValues() []ListAccessUsersSort {
+	return []ListAccessUsersSort{
+		ListAccessUsersSortAsc,
+		ListAccessUsersSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListAccessUsersSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListAccessUsersSortAsc:
+		return []byte(s), nil
+	case ListAccessUsersSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListAccessUsersSort) UnmarshalText(data []byte) error {
+	switch ListAccessUsersSort(data) {
+	case ListAccessUsersSortAsc:
+		*s = ListAccessUsersSortAsc
+		return nil
+	case ListAccessUsersSortDesc:
+		*s = ListAccessUsersSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListAccessUsersUnauthorized is response for ListAccessUsers operation.
+type ListAccessUsersUnauthorized struct{}
+
+func (*ListAccessUsersUnauthorized) listAccessUsersRes() {}
 
 // ListScheduleRunsBadRequest is response for ListScheduleRuns operation.
 type ListScheduleRunsBadRequest struct{}
@@ -1272,6 +2151,98 @@ func (s *NavItem) SetIcon(val string) {
 	s.Icon = val
 }
 
+// NewOptAccessRole returns new OptAccessRole with value set to v.
+func NewOptAccessRole(v AccessRole) OptAccessRole {
+	return OptAccessRole{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAccessRole is optional AccessRole.
+type OptAccessRole struct {
+	Value AccessRole
+	Set   bool
+}
+
+// IsSet returns true if OptAccessRole was set.
+func (o OptAccessRole) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAccessRole) Reset() {
+	var v AccessRole
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAccessRole) SetTo(v AccessRole) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAccessRole) Get() (v AccessRole, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAccessRole) Or(d AccessRole) AccessRole {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAccessStatus returns new OptAccessStatus with value set to v.
+func NewOptAccessStatus(v AccessStatus) OptAccessStatus {
+	return OptAccessStatus{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAccessStatus is optional AccessStatus.
+type OptAccessStatus struct {
+	Value AccessStatus
+	Set   bool
+}
+
+// IsSet returns true if OptAccessStatus was set.
+func (o OptAccessStatus) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAccessStatus) Reset() {
+	var v AccessStatus
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAccessStatus) SetTo(v AccessStatus) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAccessStatus) Get() (v AccessStatus, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAccessStatus) Or(d AccessStatus) AccessStatus {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptAccountPasskeyStatus returns new OptAccountPasskeyStatus with value set to v.
 func NewOptAccountPasskeyStatus(v AccountPasskeyStatus) OptAccountPasskeyStatus {
 	return OptAccountPasskeyStatus{
@@ -1450,6 +2421,52 @@ func (o OptInt) Get() (v int, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListAccessUsersSort returns new OptListAccessUsersSort with value set to v.
+func NewOptListAccessUsersSort(v ListAccessUsersSort) OptListAccessUsersSort {
+	return OptListAccessUsersSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListAccessUsersSort is optional ListAccessUsersSort.
+type OptListAccessUsersSort struct {
+	Value ListAccessUsersSort
+	Set   bool
+}
+
+// IsSet returns true if OptListAccessUsersSort was set.
+func (o OptListAccessUsersSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListAccessUsersSort) Reset() {
+	var v ListAccessUsersSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListAccessUsersSort) SetTo(v ListAccessUsersSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListAccessUsersSort) Get() (v ListAccessUsersSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListAccessUsersSort) Or(d ListAccessUsersSort) ListAccessUsersSort {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -1864,6 +2881,41 @@ func (s *PendingLoginOptions) init() PendingLoginOptions {
 	return m
 }
 
+// RefreshAccessBindingChannelBadRequest is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelBadRequest struct{}
+
+func (*RefreshAccessBindingChannelBadRequest) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelConflict is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelConflict struct{}
+
+func (*RefreshAccessBindingChannelConflict) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelForbidden is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelForbidden struct{}
+
+func (*RefreshAccessBindingChannelForbidden) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelNoContent is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelNoContent struct{}
+
+func (*RefreshAccessBindingChannelNoContent) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelNotFound is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelNotFound struct{}
+
+func (*RefreshAccessBindingChannelNotFound) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelServiceUnavailable is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelServiceUnavailable struct{}
+
+func (*RefreshAccessBindingChannelServiceUnavailable) refreshAccessBindingChannelRes() {}
+
+// RefreshAccessBindingChannelUnauthorized is response for RefreshAccessBindingChannel operation.
+type RefreshAccessBindingChannelUnauthorized struct{}
+
+func (*RefreshAccessBindingChannelUnauthorized) refreshAccessBindingChannelRes() {}
+
 // Ref: #/components/schemas/RefreshRequest
 type RefreshRequest struct {
 	RefreshToken string `json:"refreshToken"`
@@ -1910,6 +2962,67 @@ type RefreshSessionUnauthorized struct{}
 
 func (*RefreshSessionUnauthorized) refreshSessionRes() {}
 
+// RemoveAccessBindingBadRequest is response for RemoveAccessBinding operation.
+type RemoveAccessBindingBadRequest struct{}
+
+func (*RemoveAccessBindingBadRequest) removeAccessBindingRes() {}
+
+// RemoveAccessBindingConflict is response for RemoveAccessBinding operation.
+type RemoveAccessBindingConflict struct{}
+
+func (*RemoveAccessBindingConflict) removeAccessBindingRes() {}
+
+// RemoveAccessBindingForbidden is response for RemoveAccessBinding operation.
+type RemoveAccessBindingForbidden struct{}
+
+func (*RemoveAccessBindingForbidden) removeAccessBindingRes() {}
+
+// RemoveAccessBindingNoContent is response for RemoveAccessBinding operation.
+type RemoveAccessBindingNoContent struct{}
+
+func (*RemoveAccessBindingNoContent) removeAccessBindingRes() {}
+
+// RemoveAccessBindingNotFound is response for RemoveAccessBinding operation.
+type RemoveAccessBindingNotFound struct{}
+
+func (*RemoveAccessBindingNotFound) removeAccessBindingRes() {}
+
+// Ref: #/components/schemas/RemoveAccessBindingRequest
+type RemoveAccessBindingRequest struct {
+	ExpectedVersion  ScheduleVersion `json:"expected_version"`
+	ConfirmBotImpact bool            `json:"confirm_bot_impact"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *RemoveAccessBindingRequest) GetExpectedVersion() ScheduleVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirmBotImpact returns the value of ConfirmBotImpact.
+func (s *RemoveAccessBindingRequest) GetConfirmBotImpact() bool {
+	return s.ConfirmBotImpact
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *RemoveAccessBindingRequest) SetExpectedVersion(val ScheduleVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirmBotImpact sets the value of ConfirmBotImpact.
+func (s *RemoveAccessBindingRequest) SetConfirmBotImpact(val bool) {
+	s.ConfirmBotImpact = val
+}
+
+// RemoveAccessBindingServiceUnavailable is response for RemoveAccessBinding operation.
+type RemoveAccessBindingServiceUnavailable struct{}
+
+func (*RemoveAccessBindingServiceUnavailable) removeAccessBindingRes() {}
+
+// RemoveAccessBindingUnauthorized is response for RemoveAccessBinding operation.
+type RemoveAccessBindingUnauthorized struct{}
+
+func (*RemoveAccessBindingUnauthorized) removeAccessBindingRes() {}
+
 // ReplaceAccountPasswordBadRequest is response for ReplaceAccountPassword operation.
 type ReplaceAccountPasswordBadRequest struct{}
 
@@ -1939,6 +3052,124 @@ func (*ReplaceAccountPasswordServiceUnavailable) replaceAccountPasswordRes() {}
 type ReplaceAccountPasswordUnauthorized struct{}
 
 func (*ReplaceAccountPasswordUnauthorized) replaceAccountPasswordRes() {}
+
+// ResetAccessCredentialBadRequest is response for ResetAccessCredential operation.
+type ResetAccessCredentialBadRequest struct{}
+
+func (*ResetAccessCredentialBadRequest) resetAccessCredentialRes() {}
+
+// ResetAccessCredentialConflict is response for ResetAccessCredential operation.
+type ResetAccessCredentialConflict struct{}
+
+func (*ResetAccessCredentialConflict) resetAccessCredentialRes() {}
+
+// ResetAccessCredentialForbidden is response for ResetAccessCredential operation.
+type ResetAccessCredentialForbidden struct{}
+
+func (*ResetAccessCredentialForbidden) resetAccessCredentialRes() {}
+
+// ResetAccessCredentialNoContent is response for ResetAccessCredential operation.
+type ResetAccessCredentialNoContent struct{}
+
+func (*ResetAccessCredentialNoContent) resetAccessCredentialRes() {}
+
+// ResetAccessCredentialNotFound is response for ResetAccessCredential operation.
+type ResetAccessCredentialNotFound struct{}
+
+func (*ResetAccessCredentialNotFound) resetAccessCredentialRes() {}
+
+// Ref: #/components/schemas/ResetAccessCredentialRequest
+type ResetAccessCredentialRequest struct {
+	ExpectedUserVersion       ScheduleVersion `json:"expected_user_version"`
+	ExpectedCredentialVersion ScheduleVersion `json:"expected_credential_version"`
+	TemporaryPassword         string          `json:"temporary_password"`
+	Confirm                   bool            `json:"confirm"`
+}
+
+// GetExpectedUserVersion returns the value of ExpectedUserVersion.
+func (s *ResetAccessCredentialRequest) GetExpectedUserVersion() ScheduleVersion {
+	return s.ExpectedUserVersion
+}
+
+// GetExpectedCredentialVersion returns the value of ExpectedCredentialVersion.
+func (s *ResetAccessCredentialRequest) GetExpectedCredentialVersion() ScheduleVersion {
+	return s.ExpectedCredentialVersion
+}
+
+// GetTemporaryPassword returns the value of TemporaryPassword.
+func (s *ResetAccessCredentialRequest) GetTemporaryPassword() string {
+	return s.TemporaryPassword
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *ResetAccessCredentialRequest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedUserVersion sets the value of ExpectedUserVersion.
+func (s *ResetAccessCredentialRequest) SetExpectedUserVersion(val ScheduleVersion) {
+	s.ExpectedUserVersion = val
+}
+
+// SetExpectedCredentialVersion sets the value of ExpectedCredentialVersion.
+func (s *ResetAccessCredentialRequest) SetExpectedCredentialVersion(val ScheduleVersion) {
+	s.ExpectedCredentialVersion = val
+}
+
+// SetTemporaryPassword sets the value of TemporaryPassword.
+func (s *ResetAccessCredentialRequest) SetTemporaryPassword(val string) {
+	s.TemporaryPassword = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *ResetAccessCredentialRequest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// ResetAccessCredentialServiceUnavailable is response for ResetAccessCredential operation.
+type ResetAccessCredentialServiceUnavailable struct{}
+
+func (*ResetAccessCredentialServiceUnavailable) resetAccessCredentialRes() {}
+
+// ResetAccessCredentialUnauthorized is response for ResetAccessCredential operation.
+type ResetAccessCredentialUnauthorized struct{}
+
+func (*ResetAccessCredentialUnauthorized) resetAccessCredentialRes() {}
+
+// RevokeAccessSessionBadRequest is response for RevokeAccessSession operation.
+type RevokeAccessSessionBadRequest struct{}
+
+func (*RevokeAccessSessionBadRequest) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionConflict is response for RevokeAccessSession operation.
+type RevokeAccessSessionConflict struct{}
+
+func (*RevokeAccessSessionConflict) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionForbidden is response for RevokeAccessSession operation.
+type RevokeAccessSessionForbidden struct{}
+
+func (*RevokeAccessSessionForbidden) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionNoContent is response for RevokeAccessSession operation.
+type RevokeAccessSessionNoContent struct{}
+
+func (*RevokeAccessSessionNoContent) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionNotFound is response for RevokeAccessSession operation.
+type RevokeAccessSessionNotFound struct{}
+
+func (*RevokeAccessSessionNotFound) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionServiceUnavailable is response for RevokeAccessSession operation.
+type RevokeAccessSessionServiceUnavailable struct{}
+
+func (*RevokeAccessSessionServiceUnavailable) revokeAccessSessionRes() {}
+
+// RevokeAccessSessionUnauthorized is response for RevokeAccessSession operation.
+type RevokeAccessSessionUnauthorized struct{}
+
+func (*RevokeAccessSessionUnauthorized) revokeAccessSessionRes() {}
 
 // RevokeAccountSessionBadRequest is response for RevokeAccountSession operation.
 type RevokeAccountSessionBadRequest struct{}
@@ -2638,6 +3869,106 @@ func (*StartAccountPasskeyServiceUnavailable) startAccountPasskeyRes() {}
 type StartAccountPasskeyUnauthorized struct{}
 
 func (*StartAccountPasskeyUnauthorized) startAccountPasskeyRes() {}
+
+// UpdateAccessUserBadRequest is response for UpdateAccessUser operation.
+type UpdateAccessUserBadRequest struct{}
+
+func (*UpdateAccessUserBadRequest) updateAccessUserRes() {}
+
+// UpdateAccessUserConflict is response for UpdateAccessUser operation.
+type UpdateAccessUserConflict struct{}
+
+func (*UpdateAccessUserConflict) updateAccessUserRes() {}
+
+// UpdateAccessUserForbidden is response for UpdateAccessUser operation.
+type UpdateAccessUserForbidden struct{}
+
+func (*UpdateAccessUserForbidden) updateAccessUserRes() {}
+
+// UpdateAccessUserNotFound is response for UpdateAccessUser operation.
+type UpdateAccessUserNotFound struct{}
+
+func (*UpdateAccessUserNotFound) updateAccessUserRes() {}
+
+// Ref: #/components/schemas/UpdateAccessUserRequest
+type UpdateAccessUserRequest struct {
+	DisplayName      string          `json:"display_name"`
+	Username         string          `json:"username"`
+	Role             AccessRole      `json:"role"`
+	Status           AccessStatus    `json:"status"`
+	ExpectedVersion  ScheduleVersion `json:"expected_version"`
+	ConfirmBotImpact bool            `json:"confirm_bot_impact"`
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *UpdateAccessUserRequest) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetUsername returns the value of Username.
+func (s *UpdateAccessUserRequest) GetUsername() string {
+	return s.Username
+}
+
+// GetRole returns the value of Role.
+func (s *UpdateAccessUserRequest) GetRole() AccessRole {
+	return s.Role
+}
+
+// GetStatus returns the value of Status.
+func (s *UpdateAccessUserRequest) GetStatus() AccessStatus {
+	return s.Status
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *UpdateAccessUserRequest) GetExpectedVersion() ScheduleVersion {
+	return s.ExpectedVersion
+}
+
+// GetConfirmBotImpact returns the value of ConfirmBotImpact.
+func (s *UpdateAccessUserRequest) GetConfirmBotImpact() bool {
+	return s.ConfirmBotImpact
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *UpdateAccessUserRequest) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetUsername sets the value of Username.
+func (s *UpdateAccessUserRequest) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetRole sets the value of Role.
+func (s *UpdateAccessUserRequest) SetRole(val AccessRole) {
+	s.Role = val
+}
+
+// SetStatus sets the value of Status.
+func (s *UpdateAccessUserRequest) SetStatus(val AccessStatus) {
+	s.Status = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *UpdateAccessUserRequest) SetExpectedVersion(val ScheduleVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirmBotImpact sets the value of ConfirmBotImpact.
+func (s *UpdateAccessUserRequest) SetConfirmBotImpact(val bool) {
+	s.ConfirmBotImpact = val
+}
+
+// UpdateAccessUserServiceUnavailable is response for UpdateAccessUser operation.
+type UpdateAccessUserServiceUnavailable struct{}
+
+func (*UpdateAccessUserServiceUnavailable) updateAccessUserRes() {}
+
+// UpdateAccessUserUnauthorized is response for UpdateAccessUser operation.
+type UpdateAccessUserUnauthorized struct{}
+
+func (*UpdateAccessUserUnauthorized) updateAccessUserRes() {}
 
 // UpdateScheduleBadRequest is response for UpdateSchedule operation.
 type UpdateScheduleBadRequest struct{}

@@ -10,6 +10,34 @@ import (
 	ht "github.com/ogen-go/ogen/http"
 )
 
+func encodeCancelAccessInvitationRequest(
+	req *CancelAccessInvitationRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeCreateAccessUserRequest(
+	req *CreateAccessUserRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateScheduleRequest(
 	req *CreateScheduleRequest,
 	r *http.Request,
@@ -52,6 +80,20 @@ func encodeFinishAccountPasskeyRequest(
 	return nil
 }
 
+func encodeIssueAccessInvitationRequest(
+	req *IssueAccessInvitationRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeLoginSessionRequest(
 	req *LoginRequest,
 	r *http.Request,
@@ -80,8 +122,50 @@ func encodeRefreshSessionRequest(
 	return nil
 }
 
+func encodeRemoveAccessBindingRequest(
+	req *RemoveAccessBindingRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeReplaceAccountPasswordRequest(
 	req *AccountPasswordRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeResetAccessCredentialRequest(
+	req *ResetAccessCredentialRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRevokeAccessSessionRequest(
+	req *RevokeAccountSessionRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -138,6 +222,20 @@ func encodeSetScheduleEnabledRequest(
 
 func encodeStartAccountPasskeyRequest(
 	req *StartAccountPasskeyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateAccessUserRequest(
+	req *UpdateAccessUserRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

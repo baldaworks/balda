@@ -21,6 +21,7 @@ internal/apps/backoffice/config_test.go|TestResolveExplicitRefreshTTL|out-of-sco
 internal/apps/backoffice/config_test.go|TestResolveServerConfig|out-of-scope-backoffice-feature
 internal/apps/backoffice/confirmation_conditions_browser_test.go|TestConfirmationConditionsBrowser|out-of-scope-backoffice-feature
 internal/apps/backoffice/confirmations_browser_test.go|TestConfirmationsLayoutBrowser|out-of-scope-backoffice-feature
+internal/apps/backoffice/core_api_test.go|TestCoreAccessAdministration|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreAccountPasswordAndSession|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleMutations|out-of-scope-backoffice-feature
 internal/apps/backoffice/core_api_test.go|TestCoreScheduleRoutes|out-of-scope-backoffice-feature

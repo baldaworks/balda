@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/backoffice/access"
 	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
@@ -16,11 +17,15 @@ import (
 )
 
 type coreApplication struct {
-	accounts  usercmd.ServiceAccountStore
-	security  *security.Service
-	schedules SchedulesOperations
-	cards     []webui.CapabilityCard
-	agent     AgentConfig
+	accounts       usercmd.ServiceAccountStore
+	security       *security.Service
+	schedules      SchedulesOperations
+	cards          []webui.CapabilityCard
+	agent          AgentConfig
+	access         *access.Service
+	invites        BindingInvitations
+	channels       BindingChannels
+	bindingChoices []string
 }
 
 type authorityKey struct{}
@@ -36,6 +41,8 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	app := &coreApplication{
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
+		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
+		bindingChoices: configuredBindingChannels(r.config.Balda),
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
@@ -105,6 +112,13 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 	}
 	if p.User.Role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden
+	}
+	switch operation {
+	case coreapi.ListAccessUsersOperation, coreapi.CreateAccessUserOperation, coreapi.GetAccessUserOperation,
+		coreapi.UpdateAccessUserOperation, coreapi.ResetAccessCredentialOperation, coreapi.RemoveAccessBindingOperation,
+		coreapi.RevokeAccessSessionOperation, coreapi.IssueAccessInvitationOperation, coreapi.CancelAccessInvitationOperation,
+		coreapi.RefreshAccessBindingChannelOperation:
+		return context.WithValue(ctx, accessActorKey{}, access.Actor{User: p.User, SessionID: p.FamilyID}), nil
 	}
 	return context.WithValue(ctx, authorityKey{}, scheduleAuthority(p)), nil
 }
