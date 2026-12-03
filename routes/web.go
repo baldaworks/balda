@@ -48,6 +48,7 @@ func sessionString(r *web.Request, key string) string {
 }
 func saveCredentials(r *web.Request, c *coreapi.SessionCredentials) {
 	s := r.Session()
+	s.Put("assurance", c.Assurance)
 	s.Put("access", c.AccessToken)
 	s.Put("refresh", c.RefreshToken)
 	s.Put("coreCSRF", c.CsrfToken)
@@ -55,10 +56,30 @@ func saveCredentials(r *web.Request, c *coreapi.SessionCredentials) {
 }
 func unauthorized(r *web.Request) *web.Response {
 	r.Session().Invalidate()
+	inertia.ClearHistory(r)
 	return web.Redirect("/v2/login")
 }
 
 func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) {
+	return b.authenticatedFor(r, 10*time.Second)
+}
+
+func (b backend) authenticatedFor(r *web.Request, freshFor time.Duration) (*coreapi.Client, *web.Response) {
+	client, fail := b.sessionClientFor(r, freshFor)
+	if fail != nil {
+		return nil, fail
+	}
+	if restrictedSession(r) {
+		return nil, web.Redirect(passwordPath)
+	}
+	return shareViewer(r, client)
+}
+
+func (b backend) sessionClient(r *web.Request) (*coreapi.Client, *web.Response) {
+	return b.sessionClientFor(r, 10*time.Second)
+}
+
+func (b backend) sessionClientFor(r *web.Request, freshFor time.Duration) (*coreapi.Client, *web.Response) {
 	token := sessionString(r, "access")
 	if token == "" {
 		return nil, web.Redirect("/v2/login")
@@ -71,8 +92,8 @@ func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) 
 	if err != nil {
 		return nil, unauthorized(r)
 	}
-	if time.Now().Add(10 * time.Second).Before(expiry) {
-		return shareViewer(r, client)
+	if time.Now().Add(freshFor).Before(expiry) {
+		return client, nil
 	}
 	refreshed, err := client.RefreshSession(r, &coreapi.RefreshRequest{RefreshToken: sessionString(r, "refresh"), CsrfToken: sessionString(r, "coreCSRF")})
 	if err != nil {
@@ -85,7 +106,7 @@ func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) 
 		if err != nil {
 			return nil, web.Abort(503)
 		}
-		return shareViewer(r, client)
+		return client, nil
 	case *coreapi.RefreshSessionUnauthorized, *coreapi.RefreshSessionForbidden:
 		return nil, unauthorized(r)
 	case *coreapi.RefreshSessionConflict:
@@ -102,6 +123,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b := backend{endpoint: endpoint, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	router = router.Prefix("/v2")
 	b.authRoutes(router)
+	b.accountRoutes(router)
 	router.Get("/", b.overview)
 	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
 	router.Get("/agent", b.agent)

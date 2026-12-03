@@ -90,6 +90,9 @@ export default function Layout({ title, description, action, children }: {
                                     <i aria-hidden="true" className="bi bi-person-circle me-1" />
                                     <strong>{viewer.username}</strong>
                                 </span>
+                                <Link href="/v2/account" className="btn btn-outline-secondary">
+                                    <i aria-hidden="true" className="bi bi-person me-1" />Account
+                                </Link>
                                 <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">
                                     <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />Sign out
                                 </Link>

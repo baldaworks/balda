@@ -2,11 +2,16 @@ package bootstrap
 
 import (
 	"context"
+	"hash/maphash"
+	"slices"
+	"sync"
+
 	"github.com/baldaworks/backoffice-v2/resources"
 	"github.com/baldaworks/backoffice-v2/routes"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/vite"
 	"go.laravel.com/web"
 )
@@ -26,8 +31,33 @@ func Options() laravel.Options {
 				}
 				return next(r)
 			}))
-			m.Web.Append(inertia.Middleware{ErrorPage: "Error"})
+			m.Replace(middleware.TrimStrings{Except: []string{"new_password"}})
+			serializeSessions(&m.Web)
+			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})
 		},
 		Views: resources.Views,
+	}
+}
+
+// Wrap StartSession after cookie decryption so concurrent requests with the
+// same session ID cannot overwrite each other's rotated Core credentials.
+func serializeSessions(stack *web.Stack) {
+	var locks [128]sync.Mutex
+	seed := maphash.MakeSeed()
+	for index, handler := range *stack {
+		if _, ok := handler.(middleware.StartSession); !ok {
+			continue
+		}
+		lockSession := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+			cookie, err := r.Cookie(config.From(r).Session.Cookie)
+			if err == nil && cookie.Value != "" {
+				lock := &locks[maphash.String(seed, cookie.Value)%uint64(len(locks))]
+				lock.Lock()
+				defer lock.Unlock()
+			}
+			return next(r)
+		})
+		*stack = slices.Insert(*stack, index, web.Middleware(lockSession))
+		return
 	}
 }

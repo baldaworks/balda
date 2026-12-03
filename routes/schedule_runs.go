@@ -15,11 +15,11 @@ func scheduleSummary(item coreapi.Schedule) inertia.Props {
 	return inertia.Props{
 		"id": item.ID, "cron": item.Cron, "state": item.State,
 		"archived": item.Archived.Or(false), "source": item.Source.Or(""),
-		"next_run_at": utcScheduleTime(item.NextRunAt), "last_run_at": utcScheduleTime(item.LastRunAt),
+		"next_run_at": utcTime(item.NextRunAt), "last_run_at": utcTime(item.LastRunAt),
 	}
 }
 
-func utcScheduleTime(value coreapi.OptDateTime) string {
+func utcTime(value coreapi.OptDateTime) string {
 	if t, ok := value.Get(); ok {
 		return t.UTC().Format("2006-01-02 15:04:05 UTC")
 	}
@@ -29,7 +29,7 @@ func utcScheduleTime(value coreapi.OptDateTime) string {
 func scheduleRunSummary(run coreapi.ScheduleRun) inertia.Props {
 	return inertia.Props{
 		"id": run.ID, "requested_at": run.RequestedAt.UTC().Format("2006-01-02 15:04:05 UTC"),
-		"due_at": utcScheduleTime(run.DueAt), "completed_at": utcScheduleTime(run.CompletedAt),
+		"due_at": utcTime(run.DueAt), "completed_at": utcTime(run.CompletedAt),
 		"trigger": run.Trigger, "state": run.State, "failure": run.Failure.Or(""),
 	}
 }

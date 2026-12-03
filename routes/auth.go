@@ -25,6 +25,10 @@ func loginPage(r *web.Request, message string) *web.Response {
 func finishLogin(r *web.Request, c *coreapi.SessionCredentials) *web.Response {
 	r.Session().Invalidate()
 	saveCredentials(r, c)
+	inertia.ClearHistory(r)
+	if restrictedSession(r) {
+		return web.Redirect(passwordPath)
+	}
 	return web.Redirect("/v2")
 }
 func (b backend) login(r *web.Request) *web.Response {
@@ -92,7 +96,7 @@ func (b backend) verify(r *web.Request) *web.Response {
 	}
 }
 func (b backend) logout(r *web.Request) *web.Response {
-	client, fail := b.authenticated(r)
+	client, fail := b.sessionClient(r)
 	if fail != nil {
 		return fail
 	}
