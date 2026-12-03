@@ -65,7 +65,6 @@ func (f marketplaceFilters) location(path string) string {
 }
 
 func (b backend) marketplaceRoutes(router *routing.Router) {
-	router.Get("/plugins", func(_ *web.Request) *web.Response { return web.Redirect(marketplacesPath) })
 	router.Get("/plugins/marketplaces", b.marketplaceList)
 	router.Get("/plugins/marketplaces/new", b.marketplaceNew)
 	router.Get("/plugins/marketplaces/definitions/{name}", b.marketplaceDetail)
@@ -248,17 +247,22 @@ func pluginStatus(result any, err error) int {
 	if err == nil {
 		switch result.(type) {
 		case *coreapi.ListPluginMarketplacesUnauthorized, *coreapi.GetPluginMarketplaceUnauthorized, *coreapi.CreatePluginMarketplaceUnauthorized,
-			*coreapi.RefreshPluginMarketplaceUnauthorized, *coreapi.RemovePluginMarketplaceUnauthorized:
+			*coreapi.RefreshPluginMarketplaceUnauthorized, *coreapi.RemovePluginMarketplaceUnauthorized,
+			*coreapi.ListInstalledPluginsUnauthorized, *coreapi.GetInstalledPluginUnauthorized, *coreapi.ReviewPluginUnauthorized, *coreapi.ApplyPluginActionUnauthorized:
 			return http.StatusUnauthorized
 		case *coreapi.ListPluginMarketplacesForbidden, *coreapi.GetPluginMarketplaceForbidden, *coreapi.CreatePluginMarketplaceForbidden,
-			*coreapi.RefreshPluginMarketplaceForbidden, *coreapi.RemovePluginMarketplaceForbidden:
+			*coreapi.RefreshPluginMarketplaceForbidden, *coreapi.RemovePluginMarketplaceForbidden,
+			*coreapi.ListInstalledPluginsForbidden, *coreapi.GetInstalledPluginForbidden, *coreapi.ReviewPluginForbidden, *coreapi.ApplyPluginActionForbidden:
 			return http.StatusForbidden
-		case *coreapi.GetPluginMarketplaceNotFound, *coreapi.RefreshPluginMarketplaceNotFound, *coreapi.RemovePluginMarketplaceNotFound:
+		case *coreapi.GetPluginMarketplaceNotFound, *coreapi.RefreshPluginMarketplaceNotFound, *coreapi.RemovePluginMarketplaceNotFound,
+			*coreapi.ListInstalledPluginsNotFound, *coreapi.GetInstalledPluginNotFound, *coreapi.ReviewPluginNotFound, *coreapi.ApplyPluginActionNotFound:
 			return http.StatusNotFound
-		case *coreapi.CreatePluginMarketplaceConflict, *coreapi.RefreshPluginMarketplaceConflict, *coreapi.RemovePluginMarketplaceConflict:
+		case *coreapi.CreatePluginMarketplaceConflict, *coreapi.RefreshPluginMarketplaceConflict, *coreapi.RemovePluginMarketplaceConflict,
+			*coreapi.ListInstalledPluginsConflict, *coreapi.GetInstalledPluginConflict, *coreapi.ReviewPluginConflict, *coreapi.ApplyPluginActionConflict:
 			return http.StatusConflict
 		case *coreapi.ListPluginMarketplacesBadRequest, *coreapi.GetPluginMarketplaceBadRequest, *coreapi.CreatePluginMarketplaceBadRequest,
-			*coreapi.RefreshPluginMarketplaceBadRequest, *coreapi.RemovePluginMarketplaceBadRequest:
+			*coreapi.RefreshPluginMarketplaceBadRequest, *coreapi.RemovePluginMarketplaceBadRequest,
+			*coreapi.ListInstalledPluginsBadRequest, *coreapi.GetInstalledPluginBadRequest, *coreapi.ReviewPluginBadRequest, *coreapi.ApplyPluginActionBadRequest:
 			return http.StatusBadRequest
 		}
 	}

@@ -6,7 +6,7 @@ type MarketplaceDetail = {
     row: MarketplaceRow; failure: string; diagnostics: string;
     candidates: {
         name: string; version: string; description: string; revision: string; review_label: string;
-        diagnostic: string; installed_path: string; installed: boolean; declares_balda_extension: boolean;
+        diagnostic: string; reviewable: boolean; installed_path: string; installed: boolean; declares_balda_extension: boolean;
     }[];
 };
 
@@ -98,7 +98,13 @@ function MarketplaceDefinition({ detail, list, refreshPath, removePath, conflict
                         {candidates.map(candidate => <tr key={candidate.name}>
                             <td className="text-break">{candidate.name}{candidate.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
                             <td>{candidate.version}</td><td className="text-break">{candidate.description}</td><td className="text-break">{candidate.revision}</td>
-                            <td>{candidate.review_label}{candidate.diagnostic && <div>{candidate.diagnostic}</div>}</td>
+                            <td>{candidate.installed
+                                ? <Link href={'/v2' + candidate.installed_path}>Open installed plugin</Link>
+                                : candidate.reviewable && !conflict
+                                    ? <Link href={'/v2/plugins/install?' + new URLSearchParams({ marketplace: row.name, plugin: candidate.name })}>Review install</Link>
+                                    : candidate.review_label}
+                                {candidate.diagnostic && <div>{candidate.diagnostic}</div>}
+                            </td>
                         </tr>)}
                         {!candidates.length && <tr><td colSpan={5} className="empty-table-message">No discovered plugins.</td></tr>}
                     </tbody>
