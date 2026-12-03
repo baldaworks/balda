@@ -1,0 +1,165 @@
+package feature
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"slices"
+	"strconv"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/baldaworks/backoffice-v2/bootstrap"
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+)
+
+func TestBackofficeListBrowser(t *testing.T) {
+	if os.Getenv("BACKOFFICE_BROWSER_TEST") != "1" {
+		t.Skip("run the browser:test task to install Chromium and build assets")
+	}
+	for _, width := range []string{"1280", "390"} {
+		t.Run(width, func(t *testing.T) {
+			core := httptest.NewServer(browserCore(t))
+			defer core.Close()
+			t.Setenv("BALDA_CORE_URL", core.URL+"/api/core/v1")
+
+			server := httptest.NewUnstartedServer(nil)
+			defer server.Close()
+			origin := "http://" + server.Listener.Addr().String()
+			var key [32]byte
+			if _, err := rand.Read(key[:]); err != nil {
+				t.Fatal(err)
+			}
+			options := bootstrap.Options()
+			options.Env = config.NewEnv(map[string]string{
+				"APP_ENV":          "testing",
+				"APP_KEY":          "base64:" + base64.StdEncoding.EncodeToString(key[:]),
+				"APP_URL":          origin,
+				"SESSION_DRIVER":   "memory",
+				"CACHE_STORE":      "memory",
+				"QUEUE_CONNECTION": "sync",
+			})
+			app, err := laravel.New(options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = app.Close() })
+			server.Config.Handler = app
+			server.Start()
+
+			cmd := exec.CommandContext(t.Context(), "node", "tests/browser/list-parity.cjs", origin, width)
+			cmd.Dir = config.Root()
+			output, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("Playwright at %s px: %v\n%s", width, err, output)
+			}
+			t.Logf("Playwright at %s px passed: %s", width, output)
+		})
+	}
+}
+
+func browserCore(t *testing.T) http.Handler {
+	t.Helper()
+	core := http.NewServeMux()
+	core.HandleFunc("POST /api/core/v1/auth/login", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.SessionCredentials{
+			AccessToken: "synthetic", RefreshToken: "synthetic-refresh", CsrfToken: "synthetic-csrf",
+			AccessExpiresAt: time.Now().Add(time.Hour), RefreshExpiresAt: time.Now().Add(2 * time.Hour),
+			Assurance: "password",
+		})
+	})
+	core.HandleFunc("GET /api/core/v1/viewer", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.Viewer{Username: "administrator", Role: "administrator", Navigation: []coreapi.NavGroup{}})
+	})
+	core.HandleFunc("GET /api/core/v1/overview", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.Overview{Integrations: []coreapi.OverviewIntegration{}})
+	})
+
+	var disabled atomic.Bool
+	const cron = "0 9 * * *"
+	core.HandleFunc("GET /api/core/v1/schedules", func(w http.ResponseWriter, r *http.Request) {
+		rows := make([]coreapi.Schedule, 0, 11)
+		for i := 1; i <= 11; i++ {
+			state := coreapi.ScheduleStateActive
+			if i == 1 && disabled.Load() {
+				state = coreapi.ScheduleStateDisabled
+			}
+			if filter := r.URL.Query().Get("state"); filter != "all" && filter != string(state) {
+				continue
+			}
+			item := coreapi.Schedule{ID: fmt.Sprintf("job-%02d", i), Cron: cron, State: state}
+			if i == 11 {
+				item.ReportTo.SetTo("daily-alerts")
+				item.LastRunAt.SetTo(time.Date(2026, time.December, 3, 8, 0, 0, 0, time.UTC))
+			}
+			rows = append(rows, item)
+		}
+		if r.URL.Query().Get("sort") == "desc" {
+			slices.Reverse(rows)
+		}
+		coreJSON(t, w, &coreapi.ListSchedulesOK{Items: fixturePage(r, rows), Total: len(rows)})
+	})
+	core.HandleFunc("GET /api/core/v1/schedules/job-01", func(w http.ResponseWriter, _ *http.Request) {
+		item := coreapi.Schedule{ID: "job-01", Cron: cron, State: coreapi.ScheduleStateActive}
+		version := "1"
+		if disabled.Load() {
+			item.State = coreapi.ScheduleStateDisabled
+			version = "2"
+		}
+		item.Definition.SetTo(coreapi.ScheduleDefinition{Source: "managed", Version: version, Content: "Synthetic schedule"})
+		coreJSON(t, w, &item)
+	})
+	core.HandleFunc("GET /api/core/v1/schedules/job-01/runs", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.ScheduleRunPage{Items: []coreapi.ScheduleRun{}})
+	})
+	core.HandleFunc("PUT /api/core/v1/schedules/job-01/selection", func(w http.ResponseWriter, _ *http.Request) {
+		disabled.Store(true)
+		coreJSON(t, w, &coreapi.Schedule{ID: "job-01", Cron: cron, State: coreapi.ScheduleStateDisabled})
+	})
+
+	var deleted atomic.Bool
+	fact := func(id int) coreapi.MemoryFact {
+		return coreapi.MemoryFact{ID: strconv.Itoa(id), Fact: fmt.Sprintf("Sample fact %02d", id), CreatedAt: "2026-12-03T08:00:00Z"}
+	}
+	core.HandleFunc("GET /api/core/v1/memory/facts", func(w http.ResponseWriter, r *http.Request) {
+		rows := make([]coreapi.MemoryFact, 0, 11)
+		for i := 1; i <= 11; i++ {
+			if i == 1 && deleted.Load() {
+				continue
+			}
+			rows = append(rows, fact(i))
+		}
+		if r.URL.Query().Get("sort") == "desc" {
+			slices.Reverse(rows)
+		}
+		coreJSON(t, w, &coreapi.MemoryFactPage{
+			Items: fixturePage(r, rows), Total: len(rows), TotalFacts: len(rows), Enabled: true,
+		})
+	})
+	core.HandleFunc("GET /api/core/v1/memory/facts/1", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.MemoryFactEditor{Row: fact(1), ExpectedVersion: "1"})
+	})
+	core.HandleFunc("DELETE /api/core/v1/memory/facts/1", func(w http.ResponseWriter, _ *http.Request) {
+		deleted.Store(true)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	return core
+}
+
+func fixturePage[T any](r *http.Request, rows []T) []T {
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	const size = 10
+	index := max(page, 1) - 1
+	if index > len(rows)/size {
+		return rows[len(rows):]
+	}
+	start := index * size
+	return rows[start:min(start+size, len(rows))]
+}

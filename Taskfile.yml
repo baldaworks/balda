@@ -20,6 +20,16 @@ tasks:
       - npm run types:check
       - npm run build
       - go build -o bin/backoffice-v2 .
+  test:
+    desc: Run Backoffice Go tests with the race detector
+    cmds:
+      - go test -race ./...
+  browser:test:
+    desc: Check the schedule and fact-memory workflows in Chromium
+    cmds:
+      - task: build
+      - npx --no-install playwright install chromium
+      - BACKOFFICE_BROWSER_TEST=1 go test -race -count=1 -v -run '^TestBackofficeListBrowser$' ./tests/feature
   preview:
     preconditions:
       - sh: test -x bin/backoffice-v2 && test -f public/v2/build/manifest.json

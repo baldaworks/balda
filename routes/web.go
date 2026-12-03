@@ -176,11 +176,11 @@ func (b backend) list(r *web.Request) *web.Response {
 				"action": schedulePath("/v2/schedules", location), "cancel": location,
 			})
 		}
-		if len(result.Items) == 0 && f.Page > 1 {
-			return web.Abort(404)
-		}
-		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: "/v2/schedules"}}
+		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: schedulesPath}}
 		paged := pagination.New(result.Items, result.Total, page).Appends(url.Values{"lifecycle": {f.Lifecycle}, "state": {f.State}, "sort": {f.Sort}})
+		if f.Page > paged.LastPage() {
+			return web.Redirect(paged.URL(paged.LastPage()))
+		}
 		rows := make([]inertia.Props, 0, len(result.Items))
 		for _, item := range result.Items {
 			rows = append(rows, scheduleSummary(item))

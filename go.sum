@@ -40,6 +40,8 @@ github.com/baldaworks/balda v0.9.1-0.20261203130034-5a1e669fc77d h1:czXIMrkYsb8a
 github.com/baldaworks/balda v0.9.1-0.20261203130034-5a1e669fc77d/go.mod h1:PCIGGVaEFXCFeLrsOA5r283kQIN6YA8/fBfh3FkAVgw=
 github.com/baldaworks/balda v0.9.1-0.20261203130257-d3e0ac25ab0c h1:nwF9q85Fr1xA8aRtO4eX6dWKX8U9+R/xusOexxN8cxc=
 github.com/baldaworks/balda v0.9.1-0.20261203130257-d3e0ac25ab0c/go.mod h1:PCIGGVaEFXCFeLrsOA5r283kQIN6YA8/fBfh3FkAVgw=
+github.com/baldaworks/balda v0.9.1-0.20261203155205-1661f492aa1a h1:Wks1zLyy5SbqI+aCGRiq7MUZ78EorT96QTzJuP9nlQM=
+github.com/baldaworks/balda v0.9.1-0.20261203155205-1661f492aa1a/go.mod h1:PCIGGVaEFXCFeLrsOA5r283kQIN6YA8/fBfh3FkAVgw=
 github.com/bsm/ginkgo/v2 v2.12.0 h1:Ny8MWAHyOepLGlLKYmXG4IEkioBysk6GpaRTLC8zwWs=
 github.com/bsm/ginkgo/v2 v2.12.0/go.mod h1:SwYbGRRDovPVboqFv0tPTcG1sN61LM1Z4ARdbAV9g4c=
 github.com/bsm/gomega v1.27.10 h1:yeMWxP2pV2fG3FgAODIY8EiRE3dy0aeFYt4l7wh6yKA=

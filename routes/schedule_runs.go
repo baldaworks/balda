@@ -14,7 +14,7 @@ import (
 func scheduleSummary(item coreapi.Schedule) inertia.Props {
 	return inertia.Props{
 		"id": item.ID, "cron": item.Cron, "state": item.State,
-		"archived": item.Archived.Or(false), "source": item.Source.Or(""),
+		"archived": item.Archived.Or(false), "source": item.Source.Or(""), "report_to": item.ReportTo.Or(""),
 		"next_run_at": utcTime(item.NextRunAt), "last_run_at": utcTime(item.LastRunAt),
 	}
 }

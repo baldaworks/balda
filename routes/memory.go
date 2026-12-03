@@ -79,6 +79,9 @@ func (b backend) memoryList(r *web.Request) *web.Response {
 		if page.Enabled && (r.URL.Path == memoryPath+"/new" || f.New == 1) {
 			return renderFactEditor(f, nil)
 		}
+		if page.Enabled && f.Page > pager.LastPage() {
+			return web.Redirect(pager.URL(pager.LastPage())).WithHeader("Cache-Control", "no-store")
+		}
 		q := f.query()
 		if f.Page > 1 {
 			q.Set("page", strconv.Itoa(f.Page))

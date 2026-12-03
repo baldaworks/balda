@@ -6,6 +6,7 @@ export type Row = {
     state: string;
     archived: boolean;
     source: string;
+    report_to: string;
     next_run_at: string;
     last_run_at: string;
 };
@@ -70,27 +71,33 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                     </button>
                 </Form>
                 <header className="card-header">
-                    <h2 className="card-title">Recurring schedules</h2>
+                    <h2 className="card-title" id="schedule-inventory-title">Recurring schedules</h2>
                     <span className="count-badge">{total}</span>
                 </header>
-                <div className="table-responsive" role="region" aria-label="Recurring schedules" tabIndex={0}>
+                <div className="table-responsive" role="region" aria-labelledby="schedule-inventory-title" tabIndex={0}>
                     <table className="table table-hover access-table">
                         <thead>
                             <tr>
                                 <th scope="col">Schedule</th>
-                                <th scope="col">Cron (UTC)</th>
-                                <th scope="col">State</th>
                                 <th scope="col">Source</th>
+                                <th scope="col">Report to</th>
+                                <th scope="col">State</th>
                                 <th scope="col">Next run (UTC)</th>
+                                <th scope="col">Last run (UTC)</th>
                             </tr>
                         </thead>
                         <tbody>
                             {rows.map((row) => (
                                 <tr key={row.id}>
-                                    <td>
+                                    <th scope="row" className="fw-normal">
                                         <Link href={'/v2/schedules/' + encodeURIComponent(row.id) + detailsQuery}>{row.id}</Link>
-                                    </td>
-                                    <td>{row.cron}</td>
+                                        <div className="small text-body-secondary text-break">
+                                            <span className="visually-hidden">Cron (UTC): </span>
+                                            {row.cron}
+                                        </div>
+                                    </th>
+                                    <td>{row.source === 'config' ? 'Configuration' : 'Backoffice'}</td>
+                                    <td className="text-break">{row.report_to || 'None'}</td>
                                     <td>
                                         <span
                                             className={
@@ -103,11 +110,11 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                                             {row.archived ? 'Deleted' : row.state === 'active' ? 'Scheduled' : 'Disabled'}
                                         </span>
                                     </td>
-                                    <td>{row.source === 'config' ? 'Configuration' : 'Backoffice'}</td>
                                     <td className="text-nowrap">{row.archived ? '—' : row.next_run_at || '—'}</td>
+                                    <td className="text-nowrap">{row.last_run_at || '—'}</td>
                                 </tr>
                             ))}
-                            {!rows.length && <tr><td colSpan={5} className="empty-table-message">No schedules match these filters.</td></tr>}
+                            {!rows.length && <tr><td colSpan={6} className="empty-table-message">No schedules match these filters.</td></tr>}
                         </tbody>
                     </table>
                 </div>
