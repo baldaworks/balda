@@ -83,6 +83,13 @@ func (UnimplementedHandler) CreateMCPConnection(ctx context.Context, req *MCPCon
 	return r, ht.ErrNotImplemented
 }
 
+// CreateMemoryFact implements createMemoryFact operation.
+//
+// POST /memory/facts
+func (UnimplementedHandler) CreateMemoryFact(ctx context.Context, req *MemoryFactCreate) (r CreateMemoryFactRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreatePluginMarketplace implements createPluginMarketplace operation.
 //
 // POST /plugins/marketplaces
@@ -132,6 +139,13 @@ func (UnimplementedHandler) DeleteMCPConnection(ctx context.Context, req *MCPCon
 	return r, ht.ErrNotImplemented
 }
 
+// DeleteMemoryFact implements deleteMemoryFact operation.
+//
+// DELETE /memory/facts/{id}
+func (UnimplementedHandler) DeleteMemoryFact(ctx context.Context, req *MemoryFactDelete, params DeleteMemoryFactParams) (r DeleteMemoryFactRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteProvider implements deleteProvider operation.
 //
 // DELETE /providers/{id}
@@ -171,6 +185,13 @@ func (UnimplementedHandler) DisableAccountPasskey(ctx context.Context, req *Disa
 //
 // POST /mcp/connections/{id}/oauth/disconnect
 func (UnimplementedHandler) DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (r DisconnectMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// EditMemoryFact implements editMemoryFact operation.
+//
+// PUT /memory/facts/{id}
+func (UnimplementedHandler) EditMemoryFact(ctx context.Context, req *MemoryFactEdit, params EditMemoryFactParams) (r EditMemoryFactRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -241,6 +262,13 @@ func (UnimplementedHandler) GetMCPDeviceAuthorization(ctx context.Context, param
 //
 // GET /skills/managed/{id}
 func (UnimplementedHandler) GetManagedSkill(ctx context.Context, params GetManagedSkillParams) (r GetManagedSkillRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetMemoryFact implements getMemoryFact operation.
+//
+// GET /memory/facts/{id}
+func (UnimplementedHandler) GetMemoryFact(ctx context.Context, params GetMemoryFactParams) (r GetMemoryFactRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -346,6 +374,13 @@ func (UnimplementedHandler) ListInstalledPlugins(ctx context.Context, params Lis
 //
 // GET /mcp/connections
 func (UnimplementedHandler) ListMCPConnections(ctx context.Context, params ListMCPConnectionsParams) (r ListMCPConnectionsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListMemoryFacts implements listMemoryFacts operation.
+//
+// GET /memory/facts
+func (UnimplementedHandler) ListMemoryFacts(ctx context.Context, params ListMemoryFactsParams) (r ListMemoryFactsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

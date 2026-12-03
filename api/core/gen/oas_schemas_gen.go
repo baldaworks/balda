@@ -1636,6 +1636,41 @@ type CreateMCPConnectionUnprocessableEntity struct{}
 
 func (*CreateMCPConnectionUnprocessableEntity) createMCPConnectionRes() {}
 
+// CreateMemoryFactBadRequest is response for CreateMemoryFact operation.
+type CreateMemoryFactBadRequest struct{}
+
+func (*CreateMemoryFactBadRequest) createMemoryFactRes() {}
+
+// CreateMemoryFactConflict is response for CreateMemoryFact operation.
+type CreateMemoryFactConflict struct{}
+
+func (*CreateMemoryFactConflict) createMemoryFactRes() {}
+
+// CreateMemoryFactForbidden is response for CreateMemoryFact operation.
+type CreateMemoryFactForbidden struct{}
+
+func (*CreateMemoryFactForbidden) createMemoryFactRes() {}
+
+// CreateMemoryFactNotFound is response for CreateMemoryFact operation.
+type CreateMemoryFactNotFound struct{}
+
+func (*CreateMemoryFactNotFound) createMemoryFactRes() {}
+
+// CreateMemoryFactServiceUnavailable is response for CreateMemoryFact operation.
+type CreateMemoryFactServiceUnavailable struct{}
+
+func (*CreateMemoryFactServiceUnavailable) createMemoryFactRes() {}
+
+// CreateMemoryFactUnauthorized is response for CreateMemoryFact operation.
+type CreateMemoryFactUnauthorized struct{}
+
+func (*CreateMemoryFactUnauthorized) createMemoryFactRes() {}
+
+// CreateMemoryFactUnprocessableEntity is response for CreateMemoryFact operation.
+type CreateMemoryFactUnprocessableEntity struct{}
+
+func (*CreateMemoryFactUnprocessableEntity) createMemoryFactRes() {}
+
 // CreatePluginMarketplaceBadRequest is response for CreatePluginMarketplace operation.
 type CreatePluginMarketplaceBadRequest struct{}
 
@@ -1920,6 +1955,46 @@ type DeleteMCPConnectionUnprocessableEntity struct{}
 
 func (*DeleteMCPConnectionUnprocessableEntity) deleteMCPConnectionRes() {}
 
+// DeleteMemoryFactBadRequest is response for DeleteMemoryFact operation.
+type DeleteMemoryFactBadRequest struct{}
+
+func (*DeleteMemoryFactBadRequest) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactConflict is response for DeleteMemoryFact operation.
+type DeleteMemoryFactConflict struct{}
+
+func (*DeleteMemoryFactConflict) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactForbidden is response for DeleteMemoryFact operation.
+type DeleteMemoryFactForbidden struct{}
+
+func (*DeleteMemoryFactForbidden) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactNoContent is response for DeleteMemoryFact operation.
+type DeleteMemoryFactNoContent struct{}
+
+func (*DeleteMemoryFactNoContent) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactNotFound is response for DeleteMemoryFact operation.
+type DeleteMemoryFactNotFound struct{}
+
+func (*DeleteMemoryFactNotFound) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactServiceUnavailable is response for DeleteMemoryFact operation.
+type DeleteMemoryFactServiceUnavailable struct{}
+
+func (*DeleteMemoryFactServiceUnavailable) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactUnauthorized is response for DeleteMemoryFact operation.
+type DeleteMemoryFactUnauthorized struct{}
+
+func (*DeleteMemoryFactUnauthorized) deleteMemoryFactRes() {}
+
+// DeleteMemoryFactUnprocessableEntity is response for DeleteMemoryFact operation.
+type DeleteMemoryFactUnprocessableEntity struct{}
+
+func (*DeleteMemoryFactUnprocessableEntity) deleteMemoryFactRes() {}
+
 // DeleteProviderBadRequest is response for DeleteProvider operation.
 type DeleteProviderBadRequest struct{}
 
@@ -2155,6 +2230,41 @@ func (*DisconnectMCPAuthorizationUnauthorized) disconnectMCPAuthorizationRes() {
 type DisconnectMCPAuthorizationUnprocessableEntity struct{}
 
 func (*DisconnectMCPAuthorizationUnprocessableEntity) disconnectMCPAuthorizationRes() {}
+
+// EditMemoryFactBadRequest is response for EditMemoryFact operation.
+type EditMemoryFactBadRequest struct{}
+
+func (*EditMemoryFactBadRequest) editMemoryFactRes() {}
+
+// EditMemoryFactConflict is response for EditMemoryFact operation.
+type EditMemoryFactConflict struct{}
+
+func (*EditMemoryFactConflict) editMemoryFactRes() {}
+
+// EditMemoryFactForbidden is response for EditMemoryFact operation.
+type EditMemoryFactForbidden struct{}
+
+func (*EditMemoryFactForbidden) editMemoryFactRes() {}
+
+// EditMemoryFactNotFound is response for EditMemoryFact operation.
+type EditMemoryFactNotFound struct{}
+
+func (*EditMemoryFactNotFound) editMemoryFactRes() {}
+
+// EditMemoryFactServiceUnavailable is response for EditMemoryFact operation.
+type EditMemoryFactServiceUnavailable struct{}
+
+func (*EditMemoryFactServiceUnavailable) editMemoryFactRes() {}
+
+// EditMemoryFactUnauthorized is response for EditMemoryFact operation.
+type EditMemoryFactUnauthorized struct{}
+
+func (*EditMemoryFactUnauthorized) editMemoryFactRes() {}
+
+// EditMemoryFactUnprocessableEntity is response for EditMemoryFact operation.
+type EditMemoryFactUnprocessableEntity struct{}
+
+func (*EditMemoryFactUnprocessableEntity) editMemoryFactRes() {}
 
 // FinishAccountPasskeyBadRequest is response for FinishAccountPasskey operation.
 type FinishAccountPasskeyBadRequest struct{}
@@ -2520,6 +2630,41 @@ func (*GetManagedSkillServiceUnavailable) getManagedSkillRes() {}
 type GetManagedSkillUnauthorized struct{}
 
 func (*GetManagedSkillUnauthorized) getManagedSkillRes() {}
+
+// GetMemoryFactBadRequest is response for GetMemoryFact operation.
+type GetMemoryFactBadRequest struct{}
+
+func (*GetMemoryFactBadRequest) getMemoryFactRes() {}
+
+// GetMemoryFactConflict is response for GetMemoryFact operation.
+type GetMemoryFactConflict struct{}
+
+func (*GetMemoryFactConflict) getMemoryFactRes() {}
+
+// GetMemoryFactForbidden is response for GetMemoryFact operation.
+type GetMemoryFactForbidden struct{}
+
+func (*GetMemoryFactForbidden) getMemoryFactRes() {}
+
+// GetMemoryFactNotFound is response for GetMemoryFact operation.
+type GetMemoryFactNotFound struct{}
+
+func (*GetMemoryFactNotFound) getMemoryFactRes() {}
+
+// GetMemoryFactServiceUnavailable is response for GetMemoryFact operation.
+type GetMemoryFactServiceUnavailable struct{}
+
+func (*GetMemoryFactServiceUnavailable) getMemoryFactRes() {}
+
+// GetMemoryFactUnauthorized is response for GetMemoryFact operation.
+type GetMemoryFactUnauthorized struct{}
+
+func (*GetMemoryFactUnauthorized) getMemoryFactRes() {}
+
+// GetMemoryFactUnprocessableEntity is response for GetMemoryFact operation.
+type GetMemoryFactUnprocessableEntity struct{}
+
+func (*GetMemoryFactUnprocessableEntity) getMemoryFactRes() {}
 
 // GetOverviewForbidden is response for GetOverview operation.
 type GetOverviewForbidden struct{}
@@ -3966,6 +4111,82 @@ func (*ListMCPConnectionsUnauthorized) listMCPConnectionsRes() {}
 type ListMCPConnectionsUnprocessableEntity struct{}
 
 func (*ListMCPConnectionsUnprocessableEntity) listMCPConnectionsRes() {}
+
+// ListMemoryFactsBadRequest is response for ListMemoryFacts operation.
+type ListMemoryFactsBadRequest struct{}
+
+func (*ListMemoryFactsBadRequest) listMemoryFactsRes() {}
+
+// ListMemoryFactsConflict is response for ListMemoryFacts operation.
+type ListMemoryFactsConflict struct{}
+
+func (*ListMemoryFactsConflict) listMemoryFactsRes() {}
+
+// ListMemoryFactsForbidden is response for ListMemoryFacts operation.
+type ListMemoryFactsForbidden struct{}
+
+func (*ListMemoryFactsForbidden) listMemoryFactsRes() {}
+
+// ListMemoryFactsNotFound is response for ListMemoryFacts operation.
+type ListMemoryFactsNotFound struct{}
+
+func (*ListMemoryFactsNotFound) listMemoryFactsRes() {}
+
+// ListMemoryFactsServiceUnavailable is response for ListMemoryFacts operation.
+type ListMemoryFactsServiceUnavailable struct{}
+
+func (*ListMemoryFactsServiceUnavailable) listMemoryFactsRes() {}
+
+type ListMemoryFactsSort string
+
+const (
+	ListMemoryFactsSortAsc  ListMemoryFactsSort = "asc"
+	ListMemoryFactsSortDesc ListMemoryFactsSort = "desc"
+)
+
+// AllValues returns all ListMemoryFactsSort values.
+func (ListMemoryFactsSort) AllValues() []ListMemoryFactsSort {
+	return []ListMemoryFactsSort{
+		ListMemoryFactsSortAsc,
+		ListMemoryFactsSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListMemoryFactsSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListMemoryFactsSortAsc:
+		return []byte(s), nil
+	case ListMemoryFactsSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListMemoryFactsSort) UnmarshalText(data []byte) error {
+	switch ListMemoryFactsSort(data) {
+	case ListMemoryFactsSortAsc:
+		*s = ListMemoryFactsSortAsc
+		return nil
+	case ListMemoryFactsSortDesc:
+		*s = ListMemoryFactsSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListMemoryFactsUnauthorized is response for ListMemoryFacts operation.
+type ListMemoryFactsUnauthorized struct{}
+
+func (*ListMemoryFactsUnauthorized) listMemoryFactsRes() {}
+
+// ListMemoryFactsUnprocessableEntity is response for ListMemoryFacts operation.
+type ListMemoryFactsUnprocessableEntity struct{}
+
+func (*ListMemoryFactsUnprocessableEntity) listMemoryFactsRes() {}
 
 // ListPluginMarketplacesBadRequest is response for ListPluginMarketplaces operation.
 type ListPluginMarketplacesBadRequest struct{}
@@ -6198,6 +6419,202 @@ func (s *MCPValueKind) UnmarshalText(data []byte) error {
 
 type MCPVersion string
 
+// Ref: #/components/schemas/MemoryFact
+type MemoryFact struct {
+	ID        string `json:"id"`
+	Fact      string `json:"fact"`
+	CreatedAt string `json:"created_at"`
+}
+
+// GetID returns the value of ID.
+func (s *MemoryFact) GetID() string {
+	return s.ID
+}
+
+// GetFact returns the value of Fact.
+func (s *MemoryFact) GetFact() string {
+	return s.Fact
+}
+
+// GetCreatedAt returns the value of CreatedAt.
+func (s *MemoryFact) GetCreatedAt() string {
+	return s.CreatedAt
+}
+
+// SetID sets the value of ID.
+func (s *MemoryFact) SetID(val string) {
+	s.ID = val
+}
+
+// SetFact sets the value of Fact.
+func (s *MemoryFact) SetFact(val string) {
+	s.Fact = val
+}
+
+// SetCreatedAt sets the value of CreatedAt.
+func (s *MemoryFact) SetCreatedAt(val string) {
+	s.CreatedAt = val
+}
+
+func (*MemoryFact) createMemoryFactRes() {}
+func (*MemoryFact) editMemoryFactRes()   {}
+
+// Ref: #/components/schemas/MemoryFactCreate
+type MemoryFactCreate struct {
+	Fact string `json:"fact"`
+}
+
+// GetFact returns the value of Fact.
+func (s *MemoryFactCreate) GetFact() string {
+	return s.Fact
+}
+
+// SetFact sets the value of Fact.
+func (s *MemoryFactCreate) SetFact(val string) {
+	s.Fact = val
+}
+
+// Ref: #/components/schemas/MemoryFactDelete
+type MemoryFactDelete struct {
+	ExpectedVersion string `json:"expected_version"`
+	Confirm         bool   `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *MemoryFactDelete) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *MemoryFactDelete) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *MemoryFactDelete) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *MemoryFactDelete) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/MemoryFactEdit
+type MemoryFactEdit struct {
+	Fact            string `json:"fact"`
+	ExpectedVersion string `json:"expected_version"`
+}
+
+// GetFact returns the value of Fact.
+func (s *MemoryFactEdit) GetFact() string {
+	return s.Fact
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *MemoryFactEdit) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// SetFact sets the value of Fact.
+func (s *MemoryFactEdit) SetFact(val string) {
+	s.Fact = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *MemoryFactEdit) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// Ref: #/components/schemas/MemoryFactEditor
+type MemoryFactEditor struct {
+	Row             MemoryFact `json:"row"`
+	ExpectedVersion string     `json:"expected_version"`
+}
+
+// GetRow returns the value of Row.
+func (s *MemoryFactEditor) GetRow() MemoryFact {
+	return s.Row
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *MemoryFactEditor) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// SetRow sets the value of Row.
+func (s *MemoryFactEditor) SetRow(val MemoryFact) {
+	s.Row = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *MemoryFactEditor) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+func (*MemoryFactEditor) getMemoryFactRes() {}
+
+// Ref: #/components/schemas/MemoryFactPage
+type MemoryFactPage struct {
+	Items      []MemoryFact `json:"items"`
+	Total      int          `json:"total"`
+	TotalFacts int          `json:"total_facts"`
+	Enabled    bool         `json:"enabled"`
+	UpdatedAt  string       `json:"updated_at"`
+}
+
+// GetItems returns the value of Items.
+func (s *MemoryFactPage) GetItems() []MemoryFact {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *MemoryFactPage) GetTotal() int {
+	return s.Total
+}
+
+// GetTotalFacts returns the value of TotalFacts.
+func (s *MemoryFactPage) GetTotalFacts() int {
+	return s.TotalFacts
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *MemoryFactPage) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetUpdatedAt returns the value of UpdatedAt.
+func (s *MemoryFactPage) GetUpdatedAt() string {
+	return s.UpdatedAt
+}
+
+// SetItems sets the value of Items.
+func (s *MemoryFactPage) SetItems(val []MemoryFact) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *MemoryFactPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetTotalFacts sets the value of TotalFacts.
+func (s *MemoryFactPage) SetTotalFacts(val int) {
+	s.TotalFacts = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *MemoryFactPage) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetUpdatedAt sets the value of UpdatedAt.
+func (s *MemoryFactPage) SetUpdatedAt(val string) {
+	s.UpdatedAt = val
+}
+
+func (*MemoryFactPage) listMemoryFactsRes() {}
+
 // Ref: #/components/schemas/NavGroup
 type NavGroup struct {
 	ID    string    `json:"id"`
@@ -6910,6 +7327,52 @@ func (o OptListMCPConnectionsSort) Get() (v ListMCPConnectionsSort, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListMCPConnectionsSort) Or(d ListMCPConnectionsSort) ListMCPConnectionsSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListMemoryFactsSort returns new OptListMemoryFactsSort with value set to v.
+func NewOptListMemoryFactsSort(v ListMemoryFactsSort) OptListMemoryFactsSort {
+	return OptListMemoryFactsSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListMemoryFactsSort is optional ListMemoryFactsSort.
+type OptListMemoryFactsSort struct {
+	Value ListMemoryFactsSort
+	Set   bool
+}
+
+// IsSet returns true if OptListMemoryFactsSort was set.
+func (o OptListMemoryFactsSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListMemoryFactsSort) Reset() {
+	var v ListMemoryFactsSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListMemoryFactsSort) SetTo(v ListMemoryFactsSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListMemoryFactsSort) Get() (v ListMemoryFactsSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListMemoryFactsSort) Or(d ListMemoryFactsSort) ListMemoryFactsSort {
 	if v, ok := o.Get(); ok {
 		return v
 	}

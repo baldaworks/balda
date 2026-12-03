@@ -683,6 +683,177 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /memory/facts:
+    get:
+      operationId: listMemoryFacts
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFactPage'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    post:
+      operationId: createMemoryFact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactCreate'
+      responses:
+        '201':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFact'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+  /memory/facts/{id}:
+    get:
+      operationId: getMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFactEditor'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    put:
+      operationId: editMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactEdit'
+      responses:
+        '200':
+          description: Observed fact memory
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryFact'
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
+    delete:
+      operationId: deleteMemoryFact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 19}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryFactDelete'
+      responses:
+        '204':
+          description: Fact deleted
+        '400':
+          description: Invalid fact or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Fact not found
+        '409':
+          description: Fact memory version changed
+        '503':
+          description: Operation unavailable
+        '422':
+          description: Fact memory is disabled
   /plugins:
     get:
       operationId: listInstalledPlugins
@@ -3359,6 +3530,45 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    MemoryFact:
+      type: object
+      required: [id, fact, created_at]
+      properties:
+        id: {type: string}
+        fact: {type: string}
+        created_at: {type: string}
+    MemoryFactPage:
+      type: object
+      required: [items, total, total_facts, enabled, updated_at]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/MemoryFact"}}
+        total: {type: integer}
+        total_facts: {type: integer}
+        enabled: {type: boolean}
+        updated_at: {type: string}
+    MemoryFactEditor:
+      type: object
+      required: [row, expected_version]
+      properties:
+        row: {$ref: '#/components/schemas/MemoryFact'}
+        expected_version: {type: string}
+    MemoryFactCreate:
+      type: object
+      required: [fact]
+      properties:
+        fact: {type: string}
+    MemoryFactEdit:
+      type: object
+      required: [fact, expected_version]
+      properties:
+        fact: {type: string}
+        expected_version: {type: string}
+    MemoryFactDelete:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version: {type: string}
+        confirm: {type: boolean}
     InstalledPlugin:
       type: object
       required: [name, version, marketplace, description, revision, detail_path, enabled, recovery_pending, declares_balda_extension]

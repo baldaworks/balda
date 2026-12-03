@@ -534,6 +534,61 @@ func encodeCreateMCPConnectionResponse(response CreateMCPConnectionRes, w http.R
 	}
 }
 
+func encodeCreateMemoryFactResponse(response CreateMemoryFactRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MemoryFact:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateMemoryFactBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateMemoryFactUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateMemoryFactForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateMemoryFactNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateMemoryFactConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateMemoryFactUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *CreateMemoryFactServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreatePluginMarketplaceResponse(response CreatePluginMarketplaceRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *PluginMarketplace:
@@ -875,6 +930,54 @@ func encodeDeleteMCPConnectionResponse(response DeleteMCPConnectionRes, w http.R
 	}
 }
 
+func encodeDeleteMemoryFactResponse(response DeleteMemoryFactRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteMemoryFactNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteMemoryFactBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteMemoryFactUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteMemoryFactForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteMemoryFactNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteMemoryFactConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteMemoryFactUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *DeleteMemoryFactServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeDeleteProviderResponse(response DeleteProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteProviderNoContent:
@@ -1147,6 +1250,61 @@ func encodeDisconnectMCPAuthorizationResponse(response DisconnectMCPAuthorizatio
 		return nil
 
 	case *DisconnectMCPAuthorizationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeEditMemoryFactResponse(response EditMemoryFactRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MemoryFact:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *EditMemoryFactBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *EditMemoryFactUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *EditMemoryFactForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *EditMemoryFactNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *EditMemoryFactConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *EditMemoryFactUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *EditMemoryFactServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1642,6 +1800,61 @@ func encodeGetManagedSkillResponse(response GetManagedSkillRes, w http.ResponseW
 		return nil
 
 	case *GetManagedSkillServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetMemoryFactResponse(response GetMemoryFactRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MemoryFactEditor:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetMemoryFactBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetMemoryFactUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetMemoryFactForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetMemoryFactNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetMemoryFactConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetMemoryFactUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *GetMemoryFactServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -2362,6 +2575,61 @@ func encodeListMCPConnectionsResponse(response ListMCPConnectionsRes, w http.Res
 		return nil
 
 	case *ListMCPConnectionsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListMemoryFactsResponse(response ListMemoryFactsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *MemoryFactPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListMemoryFactsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListMemoryFactsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListMemoryFactsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListMemoryFactsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListMemoryFactsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListMemoryFactsUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *ListMemoryFactsServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

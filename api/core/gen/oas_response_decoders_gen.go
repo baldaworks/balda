@@ -607,6 +607,68 @@ func decodeCreateMCPConnectionResponse(resp *http.Response) (res CreateMCPConnec
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateMemoryFactResponse(resp *http.Response) (res CreateMemoryFactRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MemoryFact
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateMemoryFactBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateMemoryFactUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateMemoryFactForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateMemoryFactNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateMemoryFactConflict{}, nil
+	case 422:
+		// Code 422.
+		return &CreateMemoryFactUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &CreateMemoryFactServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreatePluginMarketplaceResponse(resp *http.Response) (res CreatePluginMarketplaceRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -968,6 +1030,36 @@ func decodeDeleteMCPConnectionResponse(resp *http.Response) (res DeleteMCPConnec
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeDeleteMemoryFactResponse(resp *http.Response) (res DeleteMemoryFactRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DeleteMemoryFactNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteMemoryFactBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteMemoryFactUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteMemoryFactForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteMemoryFactNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteMemoryFactConflict{}, nil
+	case 422:
+		// Code 422.
+		return &DeleteMemoryFactUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteMemoryFactServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeDeleteProviderResponse(resp *http.Response) (res DeleteProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -1205,6 +1297,68 @@ func decodeDisconnectMCPAuthorizationResponse(resp *http.Response) (res Disconne
 	case 503:
 		// Code 503.
 		return &DisconnectMCPAuthorizationServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeEditMemoryFactResponse(resp *http.Response) (res EditMemoryFactRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MemoryFact
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &EditMemoryFactBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &EditMemoryFactUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &EditMemoryFactForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &EditMemoryFactNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &EditMemoryFactConflict{}, nil
+	case 422:
+		// Code 422.
+		return &EditMemoryFactUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &EditMemoryFactServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1873,6 +2027,68 @@ func decodeGetManagedSkillResponse(resp *http.Response) (res GetManagedSkillRes,
 	case 503:
 		// Code 503.
 		return &GetManagedSkillServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetMemoryFactResponse(resp *http.Response) (res GetMemoryFactRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MemoryFactEditor
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetMemoryFactBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetMemoryFactUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetMemoryFactForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetMemoryFactNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetMemoryFactConflict{}, nil
+	case 422:
+		// Code 422.
+		return &GetMemoryFactUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &GetMemoryFactServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -2848,6 +3064,77 @@ func decodeListMCPConnectionsResponse(resp *http.Response) (res ListMCPConnectio
 	case 503:
 		// Code 503.
 		return &ListMCPConnectionsServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListMemoryFactsResponse(resp *http.Response) (res ListMemoryFactsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response MemoryFactPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListMemoryFactsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListMemoryFactsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListMemoryFactsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListMemoryFactsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListMemoryFactsConflict{}, nil
+	case 422:
+		// Code 422.
+		return &ListMemoryFactsUnprocessableEntity{}, nil
+	case 503:
+		// Code 503.
+		return &ListMemoryFactsServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

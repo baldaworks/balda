@@ -41,6 +41,10 @@ type CreateMCPConnectionRes interface {
 	createMCPConnectionRes()
 }
 
+type CreateMemoryFactRes interface {
+	createMemoryFactRes()
+}
+
 type CreatePluginMarketplaceRes interface {
 	createPluginMarketplaceRes()
 }
@@ -69,6 +73,10 @@ type DeleteMCPConnectionRes interface {
 	deleteMCPConnectionRes()
 }
 
+type DeleteMemoryFactRes interface {
+	deleteMemoryFactRes()
+}
+
 type DeleteProviderRes interface {
 	deleteProviderRes()
 }
@@ -91,6 +99,10 @@ type DisableAccountPasskeyRes interface {
 
 type DisconnectMCPAuthorizationRes interface {
 	disconnectMCPAuthorizationRes()
+}
+
+type EditMemoryFactRes interface {
+	editMemoryFactRes()
 }
 
 type FinishAccountPasskeyRes interface {
@@ -131,6 +143,10 @@ type GetMCPDeviceAuthorizationRes interface {
 
 type GetManagedSkillRes interface {
 	getManagedSkillRes()
+}
+
+type GetMemoryFactRes interface {
+	getMemoryFactRes()
 }
 
 type GetOverviewRes interface {
@@ -191,6 +207,10 @@ type ListInstalledPluginsRes interface {
 
 type ListMCPConnectionsRes interface {
 	listMCPConnectionsRes()
+}
+
+type ListMemoryFactsRes interface {
+	listMemoryFactsRes()
 }
 
 type ListPluginMarketplacesRes interface {

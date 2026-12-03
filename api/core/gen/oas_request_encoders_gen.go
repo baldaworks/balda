@@ -136,6 +136,20 @@ func encodeCreateMCPConnectionRequest(
 	return nil
 }
 
+func encodeCreateMemoryFactRequest(
+	req *MemoryFactCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreatePluginMarketplaceRequest(
 	req *PluginMarketplaceCreate,
 	r *http.Request,
@@ -234,6 +248,20 @@ func encodeDeleteMCPConnectionRequest(
 	return nil
 }
 
+func encodeDeleteMemoryFactRequest(
+	req *MemoryFactDelete,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeDeleteProviderRequest(
 	req *ProviderDeleteRequest,
 	r *http.Request,
@@ -278,6 +306,20 @@ func encodeDisableAccountPasskeyRequest(
 
 func encodeDisconnectMCPAuthorizationRequest(
 	req *MCPRevokeAuthorization,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeEditMemoryFactRequest(
+	req *MemoryFactEdit,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

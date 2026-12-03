@@ -48,6 +48,10 @@ type Handler interface {
 	//
 	// POST /mcp/connections
 	CreateMCPConnection(ctx context.Context, req *MCPConnectionForm, params CreateMCPConnectionParams) (CreateMCPConnectionRes, error)
+	// CreateMemoryFact implements createMemoryFact operation.
+	//
+	// POST /memory/facts
+	CreateMemoryFact(ctx context.Context, req *MemoryFactCreate) (CreateMemoryFactRes, error)
 	// CreatePluginMarketplace implements createPluginMarketplace operation.
 	//
 	// POST /plugins/marketplaces
@@ -76,6 +80,10 @@ type Handler interface {
 	//
 	// DELETE /mcp/connections/{id}
 	DeleteMCPConnection(ctx context.Context, req *MCPConnectionChange, params DeleteMCPConnectionParams) (DeleteMCPConnectionRes, error)
+	// DeleteMemoryFact implements deleteMemoryFact operation.
+	//
+	// DELETE /memory/facts/{id}
+	DeleteMemoryFact(ctx context.Context, req *MemoryFactDelete, params DeleteMemoryFactParams) (DeleteMemoryFactRes, error)
 	// DeleteProvider implements deleteProvider operation.
 	//
 	// DELETE /providers/{id}
@@ -100,6 +108,10 @@ type Handler interface {
 	//
 	// POST /mcp/connections/{id}/oauth/disconnect
 	DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (DisconnectMCPAuthorizationRes, error)
+	// EditMemoryFact implements editMemoryFact operation.
+	//
+	// PUT /memory/facts/{id}
+	EditMemoryFact(ctx context.Context, req *MemoryFactEdit, params EditMemoryFactParams) (EditMemoryFactRes, error)
 	// FinishAccountPasskey implements finishAccountPasskey operation.
 	//
 	// POST /account/passkey/registration/finish
@@ -140,6 +152,10 @@ type Handler interface {
 	//
 	// GET /skills/managed/{id}
 	GetManagedSkill(ctx context.Context, params GetManagedSkillParams) (GetManagedSkillRes, error)
+	// GetMemoryFact implements getMemoryFact operation.
+	//
+	// GET /memory/facts/{id}
+	GetMemoryFact(ctx context.Context, params GetMemoryFactParams) (GetMemoryFactRes, error)
 	// GetOverview implements getOverview operation.
 	//
 	// GET /overview
@@ -200,6 +216,10 @@ type Handler interface {
 	//
 	// GET /mcp/connections
 	ListMCPConnections(ctx context.Context, params ListMCPConnectionsParams) (ListMCPConnectionsRes, error)
+	// ListMemoryFacts implements listMemoryFacts operation.
+	//
+	// GET /memory/facts
+	ListMemoryFacts(ctx context.Context, params ListMemoryFactsParams) (ListMemoryFactsRes, error)
 	// ListPluginMarketplaces implements listPluginMarketplaces operation.
 	//
 	// GET /plugins/marketplaces
