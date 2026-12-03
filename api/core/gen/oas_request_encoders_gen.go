@@ -122,6 +122,20 @@ func encodeCreateScheduleRequest(
 	return nil
 }
 
+func encodeCreateWebhookRequest(
+	req *WebhookForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeDeleteAliasRequest(
 	req *AliasDeleteRequest,
 	r *http.Request,
@@ -166,6 +180,20 @@ func encodeDeleteMCPConnectionRequest(
 
 func encodeDeleteProviderRequest(
 	req *ProviderDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteWebhookRequest(
+	req *WebhookChange,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -360,6 +388,20 @@ func encodeRevokeAccountSessionRequest(
 	return nil
 }
 
+func encodeRotateWebhookRequest(
+	req *WebhookChange,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeRunScheduleRequest(
 	req *ScheduleRunRequest,
 	r *http.Request,
@@ -402,6 +444,20 @@ func encodeSelectProviderRequest(
 	return nil
 }
 
+func encodeSelectWebhookRequest(
+	req *WebhookChange,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeSetScheduleEnabledRequest(
 	req *ScheduleSelection,
 	r *http.Request,
@@ -418,6 +474,20 @@ func encodeSetScheduleEnabledRequest(
 
 func encodeStartAccountPasskeyRequest(
 	req *StartAccountPasskeyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeTestWebhookRequest(
+	req *WebhookTest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -488,6 +558,20 @@ func encodeUpdateProviderRequest(
 
 func encodeUpdateScheduleRequest(
 	req *UpdateScheduleRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateWebhookRequest(
+	req *WebhookForm,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -78,7 +78,7 @@ func (a *httpApp) webhooksView(r *http.Request, p security.Principal) (webui.Pag
 	lifecycle := lifecycleView("/webhooks", selected)
 	name := r.PathValue("webhook_name")
 	if name != "" {
-		item, err := a.webhooks.Get(r.Context(), name, a.webhookAuthority(p))
+		item, err := a.webhooks.Get(r.Context(), name, webhookAuthority(p))
 		if err != nil {
 			return page, err
 		}
@@ -93,7 +93,7 @@ func (a *httpApp) webhooksView(r *http.Request, p security.Principal) (webui.Pag
 				return page, err
 			}
 			history, err := a.webhooks.History(r.Context(), name, beforeAt, beforeJobID,
-				webhookHistoryPageSize+1, a.webhookAuthority(p))
+				webhookHistoryPageSize+1, webhookAuthority(p))
 			if err != nil {
 				return page, err
 			}
@@ -111,7 +111,7 @@ func (a *httpApp) webhooksView(r *http.Request, p security.Principal) (webui.Pag
 				if len(jobID) > 256 {
 					return page, webhookroutecmd.ErrInvalid
 				}
-				record, err := a.webhooks.HistoryDetail(r.Context(), name, jobID, a.webhookAuthority(p))
+				record, err := a.webhooks.HistoryDetail(r.Context(), name, jobID, webhookAuthority(p))
 				if err != nil {
 					return page, err
 				}
@@ -127,7 +127,7 @@ func (a *httpApp) webhooksView(r *http.Request, p security.Principal) (webui.Pag
 		page.Webhooks.Editor.Action = lifecyclePath(page.Webhooks.Editor.Action, selected)
 		return page, nil
 	}
-	items, err := a.webhooks.InventoryByFilter(r.Context(), a.webhookAuthority(p), webhookroutecmd.InventoryFilter(selected))
+	items, err := a.webhooks.InventoryByFilter(r.Context(), webhookAuthority(p), webhookroutecmd.InventoryFilter(selected))
 	if err != nil {
 		return page, err
 	}
@@ -190,7 +190,7 @@ func (a *httpApp) webhookTestPost(w http.ResponseWriter, r *http.Request) {
 	request := webhookroutecmd.TestPost{Name: r.PathValue("webhook_name"),
 		Body: form.Get("body"), RequestKey: form.Get("request_key"),
 		ExpectedVersion: version, ConfirmDisabled: form.Get("confirm_disabled") == checkedFormValue,
-		Authority: a.webhookAuthority(p)}
+		Authority: webhookAuthority(p)}
 	editor.TestBody = request.Body
 	if len(request.Body) > webhookcmd.MaxBodyBytes {
 		page.Error = &webui.ErrorView{Heading: "Test POST body is too large",
@@ -230,7 +230,7 @@ func (a *httpApp) webhookTestPost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *httpApp) webhookAuthority(p security.Principal) webhookroutecmd.Authority {
+func webhookAuthority(p security.Principal) webhookroutecmd.Authority {
 	return webhookroutecmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
@@ -250,7 +250,7 @@ func (a *httpApp) webhookMutation(w http.ResponseWriter, r *http.Request) (url.V
 		a.webhookError(w, r, page, webhookroutecmd.ErrForbidden)
 		return nil, page, webhookroutecmd.Authority{}, false
 	}
-	return form, page, a.webhookAuthority(p), true
+	return form, page, webhookAuthority(p), true
 }
 
 func webhookDefinition(form url.Values, name string) webhookroutecmd.Definition {

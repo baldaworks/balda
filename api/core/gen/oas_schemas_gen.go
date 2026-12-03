@@ -1660,6 +1660,36 @@ type CreateScheduleUnauthorized struct{}
 
 func (*CreateScheduleUnauthorized) createScheduleRes() {}
 
+// CreateWebhookBadRequest is response for CreateWebhook operation.
+type CreateWebhookBadRequest struct{}
+
+func (*CreateWebhookBadRequest) createWebhookRes() {}
+
+// CreateWebhookConflict is response for CreateWebhook operation.
+type CreateWebhookConflict struct{}
+
+func (*CreateWebhookConflict) createWebhookRes() {}
+
+// CreateWebhookForbidden is response for CreateWebhook operation.
+type CreateWebhookForbidden struct{}
+
+func (*CreateWebhookForbidden) createWebhookRes() {}
+
+// CreateWebhookNotFound is response for CreateWebhook operation.
+type CreateWebhookNotFound struct{}
+
+func (*CreateWebhookNotFound) createWebhookRes() {}
+
+// CreateWebhookServiceUnavailable is response for CreateWebhook operation.
+type CreateWebhookServiceUnavailable struct{}
+
+func (*CreateWebhookServiceUnavailable) createWebhookRes() {}
+
+// CreateWebhookUnauthorized is response for CreateWebhook operation.
+type CreateWebhookUnauthorized struct{}
+
+func (*CreateWebhookUnauthorized) createWebhookRes() {}
+
 // DeleteAliasBadRequest is response for DeleteAlias operation.
 type DeleteAliasBadRequest struct{}
 
@@ -1839,6 +1869,41 @@ func (*DeleteScheduleServiceUnavailable) deleteScheduleRes() {}
 type DeleteScheduleUnauthorized struct{}
 
 func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
+
+// DeleteWebhookBadRequest is response for DeleteWebhook operation.
+type DeleteWebhookBadRequest struct{}
+
+func (*DeleteWebhookBadRequest) deleteWebhookRes() {}
+
+// DeleteWebhookConflict is response for DeleteWebhook operation.
+type DeleteWebhookConflict struct{}
+
+func (*DeleteWebhookConflict) deleteWebhookRes() {}
+
+// DeleteWebhookForbidden is response for DeleteWebhook operation.
+type DeleteWebhookForbidden struct{}
+
+func (*DeleteWebhookForbidden) deleteWebhookRes() {}
+
+// DeleteWebhookNoContent is response for DeleteWebhook operation.
+type DeleteWebhookNoContent struct{}
+
+func (*DeleteWebhookNoContent) deleteWebhookRes() {}
+
+// DeleteWebhookNotFound is response for DeleteWebhook operation.
+type DeleteWebhookNotFound struct{}
+
+func (*DeleteWebhookNotFound) deleteWebhookRes() {}
+
+// DeleteWebhookServiceUnavailable is response for DeleteWebhook operation.
+type DeleteWebhookServiceUnavailable struct{}
+
+func (*DeleteWebhookServiceUnavailable) deleteWebhookRes() {}
+
+// DeleteWebhookUnauthorized is response for DeleteWebhook operation.
+type DeleteWebhookUnauthorized struct{}
+
+func (*DeleteWebhookUnauthorized) deleteWebhookRes() {}
 
 // DiagnoseMCPConnectionBadRequest is response for DiagnoseMCPConnection operation.
 type DiagnoseMCPConnectionBadRequest struct{}
@@ -2390,6 +2455,66 @@ func (*GetViewerServiceUnavailable) getViewerRes() {}
 type GetViewerUnauthorized struct{}
 
 func (*GetViewerUnauthorized) getViewerRes() {}
+
+// GetWebhookBadRequest is response for GetWebhook operation.
+type GetWebhookBadRequest struct{}
+
+func (*GetWebhookBadRequest) getWebhookRes() {}
+
+// GetWebhookConflict is response for GetWebhook operation.
+type GetWebhookConflict struct{}
+
+func (*GetWebhookConflict) getWebhookRes() {}
+
+// GetWebhookForbidden is response for GetWebhook operation.
+type GetWebhookForbidden struct{}
+
+func (*GetWebhookForbidden) getWebhookRes() {}
+
+// GetWebhookHistoryBadRequest is response for GetWebhookHistory operation.
+type GetWebhookHistoryBadRequest struct{}
+
+func (*GetWebhookHistoryBadRequest) getWebhookHistoryRes() {}
+
+// GetWebhookHistoryConflict is response for GetWebhookHistory operation.
+type GetWebhookHistoryConflict struct{}
+
+func (*GetWebhookHistoryConflict) getWebhookHistoryRes() {}
+
+// GetWebhookHistoryForbidden is response for GetWebhookHistory operation.
+type GetWebhookHistoryForbidden struct{}
+
+func (*GetWebhookHistoryForbidden) getWebhookHistoryRes() {}
+
+// GetWebhookHistoryNotFound is response for GetWebhookHistory operation.
+type GetWebhookHistoryNotFound struct{}
+
+func (*GetWebhookHistoryNotFound) getWebhookHistoryRes() {}
+
+// GetWebhookHistoryServiceUnavailable is response for GetWebhookHistory operation.
+type GetWebhookHistoryServiceUnavailable struct{}
+
+func (*GetWebhookHistoryServiceUnavailable) getWebhookHistoryRes() {}
+
+// GetWebhookHistoryUnauthorized is response for GetWebhookHistory operation.
+type GetWebhookHistoryUnauthorized struct{}
+
+func (*GetWebhookHistoryUnauthorized) getWebhookHistoryRes() {}
+
+// GetWebhookNotFound is response for GetWebhook operation.
+type GetWebhookNotFound struct{}
+
+func (*GetWebhookNotFound) getWebhookRes() {}
+
+// GetWebhookServiceUnavailable is response for GetWebhook operation.
+type GetWebhookServiceUnavailable struct{}
+
+func (*GetWebhookServiceUnavailable) getWebhookRes() {}
+
+// GetWebhookUnauthorized is response for GetWebhook operation.
+type GetWebhookUnauthorized struct{}
+
+func (*GetWebhookUnauthorized) getWebhookRes() {}
 
 // Ref: #/components/schemas/HookDeleteRequest
 type HookDeleteRequest struct {
@@ -3518,6 +3643,155 @@ func (s *ListSchedulesState) UnmarshalText(data []byte) error {
 type ListSchedulesUnauthorized struct{}
 
 func (*ListSchedulesUnauthorized) listSchedulesRes() {}
+
+// ListWebhookHistoryBadRequest is response for ListWebhookHistory operation.
+type ListWebhookHistoryBadRequest struct{}
+
+func (*ListWebhookHistoryBadRequest) listWebhookHistoryRes() {}
+
+// ListWebhookHistoryConflict is response for ListWebhookHistory operation.
+type ListWebhookHistoryConflict struct{}
+
+func (*ListWebhookHistoryConflict) listWebhookHistoryRes() {}
+
+// ListWebhookHistoryForbidden is response for ListWebhookHistory operation.
+type ListWebhookHistoryForbidden struct{}
+
+func (*ListWebhookHistoryForbidden) listWebhookHistoryRes() {}
+
+// ListWebhookHistoryNotFound is response for ListWebhookHistory operation.
+type ListWebhookHistoryNotFound struct{}
+
+func (*ListWebhookHistoryNotFound) listWebhookHistoryRes() {}
+
+// ListWebhookHistoryServiceUnavailable is response for ListWebhookHistory operation.
+type ListWebhookHistoryServiceUnavailable struct{}
+
+func (*ListWebhookHistoryServiceUnavailable) listWebhookHistoryRes() {}
+
+// ListWebhookHistoryUnauthorized is response for ListWebhookHistory operation.
+type ListWebhookHistoryUnauthorized struct{}
+
+func (*ListWebhookHistoryUnauthorized) listWebhookHistoryRes() {}
+
+// ListWebhooksBadRequest is response for ListWebhooks operation.
+type ListWebhooksBadRequest struct{}
+
+func (*ListWebhooksBadRequest) listWebhooksRes() {}
+
+// ListWebhooksConflict is response for ListWebhooks operation.
+type ListWebhooksConflict struct{}
+
+func (*ListWebhooksConflict) listWebhooksRes() {}
+
+// ListWebhooksForbidden is response for ListWebhooks operation.
+type ListWebhooksForbidden struct{}
+
+func (*ListWebhooksForbidden) listWebhooksRes() {}
+
+type ListWebhooksLifecycle string
+
+const (
+	ListWebhooksLifecycleActive  ListWebhooksLifecycle = "active"
+	ListWebhooksLifecycleDeleted ListWebhooksLifecycle = "deleted"
+	ListWebhooksLifecycleAll     ListWebhooksLifecycle = "all"
+)
+
+// AllValues returns all ListWebhooksLifecycle values.
+func (ListWebhooksLifecycle) AllValues() []ListWebhooksLifecycle {
+	return []ListWebhooksLifecycle{
+		ListWebhooksLifecycleActive,
+		ListWebhooksLifecycleDeleted,
+		ListWebhooksLifecycleAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListWebhooksLifecycle) MarshalText() ([]byte, error) {
+	switch s {
+	case ListWebhooksLifecycleActive:
+		return []byte(s), nil
+	case ListWebhooksLifecycleDeleted:
+		return []byte(s), nil
+	case ListWebhooksLifecycleAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListWebhooksLifecycle) UnmarshalText(data []byte) error {
+	switch ListWebhooksLifecycle(data) {
+	case ListWebhooksLifecycleActive:
+		*s = ListWebhooksLifecycleActive
+		return nil
+	case ListWebhooksLifecycleDeleted:
+		*s = ListWebhooksLifecycleDeleted
+		return nil
+	case ListWebhooksLifecycleAll:
+		*s = ListWebhooksLifecycleAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListWebhooksNotFound is response for ListWebhooks operation.
+type ListWebhooksNotFound struct{}
+
+func (*ListWebhooksNotFound) listWebhooksRes() {}
+
+// ListWebhooksServiceUnavailable is response for ListWebhooks operation.
+type ListWebhooksServiceUnavailable struct{}
+
+func (*ListWebhooksServiceUnavailable) listWebhooksRes() {}
+
+type ListWebhooksSort string
+
+const (
+	ListWebhooksSortAsc  ListWebhooksSort = "asc"
+	ListWebhooksSortDesc ListWebhooksSort = "desc"
+)
+
+// AllValues returns all ListWebhooksSort values.
+func (ListWebhooksSort) AllValues() []ListWebhooksSort {
+	return []ListWebhooksSort{
+		ListWebhooksSortAsc,
+		ListWebhooksSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListWebhooksSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListWebhooksSortAsc:
+		return []byte(s), nil
+	case ListWebhooksSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListWebhooksSort) UnmarshalText(data []byte) error {
+	switch ListWebhooksSort(data) {
+	case ListWebhooksSortAsc:
+		*s = ListWebhooksSortAsc
+		return nil
+	case ListWebhooksSortDesc:
+		*s = ListWebhooksSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListWebhooksUnauthorized is response for ListWebhooks operation.
+type ListWebhooksUnauthorized struct{}
+
+func (*ListWebhooksUnauthorized) listWebhooksRes() {}
 
 // Ref: #/components/schemas/LoginRequest
 type LoginRequest struct {
@@ -5871,6 +6145,98 @@ func (o OptListSchedulesState) Or(d ListSchedulesState) ListSchedulesState {
 	return d
 }
 
+// NewOptListWebhooksLifecycle returns new OptListWebhooksLifecycle with value set to v.
+func NewOptListWebhooksLifecycle(v ListWebhooksLifecycle) OptListWebhooksLifecycle {
+	return OptListWebhooksLifecycle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListWebhooksLifecycle is optional ListWebhooksLifecycle.
+type OptListWebhooksLifecycle struct {
+	Value ListWebhooksLifecycle
+	Set   bool
+}
+
+// IsSet returns true if OptListWebhooksLifecycle was set.
+func (o OptListWebhooksLifecycle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListWebhooksLifecycle) Reset() {
+	var v ListWebhooksLifecycle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListWebhooksLifecycle) SetTo(v ListWebhooksLifecycle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListWebhooksLifecycle) Get() (v ListWebhooksLifecycle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListWebhooksLifecycle) Or(d ListWebhooksLifecycle) ListWebhooksLifecycle {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListWebhooksSort returns new OptListWebhooksSort with value set to v.
+func NewOptListWebhooksSort(v ListWebhooksSort) OptListWebhooksSort {
+	return OptListWebhooksSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListWebhooksSort is optional ListWebhooksSort.
+type OptListWebhooksSort struct {
+	Value ListWebhooksSort
+	Set   bool
+}
+
+// IsSet returns true if OptListWebhooksSort was set.
+func (o OptListWebhooksSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListWebhooksSort) Reset() {
+	var v ListWebhooksSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListWebhooksSort) SetTo(v ListWebhooksSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListWebhooksSort) Get() (v ListWebhooksSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListWebhooksSort) Or(d ListWebhooksSort) ListWebhooksSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptMCPAuthorizationAttempt returns new OptMCPAuthorizationAttempt with value set to v.
 func NewOptMCPAuthorizationAttempt(v MCPAuthorizationAttempt) OptMCPAuthorizationAttempt {
 	return OptMCPAuthorizationAttempt{
@@ -6279,6 +6645,52 @@ func (o OptString) Get() (v string, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptWebhookHistoryCursor returns new OptWebhookHistoryCursor with value set to v.
+func NewOptWebhookHistoryCursor(v WebhookHistoryCursor) OptWebhookHistoryCursor {
+	return OptWebhookHistoryCursor{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptWebhookHistoryCursor is optional WebhookHistoryCursor.
+type OptWebhookHistoryCursor struct {
+	Value WebhookHistoryCursor
+	Set   bool
+}
+
+// IsSet returns true if OptWebhookHistoryCursor was set.
+func (o OptWebhookHistoryCursor) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptWebhookHistoryCursor) Reset() {
+	var v WebhookHistoryCursor
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptWebhookHistoryCursor) SetTo(v WebhookHistoryCursor) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptWebhookHistoryCursor) Get() (v WebhookHistoryCursor, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptWebhookHistoryCursor) Or(d WebhookHistoryCursor) WebhookHistoryCursor {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -7773,6 +8185,36 @@ type RevokeAccountSessionUnauthorized struct{}
 
 func (*RevokeAccountSessionUnauthorized) revokeAccountSessionRes() {}
 
+// RotateWebhookBadRequest is response for RotateWebhook operation.
+type RotateWebhookBadRequest struct{}
+
+func (*RotateWebhookBadRequest) rotateWebhookRes() {}
+
+// RotateWebhookConflict is response for RotateWebhook operation.
+type RotateWebhookConflict struct{}
+
+func (*RotateWebhookConflict) rotateWebhookRes() {}
+
+// RotateWebhookForbidden is response for RotateWebhook operation.
+type RotateWebhookForbidden struct{}
+
+func (*RotateWebhookForbidden) rotateWebhookRes() {}
+
+// RotateWebhookNotFound is response for RotateWebhook operation.
+type RotateWebhookNotFound struct{}
+
+func (*RotateWebhookNotFound) rotateWebhookRes() {}
+
+// RotateWebhookServiceUnavailable is response for RotateWebhook operation.
+type RotateWebhookServiceUnavailable struct{}
+
+func (*RotateWebhookServiceUnavailable) rotateWebhookRes() {}
+
+// RotateWebhookUnauthorized is response for RotateWebhook operation.
+type RotateWebhookUnauthorized struct{}
+
+func (*RotateWebhookUnauthorized) rotateWebhookRes() {}
+
 // RunScheduleBadRequest is response for RunSchedule operation.
 type RunScheduleBadRequest struct{}
 
@@ -8301,6 +8743,41 @@ type SelectProviderUnauthorized struct{}
 
 func (*SelectProviderUnauthorized) selectProviderRes() {}
 
+// SelectWebhookBadRequest is response for SelectWebhook operation.
+type SelectWebhookBadRequest struct{}
+
+func (*SelectWebhookBadRequest) selectWebhookRes() {}
+
+// SelectWebhookConflict is response for SelectWebhook operation.
+type SelectWebhookConflict struct{}
+
+func (*SelectWebhookConflict) selectWebhookRes() {}
+
+// SelectWebhookForbidden is response for SelectWebhook operation.
+type SelectWebhookForbidden struct{}
+
+func (*SelectWebhookForbidden) selectWebhookRes() {}
+
+// SelectWebhookNoContent is response for SelectWebhook operation.
+type SelectWebhookNoContent struct{}
+
+func (*SelectWebhookNoContent) selectWebhookRes() {}
+
+// SelectWebhookNotFound is response for SelectWebhook operation.
+type SelectWebhookNotFound struct{}
+
+func (*SelectWebhookNotFound) selectWebhookRes() {}
+
+// SelectWebhookServiceUnavailable is response for SelectWebhook operation.
+type SelectWebhookServiceUnavailable struct{}
+
+func (*SelectWebhookServiceUnavailable) selectWebhookRes() {}
+
+// SelectWebhookUnauthorized is response for SelectWebhook operation.
+type SelectWebhookUnauthorized struct{}
+
+func (*SelectWebhookUnauthorized) selectWebhookRes() {}
+
 // Ref: #/components/schemas/SessionCredentials
 type SessionCredentials struct {
 	AccessToken      string    `json:"accessToken"`
@@ -8496,6 +8973,36 @@ func (*StartAccountPasskeyServiceUnavailable) startAccountPasskeyRes() {}
 type StartAccountPasskeyUnauthorized struct{}
 
 func (*StartAccountPasskeyUnauthorized) startAccountPasskeyRes() {}
+
+// TestWebhookBadRequest is response for TestWebhook operation.
+type TestWebhookBadRequest struct{}
+
+func (*TestWebhookBadRequest) testWebhookRes() {}
+
+// TestWebhookConflict is response for TestWebhook operation.
+type TestWebhookConflict struct{}
+
+func (*TestWebhookConflict) testWebhookRes() {}
+
+// TestWebhookForbidden is response for TestWebhook operation.
+type TestWebhookForbidden struct{}
+
+func (*TestWebhookForbidden) testWebhookRes() {}
+
+// TestWebhookNotFound is response for TestWebhook operation.
+type TestWebhookNotFound struct{}
+
+func (*TestWebhookNotFound) testWebhookRes() {}
+
+// TestWebhookServiceUnavailable is response for TestWebhook operation.
+type TestWebhookServiceUnavailable struct{}
+
+func (*TestWebhookServiceUnavailable) testWebhookRes() {}
+
+// TestWebhookUnauthorized is response for TestWebhook operation.
+type TestWebhookUnauthorized struct{}
+
+func (*TestWebhookUnauthorized) testWebhookRes() {}
 
 // UpdateAccessUserBadRequest is response for UpdateAccessUser operation.
 type UpdateAccessUserBadRequest struct{}
@@ -8791,6 +9298,41 @@ type UpdateScheduleUnauthorized struct{}
 
 func (*UpdateScheduleUnauthorized) updateScheduleRes() {}
 
+// UpdateWebhookBadRequest is response for UpdateWebhook operation.
+type UpdateWebhookBadRequest struct{}
+
+func (*UpdateWebhookBadRequest) updateWebhookRes() {}
+
+// UpdateWebhookConflict is response for UpdateWebhook operation.
+type UpdateWebhookConflict struct{}
+
+func (*UpdateWebhookConflict) updateWebhookRes() {}
+
+// UpdateWebhookForbidden is response for UpdateWebhook operation.
+type UpdateWebhookForbidden struct{}
+
+func (*UpdateWebhookForbidden) updateWebhookRes() {}
+
+// UpdateWebhookNoContent is response for UpdateWebhook operation.
+type UpdateWebhookNoContent struct{}
+
+func (*UpdateWebhookNoContent) updateWebhookRes() {}
+
+// UpdateWebhookNotFound is response for UpdateWebhook operation.
+type UpdateWebhookNotFound struct{}
+
+func (*UpdateWebhookNotFound) updateWebhookRes() {}
+
+// UpdateWebhookServiceUnavailable is response for UpdateWebhook operation.
+type UpdateWebhookServiceUnavailable struct{}
+
+func (*UpdateWebhookServiceUnavailable) updateWebhookRes() {}
+
+// UpdateWebhookUnauthorized is response for UpdateWebhook operation.
+type UpdateWebhookUnauthorized struct{}
+
+func (*UpdateWebhookUnauthorized) updateWebhookRes() {}
+
 // Ref: #/components/schemas/VerifyRequest
 type VerifyRequest struct {
 	Transaction string                 `json:"transaction"`
@@ -8903,3 +9445,808 @@ func (s *Viewer) SetNavigation(val []NavGroup) {
 }
 
 func (*Viewer) getViewerRes() {}
+
+// Ref: #/components/schemas/WebhookChange
+type WebhookChange struct {
+	ExpectedVersion WebhookVersion `json:"expected_version"`
+	Enabled         bool           `json:"enabled"`
+	Confirm         bool           `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *WebhookChange) GetExpectedVersion() WebhookVersion {
+	return s.ExpectedVersion
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *WebhookChange) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *WebhookChange) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *WebhookChange) SetExpectedVersion(val WebhookVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *WebhookChange) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *WebhookChange) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/WebhookDedupeSource
+type WebhookDedupeSource string
+
+const (
+	WebhookDedupeSourceRequestID  WebhookDedupeSource = "request_id"
+	WebhookDedupeSourceBodySHA256 WebhookDedupeSource = "body_sha256"
+	WebhookDedupeSourceHeader     WebhookDedupeSource = "header"
+)
+
+// AllValues returns all WebhookDedupeSource values.
+func (WebhookDedupeSource) AllValues() []WebhookDedupeSource {
+	return []WebhookDedupeSource{
+		WebhookDedupeSourceRequestID,
+		WebhookDedupeSourceBodySHA256,
+		WebhookDedupeSourceHeader,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s WebhookDedupeSource) MarshalText() ([]byte, error) {
+	switch s {
+	case WebhookDedupeSourceRequestID:
+		return []byte(s), nil
+	case WebhookDedupeSourceBodySHA256:
+		return []byte(s), nil
+	case WebhookDedupeSourceHeader:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *WebhookDedupeSource) UnmarshalText(data []byte) error {
+	switch WebhookDedupeSource(data) {
+	case WebhookDedupeSourceRequestID:
+		*s = WebhookDedupeSourceRequestID
+		return nil
+	case WebhookDedupeSourceBodySHA256:
+		*s = WebhookDedupeSourceBodySHA256
+		return nil
+	case WebhookDedupeSourceHeader:
+		*s = WebhookDedupeSourceHeader
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/WebhookEditor
+type WebhookEditor struct {
+	Row            WebhookRow          `json:"row"`
+	Name           string              `json:"name"`
+	URLPrefix      string              `json:"url_prefix"`
+	PromptTemplate string              `json:"prompt_template"`
+	ReportTo       string              `json:"report_to"`
+	AckOnDelivery  bool                `json:"ack_on_delivery"`
+	DedupeSource   WebhookDedupeSource `json:"dedupe_source"`
+	DedupeHeader   string              `json:"dedupe_header"`
+	AuthLabel      string              `json:"auth_label"`
+	TestKey        string              `json:"test_key"`
+}
+
+// GetRow returns the value of Row.
+func (s *WebhookEditor) GetRow() WebhookRow {
+	return s.Row
+}
+
+// GetName returns the value of Name.
+func (s *WebhookEditor) GetName() string {
+	return s.Name
+}
+
+// GetURLPrefix returns the value of URLPrefix.
+func (s *WebhookEditor) GetURLPrefix() string {
+	return s.URLPrefix
+}
+
+// GetPromptTemplate returns the value of PromptTemplate.
+func (s *WebhookEditor) GetPromptTemplate() string {
+	return s.PromptTemplate
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *WebhookEditor) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetAckOnDelivery returns the value of AckOnDelivery.
+func (s *WebhookEditor) GetAckOnDelivery() bool {
+	return s.AckOnDelivery
+}
+
+// GetDedupeSource returns the value of DedupeSource.
+func (s *WebhookEditor) GetDedupeSource() WebhookDedupeSource {
+	return s.DedupeSource
+}
+
+// GetDedupeHeader returns the value of DedupeHeader.
+func (s *WebhookEditor) GetDedupeHeader() string {
+	return s.DedupeHeader
+}
+
+// GetAuthLabel returns the value of AuthLabel.
+func (s *WebhookEditor) GetAuthLabel() string {
+	return s.AuthLabel
+}
+
+// GetTestKey returns the value of TestKey.
+func (s *WebhookEditor) GetTestKey() string {
+	return s.TestKey
+}
+
+// SetRow sets the value of Row.
+func (s *WebhookEditor) SetRow(val WebhookRow) {
+	s.Row = val
+}
+
+// SetName sets the value of Name.
+func (s *WebhookEditor) SetName(val string) {
+	s.Name = val
+}
+
+// SetURLPrefix sets the value of URLPrefix.
+func (s *WebhookEditor) SetURLPrefix(val string) {
+	s.URLPrefix = val
+}
+
+// SetPromptTemplate sets the value of PromptTemplate.
+func (s *WebhookEditor) SetPromptTemplate(val string) {
+	s.PromptTemplate = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *WebhookEditor) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetAckOnDelivery sets the value of AckOnDelivery.
+func (s *WebhookEditor) SetAckOnDelivery(val bool) {
+	s.AckOnDelivery = val
+}
+
+// SetDedupeSource sets the value of DedupeSource.
+func (s *WebhookEditor) SetDedupeSource(val WebhookDedupeSource) {
+	s.DedupeSource = val
+}
+
+// SetDedupeHeader sets the value of DedupeHeader.
+func (s *WebhookEditor) SetDedupeHeader(val string) {
+	s.DedupeHeader = val
+}
+
+// SetAuthLabel sets the value of AuthLabel.
+func (s *WebhookEditor) SetAuthLabel(val string) {
+	s.AuthLabel = val
+}
+
+// SetTestKey sets the value of TestKey.
+func (s *WebhookEditor) SetTestKey(val string) {
+	s.TestKey = val
+}
+
+func (*WebhookEditor) getWebhookRes() {}
+
+// Ref: #/components/schemas/WebhookForm
+type WebhookForm struct {
+	Name            string              `json:"name"`
+	ExpectedVersion WebhookVersion      `json:"expected_version"`
+	PromptTemplate  string              `json:"prompt_template"`
+	ReportTo        string              `json:"report_to"`
+	AckOnDelivery   bool                `json:"ack_on_delivery"`
+	DedupeSource    WebhookDedupeSource `json:"dedupe_source"`
+	DedupeHeader    string              `json:"dedupe_header"`
+}
+
+// GetName returns the value of Name.
+func (s *WebhookForm) GetName() string {
+	return s.Name
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *WebhookForm) GetExpectedVersion() WebhookVersion {
+	return s.ExpectedVersion
+}
+
+// GetPromptTemplate returns the value of PromptTemplate.
+func (s *WebhookForm) GetPromptTemplate() string {
+	return s.PromptTemplate
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *WebhookForm) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetAckOnDelivery returns the value of AckOnDelivery.
+func (s *WebhookForm) GetAckOnDelivery() bool {
+	return s.AckOnDelivery
+}
+
+// GetDedupeSource returns the value of DedupeSource.
+func (s *WebhookForm) GetDedupeSource() WebhookDedupeSource {
+	return s.DedupeSource
+}
+
+// GetDedupeHeader returns the value of DedupeHeader.
+func (s *WebhookForm) GetDedupeHeader() string {
+	return s.DedupeHeader
+}
+
+// SetName sets the value of Name.
+func (s *WebhookForm) SetName(val string) {
+	s.Name = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *WebhookForm) SetExpectedVersion(val WebhookVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetPromptTemplate sets the value of PromptTemplate.
+func (s *WebhookForm) SetPromptTemplate(val string) {
+	s.PromptTemplate = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *WebhookForm) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetAckOnDelivery sets the value of AckOnDelivery.
+func (s *WebhookForm) SetAckOnDelivery(val bool) {
+	s.AckOnDelivery = val
+}
+
+// SetDedupeSource sets the value of DedupeSource.
+func (s *WebhookForm) SetDedupeSource(val WebhookDedupeSource) {
+	s.DedupeSource = val
+}
+
+// SetDedupeHeader sets the value of DedupeHeader.
+func (s *WebhookForm) SetDedupeHeader(val string) {
+	s.DedupeHeader = val
+}
+
+// Ref: #/components/schemas/WebhookHistoryCursor
+type WebhookHistoryCursor struct {
+	BeforeAt    time.Time `json:"before_at"`
+	BeforeJobID string    `json:"before_job_id"`
+}
+
+// GetBeforeAt returns the value of BeforeAt.
+func (s *WebhookHistoryCursor) GetBeforeAt() time.Time {
+	return s.BeforeAt
+}
+
+// GetBeforeJobID returns the value of BeforeJobID.
+func (s *WebhookHistoryCursor) GetBeforeJobID() string {
+	return s.BeforeJobID
+}
+
+// SetBeforeAt sets the value of BeforeAt.
+func (s *WebhookHistoryCursor) SetBeforeAt(val time.Time) {
+	s.BeforeAt = val
+}
+
+// SetBeforeJobID sets the value of BeforeJobID.
+func (s *WebhookHistoryCursor) SetBeforeJobID(val string) {
+	s.BeforeJobID = val
+}
+
+// Ref: #/components/schemas/WebhookHistoryDetail
+type WebhookHistoryDetail struct {
+	JobID           string    `json:"job_id"`
+	Source          string    `json:"source"`
+	Requested       time.Time `json:"requested"`
+	State           string    `json:"state"`
+	Input           string    `json:"input"`
+	InputAvailable  bool      `json:"input_available"`
+	Output          string    `json:"output"`
+	HasReportTo     bool      `json:"has_report_to"`
+	ReportTo        string    `json:"report_to"`
+	DeliveryState   string    `json:"delivery_state"`
+	DeliveryPayload string    `json:"delivery_payload"`
+}
+
+// GetJobID returns the value of JobID.
+func (s *WebhookHistoryDetail) GetJobID() string {
+	return s.JobID
+}
+
+// GetSource returns the value of Source.
+func (s *WebhookHistoryDetail) GetSource() string {
+	return s.Source
+}
+
+// GetRequested returns the value of Requested.
+func (s *WebhookHistoryDetail) GetRequested() time.Time {
+	return s.Requested
+}
+
+// GetState returns the value of State.
+func (s *WebhookHistoryDetail) GetState() string {
+	return s.State
+}
+
+// GetInput returns the value of Input.
+func (s *WebhookHistoryDetail) GetInput() string {
+	return s.Input
+}
+
+// GetInputAvailable returns the value of InputAvailable.
+func (s *WebhookHistoryDetail) GetInputAvailable() bool {
+	return s.InputAvailable
+}
+
+// GetOutput returns the value of Output.
+func (s *WebhookHistoryDetail) GetOutput() string {
+	return s.Output
+}
+
+// GetHasReportTo returns the value of HasReportTo.
+func (s *WebhookHistoryDetail) GetHasReportTo() bool {
+	return s.HasReportTo
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *WebhookHistoryDetail) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetDeliveryState returns the value of DeliveryState.
+func (s *WebhookHistoryDetail) GetDeliveryState() string {
+	return s.DeliveryState
+}
+
+// GetDeliveryPayload returns the value of DeliveryPayload.
+func (s *WebhookHistoryDetail) GetDeliveryPayload() string {
+	return s.DeliveryPayload
+}
+
+// SetJobID sets the value of JobID.
+func (s *WebhookHistoryDetail) SetJobID(val string) {
+	s.JobID = val
+}
+
+// SetSource sets the value of Source.
+func (s *WebhookHistoryDetail) SetSource(val string) {
+	s.Source = val
+}
+
+// SetRequested sets the value of Requested.
+func (s *WebhookHistoryDetail) SetRequested(val time.Time) {
+	s.Requested = val
+}
+
+// SetState sets the value of State.
+func (s *WebhookHistoryDetail) SetState(val string) {
+	s.State = val
+}
+
+// SetInput sets the value of Input.
+func (s *WebhookHistoryDetail) SetInput(val string) {
+	s.Input = val
+}
+
+// SetInputAvailable sets the value of InputAvailable.
+func (s *WebhookHistoryDetail) SetInputAvailable(val bool) {
+	s.InputAvailable = val
+}
+
+// SetOutput sets the value of Output.
+func (s *WebhookHistoryDetail) SetOutput(val string) {
+	s.Output = val
+}
+
+// SetHasReportTo sets the value of HasReportTo.
+func (s *WebhookHistoryDetail) SetHasReportTo(val bool) {
+	s.HasReportTo = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *WebhookHistoryDetail) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetDeliveryState sets the value of DeliveryState.
+func (s *WebhookHistoryDetail) SetDeliveryState(val string) {
+	s.DeliveryState = val
+}
+
+// SetDeliveryPayload sets the value of DeliveryPayload.
+func (s *WebhookHistoryDetail) SetDeliveryPayload(val string) {
+	s.DeliveryPayload = val
+}
+
+func (*WebhookHistoryDetail) getWebhookHistoryRes() {}
+
+// Ref: #/components/schemas/WebhookHistoryPage
+type WebhookHistoryPage struct {
+	Items []WebhookHistoryRow     `json:"items"`
+	Next  OptWebhookHistoryCursor `json:"next"`
+}
+
+// GetItems returns the value of Items.
+func (s *WebhookHistoryPage) GetItems() []WebhookHistoryRow {
+	return s.Items
+}
+
+// GetNext returns the value of Next.
+func (s *WebhookHistoryPage) GetNext() OptWebhookHistoryCursor {
+	return s.Next
+}
+
+// SetItems sets the value of Items.
+func (s *WebhookHistoryPage) SetItems(val []WebhookHistoryRow) {
+	s.Items = val
+}
+
+// SetNext sets the value of Next.
+func (s *WebhookHistoryPage) SetNext(val OptWebhookHistoryCursor) {
+	s.Next = val
+}
+
+func (*WebhookHistoryPage) listWebhookHistoryRes() {}
+
+// Ref: #/components/schemas/WebhookHistoryRow
+type WebhookHistoryRow struct {
+	JobID         string    `json:"job_id"`
+	Requested     time.Time `json:"requested"`
+	Source        string    `json:"source"`
+	State         string    `json:"state"`
+	DeliveryState string    `json:"delivery_state"`
+}
+
+// GetJobID returns the value of JobID.
+func (s *WebhookHistoryRow) GetJobID() string {
+	return s.JobID
+}
+
+// GetRequested returns the value of Requested.
+func (s *WebhookHistoryRow) GetRequested() time.Time {
+	return s.Requested
+}
+
+// GetSource returns the value of Source.
+func (s *WebhookHistoryRow) GetSource() string {
+	return s.Source
+}
+
+// GetState returns the value of State.
+func (s *WebhookHistoryRow) GetState() string {
+	return s.State
+}
+
+// GetDeliveryState returns the value of DeliveryState.
+func (s *WebhookHistoryRow) GetDeliveryState() string {
+	return s.DeliveryState
+}
+
+// SetJobID sets the value of JobID.
+func (s *WebhookHistoryRow) SetJobID(val string) {
+	s.JobID = val
+}
+
+// SetRequested sets the value of Requested.
+func (s *WebhookHistoryRow) SetRequested(val time.Time) {
+	s.Requested = val
+}
+
+// SetSource sets the value of Source.
+func (s *WebhookHistoryRow) SetSource(val string) {
+	s.Source = val
+}
+
+// SetState sets the value of State.
+func (s *WebhookHistoryRow) SetState(val string) {
+	s.State = val
+}
+
+// SetDeliveryState sets the value of DeliveryState.
+func (s *WebhookHistoryRow) SetDeliveryState(val string) {
+	s.DeliveryState = val
+}
+
+// Ref: #/components/schemas/WebhookPage
+type WebhookPage struct {
+	Items               []WebhookRow `json:"items"`
+	Total               int          `json:"total"`
+	URLPrefix           string       `json:"url_prefix"`
+	MissingPublicOrigin bool         `json:"missing_public_origin"`
+}
+
+// GetItems returns the value of Items.
+func (s *WebhookPage) GetItems() []WebhookRow {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *WebhookPage) GetTotal() int {
+	return s.Total
+}
+
+// GetURLPrefix returns the value of URLPrefix.
+func (s *WebhookPage) GetURLPrefix() string {
+	return s.URLPrefix
+}
+
+// GetMissingPublicOrigin returns the value of MissingPublicOrigin.
+func (s *WebhookPage) GetMissingPublicOrigin() bool {
+	return s.MissingPublicOrigin
+}
+
+// SetItems sets the value of Items.
+func (s *WebhookPage) SetItems(val []WebhookRow) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *WebhookPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetURLPrefix sets the value of URLPrefix.
+func (s *WebhookPage) SetURLPrefix(val string) {
+	s.URLPrefix = val
+}
+
+// SetMissingPublicOrigin sets the value of MissingPublicOrigin.
+func (s *WebhookPage) SetMissingPublicOrigin(val bool) {
+	s.MissingPublicOrigin = val
+}
+
+func (*WebhookPage) listWebhooksRes() {}
+
+// Ref: #/components/schemas/WebhookRow
+type WebhookRow struct {
+	Name     string         `json:"name"`
+	URL      string         `json:"url"`
+	Source   string         `json:"source"`
+	ReportTo string         `json:"report_to"`
+	State    string         `json:"state"`
+	Version  WebhookVersion `json:"version"`
+	Enabled  bool           `json:"enabled"`
+	ReadOnly bool           `json:"read_only"`
+	Deleted  bool           `json:"deleted"`
+}
+
+// GetName returns the value of Name.
+func (s *WebhookRow) GetName() string {
+	return s.Name
+}
+
+// GetURL returns the value of URL.
+func (s *WebhookRow) GetURL() string {
+	return s.URL
+}
+
+// GetSource returns the value of Source.
+func (s *WebhookRow) GetSource() string {
+	return s.Source
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *WebhookRow) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetState returns the value of State.
+func (s *WebhookRow) GetState() string {
+	return s.State
+}
+
+// GetVersion returns the value of Version.
+func (s *WebhookRow) GetVersion() WebhookVersion {
+	return s.Version
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *WebhookRow) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetReadOnly returns the value of ReadOnly.
+func (s *WebhookRow) GetReadOnly() bool {
+	return s.ReadOnly
+}
+
+// GetDeleted returns the value of Deleted.
+func (s *WebhookRow) GetDeleted() bool {
+	return s.Deleted
+}
+
+// SetName sets the value of Name.
+func (s *WebhookRow) SetName(val string) {
+	s.Name = val
+}
+
+// SetURL sets the value of URL.
+func (s *WebhookRow) SetURL(val string) {
+	s.URL = val
+}
+
+// SetSource sets the value of Source.
+func (s *WebhookRow) SetSource(val string) {
+	s.Source = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *WebhookRow) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetState sets the value of State.
+func (s *WebhookRow) SetState(val string) {
+	s.State = val
+}
+
+// SetVersion sets the value of Version.
+func (s *WebhookRow) SetVersion(val WebhookVersion) {
+	s.Version = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *WebhookRow) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetReadOnly sets the value of ReadOnly.
+func (s *WebhookRow) SetReadOnly(val bool) {
+	s.ReadOnly = val
+}
+
+// SetDeleted sets the value of Deleted.
+func (s *WebhookRow) SetDeleted(val bool) {
+	s.Deleted = val
+}
+
+// Ref: #/components/schemas/WebhookSecret
+type WebhookSecret struct {
+	Name   string `json:"name"`
+	URL    string `json:"url"`
+	Secret string `json:"secret"`
+}
+
+// GetName returns the value of Name.
+func (s *WebhookSecret) GetName() string {
+	return s.Name
+}
+
+// GetURL returns the value of URL.
+func (s *WebhookSecret) GetURL() string {
+	return s.URL
+}
+
+// GetSecret returns the value of Secret.
+func (s *WebhookSecret) GetSecret() string {
+	return s.Secret
+}
+
+// SetName sets the value of Name.
+func (s *WebhookSecret) SetName(val string) {
+	s.Name = val
+}
+
+// SetURL sets the value of URL.
+func (s *WebhookSecret) SetURL(val string) {
+	s.URL = val
+}
+
+// SetSecret sets the value of Secret.
+func (s *WebhookSecret) SetSecret(val string) {
+	s.Secret = val
+}
+
+func (*WebhookSecret) createWebhookRes() {}
+func (*WebhookSecret) rotateWebhookRes() {}
+
+// Ref: #/components/schemas/WebhookTest
+type WebhookTest struct {
+	ExpectedVersion WebhookVersion `json:"expected_version"`
+	Body            string         `json:"body"`
+	RequestKey      string         `json:"request_key"`
+	Confirm         bool           `json:"confirm"`
+	ConfirmDisabled bool           `json:"confirm_disabled"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *WebhookTest) GetExpectedVersion() WebhookVersion {
+	return s.ExpectedVersion
+}
+
+// GetBody returns the value of Body.
+func (s *WebhookTest) GetBody() string {
+	return s.Body
+}
+
+// GetRequestKey returns the value of RequestKey.
+func (s *WebhookTest) GetRequestKey() string {
+	return s.RequestKey
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *WebhookTest) GetConfirm() bool {
+	return s.Confirm
+}
+
+// GetConfirmDisabled returns the value of ConfirmDisabled.
+func (s *WebhookTest) GetConfirmDisabled() bool {
+	return s.ConfirmDisabled
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *WebhookTest) SetExpectedVersion(val WebhookVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetBody sets the value of Body.
+func (s *WebhookTest) SetBody(val string) {
+	s.Body = val
+}
+
+// SetRequestKey sets the value of RequestKey.
+func (s *WebhookTest) SetRequestKey(val string) {
+	s.RequestKey = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *WebhookTest) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// SetConfirmDisabled sets the value of ConfirmDisabled.
+func (s *WebhookTest) SetConfirmDisabled(val bool) {
+	s.ConfirmDisabled = val
+}
+
+// Ref: #/components/schemas/WebhookTestResult
+type WebhookTestResult struct {
+	JobID     string `json:"job_id"`
+	Duplicate bool   `json:"duplicate"`
+}
+
+// GetJobID returns the value of JobID.
+func (s *WebhookTestResult) GetJobID() string {
+	return s.JobID
+}
+
+// GetDuplicate returns the value of Duplicate.
+func (s *WebhookTestResult) GetDuplicate() bool {
+	return s.Duplicate
+}
+
+// SetJobID sets the value of JobID.
+func (s *WebhookTestResult) SetJobID(val string) {
+	s.JobID = val
+}
+
+// SetDuplicate sets the value of Duplicate.
+func (s *WebhookTestResult) SetDuplicate(val bool) {
+	s.Duplicate = val
+}
+
+func (*WebhookTestResult) testWebhookRes() {}
+
+type WebhookVersion string

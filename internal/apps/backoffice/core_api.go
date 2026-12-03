@@ -16,6 +16,8 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookroutecmd"
 	"github.com/ogen-go/ogen/ogenerrors"
 )
 
@@ -36,6 +38,10 @@ type coreApplication struct {
 
 	mcpAuthorizations  MCPAuthorizations
 	mcpBrowserHandoffs *mcpBrowserHandoffs
+
+	webhooks             WebhooksOperations
+	webhookURLPrefix     string
+	missingWebhookOrigin bool
 }
 
 type authorityKey struct{}
@@ -52,12 +58,14 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if authorizations == nil {
 		authorizations = r.mcpAuthorizations
 	}
+	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
 		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp,
 		mcpAuthorizations: authorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
+		webhooks: r.webhooks, webhookURLPrefix: webhookPrefix, missingWebhookOrigin: webhookOrigin == "",
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
 	if err != nil {
@@ -73,6 +81,12 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		if (r.Method == http.MethodPost || r.Method == http.MethodPut) && (strings.HasPrefix(r.URL.Path, "/mcp/connections") || r.URL.Path == "/mcp/oauth/attempts") {
 			limit = 1 << 20
 		}
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/webhooks/") && strings.HasSuffix(r.URL.Path, "/test") {
+			// JSON escapes can occupy six bytes for one byte of the raw body.
+			limit = 6*webhookcmd.MaxBodyBytes + (4 << 10)
+		} else if r.Method == http.MethodPost && r.URL.Path == "/webhooks" || r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/webhooks/") {
+			limit = 1 << 20
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		server.ServeHTTP(w, r)
 	}), nil
@@ -85,17 +99,17 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 		code = http.StatusUnauthorized
 	case errors.Is(err, security.ErrRefreshConcurrent):
 		code = http.StatusConflict
-	case errors.Is(err, security.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
+	case errors.Is(err, security.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, webhookroutecmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
-	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, mcpcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
+	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, webhookroutecmd.ErrInvalid), errors.Is(err, mcpcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
-	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
+	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, webhookroutecmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
 		code = http.StatusNotFound
-	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, hookcmd.ErrConflict), errors.Is(err, mcpcmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
+	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, hookcmd.ErrConflict), errors.Is(err, webhookroutecmd.ErrConflict), errors.Is(err, mcpcmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
 		code = http.StatusConflict
 	case errors.Is(err, hookcmd.ErrUnsupported), errors.Is(err, mcpcmd.ErrAuthRequired), errors.Is(err, mcpcmd.ErrDisconnected):
 		code = http.StatusUnprocessableEntity
-	case errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, hookcmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrCredentials), errors.Is(err, schedulecmd.ErrUnavailable):
+	case errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, hookcmd.ErrUnavailable), errors.Is(err, webhookroutecmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrCredentials), errors.Is(err, schedulecmd.ErrUnavailable):
 		code = http.StatusServiceUnavailable
 	}
 	if code == http.StatusUnauthorized {
@@ -135,6 +149,10 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.ListWebhooksOperation, coreapi.GetWebhookOperation, coreapi.CreateWebhookOperation, coreapi.UpdateWebhookOperation,
+		coreapi.SelectWebhookOperation, coreapi.DeleteWebhookOperation, coreapi.RotateWebhookOperation, coreapi.TestWebhookOperation,
+		coreapi.ListWebhookHistoryOperation, coreapi.GetWebhookHistoryOperation:
+		return context.WithValue(ctx, webhookPrincipalKey{}, p), nil
 	case coreapi.ListMCPConnectionsOperation, coreapi.GetMCPConnectionOperation, coreapi.CreateMCPConnectionOperation,
 		coreapi.UpdateMCPConnectionOperation, coreapi.SelectMCPConnectionOperation, coreapi.DeleteMCPConnectionOperation,
 		coreapi.DiagnoseMCPConnectionOperation, coreapi.BeginMCPAuthorizationOperation, coreapi.CancelMCPAuthorizationOperation,

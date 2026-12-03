@@ -63,19 +63,12 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 		return nil, err
 	}
 	bindingChoices := configuredBindingChannels(config.Balda)
-	webhookURLBasePath := config.Server.BasePath
-	if config.Server.WebhookURLBasePath != nil {
-		webhookURLBasePath = *config.Server.WebhookURLBasePath
-	}
-	webhookOrigin := config.Server.PublicURL
-	if config.Server.WebhookPublicOrigin != nil {
-		webhookOrigin = *config.Server.WebhookPublicOrigin
-	}
+	webhookOrigin, webhookPrefix := webhookPublicEndpoint(config.Server)
 	app := &httpApp{renderer: renderer, security: service, access: access.NewService(store), auditLog: audit.NewService(store), cards: ProjectCapabilityCards(config.Balda), agent: webui.AgentView{
 		ProviderID: config.Agent.ProviderID, ProviderType: config.Agent.ProviderType, Profile: config.Agent.Profile,
 		Model: config.Agent.Model, ReasoningEffort: config.Agent.ReasoningEffort, GlobalInstruction: config.Agent.GlobalInstruction,
 	}, bindingChoices: bindingChoices, qa: config.Server.QAUI, basePath: config.Server.BasePath, publicOrigin: webhookOrigin,
-		webhookURLPrefix: webhookOrigin + webhookroutecmd.CanonicalPath(webhookURLBasePath, "")}
+		webhookURLPrefix: webhookPrefix}
 	browser, err := security.NewBrowser(service, security.HTTPConfig{
 		TrustedOrigin: config.Server.PublicURL, SecureCookies: config.Server.SecureCookies, BasePath: config.Server.BasePath,
 		ErrorHandler:      app.renderSecurityError,
@@ -89,6 +82,18 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 	}
 	app.browser = browser
 	return app, nil
+}
+
+func webhookPublicEndpoint(config ResolvedServerConfig) (string, string) {
+	basePath := config.BasePath
+	if config.WebhookURLBasePath != nil {
+		basePath = *config.WebhookURLBasePath
+	}
+	origin := config.PublicURL
+	if config.WebhookPublicOrigin != nil {
+		origin = *config.WebhookPublicOrigin
+	}
+	return origin, origin + webhookroutecmd.CanonicalPath(basePath, "")
 }
 
 func (a *httpApp) handler() (http.Handler, error) {

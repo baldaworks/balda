@@ -37,6 +37,10 @@ type CreateScheduleRes interface {
 	createScheduleRes()
 }
 
+type CreateWebhookRes interface {
+	createWebhookRes()
+}
+
 type DeleteAliasRes interface {
 	deleteAliasRes()
 }
@@ -55,6 +59,10 @@ type DeleteProviderRes interface {
 
 type DeleteScheduleRes interface {
 	deleteScheduleRes()
+}
+
+type DeleteWebhookRes interface {
+	deleteWebhookRes()
 }
 
 type DiagnoseMCPConnectionRes interface {
@@ -121,6 +129,14 @@ type GetViewerRes interface {
 	getViewerRes()
 }
 
+type GetWebhookHistoryRes interface {
+	getWebhookHistoryRes()
+}
+
+type GetWebhookRes interface {
+	getWebhookRes()
+}
+
 type IssueAccessInvitationRes interface {
 	issueAccessInvitationRes()
 }
@@ -151,6 +167,14 @@ type ListScheduleRunsRes interface {
 
 type ListSchedulesRes interface {
 	listSchedulesRes()
+}
+
+type ListWebhookHistoryRes interface {
+	listWebhookHistoryRes()
+}
+
+type ListWebhooksRes interface {
+	listWebhooksRes()
 }
 
 type LoginSessionRes interface {
@@ -197,6 +221,10 @@ type RevokeAccountSessionRes interface {
 	revokeAccountSessionRes()
 }
 
+type RotateWebhookRes interface {
+	rotateWebhookRes()
+}
+
 type RunScheduleRes interface {
 	runScheduleRes()
 }
@@ -209,12 +237,20 @@ type SelectProviderRes interface {
 	selectProviderRes()
 }
 
+type SelectWebhookRes interface {
+	selectWebhookRes()
+}
+
 type SetScheduleEnabledRes interface {
 	setScheduleEnabledRes()
 }
 
 type StartAccountPasskeyRes interface {
 	startAccountPasskeyRes()
+}
+
+type TestWebhookRes interface {
+	testWebhookRes()
 }
 
 type UpdateAccessUserRes interface {
@@ -235,6 +271,10 @@ type UpdateProviderRes interface {
 
 type UpdateScheduleRes interface {
 	updateScheduleRes()
+}
+
+type UpdateWebhookRes interface {
+	updateWebhookRes()
 }
 
 type VerifySessionRes interface {

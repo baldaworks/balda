@@ -554,6 +554,65 @@ func decodeCreateScheduleResponse(resp *http.Response) (res CreateScheduleRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreateWebhookResponse(resp *http.Response) (res CreateWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookSecret
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreateWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreateWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreateWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreateWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreateWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CreateWebhookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeDeleteAliasResponse(resp *http.Response) (res DeleteAliasRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -723,6 +782,33 @@ func decodeDeleteScheduleResponse(resp *http.Response) (res DeleteScheduleRes, _
 	case 503:
 		// Code 503.
 		return &DeleteScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeDeleteWebhookResponse(resp *http.Response) (res DeleteWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &DeleteWebhookNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &DeleteWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &DeleteWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &DeleteWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &DeleteWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &DeleteWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &DeleteWebhookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1729,6 +1815,133 @@ func decodeGetViewerResponse(resp *http.Response) (res GetViewerRes, _ error) {
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetWebhookResponse(resp *http.Response) (res GetWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookEditor
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetWebhookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetWebhookHistoryResponse(resp *http.Response) (res GetWebhookHistoryRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookHistoryDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetWebhookHistoryBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetWebhookHistoryUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetWebhookHistoryForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetWebhookHistoryNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetWebhookHistoryConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetWebhookHistoryServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeIssueAccessInvitationResponse(resp *http.Response) (res IssueAccessInvitationRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -2261,6 +2474,142 @@ func decodeListSchedulesResponse(resp *http.Response) (res ListSchedulesRes, _ e
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeListWebhookHistoryResponse(resp *http.Response) (res ListWebhookHistoryRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookHistoryPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListWebhookHistoryBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListWebhookHistoryUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListWebhookHistoryForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListWebhookHistoryNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListWebhookHistoryConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListWebhookHistoryServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListWebhooksResponse(resp *http.Response) (res ListWebhooksRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListWebhooksBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListWebhooksUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListWebhooksForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListWebhooksNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListWebhooksConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListWebhooksServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeLoginSessionResponse(resp *http.Response) (res LoginSessionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -2745,6 +3094,65 @@ func decodeRevokeAccountSessionResponse(resp *http.Response) (res RevokeAccountS
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeRotateWebhookResponse(resp *http.Response) (res RotateWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookSecret
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RotateWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RotateWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RotateWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RotateWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RotateWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RotateWebhookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRunScheduleResponse(resp *http.Response) (res RunScheduleRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -2896,6 +3304,33 @@ func decodeSelectProviderResponse(resp *http.Response) (res SelectProviderRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeSelectWebhookResponse(resp *http.Response) (res SelectWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &SelectWebhookNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &SelectWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SelectWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SelectWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &SelectWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &SelectWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &SelectWebhookServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeSetScheduleEnabledResponse(resp *http.Response) (res SetScheduleEnabledRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3019,6 +3454,65 @@ func decodeStartAccountPasskeyResponse(resp *http.Response) (res StartAccountPas
 	case 503:
 		// Code 503.
 		return &StartAccountPasskeyServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeTestWebhookResponse(resp *http.Response) (res TestWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebhookTestResult
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &TestWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &TestWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &TestWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &TestWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &TestWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &TestWebhookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -3341,6 +3835,33 @@ func decodeUpdateScheduleResponse(resp *http.Response) (res UpdateScheduleRes, _
 	case 503:
 		// Code 503.
 		return &UpdateScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeUpdateWebhookResponse(resp *http.Response) (res UpdateWebhookRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &UpdateWebhookNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &UpdateWebhookBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &UpdateWebhookUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &UpdateWebhookForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &UpdateWebhookNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &UpdateWebhookConflict{}, nil
+	case 503:
+		// Code 503.
+		return &UpdateWebhookServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

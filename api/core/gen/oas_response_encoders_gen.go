@@ -479,6 +479,56 @@ func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWri
 	}
 }
 
+func encodeCreateWebhookResponse(response CreateWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookSecret:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateWebhookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeDeleteAliasResponse(response DeleteAliasRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *DeleteAliasNoContent:
@@ -701,6 +751,49 @@ func encodeDeleteScheduleResponse(response DeleteScheduleRes, w http.ResponseWri
 		return nil
 
 	case *DeleteScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteWebhookResponse(response DeleteWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteWebhookNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *DeleteWebhookServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1474,6 +1567,106 @@ func encodeGetViewerResponse(response GetViewerRes, w http.ResponseWriter, span 
 	}
 }
 
+func encodeGetWebhookResponse(response GetWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookEditor:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetWebhookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetWebhookHistoryResponse(response GetWebhookHistoryRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookHistoryDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetWebhookHistoryBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetWebhookHistoryUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetWebhookHistoryForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetWebhookHistoryNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetWebhookHistoryConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetWebhookHistoryServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeIssueAccessInvitationResponse(response IssueAccessInvitationRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *AccessInvitationReveal:
@@ -1859,6 +2052,106 @@ func encodeListSchedulesResponse(response ListSchedulesRes, w http.ResponseWrite
 		return nil
 
 	case *ListSchedulesServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListWebhookHistoryResponse(response ListWebhookHistoryRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookHistoryPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListWebhookHistoryBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListWebhookHistoryUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListWebhookHistoryForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListWebhookHistoryNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListWebhookHistoryConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListWebhookHistoryServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListWebhooksResponse(response ListWebhooksRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListWebhooksBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListWebhooksUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListWebhooksForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListWebhooksNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListWebhooksConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListWebhooksServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -2347,6 +2640,56 @@ func encodeRevokeAccountSessionResponse(response RevokeAccountSessionRes, w http
 	}
 }
 
+func encodeRotateWebhookResponse(response RotateWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookSecret:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RotateWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RotateWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RotateWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RotateWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RotateWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RotateWebhookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRunScheduleResponse(response RunScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ScheduleRun:
@@ -2500,6 +2843,49 @@ func encodeSelectProviderResponse(response SelectProviderRes, w http.ResponseWri
 	}
 }
 
+func encodeSelectWebhookResponse(response SelectWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SelectWebhookNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *SelectWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SelectWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SelectWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SelectWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SelectWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *SelectWebhookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeSetScheduleEnabledResponse(response SetScheduleEnabledRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -2590,6 +2976,56 @@ func encodeStartAccountPasskeyResponse(response StartAccountPasskeyRes, w http.R
 		return nil
 
 	case *StartAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeTestWebhookResponse(response TestWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *WebhookTestResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(202)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *TestWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *TestWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *TestWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *TestWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *TestWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *TestWebhookServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -2855,6 +3291,49 @@ func encodeUpdateScheduleResponse(response UpdateScheduleRes, w http.ResponseWri
 		return nil
 
 	case *UpdateScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateWebhookResponse(response UpdateWebhookRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *UpdateWebhookNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *UpdateWebhookBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateWebhookUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateWebhookForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateWebhookNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateWebhookConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateWebhookServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

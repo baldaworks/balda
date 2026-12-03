@@ -44,6 +44,10 @@ type Handler interface {
 	//
 	// POST /schedules
 	CreateSchedule(ctx context.Context, req *CreateScheduleRequest) (CreateScheduleRes, error)
+	// CreateWebhook implements createWebhook operation.
+	//
+	// POST /webhooks
+	CreateWebhook(ctx context.Context, req *WebhookForm) (CreateWebhookRes, error)
 	// DeleteAlias implements deleteAlias operation.
 	//
 	// DELETE /aliases/{name}
@@ -64,6 +68,10 @@ type Handler interface {
 	//
 	// DELETE /schedules/{id}
 	DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (DeleteScheduleRes, error)
+	// DeleteWebhook implements deleteWebhook operation.
+	//
+	// DELETE /webhooks/{name}
+	DeleteWebhook(ctx context.Context, req *WebhookChange, params DeleteWebhookParams) (DeleteWebhookRes, error)
 	// DiagnoseMCPConnection implements diagnoseMCPConnection operation.
 	//
 	// POST /mcp/connections/{id}/diagnostic
@@ -128,6 +136,14 @@ type Handler interface {
 	//
 	// GET /viewer
 	GetViewer(ctx context.Context) (GetViewerRes, error)
+	// GetWebhook implements getWebhook operation.
+	//
+	// GET /webhooks/{name}
+	GetWebhook(ctx context.Context, params GetWebhookParams) (GetWebhookRes, error)
+	// GetWebhookHistory implements getWebhookHistory operation.
+	//
+	// GET /webhooks/{name}/history/{job_id}
+	GetWebhookHistory(ctx context.Context, params GetWebhookHistoryParams) (GetWebhookHistoryRes, error)
 	// IssueAccessInvitation implements issueAccessInvitation operation.
 	//
 	// POST /access/users/{user_id}/invitations/{channel}
@@ -160,6 +176,14 @@ type Handler interface {
 	//
 	// GET /schedules
 	ListSchedules(ctx context.Context, params ListSchedulesParams) (ListSchedulesRes, error)
+	// ListWebhookHistory implements listWebhookHistory operation.
+	//
+	// GET /webhooks/{name}/history
+	ListWebhookHistory(ctx context.Context, params ListWebhookHistoryParams) (ListWebhookHistoryRes, error)
+	// ListWebhooks implements listWebhooks operation.
+	//
+	// GET /webhooks
+	ListWebhooks(ctx context.Context, params ListWebhooksParams) (ListWebhooksRes, error)
 	// LoginSession implements loginSession operation.
 	//
 	// Start a Core browser session.
@@ -210,6 +234,10 @@ type Handler interface {
 	//
 	// DELETE /account/sessions/{session_id}
 	RevokeAccountSession(ctx context.Context, req *RevokeAccountSessionRequest, params RevokeAccountSessionParams) (RevokeAccountSessionRes, error)
+	// RotateWebhook implements rotateWebhook operation.
+	//
+	// POST /webhooks/{name}/rotate
+	RotateWebhook(ctx context.Context, req *WebhookChange, params RotateWebhookParams) (RotateWebhookRes, error)
 	// RunSchedule implements runSchedule operation.
 	//
 	// POST /schedules/{id}/runs
@@ -222,6 +250,10 @@ type Handler interface {
 	//
 	// PUT /providers/{id}/selection
 	SelectProvider(ctx context.Context, req *ProviderSelectRequest, params SelectProviderParams) (SelectProviderRes, error)
+	// SelectWebhook implements selectWebhook operation.
+	//
+	// PUT /webhooks/{name}/selection
+	SelectWebhook(ctx context.Context, req *WebhookChange, params SelectWebhookParams) (SelectWebhookRes, error)
 	// SetScheduleEnabled implements setScheduleEnabled operation.
 	//
 	// PUT /schedules/{id}/selection
@@ -230,6 +262,10 @@ type Handler interface {
 	//
 	// POST /account/passkey/registration
 	StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (StartAccountPasskeyRes, error)
+	// TestWebhook implements testWebhook operation.
+	//
+	// POST /webhooks/{name}/test
+	TestWebhook(ctx context.Context, req *WebhookTest, params TestWebhookParams) (TestWebhookRes, error)
 	// UpdateAccessUser implements updateAccessUser operation.
 	//
 	// PUT /access/users/{user_id}
@@ -250,6 +286,10 @@ type Handler interface {
 	//
 	// PUT /schedules/{id}
 	UpdateSchedule(ctx context.Context, req *UpdateScheduleRequest, params UpdateScheduleParams) (UpdateScheduleRes, error)
+	// UpdateWebhook implements updateWebhook operation.
+	//
+	// PUT /webhooks/{name}
+	UpdateWebhook(ctx context.Context, req *WebhookForm, params UpdateWebhookParams) (UpdateWebhookRes, error)
 	// VerifySession implements verifySession operation.
 	//
 	// Complete a pending WebAuthn login.

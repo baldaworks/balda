@@ -27,6 +27,9 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookmanagement"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookroutefx"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/stretchr/testify/require"
 )
@@ -739,4 +742,58 @@ func TestCoreMCPAuthorizationHandoff(t *testing.T) {
 	entry, matched = restarted.take("fixture-state", browser.CallbackTicket, true)
 	require.True(t, matched)
 	require.Empty(t, entry.access)
+}
+
+func TestCoreWebhookSecretWriteOnly(t *testing.T) {
+	provider, cfg := newHTTPAppTestState(t)
+	base, public := "/public", "https://fixture.example"
+	cfg.Server.WebhookURLBasePath, cfg.Server.WebhookPublicOrigin = &base, &public
+	admin := bootstrapTestUser("administrator", usercmd.CredentialStateActive, true, time.Now().UTC())
+	createAccessTestUser(t, provider.Users(), admin)
+	service, err := newSecurityService(provider.Users(), cfg.Server)
+	require.NoError(t, err)
+	session, err := service.Login(t.Context(), admin.Username, []byte(validPassword))
+	require.NoError(t, err)
+	manager := webhookmanagement.New(webhookroutefx.NewStore(provider))
+	operations := webhookbackofficeapp.New(manager, nil, provider.WebhookAdmissions())
+	runtime := Runtime{config: cfg, provider: provider, webhooks: operations}
+	api, err := runtime.CoreHandler()
+	require.NoError(t, err)
+	registry, err := httpfx.NewRegistry("")
+	require.NoError(t, err)
+	require.NoError(t, registry.AddCore("core", api))
+	handler := registry.Handler()
+
+	request := func(method, path string, body any, status int) []byte {
+		t.Helper()
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		r := httptest.NewRequest(method, "/api/core/v1/webhooks"+path, bytes.NewReader(data))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Authorization", "Bearer "+session.AccessToken)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code)
+		require.Equal(t, "no-store", w.Header().Get("Cache-Control"))
+		return w.Body.Bytes()
+	}
+	input := coreapi.WebhookForm{Name: "fixtures", ExpectedVersion: "0", PromptTemplate: "{{.RawBody}}",
+		DedupeSource: coreapi.WebhookDedupeSourceRequestID}
+	var created, rotated coreapi.WebhookSecret
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, "", &input, http.StatusCreated), &created))
+	require.NotEmpty(t, created.Secret)
+	require.Equal(t, "https://fixture.example/public/webhooks/fixtures", created.URL)
+	require.NotContains(t, string(request(http.MethodGet, "", nil, http.StatusOK)), created.Secret)
+	var editor coreapi.WebhookEditor
+	detail := request(http.MethodGet, "/fixtures", nil, http.StatusOK)
+	require.NotContains(t, string(detail), created.Secret)
+	require.NoError(t, json.Unmarshal(detail, &editor))
+	change := coreapi.WebhookChange{ExpectedVersion: editor.Row.Version, Confirm: false}
+	request(http.MethodPost, "/fixtures/rotate", &change, http.StatusBadRequest)
+	change.Confirm = true
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, "/fixtures/rotate", &change, http.StatusOK), &rotated))
+	require.NotEmpty(t, rotated.Secret)
+	require.NotEqual(t, created.Secret, rotated.Secret)
+	request(http.MethodPost, "/fixtures/rotate", &change, http.StatusConflict)
+	require.NotContains(t, string(request(http.MethodGet, "/fixtures", nil, http.StatusOK)), rotated.Secret)
 }

@@ -683,6 +683,352 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /webhooks:
+    get:
+      operationId: listWebhooks
+      parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookPage'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    post:
+      operationId: createWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookForm'
+      responses:
+        '201':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecret'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}:
+    get:
+      operationId: getWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEditor'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    put:
+      operationId: updateWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookForm'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+    delete:
+      operationId: deleteWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/selection:
+    put:
+      operationId: selectWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '204':
+          description: Webhook operation completed
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/rotate:
+    post:
+      operationId: rotateWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookChange'
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecret'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/test:
+    post:
+      operationId: testWebhook
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookTest'
+      responses:
+        '202':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookTestResult'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/history:
+    get:
+      operationId: listWebhookHistory
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: before_at
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: before_job_id
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookHistoryPage'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
+  /webhooks/{name}/history/{job_id}:
+    get:
+      operationId: getWebhookHistory
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+      responses:
+        '200':
+          description: Webhook operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookHistoryDetail'
+        '400':
+          description: Invalid route, version, confirmation or history cursor
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required or configuration is read-only
+        '404':
+          description: Route or request not found
+        '409':
+          description: Route, name or authority version changed
+        '503':
+          description: Webhook operation unavailable
   /mcp/oauth/attempts:
     post:
       operationId: beginMCPAuthorization
@@ -2458,6 +2804,194 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    WebhookVersion:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,19})$'
+    WebhookDedupeSource:
+      type: string
+      enum: [request_id, body_sha256, header]
+    WebhookRow:
+      type: object
+      required: [name, url, source, report_to, state, version, enabled, read_only, deleted]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        source:
+          type: string
+        report_to:
+          type: string
+        state:
+          type: string
+        version:
+          $ref: '#/components/schemas/WebhookVersion'
+        enabled:
+          type: boolean
+        read_only:
+          type: boolean
+        deleted:
+          type: boolean
+    WebhookPage:
+      type: object
+      required: [items, total, url_prefix, missing_public_origin]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookRow'
+        total:
+          type: integer
+        url_prefix:
+          type: string
+        missing_public_origin:
+          type: boolean
+    WebhookEditor:
+      type: object
+      required: [row, name, url_prefix, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header, auth_label, test_key]
+      properties:
+        row:
+          $ref: '#/components/schemas/WebhookRow'
+        name:
+          type: string
+        url_prefix:
+          type: string
+        prompt_template:
+          type: string
+        report_to:
+          type: string
+        ack_on_delivery:
+          type: boolean
+        dedupe_source:
+          $ref: '#/components/schemas/WebhookDedupeSource'
+        dedupe_header:
+          type: string
+        auth_label:
+          type: string
+        test_key:
+          type: string
+    WebhookForm:
+      type: object
+      required: [name, expected_version, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header]
+      properties:
+        name:
+          type: string
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        prompt_template:
+          type: string
+        report_to:
+          type: string
+        ack_on_delivery:
+          type: boolean
+        dedupe_source:
+          $ref: '#/components/schemas/WebhookDedupeSource'
+        dedupe_header:
+          type: string
+    WebhookChange:
+      type: object
+      required: [expected_version, enabled, confirm]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        enabled:
+          type: boolean
+        confirm:
+          type: boolean
+    WebhookSecret:
+      type: object
+      required: [name, url, secret]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        secret:
+          type: string
+    WebhookTest:
+      type: object
+      required: [expected_version, body, request_key, confirm, confirm_disabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/WebhookVersion'
+        body:
+          type: string
+          maxLength: 1048576
+        request_key:
+          type: string
+        confirm:
+          type: boolean
+        confirm_disabled:
+          type: boolean
+    WebhookTestResult:
+      type: object
+      required: [job_id, duplicate]
+      properties:
+        job_id:
+          type: string
+        duplicate:
+          type: boolean
+    WebhookHistoryRow:
+      type: object
+      required: [job_id, requested, source, state, delivery_state]
+      properties:
+        job_id:
+          type: string
+        requested:
+          type: string
+          format: date-time
+        source:
+          type: string
+        state:
+          type: string
+        delivery_state:
+          type: string
+    WebhookHistoryCursor:
+      type: object
+      required: [before_at, before_job_id]
+      properties:
+        before_at:
+          type: string
+          format: date-time
+        before_job_id:
+          type: string
+    WebhookHistoryPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookHistoryRow'
+        next:
+          $ref: '#/components/schemas/WebhookHistoryCursor'
+    WebhookHistoryDetail:
+      type: object
+      required: [job_id, source, requested, state, input, input_available, output, has_report_to, report_to, delivery_state, delivery_payload]
+      properties:
+        job_id:
+          type: string
+        source:
+          type: string
+        requested:
+          type: string
+          format: date-time
+        state:
+          type: string
+        input:
+          type: string
+        input_available:
+          type: boolean
+        output:
+          type: string
+        has_report_to:
+          type: boolean
+        report_to:
+          type: string
+        delivery_state:
+          type: string
+        delivery_payload:
+          type: string
     MCPBeginAuthorization:
       type: object
       required: [flow, client_id, client_auth_method, client_secret]

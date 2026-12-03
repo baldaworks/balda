@@ -76,6 +76,13 @@ func (UnimplementedHandler) CreateSchedule(ctx context.Context, req *CreateSched
 	return r, ht.ErrNotImplemented
 }
 
+// CreateWebhook implements createWebhook operation.
+//
+// POST /webhooks
+func (UnimplementedHandler) CreateWebhook(ctx context.Context, req *WebhookForm) (r CreateWebhookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // DeleteAlias implements deleteAlias operation.
 //
 // DELETE /aliases/{name}
@@ -108,6 +115,13 @@ func (UnimplementedHandler) DeleteProvider(ctx context.Context, req *ProviderDel
 //
 // DELETE /schedules/{id}
 func (UnimplementedHandler) DeleteSchedule(ctx context.Context, params DeleteScheduleParams) (r DeleteScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteWebhook implements deleteWebhook operation.
+//
+// DELETE /webhooks/{name}
+func (UnimplementedHandler) DeleteWebhook(ctx context.Context, req *WebhookChange, params DeleteWebhookParams) (r DeleteWebhookRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -223,6 +237,20 @@ func (UnimplementedHandler) GetViewer(ctx context.Context) (r GetViewerRes, _ er
 	return r, ht.ErrNotImplemented
 }
 
+// GetWebhook implements getWebhook operation.
+//
+// GET /webhooks/{name}
+func (UnimplementedHandler) GetWebhook(ctx context.Context, params GetWebhookParams) (r GetWebhookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetWebhookHistory implements getWebhookHistory operation.
+//
+// GET /webhooks/{name}/history/{job_id}
+func (UnimplementedHandler) GetWebhookHistory(ctx context.Context, params GetWebhookHistoryParams) (r GetWebhookHistoryRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // IssueAccessInvitation implements issueAccessInvitation operation.
 //
 // POST /access/users/{user_id}/invitations/{channel}
@@ -276,6 +304,20 @@ func (UnimplementedHandler) ListScheduleRuns(ctx context.Context, params ListSch
 //
 // GET /schedules
 func (UnimplementedHandler) ListSchedules(ctx context.Context, params ListSchedulesParams) (r ListSchedulesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListWebhookHistory implements listWebhookHistory operation.
+//
+// GET /webhooks/{name}/history
+func (UnimplementedHandler) ListWebhookHistory(ctx context.Context, params ListWebhookHistoryParams) (r ListWebhookHistoryRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListWebhooks implements listWebhooks operation.
+//
+// GET /webhooks
+func (UnimplementedHandler) ListWebhooks(ctx context.Context, params ListWebhooksParams) (r ListWebhooksRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -362,6 +404,13 @@ func (UnimplementedHandler) RevokeAccountSession(ctx context.Context, req *Revok
 	return r, ht.ErrNotImplemented
 }
 
+// RotateWebhook implements rotateWebhook operation.
+//
+// POST /webhooks/{name}/rotate
+func (UnimplementedHandler) RotateWebhook(ctx context.Context, req *WebhookChange, params RotateWebhookParams) (r RotateWebhookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RunSchedule implements runSchedule operation.
 //
 // POST /schedules/{id}/runs
@@ -383,6 +432,13 @@ func (UnimplementedHandler) SelectProvider(ctx context.Context, req *ProviderSel
 	return r, ht.ErrNotImplemented
 }
 
+// SelectWebhook implements selectWebhook operation.
+//
+// PUT /webhooks/{name}/selection
+func (UnimplementedHandler) SelectWebhook(ctx context.Context, req *WebhookChange, params SelectWebhookParams) (r SelectWebhookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SetScheduleEnabled implements setScheduleEnabled operation.
 //
 // PUT /schedules/{id}/selection
@@ -394,6 +450,13 @@ func (UnimplementedHandler) SetScheduleEnabled(ctx context.Context, req *Schedul
 //
 // POST /account/passkey/registration
 func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (r StartAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// TestWebhook implements testWebhook operation.
+//
+// POST /webhooks/{name}/test
+func (UnimplementedHandler) TestWebhook(ctx context.Context, req *WebhookTest, params TestWebhookParams) (r TestWebhookRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -429,6 +492,13 @@ func (UnimplementedHandler) UpdateProvider(ctx context.Context, req *ProviderFor
 //
 // PUT /schedules/{id}
 func (UnimplementedHandler) UpdateSchedule(ctx context.Context, req *UpdateScheduleRequest, params UpdateScheduleParams) (r UpdateScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateWebhook implements updateWebhook operation.
+//
+// PUT /webhooks/{name}
+func (UnimplementedHandler) UpdateWebhook(ctx context.Context, req *WebhookForm, params UpdateWebhookParams) (r UpdateWebhookRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
