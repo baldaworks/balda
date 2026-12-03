@@ -37,6 +37,10 @@ type CreateMCPConnectionRes interface {
 	createMCPConnectionRes()
 }
 
+type CreatePluginMarketplaceRes interface {
+	createPluginMarketplaceRes()
+}
+
 type CreateProviderRes interface {
 	createProviderRes()
 }
@@ -125,6 +129,10 @@ type GetOverviewRes interface {
 	getOverviewRes()
 }
 
+type GetPluginMarketplaceRes interface {
+	getPluginMarketplaceRes()
+}
+
 type GetProviderRes interface {
 	getProviderRes()
 }
@@ -173,6 +181,10 @@ type ListMCPConnectionsRes interface {
 	listMCPConnectionsRes()
 }
 
+type ListPluginMarketplacesRes interface {
+	listPluginMarketplacesRes()
+}
+
 type ListProvidersRes interface {
 	listProvidersRes()
 }
@@ -209,6 +221,10 @@ type RefreshAccessBindingChannelRes interface {
 	refreshAccessBindingChannelRes()
 }
 
+type RefreshPluginMarketplaceRes interface {
+	refreshPluginMarketplaceRes()
+}
+
 type RefreshSessionRes interface {
 	refreshSessionRes()
 }
@@ -219,6 +235,10 @@ type RefreshSkillsRes interface {
 
 type RemoveAccessBindingRes interface {
 	removeAccessBindingRes()
+}
+
+type RemovePluginMarketplaceRes interface {
+	removePluginMarketplaceRes()
 }
 
 type ReplaceAccountPasswordRes interface {

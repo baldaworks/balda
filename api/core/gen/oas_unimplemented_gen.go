@@ -76,6 +76,13 @@ func (UnimplementedHandler) CreateMCPConnection(ctx context.Context, req *MCPCon
 	return r, ht.ErrNotImplemented
 }
 
+// CreatePluginMarketplace implements createPluginMarketplace operation.
+//
+// POST /plugins/marketplaces
+func (UnimplementedHandler) CreatePluginMarketplace(ctx context.Context, req *PluginMarketplaceCreate) (r CreatePluginMarketplaceRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateProvider implements createProvider operation.
 //
 // POST /providers
@@ -230,6 +237,13 @@ func (UnimplementedHandler) GetOverview(ctx context.Context) (r GetOverviewRes, 
 	return r, ht.ErrNotImplemented
 }
 
+// GetPluginMarketplace implements getPluginMarketplace operation.
+//
+// GET /plugins/marketplaces/{name}
+func (UnimplementedHandler) GetPluginMarketplace(ctx context.Context, params GetPluginMarketplaceParams) (r GetPluginMarketplaceRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetProvider implements getProvider operation.
 //
 // GET /providers/{id}
@@ -314,6 +328,13 @@ func (UnimplementedHandler) ListMCPConnections(ctx context.Context, params ListM
 	return r, ht.ErrNotImplemented
 }
 
+// ListPluginMarketplaces implements listPluginMarketplaces operation.
+//
+// GET /plugins/marketplaces
+func (UnimplementedHandler) ListPluginMarketplaces(ctx context.Context, params ListPluginMarketplacesParams) (r ListPluginMarketplacesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListProviders implements listProviders operation.
 //
 // GET /providers
@@ -381,6 +402,13 @@ func (UnimplementedHandler) RefreshAccessBindingChannel(ctx context.Context, par
 	return r, ht.ErrNotImplemented
 }
 
+// RefreshPluginMarketplace implements refreshPluginMarketplace operation.
+//
+// POST /plugins/marketplaces/{name}/refresh
+func (UnimplementedHandler) RefreshPluginMarketplace(ctx context.Context, req *PluginMarketplaceMutation, params RefreshPluginMarketplaceParams) (r RefreshPluginMarketplaceRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RefreshSession implements refreshSession operation.
 //
 // Rotate the session credentials.
@@ -401,6 +429,13 @@ func (UnimplementedHandler) RefreshSkills(ctx context.Context, req *SkillExpecte
 //
 // DELETE /access/users/{user_id}/bindings/{binding_id}
 func (UnimplementedHandler) RemoveAccessBinding(ctx context.Context, req *RemoveAccessBindingRequest, params RemoveAccessBindingParams) (r RemoveAccessBindingRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RemovePluginMarketplace implements removePluginMarketplace operation.
+//
+// DELETE /plugins/marketplaces/{name}
+func (UnimplementedHandler) RemovePluginMarketplace(ctx context.Context, req *PluginMarketplaceMutation, params RemovePluginMarketplaceParams) (r RemovePluginMarketplaceRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

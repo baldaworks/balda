@@ -548,6 +548,65 @@ func decodeCreateMCPConnectionResponse(resp *http.Response) (res CreateMCPConnec
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeCreatePluginMarketplaceResponse(resp *http.Response) (res CreatePluginMarketplaceRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginMarketplace
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &CreatePluginMarketplaceBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &CreatePluginMarketplaceUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CreatePluginMarketplaceForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CreatePluginMarketplaceNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CreatePluginMarketplaceConflict{}, nil
+	case 503:
+		// Code 503.
+		return &CreatePluginMarketplaceServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -1750,6 +1809,74 @@ func decodeGetOverviewResponse(resp *http.Response) (res GetOverviewRes, _ error
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetPluginMarketplaceResponse(resp *http.Response) (res GetPluginMarketplaceRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginMarketplaceDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetPluginMarketplaceBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetPluginMarketplaceUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetPluginMarketplaceForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetPluginMarketplaceNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetPluginMarketplaceConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetPluginMarketplaceServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetProviderResponse(resp *http.Response) (res GetProviderRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -2530,6 +2657,74 @@ func decodeListMCPConnectionsResponse(resp *http.Response) (res ListMCPConnectio
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeListPluginMarketplacesResponse(resp *http.Response) (res ListPluginMarketplacesRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginMarketplacePage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListPluginMarketplacesBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListPluginMarketplacesUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListPluginMarketplacesForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListPluginMarketplacesNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListPluginMarketplacesConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListPluginMarketplacesServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeListProvidersResponse(resp *http.Response) (res ListProvidersRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3080,6 +3275,65 @@ func decodeRefreshAccessBindingChannelResponse(resp *http.Response) (res Refresh
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeRefreshPluginMarketplaceResponse(resp *http.Response) (res RefreshPluginMarketplaceRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response PluginMarketplace
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RefreshPluginMarketplaceBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RefreshPluginMarketplaceUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RefreshPluginMarketplaceForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RefreshPluginMarketplaceNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RefreshPluginMarketplaceConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RefreshPluginMarketplaceServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3224,6 +3478,33 @@ func decodeRemoveAccessBindingResponse(resp *http.Response) (res RemoveAccessBin
 	case 503:
 		// Code 503.
 		return &RemoveAccessBindingServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRemovePluginMarketplaceResponse(resp *http.Response) (res RemovePluginMarketplaceRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &RemovePluginMarketplaceNoContent{}, nil
+	case 400:
+		// Code 400.
+		return &RemovePluginMarketplaceBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RemovePluginMarketplaceUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RemovePluginMarketplaceForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RemovePluginMarketplaceNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RemovePluginMarketplaceConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RemovePluginMarketplaceServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

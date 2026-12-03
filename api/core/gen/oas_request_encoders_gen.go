@@ -122,6 +122,20 @@ func encodeCreateMCPConnectionRequest(
 	return nil
 }
 
+func encodeCreatePluginMarketplaceRequest(
+	req *PluginMarketplaceCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateProviderRequest(
 	req *ProviderForm,
 	r *http.Request,
@@ -304,6 +318,20 @@ func encodeLoginSessionRequest(
 	return nil
 }
 
+func encodeRefreshPluginMarketplaceRequest(
+	req *PluginMarketplaceMutation,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeRefreshSessionRequest(
 	req *RefreshRequest,
 	r *http.Request,
@@ -334,6 +362,20 @@ func encodeRefreshSkillsRequest(
 
 func encodeRemoveAccessBindingRequest(
 	req *RemoveAccessBindingRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeRemovePluginMarketplaceRequest(
+	req *PluginMarketplaceMutation,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

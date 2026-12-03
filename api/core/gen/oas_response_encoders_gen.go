@@ -484,6 +484,56 @@ func encodeCreateMCPConnectionResponse(response CreateMCPConnectionRes, w http.R
 	}
 }
 
+func encodeCreatePluginMarketplaceResponse(response CreatePluginMarketplaceRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginMarketplace:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(201)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreatePluginMarketplaceBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreatePluginMarketplaceUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreatePluginMarketplaceForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreatePluginMarketplaceNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreatePluginMarketplaceConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CreatePluginMarketplaceServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderWriteResult:
@@ -1537,6 +1587,56 @@ func encodeGetOverviewResponse(response GetOverviewRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeGetPluginMarketplaceResponse(response GetPluginMarketplaceRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginMarketplaceDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetPluginMarketplaceBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetPluginMarketplaceUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetPluginMarketplaceForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetPluginMarketplaceNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetPluginMarketplaceConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetPluginMarketplaceServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetProviderResponse(response GetProviderRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderEditor:
@@ -2122,6 +2222,56 @@ func encodeListMCPConnectionsResponse(response ListMCPConnectionsRes, w http.Res
 	}
 }
 
+func encodeListPluginMarketplacesResponse(response ListPluginMarketplacesRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginMarketplacePage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListPluginMarketplacesBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListPluginMarketplacesUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListPluginMarketplacesForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListPluginMarketplacesNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListPluginMarketplacesConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListPluginMarketplacesServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListProvidersResponse(response ListProvidersRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *ProviderPage:
@@ -2530,6 +2680,56 @@ func encodeRefreshAccessBindingChannelResponse(response RefreshAccessBindingChan
 	}
 }
 
+func encodeRefreshPluginMarketplaceResponse(response RefreshPluginMarketplaceRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PluginMarketplace:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RefreshPluginMarketplaceBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RefreshPluginMarketplaceUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RefreshPluginMarketplaceForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RefreshPluginMarketplaceNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RefreshPluginMarketplaceConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RefreshPluginMarketplaceServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SessionCredentials:
@@ -2653,6 +2853,49 @@ func encodeRemoveAccessBindingResponse(response RemoveAccessBindingRes, w http.R
 		return nil
 
 	case *RemoveAccessBindingServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRemovePluginMarketplaceResponse(response RemovePluginMarketplaceRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *RemovePluginMarketplaceNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *RemovePluginMarketplaceBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RemovePluginMarketplaceUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RemovePluginMarketplaceForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RemovePluginMarketplaceNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RemovePluginMarketplaceConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RemovePluginMarketplaceServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

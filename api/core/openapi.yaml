@@ -683,6 +683,171 @@ paths:
           description: Changed version or access policy conflict
         '503':
           description: Access operation unavailable
+  /plugins/marketplaces:
+    get:
+      operationId: listPluginMarketplaces
+      parameters:
+        - name: discovery
+          in: query
+          schema: {type: string, enum: [all, pending, ready, failed], default: all}
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplacePage'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+    post:
+      operationId: createPluginMarketplace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceCreate'
+      responses:
+        '201':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplace'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/marketplaces/{name}:
+    get:
+      operationId: getPluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplaceDetail'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+    delete:
+      operationId: removePluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceMutation'
+      responses:
+        '204':
+          description: Marketplace removed
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
+  /plugins/marketplaces/{name}/refresh:
+    post:
+      operationId: refreshPluginMarketplace
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PluginMarketplaceMutation'
+      responses:
+        '200':
+          description: Marketplace observed after the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginMarketplace'
+        '400':
+          description: Invalid marketplace definition or action
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator authority required
+        '404':
+          description: Marketplace not found
+        '409':
+          description: Definition conflict or stale observation
+        '503':
+          description: Operation unavailable
   /skills:
     get:
       operationId: listSkills
@@ -3059,6 +3224,64 @@ components:
     AccessStatus:
       type: string
       enum: [active, disabled]
+    PluginMarketplace:
+      type: object
+      required: [name, source, ref, sparse, detail_path, expected_state, last_attempt, last_successful, resolved_revision, failed, available_plugins]
+      properties:
+        name: {type: string}
+        source: {type: string}
+        ref: {type: string}
+        sparse: {type: string}
+        detail_path: {type: string}
+        expected_state: {type: string}
+        last_attempt: {type: string}
+        last_successful: {type: string}
+        resolved_revision: {type: string}
+        failed: {type: boolean}
+        available_plugins: {type: integer}
+    PluginMarketplaceCandidate:
+      type: object
+      required: [name, version, description, marketplace, revision, review_label, diagnostic, installed_path, installed, reviewable, declares_balda_extension]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        description: {type: string}
+        marketplace: {type: string}
+        revision: {type: string}
+        review_label: {type: string}
+        diagnostic: {type: string}
+        installed_path: {type: string}
+        installed: {type: boolean}
+        reviewable: {type: boolean}
+        declares_balda_extension: {type: boolean}
+    PluginMarketplacePage:
+      type: object
+      required: [items, total]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/PluginMarketplace"}}
+        total: {type: integer}
+    PluginMarketplaceDetail:
+      type: object
+      required: [row, candidates, failure, diagnostics]
+      properties:
+        row: {$ref: '#/components/schemas/PluginMarketplace'}
+        candidates: {type: array, items: {$ref: "#/components/schemas/PluginMarketplaceCandidate"}}
+        failure: {type: string}
+        diagnostics: {type: string}
+    PluginMarketplaceCreate:
+      type: object
+      required: [name, source, ref, sparse]
+      properties:
+        name: {type: string}
+        source: {type: string}
+        ref: {type: string}
+        sparse: {type: array, items: {type: string}}
+    PluginMarketplaceMutation:
+      type: object
+      required: [expected_state, confirm]
+      properties:
+        expected_state: {type: string}
+        confirm: {type: boolean}
     SkillRow:
       type: object
       required: [name, qualified_id, description, ownership, source_label, revision, current_revision, enabled, pending, detail_path, plugin_path, managed_id]

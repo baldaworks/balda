@@ -44,6 +44,10 @@ type Handler interface {
 	//
 	// POST /mcp/connections
 	CreateMCPConnection(ctx context.Context, req *MCPConnectionForm, params CreateMCPConnectionParams) (CreateMCPConnectionRes, error)
+	// CreatePluginMarketplace implements createPluginMarketplace operation.
+	//
+	// POST /plugins/marketplaces
+	CreatePluginMarketplace(ctx context.Context, req *PluginMarketplaceCreate) (CreatePluginMarketplaceRes, error)
 	// CreateProvider implements createProvider operation.
 	//
 	// POST /providers
@@ -132,6 +136,10 @@ type Handler interface {
 	//
 	// GET /overview
 	GetOverview(ctx context.Context) (GetOverviewRes, error)
+	// GetPluginMarketplace implements getPluginMarketplace operation.
+	//
+	// GET /plugins/marketplaces/{name}
+	GetPluginMarketplace(ctx context.Context, params GetPluginMarketplaceParams) (GetPluginMarketplaceRes, error)
 	// GetProvider implements getProvider operation.
 	//
 	// GET /providers/{id}
@@ -180,6 +188,10 @@ type Handler interface {
 	//
 	// GET /mcp/connections
 	ListMCPConnections(ctx context.Context, params ListMCPConnectionsParams) (ListMCPConnectionsRes, error)
+	// ListPluginMarketplaces implements listPluginMarketplaces operation.
+	//
+	// GET /plugins/marketplaces
+	ListPluginMarketplaces(ctx context.Context, params ListPluginMarketplacesParams) (ListPluginMarketplacesRes, error)
 	// ListProviders implements listProviders operation.
 	//
 	// GET /providers
@@ -220,6 +232,10 @@ type Handler interface {
 	//
 	// POST /access/binding-channels/{channel}/refresh
 	RefreshAccessBindingChannel(ctx context.Context, params RefreshAccessBindingChannelParams) (RefreshAccessBindingChannelRes, error)
+	// RefreshPluginMarketplace implements refreshPluginMarketplace operation.
+	//
+	// POST /plugins/marketplaces/{name}/refresh
+	RefreshPluginMarketplace(ctx context.Context, req *PluginMarketplaceMutation, params RefreshPluginMarketplaceParams) (RefreshPluginMarketplaceRes, error)
 	// RefreshSession implements refreshSession operation.
 	//
 	// Rotate the session credentials.
@@ -234,6 +250,10 @@ type Handler interface {
 	//
 	// DELETE /access/users/{user_id}/bindings/{binding_id}
 	RemoveAccessBinding(ctx context.Context, req *RemoveAccessBindingRequest, params RemoveAccessBindingParams) (RemoveAccessBindingRes, error)
+	// RemovePluginMarketplace implements removePluginMarketplace operation.
+	//
+	// DELETE /plugins/marketplaces/{name}
+	RemovePluginMarketplace(ctx context.Context, req *PluginMarketplaceMutation, params RemovePluginMarketplaceParams) (RemovePluginMarketplaceRes, error)
 	// ReplaceAccountPassword implements replaceAccountPassword operation.
 	//
 	// PUT /account/password

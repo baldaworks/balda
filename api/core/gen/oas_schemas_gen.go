@@ -1606,6 +1606,36 @@ type CreateMCPConnectionUnprocessableEntity struct{}
 
 func (*CreateMCPConnectionUnprocessableEntity) createMCPConnectionRes() {}
 
+// CreatePluginMarketplaceBadRequest is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceBadRequest struct{}
+
+func (*CreatePluginMarketplaceBadRequest) createPluginMarketplaceRes() {}
+
+// CreatePluginMarketplaceConflict is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceConflict struct{}
+
+func (*CreatePluginMarketplaceConflict) createPluginMarketplaceRes() {}
+
+// CreatePluginMarketplaceForbidden is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceForbidden struct{}
+
+func (*CreatePluginMarketplaceForbidden) createPluginMarketplaceRes() {}
+
+// CreatePluginMarketplaceNotFound is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceNotFound struct{}
+
+func (*CreatePluginMarketplaceNotFound) createPluginMarketplaceRes() {}
+
+// CreatePluginMarketplaceServiceUnavailable is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceServiceUnavailable struct{}
+
+func (*CreatePluginMarketplaceServiceUnavailable) createPluginMarketplaceRes() {}
+
+// CreatePluginMarketplaceUnauthorized is response for CreatePluginMarketplace operation.
+type CreatePluginMarketplaceUnauthorized struct{}
+
+func (*CreatePluginMarketplaceUnauthorized) createPluginMarketplaceRes() {}
+
 // CreateProviderBadRequest is response for CreateProvider operation.
 type CreateProviderBadRequest struct{}
 
@@ -2445,6 +2475,36 @@ func (*GetOverviewServiceUnavailable) getOverviewRes() {}
 type GetOverviewUnauthorized struct{}
 
 func (*GetOverviewUnauthorized) getOverviewRes() {}
+
+// GetPluginMarketplaceBadRequest is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceBadRequest struct{}
+
+func (*GetPluginMarketplaceBadRequest) getPluginMarketplaceRes() {}
+
+// GetPluginMarketplaceConflict is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceConflict struct{}
+
+func (*GetPluginMarketplaceConflict) getPluginMarketplaceRes() {}
+
+// GetPluginMarketplaceForbidden is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceForbidden struct{}
+
+func (*GetPluginMarketplaceForbidden) getPluginMarketplaceRes() {}
+
+// GetPluginMarketplaceNotFound is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceNotFound struct{}
+
+func (*GetPluginMarketplaceNotFound) getPluginMarketplaceRes() {}
+
+// GetPluginMarketplaceServiceUnavailable is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceServiceUnavailable struct{}
+
+func (*GetPluginMarketplaceServiceUnavailable) getPluginMarketplaceRes() {}
+
+// GetPluginMarketplaceUnauthorized is response for GetPluginMarketplace operation.
+type GetPluginMarketplaceUnauthorized struct{}
+
+func (*GetPluginMarketplaceUnauthorized) getPluginMarketplaceRes() {}
 
 // GetProviderBadRequest is response for GetProvider operation.
 type GetProviderBadRequest struct{}
@@ -3429,6 +3489,132 @@ func (*ListMCPConnectionsUnauthorized) listMCPConnectionsRes() {}
 type ListMCPConnectionsUnprocessableEntity struct{}
 
 func (*ListMCPConnectionsUnprocessableEntity) listMCPConnectionsRes() {}
+
+// ListPluginMarketplacesBadRequest is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesBadRequest struct{}
+
+func (*ListPluginMarketplacesBadRequest) listPluginMarketplacesRes() {}
+
+// ListPluginMarketplacesConflict is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesConflict struct{}
+
+func (*ListPluginMarketplacesConflict) listPluginMarketplacesRes() {}
+
+type ListPluginMarketplacesDiscovery string
+
+const (
+	ListPluginMarketplacesDiscoveryAll     ListPluginMarketplacesDiscovery = "all"
+	ListPluginMarketplacesDiscoveryPending ListPluginMarketplacesDiscovery = "pending"
+	ListPluginMarketplacesDiscoveryReady   ListPluginMarketplacesDiscovery = "ready"
+	ListPluginMarketplacesDiscoveryFailed  ListPluginMarketplacesDiscovery = "failed"
+)
+
+// AllValues returns all ListPluginMarketplacesDiscovery values.
+func (ListPluginMarketplacesDiscovery) AllValues() []ListPluginMarketplacesDiscovery {
+	return []ListPluginMarketplacesDiscovery{
+		ListPluginMarketplacesDiscoveryAll,
+		ListPluginMarketplacesDiscoveryPending,
+		ListPluginMarketplacesDiscoveryReady,
+		ListPluginMarketplacesDiscoveryFailed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListPluginMarketplacesDiscovery) MarshalText() ([]byte, error) {
+	switch s {
+	case ListPluginMarketplacesDiscoveryAll:
+		return []byte(s), nil
+	case ListPluginMarketplacesDiscoveryPending:
+		return []byte(s), nil
+	case ListPluginMarketplacesDiscoveryReady:
+		return []byte(s), nil
+	case ListPluginMarketplacesDiscoveryFailed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListPluginMarketplacesDiscovery) UnmarshalText(data []byte) error {
+	switch ListPluginMarketplacesDiscovery(data) {
+	case ListPluginMarketplacesDiscoveryAll:
+		*s = ListPluginMarketplacesDiscoveryAll
+		return nil
+	case ListPluginMarketplacesDiscoveryPending:
+		*s = ListPluginMarketplacesDiscoveryPending
+		return nil
+	case ListPluginMarketplacesDiscoveryReady:
+		*s = ListPluginMarketplacesDiscoveryReady
+		return nil
+	case ListPluginMarketplacesDiscoveryFailed:
+		*s = ListPluginMarketplacesDiscoveryFailed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListPluginMarketplacesForbidden is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesForbidden struct{}
+
+func (*ListPluginMarketplacesForbidden) listPluginMarketplacesRes() {}
+
+// ListPluginMarketplacesNotFound is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesNotFound struct{}
+
+func (*ListPluginMarketplacesNotFound) listPluginMarketplacesRes() {}
+
+// ListPluginMarketplacesServiceUnavailable is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesServiceUnavailable struct{}
+
+func (*ListPluginMarketplacesServiceUnavailable) listPluginMarketplacesRes() {}
+
+type ListPluginMarketplacesSort string
+
+const (
+	ListPluginMarketplacesSortAsc  ListPluginMarketplacesSort = "asc"
+	ListPluginMarketplacesSortDesc ListPluginMarketplacesSort = "desc"
+)
+
+// AllValues returns all ListPluginMarketplacesSort values.
+func (ListPluginMarketplacesSort) AllValues() []ListPluginMarketplacesSort {
+	return []ListPluginMarketplacesSort{
+		ListPluginMarketplacesSortAsc,
+		ListPluginMarketplacesSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListPluginMarketplacesSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListPluginMarketplacesSortAsc:
+		return []byte(s), nil
+	case ListPluginMarketplacesSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListPluginMarketplacesSort) UnmarshalText(data []byte) error {
+	switch ListPluginMarketplacesSort(data) {
+	case ListPluginMarketplacesSortAsc:
+		*s = ListPluginMarketplacesSortAsc
+		return nil
+	case ListPluginMarketplacesSortDesc:
+		*s = ListPluginMarketplacesSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListPluginMarketplacesUnauthorized is response for ListPluginMarketplaces operation.
+type ListPluginMarketplacesUnauthorized struct{}
+
+func (*ListPluginMarketplacesUnauthorized) listPluginMarketplacesRes() {}
 
 // ListProvidersBadRequest is response for ListProviders operation.
 type ListProvidersBadRequest struct{}
@@ -6161,6 +6347,98 @@ func (o OptListMCPConnectionsSort) Or(d ListMCPConnectionsSort) ListMCPConnectio
 	return d
 }
 
+// NewOptListPluginMarketplacesDiscovery returns new OptListPluginMarketplacesDiscovery with value set to v.
+func NewOptListPluginMarketplacesDiscovery(v ListPluginMarketplacesDiscovery) OptListPluginMarketplacesDiscovery {
+	return OptListPluginMarketplacesDiscovery{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListPluginMarketplacesDiscovery is optional ListPluginMarketplacesDiscovery.
+type OptListPluginMarketplacesDiscovery struct {
+	Value ListPluginMarketplacesDiscovery
+	Set   bool
+}
+
+// IsSet returns true if OptListPluginMarketplacesDiscovery was set.
+func (o OptListPluginMarketplacesDiscovery) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListPluginMarketplacesDiscovery) Reset() {
+	var v ListPluginMarketplacesDiscovery
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListPluginMarketplacesDiscovery) SetTo(v ListPluginMarketplacesDiscovery) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListPluginMarketplacesDiscovery) Get() (v ListPluginMarketplacesDiscovery, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListPluginMarketplacesDiscovery) Or(d ListPluginMarketplacesDiscovery) ListPluginMarketplacesDiscovery {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListPluginMarketplacesSort returns new OptListPluginMarketplacesSort with value set to v.
+func NewOptListPluginMarketplacesSort(v ListPluginMarketplacesSort) OptListPluginMarketplacesSort {
+	return OptListPluginMarketplacesSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListPluginMarketplacesSort is optional ListPluginMarketplacesSort.
+type OptListPluginMarketplacesSort struct {
+	Value ListPluginMarketplacesSort
+	Set   bool
+}
+
+// IsSet returns true if OptListPluginMarketplacesSort was set.
+func (o OptListPluginMarketplacesSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListPluginMarketplacesSort) Reset() {
+	var v ListPluginMarketplacesSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListPluginMarketplacesSort) SetTo(v ListPluginMarketplacesSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListPluginMarketplacesSort) Get() (v ListPluginMarketplacesSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListPluginMarketplacesSort) Or(d ListPluginMarketplacesSort) ListPluginMarketplacesSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListProvidersLifecycle returns new OptListProvidersLifecycle with value set to v.
 func NewOptListProvidersLifecycle(v ListProvidersLifecycle) OptListProvidersLifecycle {
 	return OptListProvidersLifecycle{
@@ -7213,6 +7491,411 @@ func (s *PendingLoginOptions) init() PendingLoginOptions {
 	return m
 }
 
+// Ref: #/components/schemas/PluginMarketplace
+type PluginMarketplace struct {
+	Name             string `json:"name"`
+	Source           string `json:"source"`
+	Ref              string `json:"ref"`
+	Sparse           string `json:"sparse"`
+	DetailPath       string `json:"detail_path"`
+	ExpectedState    string `json:"expected_state"`
+	LastAttempt      string `json:"last_attempt"`
+	LastSuccessful   string `json:"last_successful"`
+	ResolvedRevision string `json:"resolved_revision"`
+	Failed           bool   `json:"failed"`
+	AvailablePlugins int    `json:"available_plugins"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginMarketplace) GetName() string {
+	return s.Name
+}
+
+// GetSource returns the value of Source.
+func (s *PluginMarketplace) GetSource() string {
+	return s.Source
+}
+
+// GetRef returns the value of Ref.
+func (s *PluginMarketplace) GetRef() string {
+	return s.Ref
+}
+
+// GetSparse returns the value of Sparse.
+func (s *PluginMarketplace) GetSparse() string {
+	return s.Sparse
+}
+
+// GetDetailPath returns the value of DetailPath.
+func (s *PluginMarketplace) GetDetailPath() string {
+	return s.DetailPath
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *PluginMarketplace) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetLastAttempt returns the value of LastAttempt.
+func (s *PluginMarketplace) GetLastAttempt() string {
+	return s.LastAttempt
+}
+
+// GetLastSuccessful returns the value of LastSuccessful.
+func (s *PluginMarketplace) GetLastSuccessful() string {
+	return s.LastSuccessful
+}
+
+// GetResolvedRevision returns the value of ResolvedRevision.
+func (s *PluginMarketplace) GetResolvedRevision() string {
+	return s.ResolvedRevision
+}
+
+// GetFailed returns the value of Failed.
+func (s *PluginMarketplace) GetFailed() bool {
+	return s.Failed
+}
+
+// GetAvailablePlugins returns the value of AvailablePlugins.
+func (s *PluginMarketplace) GetAvailablePlugins() int {
+	return s.AvailablePlugins
+}
+
+// SetName sets the value of Name.
+func (s *PluginMarketplace) SetName(val string) {
+	s.Name = val
+}
+
+// SetSource sets the value of Source.
+func (s *PluginMarketplace) SetSource(val string) {
+	s.Source = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PluginMarketplace) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetSparse sets the value of Sparse.
+func (s *PluginMarketplace) SetSparse(val string) {
+	s.Sparse = val
+}
+
+// SetDetailPath sets the value of DetailPath.
+func (s *PluginMarketplace) SetDetailPath(val string) {
+	s.DetailPath = val
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *PluginMarketplace) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetLastAttempt sets the value of LastAttempt.
+func (s *PluginMarketplace) SetLastAttempt(val string) {
+	s.LastAttempt = val
+}
+
+// SetLastSuccessful sets the value of LastSuccessful.
+func (s *PluginMarketplace) SetLastSuccessful(val string) {
+	s.LastSuccessful = val
+}
+
+// SetResolvedRevision sets the value of ResolvedRevision.
+func (s *PluginMarketplace) SetResolvedRevision(val string) {
+	s.ResolvedRevision = val
+}
+
+// SetFailed sets the value of Failed.
+func (s *PluginMarketplace) SetFailed(val bool) {
+	s.Failed = val
+}
+
+// SetAvailablePlugins sets the value of AvailablePlugins.
+func (s *PluginMarketplace) SetAvailablePlugins(val int) {
+	s.AvailablePlugins = val
+}
+
+func (*PluginMarketplace) createPluginMarketplaceRes()  {}
+func (*PluginMarketplace) refreshPluginMarketplaceRes() {}
+
+// Ref: #/components/schemas/PluginMarketplaceCandidate
+type PluginMarketplaceCandidate struct {
+	Name                   string `json:"name"`
+	Version                string `json:"version"`
+	Description            string `json:"description"`
+	Marketplace            string `json:"marketplace"`
+	Revision               string `json:"revision"`
+	ReviewLabel            string `json:"review_label"`
+	Diagnostic             string `json:"diagnostic"`
+	InstalledPath          string `json:"installed_path"`
+	Installed              bool   `json:"installed"`
+	Reviewable             bool   `json:"reviewable"`
+	DeclaresBaldaExtension bool   `json:"declares_balda_extension"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginMarketplaceCandidate) GetName() string {
+	return s.Name
+}
+
+// GetVersion returns the value of Version.
+func (s *PluginMarketplaceCandidate) GetVersion() string {
+	return s.Version
+}
+
+// GetDescription returns the value of Description.
+func (s *PluginMarketplaceCandidate) GetDescription() string {
+	return s.Description
+}
+
+// GetMarketplace returns the value of Marketplace.
+func (s *PluginMarketplaceCandidate) GetMarketplace() string {
+	return s.Marketplace
+}
+
+// GetRevision returns the value of Revision.
+func (s *PluginMarketplaceCandidate) GetRevision() string {
+	return s.Revision
+}
+
+// GetReviewLabel returns the value of ReviewLabel.
+func (s *PluginMarketplaceCandidate) GetReviewLabel() string {
+	return s.ReviewLabel
+}
+
+// GetDiagnostic returns the value of Diagnostic.
+func (s *PluginMarketplaceCandidate) GetDiagnostic() string {
+	return s.Diagnostic
+}
+
+// GetInstalledPath returns the value of InstalledPath.
+func (s *PluginMarketplaceCandidate) GetInstalledPath() string {
+	return s.InstalledPath
+}
+
+// GetInstalled returns the value of Installed.
+func (s *PluginMarketplaceCandidate) GetInstalled() bool {
+	return s.Installed
+}
+
+// GetReviewable returns the value of Reviewable.
+func (s *PluginMarketplaceCandidate) GetReviewable() bool {
+	return s.Reviewable
+}
+
+// GetDeclaresBaldaExtension returns the value of DeclaresBaldaExtension.
+func (s *PluginMarketplaceCandidate) GetDeclaresBaldaExtension() bool {
+	return s.DeclaresBaldaExtension
+}
+
+// SetName sets the value of Name.
+func (s *PluginMarketplaceCandidate) SetName(val string) {
+	s.Name = val
+}
+
+// SetVersion sets the value of Version.
+func (s *PluginMarketplaceCandidate) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetDescription sets the value of Description.
+func (s *PluginMarketplaceCandidate) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetMarketplace sets the value of Marketplace.
+func (s *PluginMarketplaceCandidate) SetMarketplace(val string) {
+	s.Marketplace = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *PluginMarketplaceCandidate) SetRevision(val string) {
+	s.Revision = val
+}
+
+// SetReviewLabel sets the value of ReviewLabel.
+func (s *PluginMarketplaceCandidate) SetReviewLabel(val string) {
+	s.ReviewLabel = val
+}
+
+// SetDiagnostic sets the value of Diagnostic.
+func (s *PluginMarketplaceCandidate) SetDiagnostic(val string) {
+	s.Diagnostic = val
+}
+
+// SetInstalledPath sets the value of InstalledPath.
+func (s *PluginMarketplaceCandidate) SetInstalledPath(val string) {
+	s.InstalledPath = val
+}
+
+// SetInstalled sets the value of Installed.
+func (s *PluginMarketplaceCandidate) SetInstalled(val bool) {
+	s.Installed = val
+}
+
+// SetReviewable sets the value of Reviewable.
+func (s *PluginMarketplaceCandidate) SetReviewable(val bool) {
+	s.Reviewable = val
+}
+
+// SetDeclaresBaldaExtension sets the value of DeclaresBaldaExtension.
+func (s *PluginMarketplaceCandidate) SetDeclaresBaldaExtension(val bool) {
+	s.DeclaresBaldaExtension = val
+}
+
+// Ref: #/components/schemas/PluginMarketplaceCreate
+type PluginMarketplaceCreate struct {
+	Name   string   `json:"name"`
+	Source string   `json:"source"`
+	Ref    string   `json:"ref"`
+	Sparse []string `json:"sparse"`
+}
+
+// GetName returns the value of Name.
+func (s *PluginMarketplaceCreate) GetName() string {
+	return s.Name
+}
+
+// GetSource returns the value of Source.
+func (s *PluginMarketplaceCreate) GetSource() string {
+	return s.Source
+}
+
+// GetRef returns the value of Ref.
+func (s *PluginMarketplaceCreate) GetRef() string {
+	return s.Ref
+}
+
+// GetSparse returns the value of Sparse.
+func (s *PluginMarketplaceCreate) GetSparse() []string {
+	return s.Sparse
+}
+
+// SetName sets the value of Name.
+func (s *PluginMarketplaceCreate) SetName(val string) {
+	s.Name = val
+}
+
+// SetSource sets the value of Source.
+func (s *PluginMarketplaceCreate) SetSource(val string) {
+	s.Source = val
+}
+
+// SetRef sets the value of Ref.
+func (s *PluginMarketplaceCreate) SetRef(val string) {
+	s.Ref = val
+}
+
+// SetSparse sets the value of Sparse.
+func (s *PluginMarketplaceCreate) SetSparse(val []string) {
+	s.Sparse = val
+}
+
+// Ref: #/components/schemas/PluginMarketplaceDetail
+type PluginMarketplaceDetail struct {
+	Row         PluginMarketplace            `json:"row"`
+	Candidates  []PluginMarketplaceCandidate `json:"candidates"`
+	Failure     string                       `json:"failure"`
+	Diagnostics string                       `json:"diagnostics"`
+}
+
+// GetRow returns the value of Row.
+func (s *PluginMarketplaceDetail) GetRow() PluginMarketplace {
+	return s.Row
+}
+
+// GetCandidates returns the value of Candidates.
+func (s *PluginMarketplaceDetail) GetCandidates() []PluginMarketplaceCandidate {
+	return s.Candidates
+}
+
+// GetFailure returns the value of Failure.
+func (s *PluginMarketplaceDetail) GetFailure() string {
+	return s.Failure
+}
+
+// GetDiagnostics returns the value of Diagnostics.
+func (s *PluginMarketplaceDetail) GetDiagnostics() string {
+	return s.Diagnostics
+}
+
+// SetRow sets the value of Row.
+func (s *PluginMarketplaceDetail) SetRow(val PluginMarketplace) {
+	s.Row = val
+}
+
+// SetCandidates sets the value of Candidates.
+func (s *PluginMarketplaceDetail) SetCandidates(val []PluginMarketplaceCandidate) {
+	s.Candidates = val
+}
+
+// SetFailure sets the value of Failure.
+func (s *PluginMarketplaceDetail) SetFailure(val string) {
+	s.Failure = val
+}
+
+// SetDiagnostics sets the value of Diagnostics.
+func (s *PluginMarketplaceDetail) SetDiagnostics(val string) {
+	s.Diagnostics = val
+}
+
+func (*PluginMarketplaceDetail) getPluginMarketplaceRes() {}
+
+// Ref: #/components/schemas/PluginMarketplaceMutation
+type PluginMarketplaceMutation struct {
+	ExpectedState string `json:"expected_state"`
+	Confirm       bool   `json:"confirm"`
+}
+
+// GetExpectedState returns the value of ExpectedState.
+func (s *PluginMarketplaceMutation) GetExpectedState() string {
+	return s.ExpectedState
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *PluginMarketplaceMutation) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedState sets the value of ExpectedState.
+func (s *PluginMarketplaceMutation) SetExpectedState(val string) {
+	s.ExpectedState = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *PluginMarketplaceMutation) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/PluginMarketplacePage
+type PluginMarketplacePage struct {
+	Items []PluginMarketplace `json:"items"`
+	Total int                 `json:"total"`
+}
+
+// GetItems returns the value of Items.
+func (s *PluginMarketplacePage) GetItems() []PluginMarketplace {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *PluginMarketplacePage) GetTotal() int {
+	return s.Total
+}
+
+// SetItems sets the value of Items.
+func (s *PluginMarketplacePage) SetItems(val []PluginMarketplace) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *PluginMarketplacePage) SetTotal(val int) {
+	s.Total = val
+}
+
+func (*PluginMarketplacePage) listPluginMarketplacesRes() {}
+
 // Ref: #/components/schemas/ProviderDeleteRequest
 type ProviderDeleteRequest struct {
 	ExpectedVersion ProviderVersion `json:"expected_version"`
@@ -8148,6 +8831,36 @@ type RefreshAccessBindingChannelUnauthorized struct{}
 
 func (*RefreshAccessBindingChannelUnauthorized) refreshAccessBindingChannelRes() {}
 
+// RefreshPluginMarketplaceBadRequest is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceBadRequest struct{}
+
+func (*RefreshPluginMarketplaceBadRequest) refreshPluginMarketplaceRes() {}
+
+// RefreshPluginMarketplaceConflict is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceConflict struct{}
+
+func (*RefreshPluginMarketplaceConflict) refreshPluginMarketplaceRes() {}
+
+// RefreshPluginMarketplaceForbidden is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceForbidden struct{}
+
+func (*RefreshPluginMarketplaceForbidden) refreshPluginMarketplaceRes() {}
+
+// RefreshPluginMarketplaceNotFound is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceNotFound struct{}
+
+func (*RefreshPluginMarketplaceNotFound) refreshPluginMarketplaceRes() {}
+
+// RefreshPluginMarketplaceServiceUnavailable is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceServiceUnavailable struct{}
+
+func (*RefreshPluginMarketplaceServiceUnavailable) refreshPluginMarketplaceRes() {}
+
+// RefreshPluginMarketplaceUnauthorized is response for RefreshPluginMarketplace operation.
+type RefreshPluginMarketplaceUnauthorized struct{}
+
+func (*RefreshPluginMarketplaceUnauthorized) refreshPluginMarketplaceRes() {}
+
 // Ref: #/components/schemas/RefreshRequest
 type RefreshRequest struct {
 	RefreshToken string `json:"refreshToken"`
@@ -8284,6 +8997,41 @@ func (*RemoveAccessBindingServiceUnavailable) removeAccessBindingRes() {}
 type RemoveAccessBindingUnauthorized struct{}
 
 func (*RemoveAccessBindingUnauthorized) removeAccessBindingRes() {}
+
+// RemovePluginMarketplaceBadRequest is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceBadRequest struct{}
+
+func (*RemovePluginMarketplaceBadRequest) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceConflict is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceConflict struct{}
+
+func (*RemovePluginMarketplaceConflict) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceForbidden is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceForbidden struct{}
+
+func (*RemovePluginMarketplaceForbidden) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceNoContent is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceNoContent struct{}
+
+func (*RemovePluginMarketplaceNoContent) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceNotFound is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceNotFound struct{}
+
+func (*RemovePluginMarketplaceNotFound) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceServiceUnavailable is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceServiceUnavailable struct{}
+
+func (*RemovePluginMarketplaceServiceUnavailable) removePluginMarketplaceRes() {}
+
+// RemovePluginMarketplaceUnauthorized is response for RemovePluginMarketplace operation.
+type RemovePluginMarketplaceUnauthorized struct{}
+
+func (*RemovePluginMarketplaceUnauthorized) removePluginMarketplaceRes() {}
 
 // ReplaceAccountPasswordBadRequest is response for ReplaceAccountPassword operation.
 type ReplaceAccountPasswordBadRequest struct{}
