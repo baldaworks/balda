@@ -57,7 +57,8 @@ func (a *coreApplication) authenticateService(ctx context.Context, operation cor
 	}
 	switch operation {
 	case coreapi.ListSchedulesOperation, coreapi.GetScheduleOperation, coreapi.CreateScheduleOperation,
-		coreapi.UpdateScheduleOperation, coreapi.DeleteScheduleOperation:
+		coreapi.UpdateScheduleOperation, coreapi.DeleteScheduleOperation, coreapi.SetScheduleEnabledOperation,
+		coreapi.RunScheduleOperation, coreapi.ListScheduleRunsOperation, coreapi.GetScheduleRunOperation:
 		return context.WithValue(ctx, authorityKey{}, schedulecmd.Authority{
 			ServiceAccountDigest: digest, At: time.Now().UTC(),
 		}), nil

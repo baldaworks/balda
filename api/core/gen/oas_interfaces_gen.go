@@ -13,6 +13,14 @@ type GetScheduleRes interface {
 	getScheduleRes()
 }
 
+type GetScheduleRunRes interface {
+	getScheduleRunRes()
+}
+
+type ListScheduleRunsRes interface {
+	listScheduleRunsRes()
+}
+
 type ListSchedulesRes interface {
 	listSchedulesRes()
 }
@@ -27,6 +35,14 @@ type LogoutSessionRes interface {
 
 type RefreshSessionRes interface {
 	refreshSessionRes()
+}
+
+type RunScheduleRes interface {
+	runScheduleRes()
+}
+
+type SetScheduleEnabledRes interface {
+	setScheduleEnabledRes()
 }
 
 type UpdateScheduleRes interface {

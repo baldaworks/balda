@@ -20,6 +20,14 @@ type Handler interface {
 	//
 	// GET /schedules/{id}
 	GetSchedule(ctx context.Context, params GetScheduleParams) (GetScheduleRes, error)
+	// GetScheduleRun implements getScheduleRun operation.
+	//
+	// GET /schedules/{id}/runs/{run_id}
+	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// ListScheduleRuns implements listScheduleRuns operation.
+	//
+	// GET /schedules/{id}/runs
+	ListScheduleRuns(ctx context.Context, params ListScheduleRunsParams) (ListScheduleRunsRes, error)
 	// ListSchedules implements listSchedules operation.
 	//
 	// GET /schedules
@@ -42,6 +50,14 @@ type Handler interface {
 	//
 	// POST /auth/refresh
 	RefreshSession(ctx context.Context, req *RefreshRequest) (RefreshSessionRes, error)
+	// RunSchedule implements runSchedule operation.
+	//
+	// POST /schedules/{id}/runs
+	RunSchedule(ctx context.Context, req *ScheduleRunRequest, params RunScheduleParams) (RunScheduleRes, error)
+	// SetScheduleEnabled implements setScheduleEnabled operation.
+	//
+	// PUT /schedules/{id}/selection
+	SetScheduleEnabled(ctx context.Context, req *ScheduleSelection, params SetScheduleEnabledParams) (SetScheduleEnabledRes, error)
 	// UpdateSchedule implements updateSchedule operation.
 	//
 	// PUT /schedules/{id}

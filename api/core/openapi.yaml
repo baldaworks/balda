@@ -104,6 +104,12 @@ paths:
     get:
       operationId: listSchedules
       parameters:
+        - name: lifecycle
+          in: query
+          schema:
+            type: string
+            enum: [active, deleted, all]
+            default: active
         - name: state
           in: query
           schema:
@@ -189,6 +195,11 @@ paths:
           schema:
             type: string
             minLength: 1
+        - name: include_deleted
+          in: query
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: Schedule details
@@ -196,6 +207,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid query parameters
         '401':
           description: Missing, expired or revoked credential
         '403':
@@ -267,6 +280,154 @@ paths:
           description: Schedule ID or version conflict
         '503':
           description: Schedule operations unavailable
+  /schedules/{id}/selection:
+    put:
+      operationId: setScheduleEnabled
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleSelection'
+      responses:
+        '200':
+          description: Schedule operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}/runs:
+    get:
+      operationId: listScheduleRuns
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: before_at
+          in: query
+          schema:
+            type: string
+        - name: before_id
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 99
+            default: 20
+      responses:
+        '200':
+          description: Schedule history in descending request order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRunPage'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+    post:
+      operationId: runSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRunRequest'
+      responses:
+        '200':
+          description: Run admitted or previously admitted under the same key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRun'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
+  /schedules/{id}/runs/{run_id}:
+    get:
+      operationId: getScheduleRun
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: One schedule run including guarded input and output
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleRunDetail'
+        '400':
+          description: Invalid parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions or read-only schedule
+        '404':
+          description: Unknown schedule or run
+        '409':
+          description: Schedule changed or requires confirmation
+        '503':
+          description: Schedule operations unavailable
 components:
   securitySchemes:
     bearer:
@@ -284,6 +445,16 @@ components:
         state:
           type: string
           enum: [active, disabled]
+        archived:
+          type: boolean
+        source:
+          type: string
+        next_run_at:
+          type: string
+          format: date-time
+        last_run_at:
+          type: string
+          format: date-time
         definition:
           $ref: '#/components/schemas/ScheduleDefinition'
     ScheduleDefinition:
@@ -344,6 +515,68 @@ components:
           maxLength: 16384
         keep_session:
           type: boolean
+    ScheduleSelection:
+      type: object
+      required: [expected_version, enabled]
+      properties:
+        expected_version:
+          $ref: '#/components/schemas/ScheduleVersion'
+        enabled:
+          type: boolean
+    ScheduleRunRequest:
+      type: object
+      required: [request_key, confirm_disabled]
+      properties:
+        request_key:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{8,128}$'
+        confirm_disabled:
+          type: boolean
+    ScheduleRunPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleRun'
+        next_before_at:
+          type: string
+        next_before_id:
+          type: string
+    ScheduleRun:
+      type: object
+      required: [id, requested_at, trigger, state]
+      properties:
+        id:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        due_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        trigger:
+          type: string
+        state:
+          type: string
+        failure:
+          type: string
+    ScheduleRunDetail:
+      type: object
+      required: [run, report_to, input, output]
+      properties:
+        run:
+          $ref: '#/components/schemas/ScheduleRun'
+        report_to:
+          type: string
+        input:
+          type: string
+        output:
+          type: string
     LoginRequest:
       type: object
       required:

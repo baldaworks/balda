@@ -108,12 +108,7 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 	}
 	audit := m.Audit
 	audit.Reason = scheduleMutationReason(m)
-	if authority.serviceAccount != "" {
-		// The identity comes from the locked credential row, never from the request.
-		audit.ActorUserID = "service-account:" + authority.serviceAccount
-		audit.Source = "core-service-account"
-	}
-	if err := s.users.insertAudit(ctx, tx, audit); err != nil {
+	if err := s.users.insertAudit(ctx, tx, authority.attributeAudit(audit)); err != nil {
 		return schedulecmd.ErrUnavailable
 	}
 	if err := authority.checkTime(m.Authority); err != nil {
@@ -127,7 +122,7 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 
 // AdmitManualRun makes the run intent and audit event one authority-checked write.
 func (s *sqlScheduleManagementStore) AdmitManualRun(ctx context.Context, a ScheduleManualAdmission) (bool, error) {
-	if err := validateScheduleAuthority(a.Authority); err != nil {
+	if err := validateSchedulePrincipal(a.Authority); err != nil {
 		return false, err
 	}
 	if err := validateScheduleRun(a.Run); err != nil || a.Run.Trigger != ScheduleRunTriggerManual ||
@@ -208,7 +203,7 @@ func (s *sqlScheduleManagementStore) AdmitManualRun(ctx context.Context, a Sched
 	}
 	audit := a.Audit
 	audit.Reason = "Schedule run requested"
-	if err := s.users.insertAudit(ctx, tx, audit); err != nil {
+	if err := s.users.insertAudit(ctx, tx, authority.attributeAudit(audit)); err != nil {
 		return false, schedulecmd.ErrUnavailable
 	}
 	if err := authority.checkTime(a.Authority); err != nil {
@@ -242,12 +237,8 @@ func scheduleMutationReason(m ScheduleMutation) string {
 
 func validateScheduleMutation(m ScheduleMutation) error {
 	r, a := m.Record, m.Authority
-	if a.ServiceAccountDigest == "" {
-		if err := validateScheduleAuthority(a); err != nil {
-			return err
-		}
-	} else if a.At.IsZero() || a.UserID != "" || a.SessionID != "" || m.Kind == ScheduleSelection {
-		return schedulecmd.ErrInvalid
+	if err := validateSchedulePrincipal(a); err != nil {
+		return err
 	}
 	if strings.TrimSpace(r.JobID) == "" || len(r.JobID) > 128 || r.Source != ScheduledJobSourceManaged ||
 		m.ExpectedVersion >= math.MaxInt64 ||
@@ -276,6 +267,16 @@ func validateScheduleMutation(m ScheduleMutation) error {
 		m.Audit.TargetType != usercmd.AuditTargetSchedule || m.Audit.TargetID != r.JobID ||
 		m.Audit.ActorUserID != a.UserID || m.Audit.ActorSessionID != a.SessionID ||
 		m.Audit.Outcome != usercmd.AuditOutcomeSucceeded || !m.Audit.OccurredAt.Equal(a.At) {
+		return schedulecmd.ErrInvalid
+	}
+	return nil
+}
+
+func validateSchedulePrincipal(a schedulecmd.Authority) error {
+	if a.ServiceAccountDigest == "" {
+		return validateScheduleAuthority(a)
+	}
+	if a.At.IsZero() || a.UserID != "" || a.SessionID != "" {
 		return schedulecmd.ErrInvalid
 	}
 	return nil
@@ -315,6 +316,15 @@ func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql
 		return lockedScheduleAuthority{}, scheduleAuthorityError(err)
 	}
 	return lockedScheduleAuthority{browser: locked}, nil
+}
+
+func (a lockedScheduleAuthority) attributeAudit(event usercmd.AuditEvent) usercmd.AuditEvent {
+	if a.serviceAccount != "" {
+		// The identity comes from the locked credential row, never from the request.
+		event.ActorUserID = "service-account:" + a.serviceAccount
+		event.Source = "core-service-account"
+	}
+	return event
 }
 
 func (a lockedScheduleAuthority) checkTime(request schedulecmd.Authority) error {

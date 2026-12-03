@@ -113,6 +113,11 @@ func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, s
 
 		return nil
 
+	case *GetScheduleBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
 	case *GetScheduleUnauthorized:
 		w.WriteHeader(401)
 
@@ -129,6 +134,106 @@ func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, s
 		return nil
 
 	case *GetScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetScheduleRunResponse(response GetScheduleRunRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ScheduleRunDetail:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetScheduleRunBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetScheduleRunUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetScheduleRunForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetScheduleRunNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetScheduleRunConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *GetScheduleRunServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListScheduleRunsResponse(response ListScheduleRunsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ScheduleRunPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListScheduleRunsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListScheduleRunsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListScheduleRunsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListScheduleRunsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListScheduleRunsConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ListScheduleRunsServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -284,6 +389,106 @@ func encodeRefreshSessionResponse(response RefreshSessionRes, w http.ResponseWri
 		return nil
 
 	case *RefreshSessionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRunScheduleResponse(response RunScheduleRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ScheduleRun:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RunScheduleBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RunScheduleUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RunScheduleForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RunScheduleNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RunScheduleConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *RunScheduleServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeSetScheduleEnabledResponse(response SetScheduleEnabledRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Schedule:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SetScheduleEnabledBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SetScheduleEnabledUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SetScheduleEnabledForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SetScheduleEnabledNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SetScheduleEnabledConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *SetScheduleEnabledServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

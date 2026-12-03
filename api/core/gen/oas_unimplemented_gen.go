@@ -34,6 +34,20 @@ func (UnimplementedHandler) GetSchedule(ctx context.Context, params GetScheduleP
 	return r, ht.ErrNotImplemented
 }
 
+// GetScheduleRun implements getScheduleRun operation.
+//
+// GET /schedules/{id}/runs/{run_id}
+func (UnimplementedHandler) GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (r GetScheduleRunRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListScheduleRuns implements listScheduleRuns operation.
+//
+// GET /schedules/{id}/runs
+func (UnimplementedHandler) ListScheduleRuns(ctx context.Context, params ListScheduleRunsParams) (r ListScheduleRunsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListSchedules implements listSchedules operation.
 //
 // GET /schedules
@@ -65,6 +79,20 @@ func (UnimplementedHandler) LogoutSession(ctx context.Context) (r LogoutSessionR
 //
 // POST /auth/refresh
 func (UnimplementedHandler) RefreshSession(ctx context.Context, req *RefreshRequest) (r RefreshSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// RunSchedule implements runSchedule operation.
+//
+// POST /schedules/{id}/runs
+func (UnimplementedHandler) RunSchedule(ctx context.Context, req *ScheduleRunRequest, params RunScheduleParams) (r RunScheduleRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// SetScheduleEnabled implements setScheduleEnabled operation.
+//
+// PUT /schedules/{id}/selection
+func (UnimplementedHandler) SetScheduleEnabled(ctx context.Context, req *ScheduleSelection, params SetScheduleEnabledParams) (r SetScheduleEnabledRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

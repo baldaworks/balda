@@ -151,6 +151,9 @@ func decodeGetScheduleResponse(resp *http.Response) (res GetScheduleRes, _ error
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
+	case 400:
+		// Code 400.
+		return &GetScheduleBadRequest{}, nil
 	case 401:
 		// Code 401.
 		return &GetScheduleUnauthorized{}, nil
@@ -163,6 +166,133 @@ func decodeGetScheduleResponse(resp *http.Response) (res GetScheduleRes, _ error
 	case 503:
 		// Code 503.
 		return &GetScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetScheduleRunResponse(resp *http.Response) (res GetScheduleRunRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ScheduleRunDetail
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetScheduleRunBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetScheduleRunUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetScheduleRunForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetScheduleRunNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &GetScheduleRunConflict{}, nil
+	case 503:
+		// Code 503.
+		return &GetScheduleRunServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeListScheduleRunsResponse(resp *http.Response) (res ListScheduleRunsRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ScheduleRunPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &ListScheduleRunsBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &ListScheduleRunsUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ListScheduleRunsForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ListScheduleRunsNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ListScheduleRunsConflict{}, nil
+	case 503:
+		// Code 503.
+		return &ListScheduleRunsServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -408,6 +538,133 @@ func decodeRefreshSessionResponse(resp *http.Response) (res RefreshSessionRes, _
 	case 503:
 		// Code 503.
 		return &RefreshSessionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeRunScheduleResponse(resp *http.Response) (res RunScheduleRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ScheduleRun
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &RunScheduleBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &RunScheduleUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &RunScheduleForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &RunScheduleNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &RunScheduleConflict{}, nil
+	case 503:
+		// Code 503.
+		return &RunScheduleServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeSetScheduleEnabledResponse(resp *http.Response) (res SetScheduleEnabledRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response Schedule
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &SetScheduleEnabledBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SetScheduleEnabledUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SetScheduleEnabledForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &SetScheduleEnabledNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &SetScheduleEnabledConflict{}, nil
+	case 503:
+		// Code 503.
+		return &SetScheduleEnabledServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

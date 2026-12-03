@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -158,15 +159,46 @@ func TestCoreScheduleMutations(t *testing.T) {
 	request(http.MethodPut, "/configured", credentials.AccessToken, update, http.StatusForbidden)
 	request(http.MethodPut, "/daily", credentials.AccessToken, update, http.StatusOK)
 	request(http.MethodPut, "/daily", machine, update, http.StatusConflict)
-	require.JSONEq(t, `{
-		"id":"daily","cron":"0 10 * * *","state":"active","definition":{
-			"source":"managed","version":"2","report_to":"alerts","content":"edited","keep_session":true
-		}
-	}`, request(http.MethodGet, "/daily", machine, "", http.StatusOK))
+	var detail coreapi.Schedule
+	require.NoError(t, json.Unmarshal([]byte(request(http.MethodGet, "/daily", machine, "", http.StatusOK)), &detail))
+	require.Equal(t, "0 10 * * *", detail.Cron)
+	require.Equal(t, coreapi.ScheduleStateActive, detail.State)
+	require.Equal(t, coreapi.ScheduleDefinition{
+		Source: "managed", Version: "2", ReportTo: "alerts", Content: "edited", KeepSession: true,
+	}, detail.Definition.Or(coreapi.ScheduleDefinition{}))
 	require.NotContains(t, request(http.MethodGet, "", machine, "", http.StatusOK), "edited")
 	request(http.MethodDelete, "/daily?expected_version=1", machine, "", http.StatusConflict)
 	request(http.MethodDelete, "/daily?expected_version=2", machine, "", http.StatusNoContent)
 	request(http.MethodGet, "/daily", machine, "", http.StatusNotFound)
+
+	// Archived schedules retain their history. Manual request keys identify a single run.
+	require.Contains(t, request(http.MethodGet, "?lifecycle=deleted", machine, "", http.StatusOK), "daily")
+	require.Contains(t, request(http.MethodGet, "/daily?include_deleted=true", machine, "", http.StatusOK), `"archived":true`)
+	request(http.MethodPost, "", machine, strings.Replace(create, "daily", "run-check", 1), http.StatusCreated)
+	request(http.MethodPut, "/run-check/selection", machine, `{"expected_version":"1","enabled":false}`, http.StatusOK)
+	const run = `{"request_key":"run-test-001","confirm_disabled":false}`
+	request(http.MethodPost, "/run-check/runs", operator, run, http.StatusForbidden)
+	request(http.MethodPost, "/run-check/runs", machine, run, http.StatusConflict)
+	confirmed := strings.Replace(run, "false", "true", 1)
+	first := request(http.MethodPost, "/run-check/runs", machine, confirmed, http.StatusOK)
+	require.JSONEq(t, first, request(http.MethodPost, "/run-check/runs", machine, confirmed, http.StatusOK))
+	second := request(http.MethodPost, "/run-check/runs", machine, strings.Replace(confirmed, "001", "002", 1), http.StatusOK)
+	require.NotEqual(t, first, second)
+	request(http.MethodGet, "/run-check/runs?before_id=bad", machine, "", http.StatusBadRequest)
+	cursor := coreapi.ScheduleRunPage{}
+	require.NoError(t, json.Unmarshal([]byte(request(http.MethodGet, "/run-check/runs?per_page=1", machine, "", http.StatusOK)), &cursor))
+	require.Len(t, cursor.Items, 1)
+	nextPage := url.Values{
+		"before_at": {cursor.NextBeforeAt.Or("")}, "before_id": {cursor.NextBeforeID.Or("")}, "per_page": {"1"},
+	}
+	var next coreapi.ScheduleRunPage
+	require.NoError(t, json.Unmarshal([]byte(request(http.MethodGet, "/run-check/runs?"+nextPage.Encode(), machine, "", http.StatusOK)), &next))
+	require.Len(t, next.Items, 1)
+	require.NotEqual(t, cursor.Items[0].ID, next.Items[0].ID)
+	require.Contains(t, request(http.MethodGet, "/run-check/runs/"+next.Items[0].ID, machine, "", http.StatusOK), `"input":"initial"`)
+	request(http.MethodGet, "/configured/runs/"+next.Items[0].ID, machine, "", http.StatusNotFound)
+	request(http.MethodDelete, "/run-check?expected_version=2", machine, "", http.StatusNoContent)
+	require.Contains(t, request(http.MethodGet, "/run-check/runs?per_page=1", machine, "", http.StatusOK), cursor.Items[0].ID)
 
 	page, err := provider.Users().ListAuditEvents(t.Context(), usercmd.PageRequest{Limit: 100})
 	require.NoError(t, err)

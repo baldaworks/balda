@@ -20,6 +20,7 @@ import (
 var regexMap = map[string]ogenregex.Regexp{
 	"^(0|[1-9][0-9]{0,18})$": ogenregex.MustCompile("^(0|[1-9][0-9]{0,18})$"),
 	"^[1-9][0-9]{0,18}$":     ogenregex.MustCompile("^[1-9][0-9]{0,18}$"),
+	"^[A-Za-z0-9_-]{8,128}$": ogenregex.MustCompile("^[A-Za-z0-9_-]{8,128}$"),
 }
 var (
 	// Allocate option closure once.

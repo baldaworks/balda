@@ -95,7 +95,20 @@ func projectSchedule(item schedulecmd.Item) coreapi.Schedule {
 	if item.Enabled {
 		state = coreapi.ScheduleStateActive
 	}
-	return coreapi.Schedule{ID: item.Definition.ID, Cron: item.Definition.Cron, State: state}
+	result := coreapi.Schedule{ID: item.Definition.ID, Cron: item.Definition.Cron, State: state}
+	if item.Deleted {
+		result.Archived.SetTo(true)
+	}
+	if item.Source != "" {
+		result.Source.SetTo(item.Source)
+	}
+	if !item.NextRunAt.IsZero() {
+		result.NextRunAt.SetTo(item.NextRunAt)
+	}
+	if !item.LastRunAt.IsZero() {
+		result.LastRunAt.SetTo(item.LastRunAt)
+	}
+	return result
 }
 
 func (a *coreApplication) GetSchedule(ctx context.Context, params coreapi.GetScheduleParams) (coreapi.GetScheduleRes, error) {
@@ -114,7 +127,7 @@ func (a *coreApplication) GetSchedule(ctx context.Context, params coreapi.GetSch
 		return &coreapi.GetScheduleNotFound{}, nil
 	case err != nil:
 		return &coreapi.GetScheduleServiceUnavailable{}, nil
-	case item.Deleted:
+	case item.Deleted && !params.IncludeDeleted.Or(false):
 		return &coreapi.GetScheduleNotFound{}, nil
 	}
 	result := projectScheduleDetail(item)
@@ -129,7 +142,8 @@ func (a *coreApplication) ListSchedules(ctx context.Context, params coreapi.List
 	if a.schedules == nil {
 		return &coreapi.ListSchedulesServiceUnavailable{}, nil
 	}
-	items, err := a.schedules.InventoryByFilter(ctx, authority, schedulecmd.InventoryActive)
+	filter := schedulecmd.InventoryFilter(params.Lifecycle.Or(coreapi.ListSchedulesLifecycleActive))
+	items, err := a.schedules.InventoryByFilter(ctx, authority, filter)
 	if errors.Is(err, schedulecmd.ErrForbidden) {
 		return &coreapi.ListSchedulesForbidden{}, nil
 	}

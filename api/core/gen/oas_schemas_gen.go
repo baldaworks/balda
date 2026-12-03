@@ -153,6 +153,11 @@ type DeleteScheduleUnauthorized struct{}
 
 func (*DeleteScheduleUnauthorized) deleteScheduleRes() {}
 
+// GetScheduleBadRequest is response for GetSchedule operation.
+type GetScheduleBadRequest struct{}
+
+func (*GetScheduleBadRequest) getScheduleRes() {}
+
 // GetScheduleForbidden is response for GetSchedule operation.
 type GetScheduleForbidden struct{}
 
@@ -162,6 +167,36 @@ func (*GetScheduleForbidden) getScheduleRes() {}
 type GetScheduleNotFound struct{}
 
 func (*GetScheduleNotFound) getScheduleRes() {}
+
+// GetScheduleRunBadRequest is response for GetScheduleRun operation.
+type GetScheduleRunBadRequest struct{}
+
+func (*GetScheduleRunBadRequest) getScheduleRunRes() {}
+
+// GetScheduleRunConflict is response for GetScheduleRun operation.
+type GetScheduleRunConflict struct{}
+
+func (*GetScheduleRunConflict) getScheduleRunRes() {}
+
+// GetScheduleRunForbidden is response for GetScheduleRun operation.
+type GetScheduleRunForbidden struct{}
+
+func (*GetScheduleRunForbidden) getScheduleRunRes() {}
+
+// GetScheduleRunNotFound is response for GetScheduleRun operation.
+type GetScheduleRunNotFound struct{}
+
+func (*GetScheduleRunNotFound) getScheduleRunRes() {}
+
+// GetScheduleRunServiceUnavailable is response for GetScheduleRun operation.
+type GetScheduleRunServiceUnavailable struct{}
+
+func (*GetScheduleRunServiceUnavailable) getScheduleRunRes() {}
+
+// GetScheduleRunUnauthorized is response for GetScheduleRun operation.
+type GetScheduleRunUnauthorized struct{}
+
+func (*GetScheduleRunUnauthorized) getScheduleRunRes() {}
 
 // GetScheduleServiceUnavailable is response for GetSchedule operation.
 type GetScheduleServiceUnavailable struct{}
@@ -173,6 +208,36 @@ type GetScheduleUnauthorized struct{}
 
 func (*GetScheduleUnauthorized) getScheduleRes() {}
 
+// ListScheduleRunsBadRequest is response for ListScheduleRuns operation.
+type ListScheduleRunsBadRequest struct{}
+
+func (*ListScheduleRunsBadRequest) listScheduleRunsRes() {}
+
+// ListScheduleRunsConflict is response for ListScheduleRuns operation.
+type ListScheduleRunsConflict struct{}
+
+func (*ListScheduleRunsConflict) listScheduleRunsRes() {}
+
+// ListScheduleRunsForbidden is response for ListScheduleRuns operation.
+type ListScheduleRunsForbidden struct{}
+
+func (*ListScheduleRunsForbidden) listScheduleRunsRes() {}
+
+// ListScheduleRunsNotFound is response for ListScheduleRuns operation.
+type ListScheduleRunsNotFound struct{}
+
+func (*ListScheduleRunsNotFound) listScheduleRunsRes() {}
+
+// ListScheduleRunsServiceUnavailable is response for ListScheduleRuns operation.
+type ListScheduleRunsServiceUnavailable struct{}
+
+func (*ListScheduleRunsServiceUnavailable) listScheduleRunsRes() {}
+
+// ListScheduleRunsUnauthorized is response for ListScheduleRuns operation.
+type ListScheduleRunsUnauthorized struct{}
+
+func (*ListScheduleRunsUnauthorized) listScheduleRunsRes() {}
+
 // ListSchedulesBadRequest is response for ListSchedules operation.
 type ListSchedulesBadRequest struct{}
 
@@ -182,6 +247,54 @@ func (*ListSchedulesBadRequest) listSchedulesRes() {}
 type ListSchedulesForbidden struct{}
 
 func (*ListSchedulesForbidden) listSchedulesRes() {}
+
+type ListSchedulesLifecycle string
+
+const (
+	ListSchedulesLifecycleActive  ListSchedulesLifecycle = "active"
+	ListSchedulesLifecycleDeleted ListSchedulesLifecycle = "deleted"
+	ListSchedulesLifecycleAll     ListSchedulesLifecycle = "all"
+)
+
+// AllValues returns all ListSchedulesLifecycle values.
+func (ListSchedulesLifecycle) AllValues() []ListSchedulesLifecycle {
+	return []ListSchedulesLifecycle{
+		ListSchedulesLifecycleActive,
+		ListSchedulesLifecycleDeleted,
+		ListSchedulesLifecycleAll,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListSchedulesLifecycle) MarshalText() ([]byte, error) {
+	switch s {
+	case ListSchedulesLifecycleActive:
+		return []byte(s), nil
+	case ListSchedulesLifecycleDeleted:
+		return []byte(s), nil
+	case ListSchedulesLifecycleAll:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListSchedulesLifecycle) UnmarshalText(data []byte) error {
+	switch ListSchedulesLifecycle(data) {
+	case ListSchedulesLifecycleActive:
+		*s = ListSchedulesLifecycleActive
+		return nil
+	case ListSchedulesLifecycleDeleted:
+		*s = ListSchedulesLifecycleDeleted
+		return nil
+	case ListSchedulesLifecycleAll:
+		*s = ListSchedulesLifecycleAll
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 type ListSchedulesOK struct {
 	Items []Schedule `json:"items"`
@@ -393,6 +506,98 @@ type LogoutSessionUnauthorized struct{}
 
 func (*LogoutSessionUnauthorized) logoutSessionRes() {}
 
+// NewOptBool returns new OptBool with value set to v.
+func NewOptBool(v bool) OptBool {
+	return OptBool{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptBool is optional bool.
+type OptBool struct {
+	Value bool
+	Set   bool
+}
+
+// IsSet returns true if OptBool was set.
+func (o OptBool) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptBool) Reset() {
+	var v bool
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptBool) SetTo(v bool) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptBool) Get() (v bool, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptBool) Or(d bool) bool {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptDateTime returns new OptDateTime with value set to v.
+func NewOptDateTime(v time.Time) OptDateTime {
+	return OptDateTime{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptDateTime is optional time.Time.
+type OptDateTime struct {
+	Value time.Time
+	Set   bool
+}
+
+// IsSet returns true if OptDateTime was set.
+func (o OptDateTime) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptDateTime) Reset() {
+	var v time.Time
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptDateTime) SetTo(v time.Time) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptDateTime) Get() (v time.Time, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptDateTime) Or(d time.Time) time.Time {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptInt returns new OptInt with value set to v.
 func NewOptInt(v int) OptInt {
 	return OptInt{
@@ -433,6 +638,52 @@ func (o OptInt) Get() (v int, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListSchedulesLifecycle returns new OptListSchedulesLifecycle with value set to v.
+func NewOptListSchedulesLifecycle(v ListSchedulesLifecycle) OptListSchedulesLifecycle {
+	return OptListSchedulesLifecycle{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListSchedulesLifecycle is optional ListSchedulesLifecycle.
+type OptListSchedulesLifecycle struct {
+	Value ListSchedulesLifecycle
+	Set   bool
+}
+
+// IsSet returns true if OptListSchedulesLifecycle was set.
+func (o OptListSchedulesLifecycle) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListSchedulesLifecycle) Reset() {
+	var v ListSchedulesLifecycle
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListSchedulesLifecycle) SetTo(v ListSchedulesLifecycle) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListSchedulesLifecycle) Get() (v ListSchedulesLifecycle, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListSchedulesLifecycle) Or(d ListSchedulesLifecycle) ListSchedulesLifecycle {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -577,6 +828,52 @@ func (o OptScheduleDefinition) Or(d ScheduleDefinition) ScheduleDefinition {
 	return d
 }
 
+// NewOptString returns new OptString with value set to v.
+func NewOptString(v string) OptString {
+	return OptString{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptString is optional string.
+type OptString struct {
+	Value string
+	Set   bool
+}
+
+// IsSet returns true if OptString was set.
+func (o OptString) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptString) Reset() {
+	var v string
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptString) SetTo(v string) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptString) Get() (v string, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // Ref: #/components/schemas/PendingLogin
 type PendingLogin struct {
 	Transaction string              `json:"transaction"`
@@ -662,11 +959,45 @@ type RefreshSessionUnauthorized struct{}
 
 func (*RefreshSessionUnauthorized) refreshSessionRes() {}
 
+// RunScheduleBadRequest is response for RunSchedule operation.
+type RunScheduleBadRequest struct{}
+
+func (*RunScheduleBadRequest) runScheduleRes() {}
+
+// RunScheduleConflict is response for RunSchedule operation.
+type RunScheduleConflict struct{}
+
+func (*RunScheduleConflict) runScheduleRes() {}
+
+// RunScheduleForbidden is response for RunSchedule operation.
+type RunScheduleForbidden struct{}
+
+func (*RunScheduleForbidden) runScheduleRes() {}
+
+// RunScheduleNotFound is response for RunSchedule operation.
+type RunScheduleNotFound struct{}
+
+func (*RunScheduleNotFound) runScheduleRes() {}
+
+// RunScheduleServiceUnavailable is response for RunSchedule operation.
+type RunScheduleServiceUnavailable struct{}
+
+func (*RunScheduleServiceUnavailable) runScheduleRes() {}
+
+// RunScheduleUnauthorized is response for RunSchedule operation.
+type RunScheduleUnauthorized struct{}
+
+func (*RunScheduleUnauthorized) runScheduleRes() {}
+
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
 	ID         string                `json:"id"`
 	Cron       string                `json:"cron"`
 	State      ScheduleState         `json:"state"`
+	Archived   OptBool               `json:"archived"`
+	Source     OptString             `json:"source"`
+	NextRunAt  OptDateTime           `json:"next_run_at"`
+	LastRunAt  OptDateTime           `json:"last_run_at"`
 	Definition OptScheduleDefinition `json:"definition"`
 }
 
@@ -683,6 +1014,26 @@ func (s *Schedule) GetCron() string {
 // GetState returns the value of State.
 func (s *Schedule) GetState() ScheduleState {
 	return s.State
+}
+
+// GetArchived returns the value of Archived.
+func (s *Schedule) GetArchived() OptBool {
+	return s.Archived
+}
+
+// GetSource returns the value of Source.
+func (s *Schedule) GetSource() OptString {
+	return s.Source
+}
+
+// GetNextRunAt returns the value of NextRunAt.
+func (s *Schedule) GetNextRunAt() OptDateTime {
+	return s.NextRunAt
+}
+
+// GetLastRunAt returns the value of LastRunAt.
+func (s *Schedule) GetLastRunAt() OptDateTime {
+	return s.LastRunAt
 }
 
 // GetDefinition returns the value of Definition.
@@ -705,14 +1056,35 @@ func (s *Schedule) SetState(val ScheduleState) {
 	s.State = val
 }
 
+// SetArchived sets the value of Archived.
+func (s *Schedule) SetArchived(val OptBool) {
+	s.Archived = val
+}
+
+// SetSource sets the value of Source.
+func (s *Schedule) SetSource(val OptString) {
+	s.Source = val
+}
+
+// SetNextRunAt sets the value of NextRunAt.
+func (s *Schedule) SetNextRunAt(val OptDateTime) {
+	s.NextRunAt = val
+}
+
+// SetLastRunAt sets the value of LastRunAt.
+func (s *Schedule) SetLastRunAt(val OptDateTime) {
+	s.LastRunAt = val
+}
+
 // SetDefinition sets the value of Definition.
 func (s *Schedule) SetDefinition(val OptScheduleDefinition) {
 	s.Definition = val
 }
 
-func (*Schedule) createScheduleRes() {}
-func (*Schedule) getScheduleRes()    {}
-func (*Schedule) updateScheduleRes() {}
+func (*Schedule) createScheduleRes()     {}
+func (*Schedule) getScheduleRes()        {}
+func (*Schedule) setScheduleEnabledRes() {}
+func (*Schedule) updateScheduleRes()     {}
 
 // Ref: #/components/schemas/ScheduleDefinition
 type ScheduleDefinition struct {
@@ -771,6 +1143,230 @@ func (s *ScheduleDefinition) SetContent(val string) {
 // SetKeepSession sets the value of KeepSession.
 func (s *ScheduleDefinition) SetKeepSession(val bool) {
 	s.KeepSession = val
+}
+
+// Ref: #/components/schemas/ScheduleRun
+type ScheduleRun struct {
+	ID          string      `json:"id"`
+	RequestedAt time.Time   `json:"requested_at"`
+	DueAt       OptDateTime `json:"due_at"`
+	CompletedAt OptDateTime `json:"completed_at"`
+	Trigger     string      `json:"trigger"`
+	State       string      `json:"state"`
+	Failure     OptString   `json:"failure"`
+}
+
+// GetID returns the value of ID.
+func (s *ScheduleRun) GetID() string {
+	return s.ID
+}
+
+// GetRequestedAt returns the value of RequestedAt.
+func (s *ScheduleRun) GetRequestedAt() time.Time {
+	return s.RequestedAt
+}
+
+// GetDueAt returns the value of DueAt.
+func (s *ScheduleRun) GetDueAt() OptDateTime {
+	return s.DueAt
+}
+
+// GetCompletedAt returns the value of CompletedAt.
+func (s *ScheduleRun) GetCompletedAt() OptDateTime {
+	return s.CompletedAt
+}
+
+// GetTrigger returns the value of Trigger.
+func (s *ScheduleRun) GetTrigger() string {
+	return s.Trigger
+}
+
+// GetState returns the value of State.
+func (s *ScheduleRun) GetState() string {
+	return s.State
+}
+
+// GetFailure returns the value of Failure.
+func (s *ScheduleRun) GetFailure() OptString {
+	return s.Failure
+}
+
+// SetID sets the value of ID.
+func (s *ScheduleRun) SetID(val string) {
+	s.ID = val
+}
+
+// SetRequestedAt sets the value of RequestedAt.
+func (s *ScheduleRun) SetRequestedAt(val time.Time) {
+	s.RequestedAt = val
+}
+
+// SetDueAt sets the value of DueAt.
+func (s *ScheduleRun) SetDueAt(val OptDateTime) {
+	s.DueAt = val
+}
+
+// SetCompletedAt sets the value of CompletedAt.
+func (s *ScheduleRun) SetCompletedAt(val OptDateTime) {
+	s.CompletedAt = val
+}
+
+// SetTrigger sets the value of Trigger.
+func (s *ScheduleRun) SetTrigger(val string) {
+	s.Trigger = val
+}
+
+// SetState sets the value of State.
+func (s *ScheduleRun) SetState(val string) {
+	s.State = val
+}
+
+// SetFailure sets the value of Failure.
+func (s *ScheduleRun) SetFailure(val OptString) {
+	s.Failure = val
+}
+
+func (*ScheduleRun) runScheduleRes() {}
+
+// Ref: #/components/schemas/ScheduleRunDetail
+type ScheduleRunDetail struct {
+	Run      ScheduleRun `json:"run"`
+	ReportTo string      `json:"report_to"`
+	Input    string      `json:"input"`
+	Output   string      `json:"output"`
+}
+
+// GetRun returns the value of Run.
+func (s *ScheduleRunDetail) GetRun() ScheduleRun {
+	return s.Run
+}
+
+// GetReportTo returns the value of ReportTo.
+func (s *ScheduleRunDetail) GetReportTo() string {
+	return s.ReportTo
+}
+
+// GetInput returns the value of Input.
+func (s *ScheduleRunDetail) GetInput() string {
+	return s.Input
+}
+
+// GetOutput returns the value of Output.
+func (s *ScheduleRunDetail) GetOutput() string {
+	return s.Output
+}
+
+// SetRun sets the value of Run.
+func (s *ScheduleRunDetail) SetRun(val ScheduleRun) {
+	s.Run = val
+}
+
+// SetReportTo sets the value of ReportTo.
+func (s *ScheduleRunDetail) SetReportTo(val string) {
+	s.ReportTo = val
+}
+
+// SetInput sets the value of Input.
+func (s *ScheduleRunDetail) SetInput(val string) {
+	s.Input = val
+}
+
+// SetOutput sets the value of Output.
+func (s *ScheduleRunDetail) SetOutput(val string) {
+	s.Output = val
+}
+
+func (*ScheduleRunDetail) getScheduleRunRes() {}
+
+// Ref: #/components/schemas/ScheduleRunPage
+type ScheduleRunPage struct {
+	Items        []ScheduleRun `json:"items"`
+	NextBeforeAt OptString     `json:"next_before_at"`
+	NextBeforeID OptString     `json:"next_before_id"`
+}
+
+// GetItems returns the value of Items.
+func (s *ScheduleRunPage) GetItems() []ScheduleRun {
+	return s.Items
+}
+
+// GetNextBeforeAt returns the value of NextBeforeAt.
+func (s *ScheduleRunPage) GetNextBeforeAt() OptString {
+	return s.NextBeforeAt
+}
+
+// GetNextBeforeID returns the value of NextBeforeID.
+func (s *ScheduleRunPage) GetNextBeforeID() OptString {
+	return s.NextBeforeID
+}
+
+// SetItems sets the value of Items.
+func (s *ScheduleRunPage) SetItems(val []ScheduleRun) {
+	s.Items = val
+}
+
+// SetNextBeforeAt sets the value of NextBeforeAt.
+func (s *ScheduleRunPage) SetNextBeforeAt(val OptString) {
+	s.NextBeforeAt = val
+}
+
+// SetNextBeforeID sets the value of NextBeforeID.
+func (s *ScheduleRunPage) SetNextBeforeID(val OptString) {
+	s.NextBeforeID = val
+}
+
+func (*ScheduleRunPage) listScheduleRunsRes() {}
+
+// Ref: #/components/schemas/ScheduleRunRequest
+type ScheduleRunRequest struct {
+	RequestKey      string `json:"request_key"`
+	ConfirmDisabled bool   `json:"confirm_disabled"`
+}
+
+// GetRequestKey returns the value of RequestKey.
+func (s *ScheduleRunRequest) GetRequestKey() string {
+	return s.RequestKey
+}
+
+// GetConfirmDisabled returns the value of ConfirmDisabled.
+func (s *ScheduleRunRequest) GetConfirmDisabled() bool {
+	return s.ConfirmDisabled
+}
+
+// SetRequestKey sets the value of RequestKey.
+func (s *ScheduleRunRequest) SetRequestKey(val string) {
+	s.RequestKey = val
+}
+
+// SetConfirmDisabled sets the value of ConfirmDisabled.
+func (s *ScheduleRunRequest) SetConfirmDisabled(val bool) {
+	s.ConfirmDisabled = val
+}
+
+// Ref: #/components/schemas/ScheduleSelection
+type ScheduleSelection struct {
+	ExpectedVersion ScheduleVersion `json:"expected_version"`
+	Enabled         bool            `json:"enabled"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *ScheduleSelection) GetExpectedVersion() ScheduleVersion {
+	return s.ExpectedVersion
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *ScheduleSelection) GetEnabled() bool {
+	return s.Enabled
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *ScheduleSelection) SetExpectedVersion(val ScheduleVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *ScheduleSelection) SetEnabled(val bool) {
+	s.Enabled = val
 }
 
 type ScheduleState string
@@ -889,6 +1485,36 @@ func (s *SessionCredentials) SetAssurance(val string) {
 func (*SessionCredentials) loginSessionRes()   {}
 func (*SessionCredentials) refreshSessionRes() {}
 func (*SessionCredentials) verifySessionRes()  {}
+
+// SetScheduleEnabledBadRequest is response for SetScheduleEnabled operation.
+type SetScheduleEnabledBadRequest struct{}
+
+func (*SetScheduleEnabledBadRequest) setScheduleEnabledRes() {}
+
+// SetScheduleEnabledConflict is response for SetScheduleEnabled operation.
+type SetScheduleEnabledConflict struct{}
+
+func (*SetScheduleEnabledConflict) setScheduleEnabledRes() {}
+
+// SetScheduleEnabledForbidden is response for SetScheduleEnabled operation.
+type SetScheduleEnabledForbidden struct{}
+
+func (*SetScheduleEnabledForbidden) setScheduleEnabledRes() {}
+
+// SetScheduleEnabledNotFound is response for SetScheduleEnabled operation.
+type SetScheduleEnabledNotFound struct{}
+
+func (*SetScheduleEnabledNotFound) setScheduleEnabledRes() {}
+
+// SetScheduleEnabledServiceUnavailable is response for SetScheduleEnabled operation.
+type SetScheduleEnabledServiceUnavailable struct{}
+
+func (*SetScheduleEnabledServiceUnavailable) setScheduleEnabledRes() {}
+
+// SetScheduleEnabledUnauthorized is response for SetScheduleEnabled operation.
+type SetScheduleEnabledUnauthorized struct{}
+
+func (*SetScheduleEnabledUnauthorized) setScheduleEnabledRes() {}
 
 // UpdateScheduleBadRequest is response for UpdateSchedule operation.
 type UpdateScheduleBadRequest struct{}
