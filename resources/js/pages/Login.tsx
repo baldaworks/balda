@@ -18,7 +18,7 @@ export default function Login({ message, options }: Props) {
             const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.publicKey);
             const credential = await navigator.credentials.get({ publicKey });
             if (!(credential instanceof PublicKeyCredential)) throw new Error();
-            router.post('/login/verify', { assertion: JSON.parse(JSON.stringify(credential.toJSON())) }, {
+            router.post('/login/verify', { assertion: JSON.stringify(credential.toJSON()) }, {
                 onFinish: () => setBusy(false),
             });
         } catch {

@@ -63,7 +63,7 @@ func (b backend) login(r *web.Request) *web.Response {
 }
 func (b backend) verify(r *web.Request) *web.Response {
 	var input struct {
-		Assertion coreapi.VerifyRequestAssertion `json:"assertion"`
+		Assertion string `json:"assertion"`
 	}
 	if err := r.BindInto(&input); err != nil {
 		return web.Abort(400)
@@ -72,7 +72,11 @@ func (b backend) verify(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(503)
 	}
-	req := &coreapi.VerifyRequest{Browser: r.Session().ID(), Csrf: r.Session().Token(), Transaction: sessionString(r, "transaction"), Assertion: input.Assertion}
+	var assertion coreapi.VerifyRequestAssertion
+	if len(input.Assertion) > 128<<10 || json.Unmarshal([]byte(input.Assertion), &assertion) != nil || len(assertion) == 0 {
+		return web.Abort(400)
+	}
+	req := &coreapi.VerifyRequest{Browser: r.Session().ID(), Csrf: r.Session().Token(), Transaction: sessionString(r, "transaction"), Assertion: assertion}
 	r.Session().Forget("transaction", "mfaOptions")
 	res, err := client.VerifySession(r, req)
 	if err != nil {
