@@ -51,17 +51,7 @@ func (b backend) account(r *web.Request) *web.Response {
 		props := inertia.Props{
 			"profile": inertia.Props{"username": account.Username, "display_name": account.DisplayName, "role": account.Role, "bindings": account.Bindings},
 		}
-		rows := make([]inertia.Props, 0, len(account.Sessions))
-		for _, session := range account.Sessions {
-			rows = append(rows, inertia.Props{
-				"id": session.ID, "current": session.Current,
-				"created_at":   utcTime(coreapi.NewOptDateTime(session.CreatedAt)),
-				"last_seen_at": utcTime(coreapi.NewOptDateTime(session.LastSeenAt)),
-				"expires_at":   utcTime(coreapi.NewOptDateTime(session.ExpiresAt)),
-				"device":       session.Device, "peer": session.Peer, "assurance": session.Assurance,
-			})
-		}
-		props["sessions"] = rows
+		props["sessions"] = projectSessions(account.Sessions)
 		if next := account.NextSession.Or(""); next != "" {
 			props["next"] = accountPath + "?after_session=" + url.QueryEscape(next)
 		}
@@ -245,4 +235,18 @@ func (b backend) disablePasskey(r *web.Request) *web.Response {
 		}
 	}
 	return web.Redirect(accountPath).WithError("passkey", "The passkey could not be disabled. Review your account and try again.")
+}
+
+func projectSessions(sessions []coreapi.AccountSession) []inertia.Props {
+	rows := make([]inertia.Props, 0, len(sessions))
+	for _, session := range sessions {
+		rows = append(rows, inertia.Props{
+			"id": session.ID, "current": session.Current,
+			"created_at":   utcTime(coreapi.NewOptDateTime(session.CreatedAt)),
+			"last_seen_at": utcTime(coreapi.NewOptDateTime(session.LastSeenAt)),
+			"expires_at":   utcTime(coreapi.NewOptDateTime(session.ExpiresAt)),
+			"device":       session.Device, "peer": session.Peer, "assurance": session.Assurance,
+		})
+	}
+	return rows
 }
