@@ -340,7 +340,7 @@ func freshLifetimeIncumbentRecordMatches(record baldastate.SessionRecord, operat
 		record.RuntimeGeneration == operation.ExpectedGeneration && record.RuntimeSnapshotID != "" &&
 		(operation.Kind == string(baldastate.RuntimeOperationKindLifetimePreference) || record.RuntimeSnapshotID == operation.TargetSnapshotID) &&
 		record.ProviderBindingJSON == expectedBinding && record.EffectiveModel == expectedModel &&
-		(operation.Kind != string(baldastate.RuntimeOperationKindLifetimePreference) || sameOptionalModel(record.RequestedModel, operation.TargetRequestedModel))
+		(operation.ExpectedProviderBindingJSON != "" || operation.Kind != string(baldastate.RuntimeOperationKindLifetimePreference) || sameOptionalModel(record.RequestedModel, operation.TargetRequestedModel))
 }
 
 func freshLifetimeRecoveryRecordMatches(record baldastate.SessionRecord, operation baldastate.RuntimeOperationRecord) bool {
@@ -357,11 +357,16 @@ func freshLifetimeRecoveryRecordMatches(record baldastate.SessionRecord, operati
 }
 
 func freshLifetimeValueMatches(value runtimeSlotValue, record baldastate.SessionRecord, operation baldastate.RuntimeOperationRecord) bool {
+	binding, model := operation.ExpectedProviderBindingJSON, operation.ExpectedEffectiveModel
+	if binding == "" {
+		binding, model = operation.TargetProviderBindingJSON, operation.TargetModel
+	}
+
 	return value.archiveID == operation.ExpectedArchiveID && value.generation == operation.ExpectedGeneration &&
 		value.runtime.RuntimeSnapshotID != "" &&
 		(operation.Kind == string(baldastate.RuntimeOperationKindLifetimePreference) || value.runtime.RuntimeSnapshotID == operation.TargetSnapshotID) &&
 		(record.ArchiveID != operation.ExpectedArchiveID || value.runtime.RuntimeSnapshotID == record.RuntimeSnapshotID) &&
-		value.runtime.ProviderBindingJSON == operation.TargetProviderBindingJSON && value.effectiveModel == operation.TargetModel &&
+		value.runtime.ProviderBindingJSON == binding && value.effectiveModel == model &&
 		value.userID == record.UserID && value.sessionID != operation.TargetArchiveID
 }
 

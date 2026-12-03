@@ -242,6 +242,17 @@ func (s *sqlChatArchiveStore) Activate(ctx context.Context, token string, live *
 		if err := s.upsertLive(ctx, tx, bound); err != nil {
 			return rec, err
 		}
+		if i.Kind == chatarchivecmd.KindFresh && i.OldID != "" {
+			// Publish the journaled preference alongside the new archive and generation.
+			_, err := tx.ExecContext(ctx, s.users.bind(`UPDATE balda_session_metadata SET requested_model=?
+                WHERE session_id=? AND EXISTS (SELECT 1 FROM balda_runtime_operations
+                WHERE session_id=? AND expected_archive_id=? AND target_archive_id=?
+                AND kind='lifetime_preference' AND state='applying' AND expected_provider_binding_json<>'')`),
+				bound.RequestedModel, bound.SessionID, bound.SessionID, i.OldID, rec.ID)
+			if err != nil {
+				return rec, archiveError(ctx, err)
+			}
+		}
 	}
 	i.BindingFingerprint = fingerprint
 	i.Outcome = chatarchivecmd.OutcomeCompleted

@@ -127,8 +127,9 @@ func (m *Manager) describeSessionConfiguration(ctx context.Context, request Sess
 	return summary, nil
 }
 
-// currentSessionSnapshotSelector selects a retained catalog ID without runtime construction.
-type currentSessionSnapshotSelector interface {
+// currentSessionRuntimeSelector selects the active catalog and provider graph without runtime construction.
+type currentSessionRuntimeSelector interface {
+	CurrentSessionProvider(ctx context.Context) (string, string, error)
 	CurrentSessionSnapshot(ctx context.Context, workspaceDir string) (string, error)
 }
 

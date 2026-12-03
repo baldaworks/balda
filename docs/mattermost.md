@@ -182,8 +182,8 @@ resets the session.
 
 Bare `/reset` and `/new` (or `/balda reset` and `/balda new`) queue a new empty
 local conversation. At the FIFO boundary they select current catalog capabilities
-while preserving the exact provider binding, optional requested model preference
-and workspace. Active model state is unknown
+and the active provider revision and model for the same workspace.
+A manual model selection is cleared. Active model state is unknown
 until later provider attachment or execution.
 Provider use remains lazy, and success does not promise remote-history deletion.
 

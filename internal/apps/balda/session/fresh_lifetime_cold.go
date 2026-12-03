@@ -2,7 +2,8 @@ package session
 
 import (
 	"context"
-	"encoding/json"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
+
 	"errors"
 	"math"
 	"os"
@@ -10,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
-	"github.com/baldaworks/balda/internal/apps/balda/providers"
+
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	adksession "google.golang.org/adk/v2/session"
@@ -37,12 +38,8 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 		record.ProviderBindingJSON == "" || record.RuntimeGeneration == math.MaxUint64 {
 		return nil, freshLifetimeUnavailable(), err
 	}
-	canonicalBinding, err := providers.CanonicalBindingJSON(record.ProviderBindingJSON)
-	if err != nil || canonicalBinding != record.ProviderBindingJSON {
-		return nil, freshLifetimeUnavailable(), err
-	}
-	var binding providers.Binding
-	if err := json.Unmarshal([]byte(canonicalBinding), &binding); err != nil {
+	canonical, err := providers.CanonicalBindingJSON(record.ProviderBindingJSON)
+	if err != nil || canonical != record.ProviderBindingJSON {
 		return nil, freshLifetimeUnavailable(), err
 	}
 	agentName := strings.TrimSpace(record.AgentName)
@@ -87,50 +84,23 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 		return nil, freshLifetimeUnavailable(), nil
 	}
 	service, appName := localBuilder.RuntimeSessionService(), baldaRuntimeAppName
-	selector, ok := m.runtimeManager.(currentSessionSnapshotSelector)
-	if !ok {
-		return nil, freshLifetimeUnavailable(), nil
-	}
-	snapshotID, err := selector.CurrentSessionSnapshot(ctx, workspaceDir)
-	if err != nil || snapshotID == "" {
+	operation, err := m.selectFreshLifetimeIntent(ctx, request, record, workspaceDir)
+	if err != nil {
 		return nil, freshLifetimeUnavailable(), err
 	}
-	targetBinding := record.ProviderBindingJSON
-	if resolver, ok := m.runtimeManager.(interface {
-		FreshLifetimeBinding(binding string) (string, error)
-	}); ok {
-		targetBinding, err = resolver.FreshLifetimeBinding(targetBinding)
-		if err != nil {
-			return nil, freshLifetimeUnavailable(), err
-		}
-	}
 	configuration, err := m.describeSessionConfiguration(ctx, SessionRuntimeRequest{
-		WorkspaceDir: workspaceDir, RuntimeSnapshotID: snapshotID,
-		ProviderBindingJSON: targetBinding, ModelOverride: cloneOptionalModel(record.RequestedModel),
+		WorkspaceDir: workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
+		ProviderBindingJSON: operation.TargetProviderBindingJSON,
 	})
 	if err != nil {
 		return nil, freshLifetimeUnavailable(), err
 	}
-	configuration.RequestedModel = cloneOptionalModel(record.RequestedModel)
+	configuration.RequestedModel = nil
 	configurationJSON, err := encodeConfigurationSummary(configuration)
 	if err != nil {
 		return nil, freshLifetimeUnavailable(), err
 	}
-	operation := baldastate.RuntimeOperationRecord{
-		OperationID: request.OperationID, SessionID: record.SessionID, InputHash: request.InputHash,
-		Kind: string(baldastate.RuntimeOperationKindLifetimePreference), State: baldastate.RuntimeOperationPrepared,
-		ExpectedArchiveID: record.ArchiveID, ExpectedGeneration: record.RuntimeGeneration,
-		TargetArchiveID: deterministicFreshLifetimeID(request), TargetSnapshotID: snapshotID,
-		TargetProviderBindingJSON: targetBinding, TargetConfigurationSummaryJSON: configurationJSON,
-		TargetModel:          record.EffectiveModel,
-		TargetRequestedModel: cloneOptionalModel(record.RequestedModel), CreatedAt: m.currentTime().UTC(),
-	}
-	if targetBinding != record.ProviderBindingJSON {
-		operation.ExpectedProviderBindingJSON = record.ProviderBindingJSON
-		operation.ExpectedEffectiveModel = record.EffectiveModel
-		operation.TargetModel, _ = restoreFallbackModelProjection(record.RequestedModel, configuration.ConfiguredModel)
-	}
-	operation.UpdatedAt = operation.CreatedAt
+	operation.TargetConfigurationSummaryJSON = configurationJSON
 	expected := operation
 	operation, err = m.runtimeOperations.Begin(ctx, operation)
 	if err != nil {
@@ -149,7 +119,7 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 		}
 		_, result, err = m.rollbackFreshLifetimeRecord(ctx, record, operation, service, appName)
 		resultErr = errors.Join(resultErr, err)
-		m.endSessionHooksForRuntime(context.WithoutCancel(ctx), topic, operation.TargetArchiveID, binding.RootProviderID)
+		m.endSessionHooksForRuntime(context.WithoutCancel(ctx), topic, operation.TargetArchiveID, configuration.ProviderID)
 	}()
 	intent, err := m.beginFreshLifetimeArchive(ctx, old, operation)
 	if err != nil {
@@ -165,7 +135,7 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	if errors.Is(err, adksession.ErrNotFound) {
 		// The target is created only after its startup gate. Applying recovery
 		// can therefore validate its existence without repeating this hook.
-		if err := m.startSessionHooksForRuntime(ctx, topic, operation.TargetArchiveID, binding.RootProviderID, sessionHookStartup); err != nil {
+		if err := m.startSessionHooksForRuntime(ctx, topic, operation.TargetArchiveID, configuration.ProviderID, sessionHookStartup); err != nil {
 			return nil, freshLifetimeUnavailable(), err
 		}
 		_, createErr := localBuilder.CreateFreshLocalSession(ctx, agentName, record.UserID, operation.TargetArchiveID, workspaceDir,
@@ -188,7 +158,7 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	}
 	return &PreparedFreshLifetime{
 		request: request, operation: operation, archiveToken: intent.Token, ownsPreparation: true,
-		activation: activation, coldTopic: topic, coldProviderID: binding.RootProviderID, predecessor: &record,
+		activation: activation, coldTopic: topic, coldProviderID: configuration.ProviderID, predecessor: &record,
 	}, FreshLifetimeResult{}, nil
 }
 

@@ -424,7 +424,7 @@ Its last secret-free result remains visible for the exact revision until the
 Balda process restarts. Backoffice OAuth status and actions apply only to eligible managed
 HTTP/SSE definitions with OAuth enabled. Provider targets apply when a session
 is created or explicitly replaced through `/reset` or `/new`. The latter selects
-current catalog targets under the preserved provider binding when its FIFO
+current catalog targets using the current provider binding when its FIFO
 boundary runs, then freezes them for retry/restart.
 When a provider pool is selected, its MCP selection also applies to that pool's
 members for that runtime. It does not change the shared member configuration or
@@ -467,7 +467,7 @@ provider has recorded pending creation, remote acceptance is unknown. Balda
 publishes one failed final with explicit recovery advice; ordinary resending
 cannot clear that fence. Choose `/reset` or `/new` to start a new local
 conversation at the same chat/topic through its normal FIFO boundary. This
-preserves the exact provider binding, requested model preference and workspace,
+keeps the workspace, selects the active provider and model, clears the previous model preference,
 selects current eligible catalog capabilities, and does not confirm deletion of
 remote history. It neither resets automatically nor increases the timeout.
 A later message against the retained fence returns the same protected outcome

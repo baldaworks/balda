@@ -189,9 +189,9 @@ func (a SessionRuntimeManagerAdapter) CurrentSessionSnapshot(ctx context.Context
 	return a.Manager.CurrentSessionSnapshot(ctx, workspaceDir)
 }
 
-// FreshLifetimeBinding resolves the graph for a new lifetime.
-func (a SessionRuntimeManagerAdapter) FreshLifetimeBinding(binding string) (string, error) {
-	return a.Manager.FreshLifetimeBinding(binding)
+// CurrentSessionProvider resolves the active graph for new sessions.
+func (a SessionRuntimeManagerAdapter) CurrentSessionProvider(ctx context.Context) (string, string, error) {
+	return a.Manager.CurrentSessionProvider(ctx)
 }
 
 // DescribeSessionConfiguration forwards the metadata-only retained descriptor.

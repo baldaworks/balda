@@ -316,31 +316,6 @@ func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error
 	return compiled, nil
 }
 
-// RefreshConfiguredBinding updates file-configured fingerprints for a new lifetime.
-// Managed revisions stay pinned. Restore still checks the complete graph.
-func (s *Service) RefreshConfiguredBinding(raw string) (string, error) {
-	var binding Binding
-	if err := json.Unmarshal([]byte(raw), &binding); err != nil {
-		return "", err
-	}
-	for i, entry := range binding.Entries {
-		if entry.Source != SourceConfigured {
-			continue
-		}
-		cfg, ok := s.configured[entry.ProviderID]
-		if !ok {
-			return "", ErrUnavailable
-		}
-		revision, err := configuredFingerprint(cfg)
-		if err != nil {
-			return "", err
-		}
-		binding.Entries[i].RevisionID = revision
-	}
-	encoded, err := json.Marshal(binding)
-	return string(encoded), err
-}
-
 func (s *Service) makeRevision(id string, cfg agentconfig.Config, edit ProtectedEdit, current *Revision) (Revision, error) {
 	if err := validateID(id); err != nil {
 		return Revision{}, err

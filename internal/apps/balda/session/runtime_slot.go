@@ -316,12 +316,12 @@ func (s *RuntimeSlot) independentLifetimeSuccessor(runtime *BuiltRuntime, sess a
 		strings.TrimSpace(archiveID) == "" || sess.ID() != archiveID || sess.ID() == s.value.sessionID ||
 		runtime.AppName != s.value.appName || sess.AppName() != s.value.appName || sess.UserID() != s.value.userID ||
 		strings.TrimSpace(runtime.RuntimeSnapshotID) == "" ||
-		runtime.ProviderBindingJSON != s.value.runtime.ProviderBindingJSON ||
+		runtime.ProviderID == "" ||
 		sess.Events() == nil || sess.Events().Len() != 0 {
 		return nil, ErrRuntimePublicationInvalid
 	}
 	return newRuntimeSlot(runtimeSlotConfig{
-		runtime: runtime, session: sess, providerID: s.value.providerID,
+		runtime: runtime, session: sess, providerID: runtime.ProviderID,
 		archiveID: archiveID, generation: s.value.generation + 1,
 		effectiveModel: effectiveModel, outcome: outcome,
 	}), nil

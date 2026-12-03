@@ -171,24 +171,13 @@ func (m *Manager) PrepareFreshLifetime(ctx context.Context, request FreshLifetim
 		record.RuntimeSnapshotID != value.runtime.RuntimeSnapshotID || record.ProviderBindingJSON != value.runtime.ProviderBindingJSON {
 		return nil, freshLifetimeUnavailable(), nil
 	}
-	projection, projectedRequested := restoreFallbackModelProjection(record.RequestedModel, value.runtime.RecipeModel)
-	if !sameOptionalModel(projectedRequested, record.RequestedModel) || projection != value.effectiveModel {
-		return nil, freshLifetimeUnavailable(), nil
-	}
-
 	operation := existing
 	ownsPreparation := !found
 	if !found {
-		selector, ok := m.runtimeManager.(currentSessionSnapshotSelector)
-		if !ok {
-			return nil, freshLifetimeUnavailable(), nil
+		operation, err = m.selectFreshLifetimeIntent(ctx, request, record, topic.workspaceDir)
+		if err != nil {
+			return nil, freshLifetimeUnavailable(), err
 		}
-		snapshotID, selectErr := selector.CurrentSessionSnapshot(ctx, topic.workspaceDir)
-		if selectErr != nil || strings.TrimSpace(snapshotID) == "" {
-			return nil, freshLifetimeUnavailable(), selectErr
-		}
-		operation = freshLifetimeIntent(request, value, record.RequestedModel, projection, m.currentTime())
-		operation.TargetSnapshotID = snapshotID
 		operation, err = m.runtimeOperations.Begin(ctx, operation)
 		if err != nil {
 			operation, found, err = m.readFreshLifetimeOperation(ctx, request.OperationID)
@@ -213,9 +202,8 @@ func (m *Manager) PrepareFreshLifetime(ctx context.Context, request FreshLifetim
 		result, resultErr := freshLifetimeRecoveryRequired()
 		return nil, result, resultErr
 	}
-	expected := freshLifetimeIntent(request, value, record.RequestedModel, projection, operation.CreatedAt)
-	expected.TargetSnapshotID = operation.TargetSnapshotID
-	if operation.State != baldastate.RuntimeOperationPrepared || operation.TargetSnapshotID == "" || !samePublicationIntent(operation, expected) {
+	if operation.State != baldastate.RuntimeOperationPrepared || operation.TargetSnapshotID == "" ||
+		operation.TargetArchiveID != deterministicFreshLifetimeID(request) || !freshLifetimeIncumbentRecordMatches(record, operation) {
 		topic.fenceRuntimeRecovery()
 		result, resultErr := freshLifetimeRecoveryRequired()
 		return nil, result, resultErr
@@ -620,18 +608,31 @@ func (m *Manager) abortFreshLifetime(ctx context.Context, prepared *PreparedFres
 	return result, err
 }
 
-func freshLifetimeIntent(request FreshLifetimeRequest, value runtimeSlotValue, requested *string, projection string, at time.Time) baldastate.RuntimeOperationRecord {
-	at = at.UTC()
-	targetID := deterministicFreshLifetimeID(request)
+func (m *Manager) selectFreshLifetimeIntent(ctx context.Context, request FreshLifetimeRequest, record baldastate.SessionRecord, workspace string) (baldastate.RuntimeOperationRecord, error) {
+	selector, ok := m.runtimeManager.(currentSessionRuntimeSelector)
+	if !ok {
+		return baldastate.RuntimeOperationRecord{}, ErrRuntimeUnavailable
+	}
+	snapshot, err := selector.CurrentSessionSnapshot(ctx, workspace)
+	if err != nil {
+		return baldastate.RuntimeOperationRecord{}, err
+	}
+	if strings.TrimSpace(snapshot) == "" {
+		return baldastate.RuntimeOperationRecord{}, ErrRuntimeUnavailable
+	}
+	binding, model, err := selector.CurrentSessionProvider(ctx)
+	if err != nil {
+		return baldastate.RuntimeOperationRecord{}, err
+	}
+	at := m.currentTime().UTC()
 	return baldastate.RuntimeOperationRecord{
 		OperationID: request.OperationID, SessionID: request.SessionID, InputHash: request.InputHash,
 		Kind: string(baldastate.RuntimeOperationKindLifetimePreference), State: baldastate.RuntimeOperationPrepared,
-		ExpectedArchiveID: value.archiveID, ExpectedGeneration: value.generation,
-		TargetArchiveID: targetID, TargetSnapshotID: value.runtime.RuntimeSnapshotID,
-		TargetProviderBindingJSON: value.runtime.ProviderBindingJSON, TargetModel: projection,
-		TargetRequestedModel: cloneOptionalModel(requested),
-		CreatedAt:            at, UpdatedAt: at,
-	}
+		ExpectedArchiveID: record.ArchiveID, ExpectedGeneration: record.RuntimeGeneration,
+		ExpectedProviderBindingJSON: record.ProviderBindingJSON, ExpectedEffectiveModel: record.EffectiveModel,
+		TargetArchiveID: deterministicFreshLifetimeID(request), TargetSnapshotID: snapshot, TargetProviderBindingJSON: binding, TargetModel: model,
+		CreatedAt: at, UpdatedAt: at,
+	}, nil
 }
 
 func deterministicFreshLifetimeID(request FreshLifetimeRequest) string {
@@ -801,9 +802,8 @@ func freshLifetimeCandidateMatches(incumbent, candidate *RuntimeSlot, operation 
 	left, right := incumbent.value, candidate.value
 	return right.runtime.RuntimeBaseToken != 0 && right.runtime.RuntimeBaseToken != left.runtime.RuntimeBaseToken &&
 		right.runtime.RuntimeSnapshotID == operation.TargetSnapshotID &&
-		right.runtime.ProviderBindingJSON == left.runtime.ProviderBindingJSON &&
-		right.runtime.RecipeModel == operation.TargetModel && right.runtime.ProviderID == left.providerID &&
-		right.providerID == left.providerID &&
+		right.runtime.ProviderBindingJSON == operation.TargetProviderBindingJSON &&
+		right.runtime.RecipeModel == operation.TargetModel && right.runtime.ProviderID == right.providerID &&
 		right.sessionID == operation.TargetArchiveID && right.appName == left.appName && right.userID == left.userID &&
 		freshLifetimeSessionMatches(right.session, left.appName, left.userID, operation.TargetArchiveID, operation.SessionID)
 }

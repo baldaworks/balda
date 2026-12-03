@@ -14,12 +14,12 @@ func TestFreshLifetimeUserDocs(t *testing.T) {
 		path string
 		want []string
 	}{
-		{path: "README.md", want: []string{"`/reset` and `/new`", "empty local conversation", "provider binding", "requested model preference", "active model remains unknown", "capabilities"}},
-		{path: "docs/commands.md", want: []string{"### `/reset` and `/new`", "Both commands are bare", "local logical isolation", "optional requested model preference", "active model is", "unknown", "does not physically delete remote", "Provider-native state is created lazily", "outcome is unconfirmed", "`/status` before retrying"}},
+		{path: "README.md", want: []string{"`/reset` and `/new`", "empty local conversation", "provider revision and model", "manual model selection is cleared", "active model remains unknown", "capabilities"}},
+		{path: "docs/commands.md", want: []string{"### `/reset` and `/new`", "Both commands are bare", "local logical isolation", "clears any previous manual model selection", "active model is", "unknown", "does not physically delete remote", "Provider-native state is created lazily", "outcome is unconfirmed", "`/status` before retrying"}},
 		{path: "docs/slack.md", want: []string{"`/balda reset` and `/balda new`", "remote-history deletion"}},
 		{path: "docs/zulip-webhook.md", want: []string{"`/reset` and `/new` accept no arguments", "local logical", "remote provider history"}},
 		{path: "docs/mattermost.md", want: []string{"Bare `/reset` and `/new`", "remote-history deletion"}},
-		{path: "internal/apps/balda/catalogapp/builtin/balda-system/references/sessions-and-tools.md", want: []string{"`/reset` and `/new` wait behind", "new empty local lifetime", "requested model preference", "Active model observation remains unknown", "provider use stays lazy"}},
+		{path: "internal/apps/balda/catalogapp/builtin/balda-system/references/sessions-and-tools.md", want: []string{"`/reset` and `/new` wait behind", "new empty local lifetime", "clear the previous manual model selection", "Active model observation remains unknown", "provider use stays lazy"}},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {

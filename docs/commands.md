@@ -124,13 +124,12 @@ snapshot exists, Balda says so. It does not query a provider or start a turn.
 ### `/reset` and `/new`
 
 These aliases queue one fresh-lifetime boundary behind active and already queued
-session work. On success Balda keeps the stable session and locator, preserves
-the exact provider binding, optional requested model preference, and workspace, and
+session work. On success Balda keeps the stable session and locator, retains the workspace, and
 publishes a new empty local conversation/archive identity. When that FIFO boundary
 runs, it selects the current eligible catalog of MCP, skills, commands and enabled
-plugin contributions for the same workspace. Provider configuration and reasoning
-settings remain pinned; the command does not reload those defaults. The operation
-freezes its selected catalog for retry/restart, and terminal replay returns the
+plugin contributions for the same workspace. Balda selects the active provider graph with its model and reasoning
+settings and clears any previous manual model selection. The operation
+freezes its selected runtime and catalog for retry/restart, and terminal replay returns the
 existing result without selecting again. The prior local
 context is no longer addressable through that session. The active model is
 unknown until a later provider attachment or execution supplies valid evidence.

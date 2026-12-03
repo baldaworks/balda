@@ -14,11 +14,11 @@ import (
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
 	"github.com/baldaworks/balda/internal/apps/balda/lifetimeapp"
-	"github.com/baldaworks/balda/internal/apps/balda/providers"
+
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
-	"github.com/baldaworks/runtime/v2/agentconfig"
+
 	"github.com/rs/zerolog"
 	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
@@ -29,7 +29,7 @@ const freshLifetimeCurrentSnapshot = "catalog-B"
 
 type freshLifetimeRuntimeManager struct {
 	runtime         *baldasession.BuiltRuntime
-	providers       *providers.Service
+	activeBinding   string
 	currentSnapshot string
 	selections      atomic.Int32
 	calls           atomic.Int32
@@ -69,15 +69,15 @@ func (m *freshLifetimeRuntimeManager) CurrentSessionSnapshot(context.Context, st
 	return m.runtime.RuntimeSnapshotID, nil
 }
 
-func (m *freshLifetimeRuntimeManager) FreshLifetimeBinding(binding string) (string, error) {
-	if m.providers == nil {
-		return binding, nil
+func (m *freshLifetimeRuntimeManager) CurrentSessionProvider(context.Context) (string, string, error) {
+	if m.activeBinding != "" {
+		return m.activeBinding, "model-current", nil
 	}
-	return m.providers.RefreshConfiguredBinding(binding)
+	return m.runtime.ProviderBindingJSON, m.runtime.RecipeModel, nil
 }
 
 func (m *freshLifetimeRuntimeManager) DescribeSessionConfiguration(_ context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
-	if m.providers != nil && request.ProviderBindingJSON == m.runtime.ProviderBindingJSON {
+	if m.activeBinding != "" && request.ProviderBindingJSON == m.runtime.ProviderBindingJSON {
 		return sessioncmd.ConfigurationSummary{}, errors.New("obsolete configured provider revision")
 	}
 	return sessioncmd.ConfigurationSummary{
@@ -190,7 +190,7 @@ func TestColdFreshLifetimeUsesProductionAdapterWithoutProviderRuntime(t *testing
 	runtimeManager.builds.Store(0)
 	runtimeCalls := runtimeManager.calls.Load()
 
-	runtimeManager.providers = providers.New(map[string]agentconfig.Config{freshLifetimeIntegrationProviderID: {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "model-current"}}}, nil, nil)
+	runtimeManager.activeBinding = `{"RootProviderID":"provider","Entries":[{"ProviderID":"provider","Source":"managed","RevisionID":"admin-selected"}],"Reproducible":true,"Warnings":null}`
 	cold := newManager()
 	t.Cleanup(func() { _ = cold.Stop(context.Background()) })
 	request := baldasession.FreshLifetimeRequest{

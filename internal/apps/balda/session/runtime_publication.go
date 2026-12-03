@@ -273,7 +273,7 @@ func runtimeCandidateMatches(
 		targetBinding = incumbentValue.runtime.ProviderBindingJSON
 	}
 	targetModel := intent.TargetModel
-	if targetModel == "" {
+	if targetModel == "" && intent.ExpectedProviderBindingJSON == "" {
 		targetModel = incumbentValue.effectiveModel
 	}
 	return candidateValue.generation == intent.ExpectedGeneration+1 &&

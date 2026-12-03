@@ -180,8 +180,8 @@ closes. Commands do not acquire MCP or construct a per-turn provider runtime.
 A catalog refresh cannot change an active lifetime. `/reset` and `/new` select
 the current effective catalog when their existing FIFO replacement callback runs,
 after active and prior work. That one snapshot supplies commands, skills, MCP and
-enabled plugin contributions for the same workspace. The exact provider binding,
-configuration/reasoning, requested model preference and workspace remain unchanged.
+enabled plugin contributions for the same workspace. The replacement selects the current provider graph, model and reasoning settings
+and clears the previous lifetime’s manual model preference.
 The selected target is frozen in the existing operation journal before candidate
 construction; retry/restart reuses it, and a duplicate terminal callback reads the
 existing receipt. Ingress and CommandActor retain their command-envelope snapshot;

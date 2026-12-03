@@ -63,8 +63,8 @@ with a teammate. For a focused topic or a longer goal:
 ```
 
 Use `/cancel` to stop the current turn. `/reset` and `/new` queue a fresh,
-empty local conversation with current capabilities while keeping the exact
-provider binding, optional requested model preference, and workspace. The active model remains unknown
+empty local conversation in the same workspace using the current catalog, provider revision and model.
+A previous manual model selection is cleared. The active model remains unknown
 until later provider attachment or execution.
 The reset notice reports committed provider/configured-model/reasoning/MCP facts and labels a requested
 model separately; it does not present those facts as an active runtime observation.

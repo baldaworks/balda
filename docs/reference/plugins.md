@@ -47,8 +47,8 @@ processes.
 
 Management does not reset existing sessions or change their pins. New sessions
 select the current catalog. `/reset` and `/new` start an empty local conversation
-with current eligible catalog capabilities selected at their FIFO boundary, while
-retaining the exact provider/configuration, requested model and workspace. A failed
+with current eligible catalog capabilities selected at their FIFO boundary, using
+the active provider and model for the same workspace. A failed
 restore can replace the saved ADK session with current capabilities as described
 below.
 
