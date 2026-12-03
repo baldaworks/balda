@@ -56,10 +56,7 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 	if err != nil {
 		return nil, err
 	}
-	service, err := security.NewService(store, security.Config{
-		AccessTTL: config.Server.AccessTokenTTL, RefreshTTL: config.Server.RefreshTokenTTL,
-		Origin: config.Server.PublicURL, CeremonyTTL: config.Server.CeremonyTTL,
-	})
+	service, err := newSecurityService(store, config.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -822,5 +819,12 @@ func securityHeaders(next http.Handler, basePath string) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		next.ServeHTTP(w, r)
+	})
+}
+
+func newSecurityService(store usercmd.Store, server ResolvedServerConfig) (*security.Service, error) {
+	return security.NewService(store, security.Config{
+		AccessTTL: server.AccessTokenTTL, RefreshTTL: server.RefreshTokenTTL,
+		Origin: server.PublicURL, CeremonyTTL: server.CeremonyTTL,
 	})
 }

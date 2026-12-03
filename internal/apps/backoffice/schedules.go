@@ -81,7 +81,7 @@ func (a *httpApp) schedulesView(r *http.Request, p security.Principal) (webui.Pa
 	}
 	id := r.PathValue("schedule_id")
 	if id != "" {
-		item, err := a.schedules.Get(r.Context(), id, a.scheduleAuthority(p))
+		item, err := a.schedules.Get(r.Context(), id, scheduleAuthority(p))
 		if err != nil {
 			return page, err
 		}
@@ -96,7 +96,7 @@ func (a *httpApp) schedulesView(r *http.Request, p security.Principal) (webui.Pa
 		if err != nil {
 			return page, err
 		}
-		runs, err := a.schedules.History(r.Context(), id, beforeAt, beforeID, scheduleHistoryPageSize+1, a.scheduleAuthority(p))
+		runs, err := a.schedules.History(r.Context(), id, beforeAt, beforeID, scheduleHistoryPageSize+1, scheduleAuthority(p))
 		if err != nil {
 			return page, err
 		}
@@ -111,7 +111,7 @@ func (a *httpApp) schedulesView(r *http.Request, p security.Principal) (webui.Pa
 			page.Schedules.Editor.Runs = append(page.Schedules.Editor.Runs, view)
 		}
 		if runID := r.URL.Query().Get("run_id"); runID != "" {
-			detail, err := a.schedules.RunDetail(r.Context(), id, runID, a.scheduleAuthority(p))
+			detail, err := a.schedules.RunDetail(r.Context(), id, runID, scheduleAuthority(p))
 			if err != nil {
 				return page, err
 			}
@@ -120,7 +120,7 @@ func (a *httpApp) schedulesView(r *http.Request, p security.Principal) (webui.Pa
 		page.Schedules.Editor.HistoryLoaded = true
 		return page, nil
 	}
-	items, err := a.schedules.InventoryByFilter(r.Context(), a.scheduleAuthority(p), schedulecmd.InventoryFilter(selected))
+	items, err := a.schedules.InventoryByFilter(r.Context(), scheduleAuthority(p), schedulecmd.InventoryFilter(selected))
 	if err != nil {
 		return page, err
 	}
@@ -147,7 +147,7 @@ func scheduleHistoryCursor(query url.Values) (time.Time, string, error) {
 	return beforeAt.UTC(), query.Get("before_id"), nil
 }
 
-func (a *httpApp) scheduleAuthority(p security.Principal) schedulecmd.Authority {
+func scheduleAuthority(p security.Principal) schedulecmd.Authority {
 	return schedulecmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
@@ -167,7 +167,7 @@ func (a *httpApp) scheduleMutation(w http.ResponseWriter, r *http.Request) (url.
 		a.scheduleError(w, r, page, schedulecmd.ErrForbidden)
 		return nil, page, schedulecmd.Authority{}, false
 	}
-	return form, page, a.scheduleAuthority(p), true
+	return form, page, scheduleAuthority(p), true
 }
 
 func (a *httpApp) scheduleCreate(w http.ResponseWriter, r *http.Request) {
@@ -224,7 +224,7 @@ func (a *httpApp) scheduleRunNow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request := schedulecmd.RunNow{ID: r.PathValue("schedule_id"), RequestKey: form.Get("request_key"),
-		ConfirmDisabled: form.Get("confirm_disabled") == checkedFormValue, Authority: a.scheduleAuthority(p)}
+		ConfirmDisabled: form.Get("confirm_disabled") == checkedFormValue, Authority: scheduleAuthority(p)}
 	if scheduleRunRequestKey.MatchString(request.RequestKey) {
 		page.Schedules.Editor.RunRequestKey = request.RequestKey
 	}

@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: Balda Core API
+  version: 1.0.0
+servers:
+  - url: /api/core/v1
+security:
+  - bearer: []
+paths:
+  /schedules:
+    get:
+      operationId: listSchedules
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [all, active, disabled]
+            default: all
+        - name: sort
+          in: query
+          schema:
+            type: string
+            description: Direction of sorting by schedule ID
+            enum: [asc, desc]
+            default: asc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Matching schedules in stable ID order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Schedule'
+                  total:
+                    type: integer
+                    minimum: 0
+        '400':
+          description: Invalid query parameters
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions
+        '503':
+          description: Schedule inventory unavailable
+  /schedules/{id}:
+    get:
+      operationId: getSchedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Schedule details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+        '401':
+          description: Missing, expired or revoked credential
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Unknown schedule
+        '503':
+          description: Schedule inventory unavailable
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Schedule:
+      type: object
+      required: [id, cron, state]
+      properties:
+        id:
+          type: string
+        cron:
+          type: string
+        state:
+          type: string
+          enum: [active, disabled]

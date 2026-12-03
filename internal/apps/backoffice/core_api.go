@@ -1,0 +1,129 @@
+package backoffice
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/backoffice/security"
+	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/ogen-go/ogen/ogenerrors"
+)
+
+type coreApplication struct {
+	security  *security.Service
+	schedules SchedulesOperations
+}
+
+type authorityKey struct{}
+
+// CoreHandler serves versioned management operations on the shared listener.
+func (r *Runtime) CoreHandler() (http.Handler, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	service, err := newSecurityService(r.provider.Users(), r.config.Server)
+	if err != nil {
+		return nil, err
+	}
+	app := &coreApplication{security: service, schedules: r.schedules}
+	return coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))
+}
+
+func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
+	code := ogenerrors.ErrorCode(err)
+	switch {
+	case errors.Is(err, security.ErrForbidden):
+		code = http.StatusForbidden
+	case errors.Is(err, schedulecmd.ErrUnavailable):
+		code = http.StatusServiceUnavailable
+	}
+	if code == http.StatusUnauthorized {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+	}
+	w.WriteHeader(code)
+}
+
+func (a *coreApplication) HandleBearer(ctx context.Context, _ coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
+	p, err := a.security.ValidateAccess(ctx, b.Token)
+	if err != nil {
+		if errors.Is(err, security.ErrUnauthenticated) || errors.Is(err, security.ErrForbidden) {
+			return nil, err
+		}
+		return nil, schedulecmd.ErrUnavailable
+	}
+	if p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
+		return nil, security.ErrForbidden
+	}
+	return context.WithValue(ctx, authorityKey{}, scheduleAuthority(p)), nil
+}
+
+func projectSchedule(item schedulecmd.Item) coreapi.Schedule {
+	state := coreapi.ScheduleStateDisabled
+	if item.Enabled {
+		state = coreapi.ScheduleStateActive
+	}
+	return coreapi.Schedule{ID: item.Definition.ID, Cron: item.Definition.Cron, State: state}
+}
+
+func (a *coreApplication) GetSchedule(ctx context.Context, params coreapi.GetScheduleParams) (coreapi.GetScheduleRes, error) {
+	authority, ok := ctx.Value(authorityKey{}).(schedulecmd.Authority)
+	if !ok {
+		return &coreapi.GetScheduleUnauthorized{}, nil
+	}
+	if a.schedules == nil {
+		return &coreapi.GetScheduleServiceUnavailable{}, nil
+	}
+	item, err := a.schedules.Get(ctx, params.ID, authority)
+	switch {
+	case errors.Is(err, schedulecmd.ErrForbidden):
+		return &coreapi.GetScheduleForbidden{}, nil
+	case errors.Is(err, schedulecmd.ErrNotFound):
+		return &coreapi.GetScheduleNotFound{}, nil
+	case err != nil:
+		return &coreapi.GetScheduleServiceUnavailable{}, nil
+	case item.Deleted:
+		return &coreapi.GetScheduleNotFound{}, nil
+	}
+	result := projectSchedule(item)
+	return &result, nil
+}
+
+func (a *coreApplication) ListSchedules(ctx context.Context, params coreapi.ListSchedulesParams) (coreapi.ListSchedulesRes, error) {
+	authority, ok := ctx.Value(authorityKey{}).(schedulecmd.Authority)
+	if !ok {
+		return &coreapi.ListSchedulesUnauthorized{}, nil
+	}
+	if a.schedules == nil {
+		return &coreapi.ListSchedulesServiceUnavailable{}, nil
+	}
+	items, err := a.schedules.InventoryByFilter(ctx, authority, schedulecmd.InventoryActive)
+	if errors.Is(err, schedulecmd.ErrForbidden) {
+		return &coreapi.ListSchedulesForbidden{}, nil
+	}
+	if err != nil {
+		return &coreapi.ListSchedulesServiceUnavailable{}, nil
+	}
+	state := params.State.Or(coreapi.ListSchedulesStateAll)
+	rows := make([]coreapi.Schedule, 0, len(items))
+	for _, item := range items {
+		row := projectSchedule(item)
+		if state == coreapi.ListSchedulesStateAll || string(row.State) == string(state) {
+			rows = append(rows, row)
+		}
+	}
+	slices.SortFunc(rows, func(a, b coreapi.Schedule) int { return strings.Compare(a.ID, b.ID) })
+	if params.Sort.Or(coreapi.ListSchedulesSortAsc) == coreapi.ListSchedulesSortDesc {
+		slices.Reverse(rows)
+	}
+	page, size := params.Page.Or(1), params.PerPage.Or(10)
+	total := len(rows)
+	start := total
+	if page-1 <= total/size {
+		start = (page - 1) * size
+	}
+	return &coreapi.ListSchedulesOK{Items: rows[start : start+min(size, total-start)], Total: total}, nil
+}

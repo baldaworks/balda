@@ -1,6 +1,11 @@
 version: "3"
 
 tasks:
+  core-api-generate:
+    desc: Generate the Core API server and typed client
+    cmds:
+      - go run github.com/ogen-go/ogen/cmd/ogen@v1.27.0 --target api/core/gen --package coreapi api/core/openapi.yaml
+
   deps-update:
     desc: Update the Go modules specified in MODULES
     requires:
