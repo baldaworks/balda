@@ -24,9 +24,20 @@ func TestBackofficeListBrowser(t *testing.T) {
 	if os.Getenv("BACKOFFICE_BROWSER_TEST") != "1" {
 		t.Skip("run the browser:test task to install Chromium and build assets")
 	}
-	for _, width := range []string{"1280", "390"} {
-		t.Run(width, func(t *testing.T) {
-			core := httptest.NewServer(browserCore(t))
+	for _, scenario := range []struct{ name, width, auth string }{
+		{"desktop", "1280", "session"},
+		{"mobile", "390", "session"},
+		{"service-account", "390", "bearer"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			coreHandler := browserCore(t)
+			core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if scenario.auth == "bearer" && r.Header.Get("Authorization") != "Bearer balda_sa_synthetic" {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				coreHandler.ServeHTTP(w, r)
+			}))
 			defer core.Close()
 			t.Setenv("BALDA_CORE_URL", core.URL+"/api/core/v1")
 
@@ -54,13 +65,13 @@ func TestBackofficeListBrowser(t *testing.T) {
 			server.Config.Handler = app
 			server.Start()
 
-			cmd := exec.CommandContext(t.Context(), "node", "tests/browser/list-parity.cjs", origin, width)
+			cmd := exec.CommandContext(t.Context(), "node", "tests/browser/list-parity.cjs", origin, scenario.width, scenario.auth)
 			cmd.Dir = config.Root()
 			output, err := cmd.CombinedOutput()
 			if err != nil {
-				t.Fatalf("Playwright at %s px: %v\n%s", width, err, output)
+				t.Fatalf("Playwright at %s px: %v\n%s", scenario.width, err, output)
 			}
-			t.Logf("Playwright at %s px passed: %s", width, output)
+			t.Logf("Playwright at %s px passed: %s", scenario.width, output)
 		})
 	}
 }

@@ -1,6 +1,6 @@
 # Balda Backoffice v2
 
-Balda Backoffice is a standalone Laravel Go application with Inertia, React and the AdminLTE theme. It uses the typed Balda Core client for sign-in, session refresh, sign-out, the schedule inventory and schedule details. Core applies the state filter, sort order and pagination. Browser sessions carry the signed-in user's permissions. API integrations can use named service accounts issued by Core.
+Balda Backoffice is a standalone Laravel Go application with Inertia, React and the AdminLTE theme. It uses the typed Balda Core client for sign-in, session refresh, sign-out, the schedule inventory and schedule details. Core applies the state filter, sort order and pagination. Browser sessions carry the signed-in user's permissions. API integrations and automated browser checks can use named administrator service accounts issued by Core.
 
 ## Run locally
 
@@ -29,4 +29,12 @@ listeners with temporary sessions and data.
 
 ## Use the mf installation
 
-Open [Balda Backoffice](https://balda.metalagman.dev/v2/). Sign in with your Core account and its passkey when prompted. Backoffice uses the internal Core Service. External integrations use a bearer credential with the [public Core API](https://balda.metalagman.dev/api/core/v1/schedules).
+Open [Balda Backoffice](https://balda.metalagman.dev/v2/). Sign in with your Core account and its passkey when prompted. Backoffice uses the internal Core Service. External integrations use an administrator bearer credential with the [public Core API](https://balda.metalagman.dev/api/core/v1/schedules).
+
+For headless browser checks, send the same `Authorization: Bearer …` header on
+requests to the Backoffice origin under `/v2`. Scope the header to that origin
+and path, including Inertia navigation and form submissions. Recheck redirect
+destinations before adding the header again. The usual
+Backoffice CSRF cookie and request header still apply to forms. Core checks the
+token on each protected request, so revoking the service account ends access.
+Personal password, passkey and browser-session operations use a human account.

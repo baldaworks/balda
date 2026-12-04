@@ -13,7 +13,7 @@ type Viewer = {
 export default function Layout({ title, description, action, children }: {
     title: string; description?: string; action?: ReactNode; children: ReactNode;
 }) {
-    const { url, props: { viewer } } = usePage<{ viewer?: Viewer }>();
+    const { url, props: { viewer, serviceAccount } } = usePage<{ viewer?: Viewer; serviceAccount?: boolean }>();
     const currentPath = url.split('?')[0].replace(/\/$/, '');
     const desktop = '(min-width: 992px)';
     const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
@@ -90,12 +90,14 @@ export default function Layout({ title, description, action, children }: {
                                     <i aria-hidden="true" className="bi bi-person-circle me-1" />
                                     <strong>{viewer.username}</strong>
                                 </span>
-                                <Link href="/v2/account" className="btn btn-outline-secondary">
-                                    <i aria-hidden="true" className="bi bi-person me-1" />Account
-                                </Link>
-                                <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">
-                                    <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />Sign out
-                                </Link>
+                                {!serviceAccount && <>
+                                    <Link href="/v2/account" className="btn btn-outline-secondary">
+                                        <i aria-hidden="true" className="bi bi-person me-1" />Account
+                                    </Link>
+                                    <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">
+                                        <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />Sign out
+                                    </Link>
+                                </>}
                             </>}
                         </div>
                     </div>

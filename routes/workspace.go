@@ -52,6 +52,7 @@ func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.
 		}
 		viewer.Navigation = groups
 		inertia.Share(r, "viewer", viewer)
+		inertia.Share(r, "serviceAccount", len(r.Header.Values("Authorization")) != 0)
 		return client, nil
 	case *coreapi.GetViewerUnauthorized:
 		return nil, unauthorized(r)
