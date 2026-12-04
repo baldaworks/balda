@@ -16,6 +16,10 @@ import (
 
 type accessActorKey struct{}
 
+func accessActor(p security.Principal) access.Actor {
+	return access.Actor{User: p.User, SessionID: p.FamilyID, ServiceAccountDigest: p.ServiceAccountDigest}
+}
+
 func coreAccessActor(ctx context.Context) (access.Actor, error) {
 	actor, ok := ctx.Value(accessActorKey{}).(access.Actor)
 	if !ok {

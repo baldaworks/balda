@@ -70,17 +70,18 @@ type Credentials struct {
 	Assurance        usercmd.SessionAssurance
 }
 
-// Principal is current canonical user and session-family authorization state.
+// Principal carries the current browser or named service-account authorization.
 type Principal struct {
-	AccessExpiresAt    time.Time
-	MFAVersion         uint64
-	MFAEnabled         bool
-	WebAuthnVerifiedAt time.Time
-	MFAFactorID        string
-	User               usercmd.User
-	FamilyID           string
-	Version            uint64
-	Assurance          usercmd.SessionAssurance
+	ServiceAccountDigest string
+	AccessExpiresAt      time.Time
+	MFAVersion           uint64
+	MFAEnabled           bool
+	WebAuthnVerifiedAt   time.Time
+	MFAFactorID          string
+	User                 usercmd.User
+	FamilyID             string
+	Version              uint64
+	Assurance            usercmd.SessionAssurance
 }
 
 // Service authenticates passwords and manages opaque access/refresh families.

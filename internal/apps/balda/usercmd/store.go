@@ -89,8 +89,13 @@ const (
 // Store persists canonical users and security state without exposing plaintext credentials.
 type ServiceAccountStore interface {
 	CreateServiceAccount(ctx context.Context, name string, role Role, digest string) error
-	ServiceAccountRole(ctx context.Context, digest string) (Role, error)
+	FindServiceAccount(ctx context.Context, digest string) (name string, role Role, err error)
 	RevokeServiceAccount(ctx context.Context, name string) error
+}
+
+// ServiceAccountActorID identifies a named service account in audit records.
+func ServiceAccountActorID(name string) string {
+	return "service-account:" + name
 }
 
 type Store interface {

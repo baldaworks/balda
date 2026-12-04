@@ -89,6 +89,33 @@ func checkBindingInvitations(t *testing.T, open contractOpener) {
 			}
 		}
 	})
+	t.Run("named service account issuance and revocation", func(t *testing.T) {
+		p, s, target := fixture(t)
+		const name = "invitation-issuer"
+		digest := fmt.Sprintf("%x", sha256.Sum256([]byte(target.ID)))
+		if err := p.Users().CreateServiceAccount(t.Context(), name, usercmd.RoleAdministrator, digest); err != nil {
+			t.Fatal(err)
+		}
+		actor := usercmd.InvitationActor{UserID: usercmd.ServiceAccountActorID(name), ServiceAccountDigest: digest}
+		integration := usercmd.BindingIntegration{ChannelType: "telegram", Key: "verified-instance"}
+		issued, err := s.Issue(t.Context(), actor, target.ID, target.Version, integration, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pending, err := s.Pending(t.Context(), target.ID)
+		if err != nil || len(pending) != 1 || pending[0].IssuedBy != actor.UserID {
+			t.Fatalf("pending invitation did not preserve its service-account issuer: %v", err)
+		}
+		if err := p.Users().RevokeServiceAccount(t.Context(), name); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Cancel(t.Context(), actor, target.ID, issued.Invitation.ID, issued.Invitation.Version); !errors.Is(err, usercmd.ErrForbidden) {
+			t.Fatalf("revoked service account cancellation = %v, want forbidden", err)
+		}
+		if _, err := s.Consume(t.Context(), proof(issued, "112")); err != nil {
+			t.Fatalf("redeem the issued invitation: %v", err)
+		}
+	})
 	t.Run("authorization scope and conflict preserve proof", func(t *testing.T) {
 		p, s, target := fixture(t)
 		integration := usercmd.BindingIntegration{ChannelType: "telegram", Key: "bot-one"}

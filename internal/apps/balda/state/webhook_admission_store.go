@@ -112,7 +112,7 @@ func (s *sqlWebhookAdmissionStore) createAuthorizedTest(ctx context.Context, can
 		return nil, ErrWebhookRouteInvalid
 	}
 	a := candidate.TestAuthority
-	authority := WebhookRouteAuthority{UserID: a.UserID, SessionID: a.SessionID,
+	authority := WebhookRouteAuthority{ServiceAccountDigest: a.ServiceAccountDigest, UserID: a.UserID, SessionID: a.SessionID,
 		UserVersion: a.UserVersion, CredentialVersion: a.CredentialVersion,
 		MFAVersion: a.MFAVersion, SessionVersion: a.SessionVersion, At: a.At}
 	if !validWebhookRouteAuthority(authority) || a.RouteVersion == 0 {

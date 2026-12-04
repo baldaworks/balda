@@ -24,8 +24,9 @@ type BindingChannel struct {
 
 // InvitationActor carries the authenticated administrator's audit identity.
 type InvitationActor struct {
-	UserID    string
-	SessionID string
+	ServiceAccountDigest string `json:"-"`
+	UserID               string
+	SessionID            string
 }
 
 // BindingInvitation is a digest-only, single-use account onboarding record.
@@ -45,20 +46,22 @@ type BindingInvitation struct {
 
 // InvitationIssue atomically creates or replaces the target's current invitation.
 type InvitationIssue struct {
-	Invitation          BindingInvitation
-	ExpectedUserVersion uint64
-	Replace             bool
-	Audit               AuditEvent
+	ServiceAccountDigest string `json:"-"`
+	Invitation           BindingInvitation
+	ExpectedUserVersion  uint64
+	Replace              bool
+	Audit                AuditEvent
 }
 
 // InvitationCancel revokes one current invitation with optimistic concurrency.
 type InvitationCancel struct {
-	ID              string
-	UserID          string
-	ActorUserID     string
-	ExpectedVersion uint64
-	CancelledAt     time.Time
-	Audit           AuditEvent
+	ServiceAccountDigest string `json:"-"`
+	ID                   string
+	UserID               string
+	ActorUserID          string
+	ExpectedVersion      uint64
+	CancelledAt          time.Time
+	Audit                AuditEvent
 }
 
 // InvitationConsume atomically attaches a verified principal and consumes its proof.

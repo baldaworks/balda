@@ -31,7 +31,7 @@ func (r *Runtime) ConfigureChatArchiveOperations(operations ChatArchiveOperation
 }
 
 func archiveAuthority(p security.Principal) chatarchivecmd.Authority {
-	return chatarchivecmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version, CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion, SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
+	return chatarchivecmd.Authority{ServiceAccountDigest: p.ServiceAccountDigest, UserID: p.User.ID, UserVersion: p.User.Version, CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion, SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
 }
 
 func (a *httpApp) chatArchivePage(w http.ResponseWriter, r *http.Request) {

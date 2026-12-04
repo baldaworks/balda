@@ -294,7 +294,7 @@ func (s *sqlWebhookRouteStore) checkAuthority(ctx context.Context, tx *sql.Tx, a
 }
 
 func webhookBrowserAuthority(a WebhookRouteAuthority) browserAuthority {
-	return browserAuthority{userID: a.UserID, sessionID: a.SessionID,
+	return browserAuthority{serviceAccountDigest: a.ServiceAccountDigest, userID: a.UserID, sessionID: a.SessionID,
 		userVersion: a.UserVersion, credentialVersion: a.CredentialVersion,
 		mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
 }
@@ -311,6 +311,9 @@ func webhookAuthorityError(err error) error {
 }
 
 func validWebhookRouteAuthority(a WebhookRouteAuthority) bool {
+	if a.ServiceAccountDigest != "" {
+		return a.UserID != "" && !a.At.IsZero()
+	}
 	return a.UserID != "" && a.SessionID != "" && a.UserVersion > 0 &&
 		a.CredentialVersion > 0 && a.SessionVersion > 0 && !a.At.IsZero()
 }

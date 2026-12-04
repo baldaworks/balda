@@ -15,6 +15,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
+	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
 	"github.com/baldaworks/balda/internal/apps/balda/aliases"
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
@@ -112,7 +113,9 @@ func TestCoreScheduleRoutes(t *testing.T) {
 	request(prefix+"/agent", "", 401)
 	workspaceMachine, err := runtime.CreateServiceAccount(t.Context(), "workspace-machine", usercmd.RoleAdministrator)
 	require.NoError(t, err)
-	request(prefix+"/viewer", workspaceMachine, 403)
+	require.Contains(t, request(prefix+"/viewer", workspaceMachine, 200), `"username":"workspace-machine"`)
+	require.Contains(t, request(prefix+"/overview", workspaceMachine, 200), `"name":"Telegram"`)
+	request(prefix+"/viewer", operator, 403)
 	require.JSONEq(t, `{
 		"total": 4,
 		"items": [
@@ -407,13 +410,13 @@ func TestCoreAccessAdministration(t *testing.T) {
 
 	client, err := runtime.CreateServiceAccount(t.Context(), "fixture-admin", usercmd.RoleAdministrator)
 	require.NoError(t, err)
-	request(http.MethodGet, "/users", client, nil, http.StatusForbidden)
+	request(http.MethodGet, "/users", client, nil, http.StatusOK)
 	newUser := coreapi.CreateAccessUserRequest{
 		Username: "fixture", DisplayName: "Fixture Person", Role: coreapi.AccessRoleOperator, Status: coreapi.AccessStatusActive,
 		TemporaryPassword: validPassword,
 	}
 	var user coreapi.AccessUser
-	require.NoError(t, json.Unmarshal(request(http.MethodPost, "/users", admin, newUser, http.StatusCreated), &user))
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, "/users", client, newUser, http.StatusCreated), &user))
 	request(http.MethodPost, "/users", admin, newUser, http.StatusConflict)
 	path := "/users/" + user.ID
 	var page coreapi.AccessUserPage
@@ -424,7 +427,7 @@ func TestCoreAccessAdministration(t *testing.T) {
 	var reveal coreapi.AccessInvitationReveal
 	invitePath := path + "/invitations/telegram"
 	req := coreapi.IssueAccessInvitationRequest{ExpectedVersion: user.Version}
-	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, admin, req, http.StatusCreated), &reveal))
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, client, req, http.StatusCreated), &reveal))
 	require.NotEmpty(t, reveal.Payload)
 	request(http.MethodPost, invitePath, admin, req, http.StatusConflict)
 	body := request(http.MethodGet, path, admin, nil, http.StatusOK)
@@ -435,9 +438,9 @@ func TestCoreAccessAdministration(t *testing.T) {
 	require.Len(t, details.Channels[0].Pending, 1)
 	pending := details.Channels[0].Pending[0]
 	cancel := coreapi.CancelAccessInvitationRequest{Version: pending.Version, Confirm: true}
-	request(http.MethodDelete, invitePath+"/"+pending.ID, admin, cancel, http.StatusNoContent)
+	request(http.MethodDelete, invitePath+"/"+pending.ID, client, cancel, http.StatusNoContent)
 
-	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, admin, req, http.StatusCreated), &reveal))
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, invitePath, client, req, http.StatusCreated), &reveal))
 	locator := deliverycmd.Locator{ChannelType: "telegram", AddressKey: "456", SessionID: "456"}
 	_, err = invitations.Consume(t.Context(), usercmd.BindingProof{
 		Payload: reveal.Payload, Integration: integration, Principal: "456", Direct: true, Locator: locator,
@@ -583,7 +586,7 @@ func TestCoreAliasesAdministration(t *testing.T) {
 	require.NoError(t, err)
 	request(http.MethodGet, "", "", "", http.StatusUnauthorized)
 	request(http.MethodGet, "", "", operator, http.StatusForbidden)
-	request(http.MethodGet, "", "", machine, http.StatusForbidden)
+	request(http.MethodGet, "", "", machine, http.StatusOK)
 	request(http.MethodPost, "", `{"name":"hello","locator_ref":"bad"}`, admin, http.StatusBadRequest)
 	for _, name := range []string{"fixture-a", "fixture-b", "different"} {
 		request(http.MethodPost, "", `{"name":"`+name+`","locator_ref":"telegram:-1003953132277:0"}`, admin, http.StatusCreated)
@@ -594,14 +597,28 @@ func TestCoreAliasesAdministration(t *testing.T) {
 	require.Equal(t, []coreapi.Alias{{Name: "fixture-a", LocatorRef: "telegram:-1003953132277:0", Version: "1"}}, page.Items)
 	const retarget = `{"expected_version":"1","locator_ref":"telegram:-1003953132278:0"}`
 	request(http.MethodPut, "/fixture-a", retarget, operator, http.StatusForbidden)
-	request(http.MethodPut, "/fixture-a", retarget, admin, http.StatusOK)
+	request(http.MethodPut, "/fixture-a", retarget, machine, http.StatusOK)
 	request(http.MethodPut, "/fixture-a", retarget, admin, http.StatusConflict)
 	require.JSONEq(t, `{"name":"fixture-a","locator_ref":"telegram:-1003953132278:0","version":"2"}`,
 		string(request(http.MethodGet, "/fixture-a", "", admin, http.StatusOK)))
 	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":false}`, admin, http.StatusBadRequest)
 	request(http.MethodDelete, "/fixture-a", `{"expected_version":"1","confirm":true}`, admin, http.StatusConflict)
-	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":true}`, admin, http.StatusNoContent)
+	request(http.MethodDelete, "/fixture-a", `{"expected_version":"2","confirm":true}`, machine, http.StatusNoContent)
 	request(http.MethodGet, "/fixture-a", "", admin, http.StatusNotFound)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/core/v1/audit", nil)
+	req.Header.Set("Authorization", "Bearer "+machine)
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	require.Equal(t, http.StatusOK, res.Code)
+	require.Contains(t, res.Body.String(), `"actor_service_account":"alias-service"`)
+	require.NotContains(t, res.Body.String(), machine)
+
+	require.NoError(t, runtime.RevokeServiceAccount(t.Context(), "alias-service"))
+	request(http.MethodGet, "", "", machine, http.StatusUnauthorized)
+	require.ErrorIs(t, provider.Aliases().CheckAuthority(t.Context(), aliascmd.Authority{
+		UserID: usercmd.ServiceAccountActorID("alias-service"), ServiceAccountDigest: serviceTokenDigest(machine), At: time.Now().UTC(),
+	}), aliascmd.ErrForbidden)
 }
 
 func TestCoreHooksAdministration(t *testing.T) {

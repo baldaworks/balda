@@ -85,7 +85,7 @@ func (a *httpApp) aliasesView(r *http.Request, p security.Principal) (webui.Page
 }
 
 func aliasAuthority(p security.Principal) aliascmd.Authority {
-	return aliascmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
+	return aliascmd.Authority{ServiceAccountDigest: p.ServiceAccountDigest, UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
 }

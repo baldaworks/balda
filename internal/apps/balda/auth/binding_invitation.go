@@ -53,7 +53,7 @@ func (s *BindingInvitations) Issue(ctx context.Context, actor usercmd.Invitation
 	}
 	audit := invitationAudit(usercmd.AuditActionInvitationIssued, userID, actor.UserID, now)
 	audit.ActorSessionID = actor.SessionID
-	if err := s.store.IssueBindingInvitation(ctx, usercmd.InvitationIssue{Invitation: invitation, ExpectedUserVersion: version, Replace: replace, Audit: audit}); err != nil {
+	if err := s.store.IssueBindingInvitation(ctx, usercmd.InvitationIssue{ServiceAccountDigest: actor.ServiceAccountDigest, Invitation: invitation, ExpectedUserVersion: version, Replace: replace, Audit: audit}); err != nil {
 		return usercmd.IssuedBindingInvitation{}, err
 	}
 	invitation.TokenDigest = nil
@@ -78,7 +78,7 @@ func (s *BindingInvitations) Cancel(ctx context.Context, actor usercmd.Invitatio
 	audit := invitationAudit(usercmd.AuditActionInvitationRevoked, userID, actor.UserID, now)
 	audit.ActorSessionID = actor.SessionID
 	return s.store.CancelBindingInvitation(ctx, usercmd.InvitationCancel{
-		ID: id, UserID: userID, ActorUserID: actor.UserID, ExpectedVersion: version, CancelledAt: now,
+		ID: id, UserID: userID, ActorUserID: actor.UserID, ServiceAccountDigest: actor.ServiceAccountDigest, ExpectedVersion: version, CancelledAt: now,
 		Audit: audit,
 	})
 }

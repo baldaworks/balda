@@ -18,13 +18,14 @@ var (
 
 // Authority binds a request to the current administrator and browser family.
 type Authority struct {
-	UserID            string
-	UserVersion       uint64
-	CredentialVersion uint64
-	MFAVersion        uint64
-	SessionID         string
-	SessionVersion    uint64
-	At                time.Time
+	ServiceAccountDigest string `json:"-"`
+	UserID               string
+	UserVersion          uint64
+	CredentialVersion    uint64
+	MFAVersion           uint64
+	SessionID            string
+	SessionVersion       uint64
+	At                   time.Time
 }
 
 // Record maps one managed name to one canonical public locator reference.
