@@ -134,7 +134,11 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 
 func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
 	if isServiceToken(b.Token) {
-		return a.authenticateService(ctx, operation, b.Token)
+		p, err := authenticateService(ctx, a.accounts, b.Token)
+		if err != nil {
+			return nil, err
+		}
+		return authorizeCore(ctx, operation, "", p)
 	}
 	p, err := a.security.ValidateAccess(ctx, b.Token)
 	if err != nil {
@@ -143,11 +147,23 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		}
 		return nil, schedulecmd.ErrUnavailable
 	}
+	return authorizeCore(ctx, operation, b.Token, p)
+}
+
+func authorizeCore(ctx context.Context, operation coreapi.OperationName, token string, p security.Principal) (context.Context, error) {
+	switch operation {
+	case coreapi.LogoutSessionOperation, coreapi.ReplaceAccountPasswordOperation,
+		coreapi.GetAccountOperation, coreapi.RevokeAccountSessionOperation, coreapi.StartAccountPasskeyOperation,
+		coreapi.FinishAccountPasskeyOperation, coreapi.DisableAccountPasskeyOperation:
+		if p.ServiceAccountDigest != "" {
+			return nil, security.ErrForbidden
+		}
+	}
 	switch operation {
 	case coreapi.LogoutSessionOperation:
-		return context.WithValue(ctx, logoutTokenKey{}, b.Token), nil
+		return context.WithValue(ctx, logoutTokenKey{}, token), nil
 	case coreapi.ReplaceAccountPasswordOperation:
-		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: b.Token, Principal: p}), nil
+		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: token, Principal: p}), nil
 	}
 	if p.Assurance != usercmd.SessionAssuranceNormal {
 		return nil, security.ErrForbidden
@@ -157,7 +173,7 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		return context.WithValue(ctx, workspacePrincipalKey{}, p), nil
 	case coreapi.GetAccountOperation, coreapi.RevokeAccountSessionOperation, coreapi.StartAccountPasskeyOperation,
 		coreapi.FinishAccountPasskeyOperation, coreapi.DisableAccountPasskeyOperation:
-		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: b.Token, Principal: p}), nil
+		return context.WithValue(ctx, accountAuthorityKey{}, accountAuthority{Token: token, Principal: p}), nil
 	}
 	if p.User.Role != usercmd.RoleAdministrator {
 		return nil, security.ErrForbidden
@@ -185,7 +201,7 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		coreapi.UpdateMCPConnectionOperation, coreapi.SelectMCPConnectionOperation, coreapi.DeleteMCPConnectionOperation,
 		coreapi.DiagnoseMCPConnectionOperation, coreapi.BeginMCPAuthorizationOperation, coreapi.CancelMCPAuthorizationOperation,
 		coreapi.GetMCPDeviceAuthorizationOperation, coreapi.DisconnectMCPAuthorizationOperation, coreapi.RetryMCPAuthorizationOperation:
-		return context.WithValue(ctx, mcpPrincipalKey{}, mcpPrincipal{Principal: p, AccessToken: b.Token}), nil
+		return context.WithValue(ctx, mcpPrincipalKey{}, mcpPrincipal{Principal: p, AccessToken: token}), nil
 	case coreapi.ListHooksOperation, coreapi.GetHookOperation, coreapi.CreateHookOperation,
 		coreapi.UpdateHookOperation, coreapi.DeleteHookOperation:
 		return context.WithValue(ctx, hookPrincipalKey{}, p), nil
@@ -199,7 +215,7 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 		coreapi.UpdateAccessUserOperation, coreapi.ResetAccessCredentialOperation, coreapi.RemoveAccessBindingOperation,
 		coreapi.RevokeAccessSessionOperation, coreapi.IssueAccessInvitationOperation, coreapi.CancelAccessInvitationOperation,
 		coreapi.RefreshAccessBindingChannelOperation:
-		return context.WithValue(ctx, accessActorKey{}, access.Actor{User: p.User, SessionID: p.FamilyID}), nil
+		return context.WithValue(ctx, accessActorKey{}, accessActor(p)), nil
 	}
 	return context.WithValue(ctx, authorityKey{}, scheduleAuthority(p)), nil
 }

@@ -45,6 +45,7 @@ type Inbound struct {
 
 // TestAuthority fences an administrator test at durable admission.
 type TestAuthority struct {
+	ServiceAccountDigest                                       string `json:"-"`
 	UserID, SessionID                                          string
 	UserVersion, CredentialVersion, MFAVersion, SessionVersion uint64
 	RouteVersion                                               uint64

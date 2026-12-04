@@ -220,6 +220,19 @@ After it succeeds there is no legacy runtime fallback. Rollback means restoring 
 database backup with the old binaries stopped; do not roll back only the binary
 or re-enable legacy reads.
 
+## Core service accounts
+
+An existing named `administrator` service account can call the management
+operations under `/api/core/v1` and use the same bearer token on protected
+`/v2` requests. Core checks the live token and role, and records the service
+account as the audit actor. Workflows requiring a personal password, passkey,
+or browser session use a human administrator. `operator` service accounts
+retain their existing permissions.
+
+Issue named automation credentials with `balda backoffice service-account
+create NAME --role administrator`. The command prints the token once. Revoke
+it with `balda backoffice service-account revoke NAME`.
+
 ## Browser sessions and refresh rotation
 
 Successful login creates a short-lived opaque access token and a longer-lived

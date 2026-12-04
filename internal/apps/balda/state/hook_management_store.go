@@ -133,11 +133,14 @@ func decodeHookRecord(raw string) (hookcmd.Record, error) {
 }
 
 func validHookAuthority(a hookcmd.Authority) bool {
+	if a.ServiceAccountDigest != "" {
+		return a.UserID != "" && !a.At.IsZero()
+	}
 	return a.UserID != "" && a.UserVersion != 0 && a.CredentialVersion != 0 && a.SessionID != "" && a.SessionVersion != 0 && !a.At.IsZero()
 }
 
 func hookBrowserAuthority(a hookcmd.Authority) browserAuthority {
-	return browserAuthority{userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion, credentialVersion: a.CredentialVersion, mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
+	return browserAuthority{serviceAccountDigest: a.ServiceAccountDigest, userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion, credentialVersion: a.CredentialVersion, mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
 }
 
 func hookAuthorityError(err error) error {

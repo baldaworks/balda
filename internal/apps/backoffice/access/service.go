@@ -28,8 +28,9 @@ type store interface {
 
 // Actor is the authenticated administrator performing an Access mutation.
 type Actor struct {
-	User      usercmd.User
-	SessionID string
+	ServiceAccountDigest string
+	User                 usercmd.User
+	SessionID            string
 }
 
 // CreateInput contains the validated form values for canonical user creation.
@@ -315,7 +316,7 @@ func (s *Service) audit(actor Actor, action usercmd.AuditAction, targetType user
 
 func requireAccessAdministrator(actor Actor) error {
 	capabilities := users.BackofficeCapabilities(actor.User)
-	if !capabilities.ManageUsers || strings.TrimSpace(actor.SessionID) == "" {
+	if !capabilities.ManageUsers || (strings.TrimSpace(actor.SessionID) == "" && actor.ServiceAccountDigest == "") {
 		return usercmd.ErrForbidden
 	}
 	return nil

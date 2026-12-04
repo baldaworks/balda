@@ -121,6 +121,9 @@ func (s *sqlMemoryManagementStore) Commit(ctx context.Context, m memorycmd.Mutat
 }
 
 func validateMemoryAuthority(a memorycmd.Authority) error {
+	if a.ServiceAccountDigest != "" && a.UserID != "" && !a.At.IsZero() {
+		return nil
+	}
 	if strings.TrimSpace(a.UserID) == "" || a.UserVersion == 0 || a.CredentialVersion == 0 || strings.TrimSpace(a.SessionID) == "" || a.SessionVersion == 0 || a.At.IsZero() {
 		return memorycmd.ErrInvalid
 	}
@@ -182,7 +185,7 @@ func decodeMemoryRecord(data []byte) (memorycmd.Record, error) {
 }
 
 func memoryBrowserAuthority(a memorycmd.Authority) browserAuthority {
-	return browserAuthority{userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion,
+	return browserAuthority{serviceAccountDigest: a.ServiceAccountDigest, userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion,
 		credentialVersion: a.CredentialVersion, mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
 }
 

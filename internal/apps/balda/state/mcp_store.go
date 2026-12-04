@@ -163,6 +163,9 @@ func validateMCPMutation(m MCPMutation) error {
 }
 
 func validateMCPAuthority(a mcpcmd.Authority) error {
+	if a.ServiceAccountDigest != "" && a.UserID != "" && !a.At.IsZero() {
+		return nil
+	}
 	if a.UserID == "" || a.UserVersion == 0 || a.CredentialVersion == 0 || a.SessionID == "" || a.SessionVersion == 0 || a.At.IsZero() {
 		return mcpcmd.ErrInvalid
 	}
@@ -189,7 +192,7 @@ func (f lockedMCPAuthority) checkTime(a mcpcmd.Authority) error {
 }
 
 func mcpBrowserAuthority(a mcpcmd.Authority) browserAuthority {
-	return browserAuthority{userID: a.UserID, sessionID: a.SessionID,
+	return browserAuthority{serviceAccountDigest: a.ServiceAccountDigest, userID: a.UserID, sessionID: a.SessionID,
 		userVersion: a.UserVersion, credentialVersion: a.CredentialVersion,
 		mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
 }

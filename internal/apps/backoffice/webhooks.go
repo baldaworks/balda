@@ -231,7 +231,7 @@ func (a *httpApp) webhookTestPost(w http.ResponseWriter, r *http.Request) {
 }
 
 func webhookAuthority(p security.Principal) webhookroutecmd.Authority {
-	return webhookroutecmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
+	return webhookroutecmd.Authority{ServiceAccountDigest: p.ServiceAccountDigest, UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}
 }

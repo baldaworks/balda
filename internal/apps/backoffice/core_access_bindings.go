@@ -70,7 +70,7 @@ func (a *coreApplication) IssueAccessInvitation(ctx context.Context, request *co
 	if !ok || info.Integration.Key == "" {
 		return nil, coreAccessError(usercmd.ErrBindingInvitationUnavailable)
 	}
-	invitationActor := usercmd.InvitationActor{UserID: actor.User.ID, SessionID: actor.SessionID}
+	invitationActor := usercmd.InvitationActor{UserID: actor.User.ID, SessionID: actor.SessionID, ServiceAccountDigest: actor.ServiceAccountDigest}
 	issued, err := a.invites.Issue(ctx, invitationActor, params.UserID, version, info.Integration, request.Replace)
 	if err != nil {
 		return nil, coreAccessError(err)
@@ -104,7 +104,7 @@ func (a *coreApplication) CancelAccessInvitation(ctx context.Context, request *c
 	}) {
 		return nil, usercmd.ErrNotFound
 	}
-	invitationActor := usercmd.InvitationActor{UserID: actor.User.ID, SessionID: actor.SessionID}
+	invitationActor := usercmd.InvitationActor{UserID: actor.User.ID, SessionID: actor.SessionID, ServiceAccountDigest: actor.ServiceAccountDigest}
 	if err := a.invites.Cancel(ctx, invitationActor, params.UserID, params.InvitationID, version); err != nil {
 		return nil, coreAccessError(err)
 	}

@@ -20,6 +20,7 @@ type authorityKind uint8
 
 const (
 	authorityBrowser authorityKind = iota + 1
+	authorityServiceAccount
 	authorityCLI
 )
 
@@ -27,19 +28,25 @@ const (
 // or to the fixed host-local CLI authority. Its kind is intentionally closed:
 // callers cannot manufacture another privileged authority variant.
 type Authority struct {
-	kind              authorityKind
-	UserID            string
-	UserVersion       uint64
-	CredentialVersion uint64
-	MFAVersion        uint64
-	SessionID         string
-	SessionVersion    uint64
-	At                time.Time
+	ServiceAccountDigest string `json:"-"`
+	kind                 authorityKind
+	UserID               string
+	UserVersion          uint64
+	CredentialVersion    uint64
+	MFAVersion           uint64
+	SessionID            string
+	SessionVersion       uint64
+	At                   time.Time
 }
 
 // NewBrowserAuthority constructs administrator browser authority.
 func NewBrowserAuthority(userID string, userVersion, credentialVersion, mfaVersion uint64, sessionID string, sessionVersion uint64, at time.Time) Authority {
 	return Authority{kind: authorityBrowser, UserID: userID, UserVersion: userVersion, CredentialVersion: credentialVersion, MFAVersion: mfaVersion, SessionID: sessionID, SessionVersion: sessionVersion, At: at}
+}
+
+// NewServiceAccountAuthority constructs named administrator service authority.
+func NewServiceAccountAuthority(userID, digest string, at time.Time) Authority {
+	return Authority{kind: authorityServiceAccount, UserID: userID, ServiceAccountDigest: digest, At: at}
 }
 
 // NewCLIAuthority constructs the fixed authority used by host-local maintenance
@@ -53,6 +60,8 @@ func (a Authority) Valid() bool {
 	switch a.kind {
 	case authorityBrowser:
 		return a.UserID != "" && a.UserVersion != 0 && a.CredentialVersion != 0 && a.SessionID != "" && a.SessionVersion != 0 && !a.At.IsZero()
+	case authorityServiceAccount:
+		return a.ServiceAccountDigest != "" && a.UserID != "" && !a.At.IsZero()
 	case authorityCLI:
 		return a.UserID == "" && a.UserVersion == 0 && a.CredentialVersion == 0 && a.MFAVersion == 0 && a.SessionID == "" && a.SessionVersion == 0 && !a.At.IsZero()
 	default:

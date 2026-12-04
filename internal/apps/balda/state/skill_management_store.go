@@ -215,7 +215,7 @@ func (s *sqlSkillManagementStore) MarkPublished(ctx context.Context, evidence ru
 }
 
 func skillBrowserAuthority(a skillcmd.Authority) browserAuthority {
-	return browserAuthority{userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion, credentialVersion: a.CredentialVersion, mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
+	return browserAuthority{serviceAccountDigest: a.ServiceAccountDigest, userID: a.UserID, sessionID: a.SessionID, userVersion: a.UserVersion, credentialVersion: a.CredentialVersion, mfaVersion: a.MFAVersion, sessionVersion: a.SessionVersion, at: a.At}
 }
 
 type checkedSkillAuthority struct {
@@ -231,9 +231,6 @@ func (s *sqlSkillManagementStore) checkSkillAuthority(ctx context.Context, tx *s
 	}
 	if a.CLI() {
 		return checkedSkillAuthority{source: "cli"}, nil
-	}
-	if !a.Browser() {
-		return checkedSkillAuthority{}, skillcmd.ErrInvalid
 	}
 	locked, err := s.users.checkBrowserAuthority(ctx, tx, skillBrowserAuthority(a))
 	if err != nil {

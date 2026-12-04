@@ -148,6 +148,9 @@ func scheduleHistoryCursor(query url.Values) (time.Time, string, error) {
 }
 
 func scheduleAuthority(p security.Principal) schedulecmd.Authority {
+	if p.ServiceAccountDigest != "" {
+		return schedulecmd.Authority{ServiceAccountDigest: p.ServiceAccountDigest, At: time.Now().UTC()}
+	}
 	return schedulecmd.Authority{UserID: p.User.ID, UserVersion: p.User.Version,
 		CredentialVersion: p.User.Credential.Version, MFAVersion: p.MFAVersion,
 		SessionID: p.FamilyID, SessionVersion: p.Version, At: time.Now().UTC()}

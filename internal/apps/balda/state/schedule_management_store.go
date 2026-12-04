@@ -20,7 +20,7 @@ var _ ScheduleManagementStore = (*sqlScheduleManagementStore)(nil)
 
 func (s *sqlScheduleManagementStore) CheckAuthority(ctx context.Context, a schedulecmd.Authority) error {
 	if a.ServiceAccountDigest != "" {
-		role, err := s.users.ServiceAccountRole(ctx, a.ServiceAccountDigest)
+		_, role, err := s.users.FindServiceAccount(ctx, a.ServiceAccountDigest)
 		if errors.Is(err, usercmd.ErrNotFound) {
 			return schedulecmd.ErrForbidden
 		}
@@ -297,17 +297,9 @@ type lockedScheduleAuthority struct {
 
 func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql.Tx, a schedulecmd.Authority) (lockedScheduleAuthority, error) {
 	if a.ServiceAccountDigest != "" {
-		var name string
-		var role usercmd.Role
-		err := tx.QueryRowContext(ctx, s.users.bind(`SELECT name, role FROM balda_core_service_accounts
-			WHERE token_digest = ?`)+s.users.forUpdate, a.ServiceAccountDigest).Scan(&name, &role)
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
-		case err != nil:
-			return lockedScheduleAuthority{}, schedulecmd.ErrUnavailable
-		case role != usercmd.RoleAdministrator:
-			return lockedScheduleAuthority{}, schedulecmd.ErrForbidden
+		name, err := s.users.lockAdministratorServiceAccount(ctx, tx, a.ServiceAccountDigest)
+		if err != nil {
+			return lockedScheduleAuthority{}, scheduleAuthorityError(err)
 		}
 		return lockedScheduleAuthority{serviceAccount: name}, nil
 	}
@@ -321,7 +313,7 @@ func (s *sqlScheduleManagementStore) checkAuthority(ctx context.Context, tx *sql
 func (a lockedScheduleAuthority) attributeAudit(event usercmd.AuditEvent) usercmd.AuditEvent {
 	if a.serviceAccount != "" {
 		// The identity comes from the locked credential row, never from the request.
-		event.ActorUserID = "service-account:" + a.serviceAccount
+		event.ActorUserID = usercmd.ServiceAccountActorID(a.serviceAccount)
 		event.Source = "core-service-account"
 	}
 	return event

@@ -14,7 +14,7 @@ import (
 var _ usercmd.InvitationStore = (*sqlUserStore)(nil)
 
 const invitationColumns = `invitation_id, user_id, channel_type, integration_key, token_digest,
-issued_by, created_at, expires_at, consumed_at, revoked_at, revocation_reason, version`
+COALESCE(issued_by, 'service-account:' || issued_by_service_account), created_at, expires_at, consumed_at, revoked_at, revocation_reason, version`
 
 type invitationUser struct {
 	role    usercmd.Role
@@ -35,7 +35,21 @@ func (s *sqlUserStore) lockInvitationUser(ctx context.Context, tx *sql.Tx, id st
 	return user, nil
 }
 
-func (s *sqlUserStore) lockInvitationActors(ctx context.Context, tx *sql.Tx, actorID, targetID string) (invitationUser, error) {
+func (s *sqlUserStore) lockInvitationActors(ctx context.Context, tx *sql.Tx, actorID, targetID, serviceAccountDigest string) (invitationUser, error) {
+	if serviceAccountDigest != "" {
+		name, err := s.lockAdministratorServiceAccount(ctx, tx, serviceAccountDigest)
+		if err != nil {
+			return invitationUser{}, err
+		}
+		if actorID != usercmd.ServiceAccountActorID(name) {
+			return invitationUser{}, usercmd.ErrForbidden
+		}
+		target, err := s.lockInvitationUser(ctx, tx, targetID)
+		if err == nil && target.status != usercmd.StatusActive {
+			err = usercmd.ErrAuthenticationDisabled
+		}
+		return target, err
+	}
 	ids := []string{actorID, targetID}
 	sort.Strings(ids)
 	locked := make(map[string]invitationUser, 2)
@@ -78,7 +92,7 @@ func (s *sqlUserStore) IssueBindingInvitation(ctx context.Context, change usercm
 		return s.wrapError("begin invitation issuance", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	target, err := s.lockInvitationActors(ctx, tx, i.IssuedBy, i.UserID)
+	target, err := s.lockInvitationActors(ctx, tx, i.IssuedBy, i.UserID, change.ServiceAccountDigest)
 	if err != nil {
 		return err
 	}
@@ -97,10 +111,16 @@ func (s *sqlUserStore) IssueBindingInvitation(ctx context.Context, change usercm
 			return s.mutationError("replace invitation", err)
 		}
 	}
+	var issuedBy any = i.IssuedBy
+	var issuedByServiceAccount string
+	if change.ServiceAccountDigest != "" {
+		issuedBy = nil
+		issuedByServiceAccount = strings.TrimPrefix(i.IssuedBy, "service-account:")
+	}
 	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO balda_binding_invitations
-        (invitation_id, user_id, channel_type, integration_key, token_digest, issued_by, created_at, expires_at, version)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`), i.ID, i.UserID, i.Integration.ChannelType, i.Integration.Key,
-		i.TokenDigest, i.IssuedBy, formatUserTime(i.CreatedAt), formatUserTime(i.ExpiresAt), i.Version); err != nil {
+        (invitation_id, user_id, channel_type, integration_key, token_digest, issued_by, issued_by_service_account, created_at, expires_at, version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), i.ID, i.UserID, i.Integration.ChannelType, i.Integration.Key,
+		i.TokenDigest, issuedBy, issuedByServiceAccount, formatUserTime(i.CreatedAt), formatUserTime(i.ExpiresAt), i.Version); err != nil {
 		return s.mutationError("insert invitation", err)
 	}
 	if err := s.insertAudit(ctx, tx, change.Audit); err != nil {
@@ -127,7 +147,7 @@ func (s *sqlUserStore) CancelBindingInvitation(ctx context.Context, change userc
 		return s.wrapError("begin invitation cancellation", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := s.lockInvitationActors(ctx, tx, change.ActorUserID, change.UserID); err != nil {
+	if _, err := s.lockInvitationActors(ctx, tx, change.ActorUserID, change.UserID, change.ServiceAccountDigest); err != nil {
 		return err
 	}
 	i, found, err := s.loadInvitation(ctx, tx, `invitation_id = ? AND user_id = ?`, true, change.ID, change.UserID)

@@ -27,6 +27,7 @@ type httpApp struct {
 	renderer          *webui.Renderer
 	browser           *security.Browser
 	security          *security.Service
+	accounts          usercmd.ServiceAccountStore
 	access            *access.Service
 	auditLog          *audit.Service
 	cards             []webui.CapabilityCard
@@ -64,7 +65,7 @@ func newHTTPApp(store usercmd.Store, config ResolvedConfig) (*httpApp, error) {
 	}
 	bindingChoices := configuredBindingChannels(config.Balda)
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(config.Server)
-	app := &httpApp{renderer: renderer, security: service, access: access.NewService(store), auditLog: audit.NewService(store), cards: ProjectCapabilityCards(config.Balda), agent: webui.AgentView{
+	app := &httpApp{renderer: renderer, security: service, accounts: store, access: access.NewService(store), auditLog: audit.NewService(store), cards: ProjectCapabilityCards(config.Balda), agent: webui.AgentView{
 		ProviderID: config.Agent.ProviderID, ProviderType: config.Agent.ProviderType, Profile: config.Agent.Profile,
 		Model: config.Agent.Model, ReasoningEffort: config.Agent.ReasoningEffort, GlobalInstruction: config.Agent.GlobalInstruction,
 	}, bindingChoices: bindingChoices, qa: config.Server.QAUI, basePath: config.Server.BasePath, publicOrigin: webhookOrigin,

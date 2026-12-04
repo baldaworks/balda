@@ -10,6 +10,7 @@ var ErrForbidden = errors.New("chat archive access forbidden")
 
 // Authority identifies the current authenticated browser family and user versions.
 type Authority struct {
+	ServiceAccountDigest                                       string `json:"-"`
 	UserID, SessionID                                          string
 	UserVersion, CredentialVersion, MFAVersion, SessionVersion uint64
 	At                                                         time.Time

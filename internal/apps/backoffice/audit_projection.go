@@ -13,7 +13,7 @@ import (
 
 func projectAuditEvents(ctx context.Context, service *access.Service, principal security.Principal, items []usercmd.AuditEvent) ([]webui.AuditView, error) {
 	events := make([]webui.AuditView, 0, len(items))
-	actor := access.Actor{User: principal.User, SessionID: principal.FamilyID}
+	actor := accessActor(principal)
 	knownUsers := make(map[string]string)
 	userName := func(id string) (string, error) {
 		if name, ok := knownUsers[id]; ok {
@@ -32,7 +32,7 @@ func projectAuditEvents(ctx context.Context, service *access.Service, principal 
 	}
 	for _, event := range items {
 		view := webui.ProjectAudit(event)
-		if name, ok := strings.CutPrefix(event.ActorUserID, "service-account:"); ok && event.Source == "core-service-account" && serviceAccountName.MatchString(name) {
+		if name, ok := strings.CutPrefix(event.ActorUserID, "service-account:"); ok && event.ActorSessionID == "" && serviceAccountName.MatchString(name) {
 			view.ActorName = "Service account · " + name
 			view.ActorServiceAccount = name
 			view.ActorUserID = ""

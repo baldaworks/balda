@@ -1,6 +1,7 @@
 package backoffice
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
@@ -24,12 +26,13 @@ type mcpBrowserHandoffs struct {
 }
 
 type mcpBrowserHandoff struct {
-	connectionID string
-	access       string
-	ticketDigest [sha256.Size]byte
-	expiresAt    time.Time
-	cookiePath   string
-	secure       bool
+	connectionID         string
+	access               string
+	serviceAccountDigest string
+	ticketDigest         [sha256.Size]byte
+	expiresAt            time.Time
+	cookiePath           string
+	secure               bool
 }
 
 func (s *mcpBrowserHandoffs) begin(started mcpcmd.BrowserAuthorization, principal mcpPrincipal) (*coreapi.MCPAuthorizationStarted, error) {
@@ -45,15 +48,16 @@ func (s *mcpBrowserHandoffs) begin(started mcpcmd.BrowserAuthorization, principa
 	}
 	now := time.Now()
 	expires := started.ExpiresAt
-	if principal.Principal.AccessExpiresAt.Before(expires) {
+	digestServiceAccount := principal.Principal.ServiceAccountDigest
+	if digestServiceAccount == "" && principal.Principal.AccessExpiresAt.Before(expires) {
 		expires = principal.Principal.AccessExpiresAt
 	}
-	if !expires.After(now) || principal.AccessToken == "" {
+	if !expires.After(now) || (principal.AccessToken == "" && digestServiceAccount == "") {
 		return nil, mcpcmd.ErrForbidden
 	}
 	digest := sha256.Sum256([]byte(state))
 	ticket := hex.EncodeToString(digest[:]) + "." + rand.Text()
-	handoff := mcpBrowserHandoff{connectionID: started.ConnectionID, access: principal.AccessToken,
+	handoff := mcpBrowserHandoff{connectionID: started.ConnectionID, access: principal.AccessToken, serviceAccountDigest: digestServiceAccount,
 		ticketDigest: sha256.Sum256([]byte(ticket)), expiresAt: expires, cookiePath: callback.EscapedPath(), secure: callback.Scheme == "https"}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -76,6 +80,15 @@ func mcpBrowserURL(target *url.URL) bool {
 	return target != nil && (target.Scheme == "https" || target.Scheme == "http") && target.Hostname() != "" && target.User == nil
 }
 
+func (e mcpBrowserHandoff) authenticated() bool {
+	return e.access != "" || e.serviceAccountDigest != ""
+}
+
+func (e *mcpBrowserHandoff) clearCredentials() {
+	e.access = ""
+	e.serviceAccountDigest = ""
+}
+
 func (s *mcpBrowserHandoffs) take(state, ticket string, valid bool) (mcpBrowserHandoff, bool) {
 	digest := sha256.Sum256([]byte(state))
 	s.mu.Lock()
@@ -88,11 +101,11 @@ func (s *mcpBrowserHandoffs) take(state, ticket string, valid bool) (mcpBrowserH
 	}
 	ticketDigest := sha256.Sum256([]byte(ticket))
 	if !valid || !entry.expiresAt.After(time.Now()) || subtle.ConstantTimeCompare(ticketDigest[:], entry.ticketDigest[:]) != 1 {
-		entry.access = ""
+		entry.clearCredentials()
 		return entry, true
 	}
 	consumed := entry
-	consumed.access = ""
+	consumed.clearCredentials()
 	s.entries[digest] = consumed
 	return entry, true
 }
@@ -113,7 +126,7 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	if entry.cookiePath != "" && entry.access != "" {
+	if entry.cookiePath != "" && entry.authenticated() {
 		http.SetCookie(w, &http.Cookie{Name: mcpHandoffCookie, Path: entry.cookiePath, MaxAge: -1,
 			HttpOnly: true, Secure: entry.secure, SameSite: http.SameSiteLaxMode})
 	}
@@ -121,8 +134,8 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 	switch {
 	case !valid:
 		result = mcpOAuthInvalid
-	case entry.access != "":
-		if p, err := a.security.ValidateAccess(r.Context(), entry.access); err != nil || p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
+	case entry.authenticated():
+		if p, err := a.validateMCPBrowserHandoff(r.Context(), entry); err != nil || p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
 			result = mcpOAuthForbidden
 		} else if a.mcpAuthorizations != nil {
 			item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{
@@ -138,4 +151,11 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 	}
 	http.Redirect(w, r, "/v2/mcp/oauth/return?"+values.Encode(), http.StatusSeeOther)
 	return true
+}
+
+func (a *httpApp) validateMCPBrowserHandoff(ctx context.Context, e mcpBrowserHandoff) (security.Principal, error) {
+	if e.serviceAccountDigest != "" {
+		return lookupServiceAccount(ctx, a.accounts, e.serviceAccountDigest)
+	}
+	return a.security.ValidateAccess(ctx, e.access)
 }
