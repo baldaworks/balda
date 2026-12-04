@@ -141,3 +141,38 @@ func TestListFailuresAreNotRedirectedToFirstPage(t *testing.T) {
 	client.Get("/v2/schedules?page=4").AssertStatus(http.StatusForbidden)
 	client.Get("/v2/memory?page=4").AssertStatus(http.StatusServiceUnavailable)
 }
+
+func TestServiceAccountRequestAuthorization(t *testing.T) {
+	const token = "balda_sa_fixture"
+	var active atomic.Bool
+	active.Store(true)
+	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !active.Load() || r.Header.Get("Authorization") != "Bearer "+token {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch r.URL.Path {
+		case "/api/core/v1/viewer":
+			coreJSON(t, w, coreapi.Viewer{Username: "fixture", Role: "administrator", Navigation: []coreapi.NavGroup{}})
+		case "/api/core/v1/overview":
+			coreJSON(t, w, coreapi.Overview{Integrations: []coreapi.OverviewIntegration{}})
+		default:
+			t.Errorf("unexpected Core path: %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(core.Close)
+	t.Setenv("BALDA_CORE_URL", core.URL+"/api/core/v1")
+	client := laraveltest.New(t, bootstrap.Options()).WithoutRedirects()
+	version, _ := vite.From(client.Context()).ManifestHash()
+	client = client.WithHeader("X-Inertia", "true").WithHeader("X-Inertia-Version", version)
+	client.Get("/v2").AssertRedirect("/v2/login")
+
+	service := client.WithToken(token)
+	service.Get("/v2").AssertOK().AssertInertia("Overview").AssertProp("serviceAccount", true)
+	service.Get("/v2/account").AssertForbidden()
+
+	active.Store(false)
+	service.Get("/v2").AssertUnauthorized()
+	client.Get("/v2").AssertRedirect("/v2/login")
+}

@@ -2,6 +2,7 @@ package routes
 
 import (
 	"encoding/json"
+	"net/http"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -13,9 +14,17 @@ func (b backend) authRoutes(router *routing.Router) {
 	router.Get("/login", func(r *web.Request) *web.Response { return loginPage(r, "") })
 	router.Post("/login", b.login)
 	router.Post("/login/verify", b.verify)
-	router.Post("/logout", b.logout)
-	router.Get("/auth/session/refresh", b.refreshSessionPage)
-	router.Post("/auth/session/refresh", b.restoreSession)
+	browser := router.Middleware(web.MiddlewareFunc(browserSessionOnly))
+	browser.Post("/logout", b.logout)
+	browser.Get("/auth/session/refresh", b.refreshSessionPage)
+	browser.Post("/auth/session/refresh", b.restoreSession)
+}
+
+func browserSessionOnly(r *web.Request, next web.Next) *web.Response {
+	if len(r.Header.Values("Authorization")) != 0 {
+		return web.Abort(http.StatusForbidden)
+	}
+	return next(r)
 }
 func loginPage(r *web.Request, message string) *web.Response {
 	var options json.RawMessage

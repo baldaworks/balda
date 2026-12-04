@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
@@ -55,6 +56,9 @@ func saveCredentials(r *web.Request, c *coreapi.SessionCredentials) {
 	s.Put("expires", c.AccessExpiresAt.UTC().Format(time.RFC3339Nano))
 }
 func unauthorized(r *web.Request) *web.Response {
+	if len(r.Header.Values("Authorization")) != 0 {
+		return web.Abort(http.StatusUnauthorized)
+	}
 	r.Session().Invalidate()
 	inertia.ClearHistory(r)
 	return web.Redirect("/v2/login")
@@ -72,6 +76,17 @@ func (b backend) authenticatedWithTimeout(r *web.Request, timeout time.Duration)
 }
 
 func (b backend) authenticatedFor(r *web.Request, freshFor time.Duration) (*coreapi.Client, *web.Response) {
+	if values := r.Header.Values("Authorization"); len(values) != 0 {
+		token := r.BearerToken()
+		if len(values) != 1 || !strings.HasPrefix(token, "balda_sa_") || strings.ContainsAny(token, ", 	") {
+			return nil, unauthorized(r)
+		}
+		client, err := b.client(token)
+		if err != nil {
+			return nil, web.Abort(http.StatusServiceUnavailable)
+		}
+		return shareViewer(r, client)
+	}
 	client, fail := b.sessionClientFor(r, freshFor)
 	if fail != nil {
 		return nil, fail

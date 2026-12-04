@@ -20,6 +20,7 @@ func restrictedSession(r *web.Request) bool {
 }
 
 func (b backend) accountRoutes(router *routing.Router) {
+	router = router.Middleware(web.MiddlewareFunc(browserSessionOnly))
 	router.Get("/account", b.account)
 	router.Get("/account/password", b.requiredPassword)
 	router.Post("/account/password", b.replacePassword)
