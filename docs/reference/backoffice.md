@@ -110,6 +110,7 @@ balda:
     access_token_ttl: "15m"
     refresh_token_ttl: "720h"
     qa_ui: false
+    redirect_to_v2: false
 ```
 
 Every field has the normal `BALDA_*` environment override, for example
@@ -131,6 +132,14 @@ serves pages, assets, OAuth callbacks, and browser/session endpoints under
 `<base_path>/backoffice/`. Browser cookies are scoped to that browser subtree,
 not the sibling `/webhooks` or `/gateway` routes. A reverse proxy must forward
 the configured paths unchanged.
+
+When Laravel Backoffice is available at `/v2` on the same public origin, set
+`balda.backoffice.redirect_to_v2` or `BALDA_BACKOFFICE_REDIRECT_TO_V2` to `true`.
+GET and HEAD requests for the old pages receive a temporary redirect to their
+`/v2` paths with the query intact. Reload open Backoffice tabs after the switch.
+The Core API, browser health endpoint and registered MCP OAuth callbacks still
+use their original paths. Set the option back to `false` and restart Balda to
+restore the embedded browser interface during the migration.
 
 For an example deployment, set `balda.http.base_url` to
 `https://balda.example.com` and `balda.http.base_path` to `/balda`. The public
