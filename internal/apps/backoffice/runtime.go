@@ -196,6 +196,9 @@ func (r *Runtime) handler(browserConfig ResolvedServerConfig, services HandlerSe
 	httpApplication.mcpBrowserHandoffs = &r.mcpBrowserHandoffs
 	httpApplication.invitations = r.invitations
 	httpApplication.bindingChannels = r.bindingChannels
+	if browserConfig.RedirectToV2 {
+		return httpApplication.v2RedirectHandler(), nil
+	}
 	handler, err := httpApplication.handler()
 	if err != nil {
 		return nil, fmt.Errorf("construct Backoffice HTTP routes: %w", err)

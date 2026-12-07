@@ -63,8 +63,7 @@ func (a *httpApp) mcpAuthorizationRoutes(mux *http.ServeMux) {
 			http.Redirect(w, r, a.path("/mcp/connections/"+url.PathEscape(r.PathValue("connection_id"))), http.StatusSeeOther)
 		}))))
 	}
-	mux.HandleFunc("GET "+a.path("/mcp/oauth/callback"), a.mcpCallback)
-	mux.HandleFunc("GET "+a.path("/mcp/oauth/callback/{issuer_digest}"), a.mcpCallback)
+	a.registerMCPCallback(mux)
 	mux.HandleFunc("GET "+a.path("/mcp/oauth/return"), a.mcpOAuthReturn)
 	mux.Handle("GET "+a.path("/mcp/oauth/device/{attempt_id}"), a.browser.Authenticate(a.browser.RequireAdministrator(http.HandlerFunc(a.mcpDeviceStatus))))
 	mux.HandleFunc("POST "+a.path("/mcp/oauth/attempts/{attempt_id}/cancel"), a.mcpCancelAuthorization)
@@ -212,6 +211,12 @@ func (a *httpApp) mcpBeginDevice(w http.ResponseWriter, r *http.Request) {
 	page.Title = "Authorize worker · MCP · Balda"
 	page.MCP = &webui.MCPView{Lifecycle: lifecycleView("/mcp", lifecycleActive), Device: webui.ProjectMCPDevice(started, true)}
 	a.render(w, r, http.StatusOK, webui.TemplateMCP, page)
+}
+
+func (a *httpApp) registerMCPCallback(mux *http.ServeMux) {
+	base := a.path(security.OAuthCallbackPath)
+	mux.HandleFunc("GET "+base, a.mcpCallback)
+	mux.HandleFunc("GET "+base+"/{issuer_digest}", a.mcpCallback)
 }
 
 // mcpCallbackHandler rejects malformed callback paths before ServeMux can
