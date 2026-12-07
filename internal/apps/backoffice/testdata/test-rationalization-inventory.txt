@@ -133,6 +133,7 @@ internal/apps/backoffice/recovery_test.go|TestRecoveryRejectsIneligibleTargetsWi
 internal/apps/backoffice/recovery_test.go|TestRecoveryRequiresConfirmationAndExistingEnrolledAdministrator|out-of-scope-backoffice-feature
 internal/apps/backoffice/recovery_test.go|TestRecoveryRevokesFamiliesPreservesPasswordAndRollsBackFailedAudit|out-of-scope-backoffice-feature
 internal/apps/backoffice/runtime_test.go|TestHealthHandlerIsNonSensitiveAndNoStore|out-of-scope-backoffice-feature
+internal/apps/backoffice/runtime_test.go|TestRuntimeRedirectsBrowserRequestsToV2|out-of-scope-backoffice-feature
 internal/apps/backoffice/runtime_test.go|TestRuntimeSharedHandlerUsesIndependentBrowserMount|out-of-scope-backoffice-feature
 internal/apps/backoffice/runtime_test.go|TestRuntimeSharedProviderLifecycle|out-of-scope-backoffice-feature
 internal/apps/backoffice/runtime_test.go|TestRuntimeStartReturnsBindFailure|out-of-scope-backoffice-feature
