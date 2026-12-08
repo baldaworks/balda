@@ -19,50 +19,6 @@ import (
 	"google.golang.org/genai"
 )
 
-func TestTurnEventWorkerDrainsBurstWithDeliveryPaused(t *testing.T) {
-	ctx, cancel := context.WithCancelCause(t.Context())
-	defer cancel(nil)
-	entered, resume := make(chan struct{}), make(chan struct{})
-	var text strings.Builder
-	var terminal bool
-	w := newTurnEventWorker(ctx, cancel, true, func(ctx context.Context, u turnEventUpdate) error {
-		if text.Len() == 0 {
-			close(entered)
-			select {
-			case <-resume:
-			case <-ctx.Done():
-				return ctx.Err()
-			}
-		}
-		if terminal {
-			t.Error("received progress after completion")
-		}
-		terminal = u.terminal
-		text.WriteString(u.progress.VisibleResponseText)
-		return nil
-	})
-	update := turnEventUpdate{kind: turnstatuscmd.ActivityProvider, progress: SessionProgressUpdate{HasVisibleResponseText: true, VisibleResponseText: "ab"}}
-	if err := w.submit(update); err != nil {
-		t.Fatal(err)
-	}
-	<-entered
-	for range 2000 {
-		if err := w.submit(update); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := w.submit(turnEventUpdate{terminal: true}); err != nil {
-		t.Fatal(err)
-	}
-	close(resume)
-	if err := w.finish(); err != nil {
-		t.Fatal(err)
-	}
-	if !terminal || text.String() != strings.Repeat("ab", 2001) {
-		t.Fatalf("terminal=%t, delivered %d bytes", terminal, text.Len())
-	}
-}
-
 type drainProgressFunc func(context.Context, SessionProgressUpdate) (SessionProgressResult, error)
 
 func (f drainProgressFunc) HandleNonTerminal(ctx context.Context, update SessionProgressUpdate) (SessionProgressResult, error) {
@@ -165,57 +121,6 @@ func TestExecuteReadsWhileProgressOrStatusIsPaused(t *testing.T) {
 	}
 }
 
-func TestTurnEventWorkerStopsOnOverloadAndHandlerFailure(t *testing.T) {
-	for _, overload := range []bool{false, true} {
-		ctx, cancel := context.WithCancelCause(t.Context())
-		entered := make(chan struct{})
-		failure := errors.New("progress dispatch failed")
-		w := newTurnEventWorker(ctx, cancel, false, func(ctx context.Context, _ turnEventUpdate) error {
-			close(entered)
-			if overload {
-				<-ctx.Done()
-				return ctx.Err()
-			}
-			return failure
-		})
-		if err := w.submit(turnEventUpdate{}); err != nil {
-			t.Fatal(err)
-		}
-		<-entered
-		if overload {
-			for range maxPendingUpdates {
-				if err := w.submit(turnEventUpdate{}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			failure = errProgressQueueFull
-			if err := w.submit(turnEventUpdate{}); !errors.Is(err, failure) {
-				t.Fatalf("overload: %v", err)
-			}
-		}
-		if err := w.finish(); !errors.Is(err, failure) {
-			t.Fatalf("finish: %v", err)
-		}
-		cancel(nil)
-	}
-}
-
-func TestTurnEventWorkerRejectsOversizedUpdate(t *testing.T) {
-	ctx, cancel := context.WithCancelCause(t.Context())
-	defer cancel(nil)
-	w := newTurnEventWorker(ctx, cancel, true, func(context.Context, turnEventUpdate) error {
-		t.Error("dispatched oversized update")
-		return nil
-	})
-	update := turnEventUpdate{progress: SessionProgressUpdate{ReasoningText: strings.Repeat("x", maxPendingBytes+1)}}
-	if err := w.submit(update); !errors.Is(err, errProgressQueueFull) {
-		t.Fatalf("submit: %v", err)
-	}
-	if err := w.finish(); !errors.Is(err, errProgressQueueFull) {
-		t.Fatalf("finish: %v", err)
-	}
-}
-
 func TestExecuteCancellationReleasesStalledProgress(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -245,5 +150,168 @@ func TestExecuteCancellationReleasesStalledProgress(t *testing.T) {
 	err := s.Execute(ctx, ExecutionRequest{Text: "test", Runner: r, UserID: "tg-101", AgentSessionID: id, SessionID: "drain", ProgressEmitter: emitter})
 	if !errors.Is(err, context.Canceled) || len(capture.turns) != 0 {
 		t.Fatalf("err=%v, completed turns=%d", err, len(capture.turns))
+	}
+}
+
+func TestReaderPreservesEventsBeforeError(t *testing.T) {
+	failure := errors.New("provider stopped")
+	produced := make(chan struct{})
+	values := []int64{1<<54 + 1}
+	payload := []byte{1}
+	event := &adksession.Event{}
+	event.CustomMetadata = map[string]any{"values": values, "payload": payload}
+	run := func(context.Context) iter.Seq2[*adksession.Event, error] {
+		return func(yield func(*adksession.Event, error) bool) {
+			for i := range 2 {
+				event.ID = string(rune('A' + i))
+				if !yield(event, nil) {
+					return
+				}
+				values[0]++
+				payload[0]++
+			}
+			close(produced)
+			yield(nil, failure)
+		}
+	}
+	var ids []string
+	var terminal error
+	for e, err := range readTurnEvents(t.Context(), run) {
+		if err != nil {
+			terminal = err
+			break
+		}
+		<-produced
+		i := len(ids)
+		if got := e.CustomMetadata["values"].([]int64)[0]; got != 1<<54+1+int64(i) {
+			t.Fatalf("typed metadata: %d", got)
+		}
+		if got := e.CustomMetadata["payload"].([]byte)[0]; got != byte(i+1) {
+			t.Fatalf("binary data: %d", got)
+		}
+		ids = append(ids, e.ID)
+	}
+	if !slices.Equal(ids, []string{"A", "B"}) || !errors.Is(terminal, failure) {
+		t.Fatalf("events %v, error %v", ids, terminal)
+	}
+}
+
+func TestReaderBacklogBoundaries(t *testing.T) {
+	base := &adksession.Event{}
+	_, overhead, err := snapshotTurnEvent(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exact := &adksession.Event{ID: strings.Repeat("x", maxQueuedBytes-overhead)}
+	for _, tt := range []struct {
+		name        string
+		event       *adksession.Event
+		count, want int
+		overflow    bool
+	}{
+		{"exact", exact, 1, 1, false},
+		{"oversized", &adksession.Event{ID: exact.ID + "x"}, 1, 0, true},
+		{"bytes", exact, 2, 1, true},
+		{"items", base, maxQueuedEvents + 1, maxQueuedEvents, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			first, drained := make(chan struct{}), make(chan struct{})
+			run := func(context.Context) iter.Seq2[*adksession.Event, error] {
+				return func(yield func(*adksession.Event, error) bool) {
+					defer close(drained)
+					if !yield(base, nil) {
+						return
+					}
+					<-first
+					for range tt.count {
+						if !yield(tt.event, nil) {
+							return
+						}
+					}
+				}
+			}
+			var count int
+			var result error
+			for _, err := range readTurnEvents(t.Context(), run) {
+				if err != nil {
+					result = err
+					break
+				}
+				if count == 0 {
+					close(first)
+					<-drained
+				}
+				count++
+			}
+			if count != tt.want+1 || (result != nil) != tt.overflow || tt.overflow && !errors.Is(result, errTurnBacklogFull) {
+				t.Fatalf("received %d, error %v", count, result)
+			}
+		})
+	}
+}
+
+func TestReaderReleasesBudgetAndJoinsOnStop(t *testing.T) {
+	advance := make(chan struct{})
+	stopped := make(chan struct{})
+	event := &adksession.Event{ID: strings.Repeat("y", maxQueuedBytes/2)}
+	run := func(ctx context.Context) iter.Seq2[*adksession.Event, error] {
+		return func(yield func(*adksession.Event, error) bool) {
+			defer close(stopped)
+			for {
+				if !yield(event, nil) {
+					return
+				}
+				select {
+				case <-advance:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+	}
+	count := 0
+	for _, err := range readTurnEvents(t.Context(), run) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		count++
+		if count == 5 {
+			break
+		}
+		advance <- struct{}{}
+	}
+	select {
+	case <-stopped:
+	default:
+		t.Fatal("reader still running")
+	}
+}
+
+func TestReaderPreservesOpaqueEventAndOriginalUsageDelta(t *testing.T) {
+	type opaque struct{ value string }
+	value := &opaque{value: "during yield"}
+	event := &adksession.Event{}
+	event.Output = value
+	event.UsageMetadata = &genai.GenerateContentResponseUsageMetadata{TotalTokenCount: 17}
+	annotated := false
+	run := func(context.Context) iter.Seq2[*adksession.Event, error] {
+		return func(yield func(*adksession.Event, error) bool) {
+			if !yield(event, nil) {
+				return
+			}
+			_, annotated = event.Actions.StateDelta["balda:last_usage"]
+			value.value = "after yield"
+		}
+	}
+	for got, err := range readTurnEvents(t.Context(), run) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Output != value || value.value != "during yield" {
+			t.Fatal("lost opaque value or its lifetime")
+		}
+	}
+	if !annotated || value.value != "after yield" {
+		t.Fatal("runner did not observe usage or resume")
 	}
 }

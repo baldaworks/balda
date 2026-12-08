@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"iter"
 	"strings"
 	"time"
 	"unicode"
@@ -480,41 +481,10 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 		}
 	}
 
-	var effects *turnEventWorker
-	if progressEmitter != nil || s.turnActivity != nil {
-		workerCtx, cancel := context.WithCancelCause(runCtx)
-		runCtx = workerCtx
-		effects = newTurnEventWorker(workerCtx, cancel, req.ProgressEmitter == nil, func(ctx context.Context, update turnEventUpdate) error {
-			if !update.terminal && progressEmitter != nil {
-				result, err := progressEmitter.HandleNonTerminal(ctx, update.progress)
-				if err != nil {
-					return err
-				}
-				if jobBackedDelivery && !privateRun && result.DispatchedPlanText != "" {
-					if err := s.appendJobEvent(ctx, req.JobID, baldajobs.JobEventAgentProgress, "session.actor", "", map[string]any{
-						"kind": "plan", "text": result.DispatchedPlanText,
-					}); err != nil {
-						return err
-					}
-				}
-			}
-			if s.turnActivity != nil {
-				if err := s.turnActivity.Observe(ctx, update.kind, update.at); err != nil {
-					zerolog.Ctx(ctx).Warn().Err(err).Msg("record turn activity")
-				}
-			}
-			return nil
-		})
-		defer func() {
-			if cause := context.Cause(workerCtx); cause != nil {
-				runErr = cause
-			}
-			cancel(nil)
-			<-effects.done
-		}()
-	}
-
-	for ev, err := range req.Runner.Run(runCtx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...) {
+	events := readTurnEvents(runCtx, func(ctx context.Context) iter.Seq2[*adksession.Event, error] {
+		return req.Runner.Run(ctx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...)
+	})
+	for ev, err := range events {
 		if err != nil {
 			return fmt.Errorf("agent run: %w", err)
 		}
@@ -536,20 +506,6 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 		if providerErr, ok := acperror.FromADKMetadata(ev.CustomMetadata); ok {
 			terminalProviderError = providerErr
 		}
-		if snapshot, ok := usageview.SnapshotFromMetadata(ev.UsageMetadata); ok {
-			if ev.Actions.StateDelta == nil {
-				ev.Actions.StateDelta = make(map[string]any)
-			}
-			ev.Actions.StateDelta[usageview.UsageStateKey] = map[string]any{
-				"prompt_token_count":          snapshot.PromptTokenCount,
-				"cached_content_token_count":  snapshot.CachedContentTokenCount,
-				"response_token_count":        snapshot.ResponseTokenCount,
-				"tool_use_prompt_token_count": snapshot.ToolUsePromptTokenCount,
-				"thoughts_token_count":        snapshot.ThoughtsTokenCount,
-				"total_token_count":           snapshot.TotalTokenCount,
-				"traffic_type":                snapshot.TrafficType,
-			}
-		}
 		planProgress, planProgressText, hasPlanUpdate := baldaPlanProgress(ev)
 		reasoningText, hasThoughtUpdate := progress.ReasoningText(ev)
 		hasVisibleResponseText := false
@@ -570,6 +526,28 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 				Int("reasoning_text_char_count", len(reasoningText)).
 				Bool("has_visible_response_text", hasVisibleResponseText).
 				Msg("provider reasoning candidate")
+		}
+		if !ev.TurnComplete && progressEmitter != nil {
+			result, err := progressEmitter.HandleNonTerminal(ctx, SessionProgressUpdate{
+				Plan:                   planProgress,
+				PlanProgressText:       planProgressText,
+				HasPlanUpdate:          hasPlanUpdate,
+				ReasoningText:          reasoningText,
+				HasThoughtUpdate:       hasThoughtUpdate,
+				HasVisibleResponseText: hasVisibleResponseText,
+				VisibleResponseText:    visibleResponseDelta(ev),
+			})
+			if err != nil {
+				return err
+			}
+			if jobBackedDelivery && !privateRun && result.DispatchedPlanText != "" {
+				if err := s.appendJobEvent(ctx, req.JobID, baldajobs.JobEventAgentProgress, "session.actor", "", map[string]any{
+					"kind": "plan",
+					"text": result.DispatchedPlanText,
+				}); err != nil {
+					return err
+				}
+			}
 		}
 		contentRole := ""
 		partCount := 0
@@ -649,30 +627,18 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 				memoryStreamedText.WriteString(memoryEventText)
 			}
 		}
-		if effects != nil {
-			update := turnEventUpdate{terminal: ev.TurnComplete, at: s.currentTime().UTC(), kind: turnstatuscmd.ActivityProvider}
+		if s.turnActivity != nil {
+			kind := turnstatuscmd.ActivityProvider
 			switch {
 			case functionResponsePartCount > 0 || codeExecutionResultPartCount > 0:
-				update.kind = turnstatuscmd.ActivityToolResult
+				kind = turnstatuscmd.ActivityToolResult
 			case functionCallPartCount > 0 || executableCodePartCount > 0:
-				update.kind = turnstatuscmd.ActivityToolCall
+				kind = turnstatuscmd.ActivityToolCall
 			case hasPlanUpdate || hasThoughtUpdate:
-				update.kind = turnstatuscmd.ActivityProgress
+				kind = turnstatuscmd.ActivityProgress
 			}
-			if progressEmitter != nil && !ev.TurnComplete {
-				update.progress = SessionProgressUpdate{
-					Plan: planProgress, PlanProgressText: planProgressText, HasPlanUpdate: hasPlanUpdate,
-					ReasoningText: reasoningText, HasThoughtUpdate: hasThoughtUpdate,
-					HasVisibleResponseText: hasVisibleResponseText, VisibleResponseText: visibleResponseDelta(ev),
-				}
-			}
-			if err := effects.submit(update); err != nil {
-				return err
-			}
-			if ev.TurnComplete {
-				if err := effects.finish(); err != nil {
-					return err
-				}
+			if err := s.turnActivity.Observe(runCtx, kind, s.currentTime().UTC()); err != nil {
+				zerolog.Ctx(runCtx).Warn().Err(err).Msg("record turn activity")
 			}
 		}
 		zerolog.Ctx(runCtx).Debug().
@@ -1403,4 +1369,22 @@ func looksLikeRetryOnlyProviderError(message string) bool {
 		return false
 	}
 	return strings.Contains(trimmed, "reconnecting") || strings.Contains(trimmed, "will retry")
+}
+
+// annotateTurnUsage updates the original event before the runner resumes.
+func annotateTurnUsage(ev *adksession.Event) {
+	if snapshot, ok := usageview.SnapshotFromMetadata(ev.UsageMetadata); ok {
+		if ev.Actions.StateDelta == nil {
+			ev.Actions.StateDelta = make(map[string]any)
+		}
+		ev.Actions.StateDelta[usageview.UsageStateKey] = map[string]any{
+			"prompt_token_count":          snapshot.PromptTokenCount,
+			"cached_content_token_count":  snapshot.CachedContentTokenCount,
+			"response_token_count":        snapshot.ResponseTokenCount,
+			"tool_use_prompt_token_count": snapshot.ToolUsePromptTokenCount,
+			"thoughts_token_count":        snapshot.ThoughtsTokenCount,
+			"total_token_count":           snapshot.TotalTokenCount,
+			"traffic_type":                snapshot.TrafficType,
+		}
+	}
 }
