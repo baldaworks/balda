@@ -480,6 +480,40 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 		}
 	}
 
+	var effects *turnEventWorker
+	if progressEmitter != nil || s.turnActivity != nil {
+		workerCtx, cancel := context.WithCancelCause(runCtx)
+		runCtx = workerCtx
+		effects = newTurnEventWorker(workerCtx, cancel, req.ProgressEmitter == nil, func(ctx context.Context, update turnEventUpdate) error {
+			if !update.terminal && progressEmitter != nil {
+				result, err := progressEmitter.HandleNonTerminal(ctx, update.progress)
+				if err != nil {
+					return err
+				}
+				if jobBackedDelivery && !privateRun && result.DispatchedPlanText != "" {
+					if err := s.appendJobEvent(ctx, req.JobID, baldajobs.JobEventAgentProgress, "session.actor", "", map[string]any{
+						"kind": "plan", "text": result.DispatchedPlanText,
+					}); err != nil {
+						return err
+					}
+				}
+			}
+			if s.turnActivity != nil {
+				if err := s.turnActivity.Observe(ctx, update.kind, update.at); err != nil {
+					zerolog.Ctx(ctx).Warn().Err(err).Msg("record turn activity")
+				}
+			}
+			return nil
+		})
+		defer func() {
+			if cause := context.Cause(workerCtx); cause != nil {
+				runErr = cause
+			}
+			cancel(nil)
+			<-effects.done
+		}()
+	}
+
 	for ev, err := range req.Runner.Run(runCtx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...) {
 		if err != nil {
 			return fmt.Errorf("agent run: %w", err)
@@ -536,28 +570,6 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 				Int("reasoning_text_char_count", len(reasoningText)).
 				Bool("has_visible_response_text", hasVisibleResponseText).
 				Msg("provider reasoning candidate")
-		}
-		if !ev.TurnComplete && progressEmitter != nil {
-			result, err := progressEmitter.HandleNonTerminal(ctx, SessionProgressUpdate{
-				Plan:                   planProgress,
-				PlanProgressText:       planProgressText,
-				HasPlanUpdate:          hasPlanUpdate,
-				ReasoningText:          reasoningText,
-				HasThoughtUpdate:       hasThoughtUpdate,
-				HasVisibleResponseText: hasVisibleResponseText,
-				VisibleResponseText:    visibleResponseDelta(ev),
-			})
-			if err != nil {
-				return err
-			}
-			if jobBackedDelivery && !privateRun && result.DispatchedPlanText != "" {
-				if err := s.appendJobEvent(ctx, req.JobID, baldajobs.JobEventAgentProgress, "session.actor", "", map[string]any{
-					"kind": "plan",
-					"text": result.DispatchedPlanText,
-				}); err != nil {
-					return err
-				}
-			}
 		}
 		contentRole := ""
 		partCount := 0
@@ -637,18 +649,30 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 				memoryStreamedText.WriteString(memoryEventText)
 			}
 		}
-		if s.turnActivity != nil {
-			kind := turnstatuscmd.ActivityProvider
+		if effects != nil {
+			update := turnEventUpdate{terminal: ev.TurnComplete, at: s.currentTime().UTC(), kind: turnstatuscmd.ActivityProvider}
 			switch {
 			case functionResponsePartCount > 0 || codeExecutionResultPartCount > 0:
-				kind = turnstatuscmd.ActivityToolResult
+				update.kind = turnstatuscmd.ActivityToolResult
 			case functionCallPartCount > 0 || executableCodePartCount > 0:
-				kind = turnstatuscmd.ActivityToolCall
+				update.kind = turnstatuscmd.ActivityToolCall
 			case hasPlanUpdate || hasThoughtUpdate:
-				kind = turnstatuscmd.ActivityProgress
+				update.kind = turnstatuscmd.ActivityProgress
 			}
-			if err := s.turnActivity.Observe(runCtx, kind, s.currentTime().UTC()); err != nil {
-				zerolog.Ctx(runCtx).Warn().Err(err).Msg("record turn activity")
+			if progressEmitter != nil && !ev.TurnComplete {
+				update.progress = SessionProgressUpdate{
+					Plan: planProgress, PlanProgressText: planProgressText, HasPlanUpdate: hasPlanUpdate,
+					ReasoningText: reasoningText, HasThoughtUpdate: hasThoughtUpdate,
+					HasVisibleResponseText: hasVisibleResponseText, VisibleResponseText: visibleResponseDelta(ev),
+				}
+			}
+			if err := effects.submit(update); err != nil {
+				return err
+			}
+			if ev.TurnComplete {
+				if err := effects.finish(); err != nil {
+					return err
+				}
 			}
 		}
 		zerolog.Ctx(runCtx).Debug().
@@ -1349,11 +1373,9 @@ func visibleResponseDelta(ev *adksession.Event) string {
 		if part == nil || part.Thought {
 			continue
 		}
-		if strings.TrimSpace(part.Text) != "" {
-			b.WriteString(part.Text)
-		}
+		b.WriteString(part.Text)
 	}
-	return strings.TrimSpace(b.String())
+	return b.String()
 }
 
 func visibleMemoryResponseText(ev *adksession.Event) string {
