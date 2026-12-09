@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"iter"
 	"strings"
 	"time"
 	"unicode"
@@ -480,7 +481,10 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 		}
 	}
 
-	for ev, err := range req.Runner.Run(runCtx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...) {
+	events := readTurnEvents(runCtx, func(ctx context.Context) iter.Seq2[*adksession.Event, error] {
+		return req.Runner.Run(ctx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...)
+	})
+	for ev, err := range events {
 		if err != nil {
 			return fmt.Errorf("agent run: %w", err)
 		}
@@ -501,20 +505,6 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 		}
 		if providerErr, ok := acperror.FromADKMetadata(ev.CustomMetadata); ok {
 			terminalProviderError = providerErr
-		}
-		if snapshot, ok := usageview.SnapshotFromMetadata(ev.UsageMetadata); ok {
-			if ev.Actions.StateDelta == nil {
-				ev.Actions.StateDelta = make(map[string]any)
-			}
-			ev.Actions.StateDelta[usageview.UsageStateKey] = map[string]any{
-				"prompt_token_count":          snapshot.PromptTokenCount,
-				"cached_content_token_count":  snapshot.CachedContentTokenCount,
-				"response_token_count":        snapshot.ResponseTokenCount,
-				"tool_use_prompt_token_count": snapshot.ToolUsePromptTokenCount,
-				"thoughts_token_count":        snapshot.ThoughtsTokenCount,
-				"total_token_count":           snapshot.TotalTokenCount,
-				"traffic_type":                snapshot.TrafficType,
-			}
 		}
 		planProgress, planProgressText, hasPlanUpdate := baldaPlanProgress(ev)
 		reasoningText, hasThoughtUpdate := progress.ReasoningText(ev)
@@ -1349,11 +1339,9 @@ func visibleResponseDelta(ev *adksession.Event) string {
 		if part == nil || part.Thought {
 			continue
 		}
-		if strings.TrimSpace(part.Text) != "" {
-			b.WriteString(part.Text)
-		}
+		b.WriteString(part.Text)
 	}
-	return strings.TrimSpace(b.String())
+	return b.String()
 }
 
 func visibleMemoryResponseText(ev *adksession.Event) string {
@@ -1381,4 +1369,22 @@ func looksLikeRetryOnlyProviderError(message string) bool {
 		return false
 	}
 	return strings.Contains(trimmed, "reconnecting") || strings.Contains(trimmed, "will retry")
+}
+
+// annotateTurnUsage updates the original event before the runner resumes.
+func annotateTurnUsage(ev *adksession.Event) {
+	if snapshot, ok := usageview.SnapshotFromMetadata(ev.UsageMetadata); ok {
+		if ev.Actions.StateDelta == nil {
+			ev.Actions.StateDelta = make(map[string]any)
+		}
+		ev.Actions.StateDelta[usageview.UsageStateKey] = map[string]any{
+			"prompt_token_count":          snapshot.PromptTokenCount,
+			"cached_content_token_count":  snapshot.CachedContentTokenCount,
+			"response_token_count":        snapshot.ResponseTokenCount,
+			"tool_use_prompt_token_count": snapshot.ToolUsePromptTokenCount,
+			"thoughts_token_count":        snapshot.ThoughtsTokenCount,
+			"total_token_count":           snapshot.TotalTokenCount,
+			"traffic_type":                snapshot.TrafficType,
+		}
+	}
 }
