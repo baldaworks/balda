@@ -52,9 +52,9 @@ func readTurnEvents(ctx context.Context, run func(context.Context) iter.Seq2[*ad
 				annotateTurnUsage(event)
 				owned, size, err := snapshotTurnEvent(event)
 				item := queuedEvent{event: owned, size: size}
-				if errors.Is(err, errBorrowTurnEvent) {
-					// Only a rendezvous enters the FIFO. The iterator retains
-					// ownership of the opaque event until the consumer returns.
+				if errors.Is(err, errBorrowTurnEvent) || errors.Is(err, errTurnBacklogFull) {
+					// An opaque or oversized event stays with the iterator
+					// until the consumer returns. Only a rendezvous enters the FIFO.
 					item.direct = make(chan *adksession.Event)
 				} else if err != nil {
 					result = err

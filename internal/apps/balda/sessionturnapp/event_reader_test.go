@@ -153,6 +153,41 @@ func TestExecuteCancellationReleasesStalledProgress(t *testing.T) {
 	}
 }
 
+func TestExecuteCompletesAfterOversizedInlineData(t *testing.T) {
+	r, id := newCaptureTestRunner(t, func(invocation string) []*adksession.Event {
+		image := adksession.NewEvent(t.Context(), invocation)
+		image.Partial = true
+		image.Content = genai.NewContentFromParts(
+			[]*genai.Part{genai.NewPartFromBytes(make([]byte, maxQueuedBytes+1), "image/png")},
+			genai.RoleModel,
+		)
+		final := adksession.NewEvent(t.Context(), invocation)
+		final.TurnComplete = true
+		final.Content = genai.NewContentFromText("Image ready.", genai.RoleModel)
+		return []*adksession.Event{image, final}
+	})
+	capture := &captureHook{}
+	service := NewTurnExecutionServiceWithJobEventsAndCapture(nil, nil, nil, zerolog.Nop(), automode.DefaultMaxTurns, capture)
+	var observed int
+	service.turnActivity = drainStatusRecorder{observe: func(context.Context, turnstatuscmd.ActivityKind) error {
+		observed++
+		return nil
+	}}
+	err := service.Execute(t.Context(), ExecutionRequest{
+		Text: "make an image", Runner: r, UserID: "tg-101", AgentSessionID: id,
+		SessionID: "drain", MessageID: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observed != 2 {
+		t.Fatalf("observed %d events, want image and final response", observed)
+	}
+	if len(capture.turns) != 1 || capture.turns[0].AssistantText != "Image ready." {
+		t.Fatalf("captured turns = %+v, want one completed turn with the final response", capture.turns)
+	}
+}
+
 func TestReaderPreservesEventsBeforeError(t *testing.T) {
 	failure := errors.New("provider stopped")
 	produced := make(chan struct{})
@@ -210,7 +245,6 @@ func TestReaderBacklogBoundaries(t *testing.T) {
 		overflow    bool
 	}{
 		{"exact", exact, 1, 1, false},
-		{"oversized", &adksession.Event{ID: exact.ID + "x"}, 1, 0, true},
 		{"bytes", exact, 2, 1, true},
 		{"items", base, maxQueuedEvents + 1, maxQueuedEvents, true},
 	} {
