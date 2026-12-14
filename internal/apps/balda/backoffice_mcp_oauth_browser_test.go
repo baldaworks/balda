@@ -47,7 +47,7 @@ import (
 const (
 	oauthBrowserClientID             = "browser-client"
 	oauthBrowserConfidentialClientID = "confidential-client"
-	oauthBrowserRenewalDeclined      = "declined"
+	oauthBrowserRenewalDeclined      = "declined-renewal"
 	oauthBrowserRefreshGrant         = "refresh_token"
 )
 
@@ -468,7 +468,7 @@ func sameOAuthBrowserRevision(a, b mcpcmd.Revision) bool {
 }
 
 func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
-	for _, scenario := range []string{"renewal", "declined-renewal", "reset", "new"} {
+	for _, scenario := range []string{"renewal", oauthBrowserRenewalDeclined, "reset", "new"} {
 		t.Run(scenario, func(t *testing.T) {
 			dir := t.TempDir()
 			t.Cleanup(func() {
@@ -490,13 +490,13 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 			issuer := newBackofficeOAuthIssuer(t, "http")
 			issuer.omitIssuerResponse.Store(true)
 			issuer.renewalProfile.Store(true)
-			issuer.declineRenewal.Store(scenario == "declined-renewal")
+			issuer.declineRenewal.Store(scenario == oauthBrowserRenewalDeclined)
 			credentials, err := newMCPService(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 			if err != nil {
 				t.Fatal(err)
 			}
 			leaseStore := &oauthControlledExpiryStore{GrantStore: mcpfx.NewGrantStore(p.MCP()), lease: 35 * time.Second}
-			if scenario == "declined-renewal" {
+			if scenario == oauthBrowserRenewalDeclined {
 				leaseStore.lease = 10 * time.Second
 			}
 			grants, err := mcpmanage.NewGrants(credentials, leaseStore, mcpfx.NewOAuthProvider(issuer.server.Client()))
@@ -627,7 +627,7 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 				})
 				return
 			}
-			verifyOAuthBrowserRenewal(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, scenario == "declined-renewal")
+			verifyOAuthBrowserRenewal(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, scenario == oauthBrowserRenewalDeclined)
 		})
 	}
 }

@@ -85,6 +85,9 @@ func TestRuntimeRedirectsBrowserRequestsToV2(t *testing.T) {
 		if w.Code != http.StatusSeeOther || !strings.HasPrefix(location, "/v2/mcp/oauth/return?") || strings.Contains(location, "fixture-code") {
 			t.Fatalf("callback %s returned %d, Location %q", callback, w.Code, location)
 		}
+		if got := w.Header().Get("Referrer-Policy"); got != noReferrerPolicy {
+			t.Errorf("callback %s Referrer-Policy = %q", callback, got)
+		}
 		if flows.callback.CallbackPath != callback || flows.callback.State != state || flows.callback.Code != "fixture-code" {
 			t.Errorf("Core did not complete the V2 authorization at %s", callback)
 		}
