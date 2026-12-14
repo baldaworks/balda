@@ -8,19 +8,15 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
-	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/internal/apps/balda/catalogapp"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
@@ -332,12 +328,16 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 				if attempts.Load() != 0 {
 					t.Fatalf("startup initiated %d remote MCP requests", attempts.Load())
 				}
-				managementClient := verifyAuthenticatedMCPManagement(t, "http://"+address+"/backoffice")
+				managementToken, err := management.CreateServiceAccount(t.Context(), "startup-test", usercmd.RoleAdministrator)
+				if err != nil {
+					t.Fatal(err)
+				}
+				verifyMCPManagementOverview(t, "http://"+address, managementToken)
 				if !validProvider {
 					if _, err := manager.Runtime(t.Context()); err == nil {
 						t.Fatal("first provider use unexpectedly accepted invalid static configuration")
 					}
-					verifyMCPManagementOverview(t, managementClient, "http://"+address+"/backoffice")
+					verifyMCPManagementOverview(t, "http://"+address, managementToken)
 					return
 				}
 				built, err := manager.Runtime(t.Context())
@@ -359,7 +359,7 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 					t.Fatal("startup captured OAuth without administrator action")
 				}
 				verifyUnavailableInvocationKeepsRuntime(t, builder, manager, built, stateDir)
-				verifyMCPManagementOverview(t, managementClient, "http://"+address+"/backoffice")
+				verifyMCPManagementOverview(t, "http://"+address, managementToken)
 				// Release the deliberately stalled peer before owner shutdown so
 				// the retained SDK cancellation notification can finish its cleanup.
 				close(release)
@@ -369,61 +369,20 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 	}
 }
 
-func verifyAuthenticatedMCPManagement(t *testing.T, origin string) *http.Client {
+func verifyMCPManagementOverview(t *testing.T, origin, token string) {
 	t.Helper()
-	jar, err := cookiejar.New(nil)
+	client := &http.Client{Timeout: 35 * time.Second}
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, origin+"/api/core/v1/overview", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The real login performs bcrypt work at the production cost. Allow the
-	// server's 30-second response budget during concurrent full race tests.
-	client := &http.Client{Jar: jar, Timeout: 35 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	response, err := client.Get(origin + "/login")
+	request.Header.Set("Authorization", "Bearer "+token)
+	response, err := client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		t.Fatalf("login GET = %d", response.StatusCode)
-	}
-	u, _ := url.Parse(origin + "/login")
-	var csrf string
-	for _, cookie := range jar.Cookies(u) {
-		if cookie.Name == security.CSRFCookieName {
-			csrf = cookie.Value
-		}
-	}
-	if csrf == "" {
-		t.Fatal("management did not issue login CSRF")
-	}
-	form := url.Values{"username": {"superuser"}, "password": {"correct horse battery staple"}, "csrf_token": {csrf}}
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, origin+"/login", strings.NewReader(form.Encode()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	request.Header.Set("Origin", u.Scheme+"://"+u.Host)
-	request.Header.Set("Sec-Fetch-Site", "same-origin")
-	response, err = client.Do(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = response.Body.Close()
-	if response.StatusCode != http.StatusSeeOther {
-		t.Fatalf("authenticated login = %d", response.StatusCode)
-	}
-	verifyMCPManagementOverview(t, client, origin)
-	return client
-}
-
-func verifyMCPManagementOverview(t *testing.T, client *http.Client, origin string) {
-	t.Helper()
-	response, err := client.Get(origin + "/overview")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = response.Body.Close()
-	if response.StatusCode != http.StatusOK {
-		t.Fatalf("authenticated management = %d", response.StatusCode)
+		t.Fatalf("authenticated management overview = %d", response.StatusCode)
 	}
 }

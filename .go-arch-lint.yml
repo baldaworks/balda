@@ -353,15 +353,15 @@ components:
     in:
       - internal/apps/backoffice/audit
 
-  # Browser-only Backoffice authentication, opaque token rotation, and HTTP guards.
+  # Backoffice authentication, WebAuthn, and opaque token rotation.
   backoffice_security:
     in:
       - internal/apps/backoffice/security
 
-  # Embedded, secret-free Backoffice SSR models, templates, and static assets.
-  backoffice_webui:
+  # Secret-free read projections for the Backoffice Core API.
+  backoffice_projection:
     in:
-      - internal/apps/backoffice/internal/webui
+      - internal/apps/backoffice/internal/projection
 
   # Transport-neutral delivery formatting registry.
   neutral_registry:
@@ -1087,7 +1087,7 @@ deps:
       - backoffice_application
       - backoffice_access
       - backoffice_audit
-      - backoffice_webui
+      - backoffice_projection
       - backoffice_security
     # Backoffice receives its canonical persistence port from the host.
     deepScan: false
@@ -1099,7 +1099,7 @@ deps:
       - user_application
       - user_security
       - backoffice_security
-    # The storage and HTTP services are injected through security-owned narrow ports.
+    # The state store is injected through security-owned narrow ports.
     deepScan: false
     anyVendorDeps: true
 
@@ -1122,7 +1122,7 @@ deps:
     deepScan: false
     anyVendorDeps: false
 
-  backoffice_webui:
+  backoffice_projection:
     mayDependOn:
       - chat_archive_contracts
       - hook_contracts
@@ -1133,7 +1133,7 @@ deps:
       - schedule_contracts
       - webhook_route_contracts
       - user_contracts
-      - backoffice_webui
+      - backoffice_projection
     anyVendorDeps: false
 
   # Transport-neutral delivery formatting registry. Provider renderers are

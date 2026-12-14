@@ -6,7 +6,7 @@ import (
 	"errors"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
@@ -49,7 +49,7 @@ func (a *coreApplication) GetAccount(ctx context.Context, params coreapi.GetAcco
 		return nil, accountError(err)
 	}
 
-	user := webui.ProjectUser(authority.Principal.User)
+	user := projection.ProjectUser(authority.Principal.User)
 	result := &coreapi.Account{
 		Username: user.Username, DisplayName: user.DisplayName, Role: user.Role,
 		Bindings: make([]coreapi.AccountBinding, 0, len(user.Bindings)), Sessions: projectAccountSessions(sessions, authority.Principal.FamilyID),

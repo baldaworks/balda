@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
 )
@@ -25,7 +25,7 @@ func (a *coreApplication) pluginsActor(ctx context.Context) (plugincmd.Authority
 	return pluginAuthority(principal), nil
 }
 
-func coreMarketplace(row webui.PluginMarketplaceRow) coreapi.PluginMarketplace {
+func coreMarketplace(row projection.PluginMarketplaceRow) coreapi.PluginMarketplace {
 	return coreapi.PluginMarketplace{
 		Name: row.Name, Source: row.Source, Ref: row.Ref, Sparse: row.Sparse, DetailPath: row.DetailPath,
 		ExpectedState: row.ExpectedState, LastAttempt: row.LastAttempt, LastSuccessful: row.LastSuccessful,
@@ -46,7 +46,7 @@ func (a *coreApplication) ListPluginMarketplaces(ctx context.Context, params cor
 	search := strings.ToLower(strings.TrimSpace(params.Q.Or("")))
 	rows := make([]coreapi.PluginMarketplace, 0, len(items))
 	for _, item := range items {
-		row := webui.ProjectPluginMarketplaceRow(item)
+		row := projection.ProjectPluginMarketplaceRow(item)
 		state := coreapi.ListPluginMarketplacesDiscoveryPending
 		if row.Failed {
 			state = coreapi.ListPluginMarketplacesDiscoveryFailed
@@ -71,7 +71,7 @@ func (a *coreApplication) ListPluginMarketplaces(ctx context.Context, params cor
 	return &coreapi.PluginMarketplacePage{Items: rows[start : start+min(size, total-start)], Total: total}, nil
 }
 
-func projectCoreMarketplaceDetail(detail *webui.PluginMarketplaceDetail) *coreapi.PluginMarketplaceDetail {
+func projectCoreMarketplaceDetail(detail *projection.PluginMarketplaceDetail) *coreapi.PluginMarketplaceDetail {
 	rows := make([]coreapi.PluginMarketplaceCandidate, 0, len(detail.Candidates))
 	for _, row := range detail.Candidates {
 		rows = append(rows, coreapi.PluginMarketplaceCandidate{
@@ -98,7 +98,7 @@ func (a *coreApplication) GetPluginMarketplace(ctx context.Context, params corea
 	if err != nil {
 		return nil, err
 	}
-	return projectCoreMarketplaceDetail(webui.ProjectPluginMarketplaceDetail(detail, installed)), nil
+	return projectCoreMarketplaceDetail(projection.ProjectPluginMarketplaceDetail(detail, installed)), nil
 }
 
 func (a *coreApplication) CreatePluginMarketplace(ctx context.Context, req *coreapi.PluginMarketplaceCreate) (coreapi.CreatePluginMarketplaceRes, error) {
@@ -112,7 +112,7 @@ func (a *coreApplication) CreatePluginMarketplace(ctx context.Context, req *core
 	if err != nil {
 		return nil, err
 	}
-	row := coreMarketplace(webui.ProjectPluginMarketplaceRow(result.MarketplaceView))
+	row := coreMarketplace(projection.ProjectPluginMarketplaceRow(result.MarketplaceView))
 	return &row, nil
 }
 
@@ -128,7 +128,7 @@ func (a *coreApplication) RefreshPluginMarketplace(ctx context.Context, req *cor
 	if err != nil && (!errors.Is(err, plugincmd.ErrUnavailable) || result.Name == "" || result.LastAttemptStatus != "failed") {
 		return nil, err
 	}
-	row := coreMarketplace(webui.ProjectPluginMarketplaceRow(result.MarketplaceView))
+	row := coreMarketplace(projection.ProjectPluginMarketplaceRow(result.MarketplaceView))
 	return &row, nil
 }
 

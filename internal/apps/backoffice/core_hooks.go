@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/hookcmd"
 )
@@ -45,7 +45,7 @@ func (a *coreApplication) ListHooks(ctx context.Context, params coreapi.ListHook
 	if err != nil {
 		return nil, err
 	}
-	view := webui.ProjectHooks(record)
+	view := projection.ProjectHooks(record)
 	search := strings.ToLower(strings.TrimSpace(params.Q.Or("")))
 	state := params.State.Or(coreapi.ListHooksStateAll)
 	rows := make([]coreapi.HookRow, 0, len(view.Rows))

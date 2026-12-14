@@ -588,3 +588,32 @@ func exercisePluginsRuntimeAcceptanceRollback(t *testing.T) {
 }
 
 func (p pluginsRuntimeProvider) Plugins() state.PluginStore { return p.completion }
+
+type pluginsRuntimeCompletion struct {
+	state.PluginStore
+	fail bool
+}
+
+func (s *pluginsRuntimeCompletion) CompletePluginActivation(ctx context.Context, id string, at time.Time) error {
+	if s.fail {
+		return fmt.Errorf("synthetic completion fault")
+	}
+	return s.PluginStore.CompletePluginActivation(ctx, id, at)
+}
+
+// The optional signal records entry to the real catalog mutation gate. All
+// locking, compilation and publication remain owned by the production runtime.
+type pluginsRuntimeActivator struct {
+	pluginapp.CatalogActivator
+	entered chan struct{}
+}
+
+func (a *pluginsRuntimeActivator) LockCatalogMutation(ctx context.Context) (func(), error) {
+	if a.entered != nil {
+		select {
+		case a.entered <- struct{}{}:
+		default:
+		}
+	}
+	return a.CatalogActivator.LockCatalogMutation(ctx)
+}

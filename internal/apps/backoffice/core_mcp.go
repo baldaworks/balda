@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 )
@@ -41,7 +41,7 @@ func coreMCPDiagnostic(r mcpcmd.DiagnosticResult) coreapi.MCPDiagnostic {
 }
 
 func coreMCPRow(item mcpcmd.Item) coreapi.MCPConnectionRow {
-	row := webui.ProjectMCPRow(item)
+	row := projection.ProjectMCPRow(item)
 	result := coreapi.MCPConnectionRow{
 		ID: row.ID, PublicID: row.PublicID, Source: row.Source, Version: coreapi.MCPVersion(strconv.FormatUint(row.Version, 10)),
 		Revision: row.RevisionID, Transport: coreapi.MCPTransport(row.Transport), Endpoint: row.Endpoint,
@@ -54,7 +54,7 @@ func coreMCPRow(item mcpcmd.Item) coreapi.MCPConnectionRow {
 	return result
 }
 
-func coreMCPBindings(rows []webui.MCPValueRow) []coreapi.MCPBinding {
+func coreMCPBindings(rows []projection.MCPValueRow) []coreapi.MCPBinding {
 	bindings := make([]coreapi.MCPBinding, 0, len(rows))
 	for _, row := range rows {
 		if row.Key != "" {
@@ -116,7 +116,7 @@ func (a *coreApplication) GetMCPConnection(ctx context.Context, params coreapi.G
 	if err != nil {
 		return nil, err
 	}
-	editor := webui.ProjectMCPEditor(item, providers, false)
+	editor := projection.ProjectMCPEditor(item, providers, false)
 	result := &coreapi.MCPConnectionEditor{
 		Row: coreMCPRow(item), Command: editor.Command, Directory: editor.Directory, Args: editor.Args, URL: editor.URL,
 		TargetsAll: editor.All, ProviderChoices: append([]string{}, providers...),

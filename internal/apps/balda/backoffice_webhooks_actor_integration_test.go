@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"net"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -372,4 +373,14 @@ func TestWebhookActorRuntimeFromHTTP(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("actor runtime did not stop")
 	}
+}
+
+func browserLoopbackAddress(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+	return listener.Addr().String()
 }

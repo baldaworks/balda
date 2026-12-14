@@ -8,7 +8,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/audit"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
@@ -16,14 +16,14 @@ import (
 type auditPrincipalKey struct{}
 
 func coreAuditOptions() coreapi.AuditFilterOptions {
-	convert := func(options []webui.AuditFilterOption) []coreapi.AuditFilterOption {
+	convert := func(options []projection.AuditFilterOption) []coreapi.AuditFilterOption {
 		items := make([]coreapi.AuditFilterOption, 0, len(options))
 		for _, option := range options {
 			items = append(items, coreapi.AuditFilterOption{Value: option.Value, Label: option.Label})
 		}
 		return items
 	}
-	return coreapi.AuditFilterOptions{Actions: convert(webui.AuditActionOptions()), Targets: convert(webui.AuditTargetOptions())}
+	return coreapi.AuditFilterOptions{Actions: convert(projection.AuditActionOptions()), Targets: convert(projection.AuditTargetOptions())}
 }
 
 func (a *coreApplication) ListAuditEvents(ctx context.Context, params coreapi.ListAuditEventsParams) (coreapi.ListAuditEventsRes, error) {

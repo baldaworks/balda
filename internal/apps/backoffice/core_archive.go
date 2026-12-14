@@ -4,7 +4,7 @@ import (
 	"context"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 )
@@ -22,7 +22,7 @@ func (a *coreApplication) archiveActor(ctx context.Context) (chatarchivecmd.Auth
 	return archiveAuthority(p), nil
 }
 
-func coreChatSession(row webui.ChatSessionRow) coreapi.ChatSessionSummary {
+func coreChatSession(row projection.ChatSessionRow) coreapi.ChatSessionSummary {
 	return coreapi.ChatSessionSummary{Label: row.Label, Channel: row.Channel, Locator: row.Locator, Title: row.Title, Audience: row.Audience,
 		Subdivision: row.Subdivision, SubdivisionLabel: row.SubdivisionLabel, Person: row.Person, Status: row.Status,
 		EndReason: row.EndReason, Started: row.Started, Activity: row.Activity, Ended: row.Ended, CoverageStart: row.CoverageStart,
@@ -39,7 +39,7 @@ func (a *coreApplication) ListChatSessions(ctx context.Context, params coreapi.L
 	if err != nil {
 		return nil, err
 	}
-	view := webui.ProjectChatInventory(inventory, q)
+	view := projection.ProjectChatInventory(inventory, q)
 	rows := make([]coreapi.ChatSessionSummary, 0, len(view.Rows))
 	for _, row := range view.Rows {
 		rows = append(rows, coreChatSession(row))
@@ -58,7 +58,7 @@ func (a *coreApplication) GetChatTranscript(ctx context.Context, params coreapi.
 	if err != nil {
 		return nil, err
 	}
-	view := webui.ProjectChatTranscript(transcript, q)
+	view := projection.ProjectChatTranscript(transcript, q)
 	messages := make([]coreapi.ChatArchiveMessage, 0, len(view.Messages))
 	for _, row := range view.Messages {
 		attachments := make([]coreapi.ChatArchiveAttachment, 0, len(row.Attachments))

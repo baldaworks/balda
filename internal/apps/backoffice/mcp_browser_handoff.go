@@ -110,8 +110,8 @@ func (s *mcpBrowserHandoffs) take(state, ticket string, valid bool) (mcpBrowserH
 	return entry, true
 }
 
-func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request, query url.Values, parseErr error) bool {
-	if a.mcpBrowserHandoffs == nil || len(query["state"]) != 1 || query.Get("state") == "" {
+func (a *oauthCallback) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request, query url.Values, parseErr error) bool {
+	if a.handoffs == nil || len(query["state"]) != 1 || query.Get("state") == "" {
 		return false
 	}
 	var ticket string
@@ -119,7 +119,7 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 		ticket = cookie.Value
 	}
 	valid := parseErr == nil && (query.Get("code") != "" || query.Get("error") != "")
-	entry, matched := a.mcpBrowserHandoffs.take(query.Get("state"), ticket, valid)
+	entry, matched := a.handoffs.take(query.Get("state"), ticket, valid)
 	if !matched {
 		return false
 	}
@@ -137,8 +137,8 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 	case entry.authenticated():
 		if p, err := a.validateMCPBrowserHandoff(r.Context(), entry); err != nil || p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
 			result = mcpOAuthForbidden
-		} else if a.mcpAuthorizations != nil {
-			item, err := a.mcpAuthorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{
+		} else if a.authorizations != nil {
+			item, err := a.authorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{
 				State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"),
 				CallbackPath: r.URL.EscapedPath(), Denied: query.Get("error") != "", Authority: mcpAuthority(p),
 			})
@@ -153,9 +153,9 @@ func (a *httpApp) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request,
 	return true
 }
 
-func (a *httpApp) validateMCPBrowserHandoff(ctx context.Context, e mcpBrowserHandoff) (security.Principal, error) {
+func (a *oauthCallback) validateMCPBrowserHandoff(ctx context.Context, e mcpBrowserHandoff) (security.Principal, error) {
 	if e.serviceAccountDigest != "" {
-		return lookupServiceAccount(ctx, a.accounts, e.serviceAccountDigest)
+		return lookupServiceAccount(ctx, a.store, e.serviceAccountDigest)
 	}
 	return a.security.ValidateAccess(ctx, e.access)
 }

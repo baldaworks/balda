@@ -2,31 +2,19 @@ package balda
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
-	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
-	"github.com/baldaworks/balda/internal/apps/balda/catalogapp"
-	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
-	"github.com/baldaworks/runtime/v2/agentfactory"
-	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
-	"github.com/baldaworks/runtime/v2/mcpregistry"
 	acp "github.com/coder/acp-go-sdk"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/rs/zerolog"
-	adkagent "google.golang.org/adk/v2/agent"
-	"google.golang.org/genai"
 )
 
 func oauthBrowserProviders(t *testing.T) map[string]agentconfig.Config {
@@ -39,93 +27,6 @@ func oauthBrowserProviders(t *testing.T) map[string]agentconfig.Config {
 	return map[string]agentconfig.Config{
 		"hosted": {Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{APIKey: "fixture-key", Model: "oauth-browser"}, MCPServers: []string{"worker-tools"}},
 		"acp":    {Type: agentconfig.AgentTypeGenericACP, GenericACP: &agentconfig.ACPConfig{Cmd: []string{executable, "-test.run=^TestBackofficeOAuthACPChild$"}}, MCPServers: []string{"worker-tools"}},
-	}
-}
-
-// Adapted from catalogapp's actual provider fixtures: the model asks the hosted
-// runtime for a real tool call; the external ACP subprocess consumes session/new.
-func verifyOAuthBrowserExecution(t *testing.T, catalog *catalogapp.Runtime, registry *mcpregistry.MapRegistry, binder baldaagent.SessionCapabilityBinder, providers map[string]agentconfig.Config, snapshot runtimecatalogcmd.SnapshotID, resource string, providerIDs ...string) {
-	t.Helper()
-	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request struct {
-			Tools []struct {
-				Function struct {
-					Name string `json:"name"`
-				} `json:"function"`
-			} `json:"tools"`
-			Messages []struct {
-				Role    string          `json:"role"`
-				Content json.RawMessage `json:"content"`
-			} `json:"messages"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-			t.Error("hosted model request invalid")
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		if len(request.Tools) != 1 || request.Tools[0].Function.Name != "echo" {
-			t.Error("hosted execution did not receive the authorized MCP tool")
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		if len(request.Messages) > 0 && request.Messages[len(request.Messages)-1].Role == "tool" {
-			if !strings.Contains(string(request.Messages[len(request.Messages)-1].Content), "actual hosted tool "+resource) {
-				t.Error("hosted runtime did not consume actual MCP result")
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
-			_, _ = io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"hosted tool completed"}}]}`)
-			return
-		}
-		_, _ = io.WriteString(w, `{"choices":[{"message":{"role":"assistant","tool_calls":[{"id":"call-echo","type":"function","function":{"name":"echo","arguments":"{\"text\":\"actual hosted tool\"}"}}]}}]}`)
-	}))
-	defer model.Close()
-	t.Setenv("OPENAI_BASE_URL", model.URL)
-	bundled := mcp.NewServer(&mcp.Implementation{Name: "bundled-fixture", Version: "1"}, nil)
-	bundledHTTP := httptest.NewServer(mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return bundled }, nil))
-	defer bundledHTTP.Close()
-	registry.Set("balda", agentconfig.MCPServerConfig{Type: agentconfig.MCPServerTypeHTTP, URL: bundledHTTP.URL})
-	if len(providerIDs) == 0 {
-		providerIDs = []string{"hosted", "acp"}
-	}
-	for _, id := range providerIDs {
-		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-		workspace := t.TempDir()
-		builder := baldaagent.NewBuilder(baldaagent.BuilderParams{Factory: agentfactory.New(providers, registry), ScopedFactory: catalogapp.NewProviderFactory(providers, registry), NormaCfg: runtimeconfig.RuntimeConfig{Providers: providers}})
-		manager := baldaagent.NewRuntimeManager(baldaagent.RuntimeManagerParams{Builder: builder, BaldaProviderID: id, WorkingDir: workspace, StateDir: t.TempDir(), CapabilityBinder: binder, MCPRegistry: registry, Logger: zerolog.Nop()})
-		runtime, err := manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{RuntimeSnapshotID: string(snapshot)})
-		if err != nil {
-			cancel()
-			t.Fatalf("%s authorized runtime: %v", id, err)
-		}
-		session, err := builder.CreateFreshRuntimeSession(ctx, runtime, id, "fixture-user", "provider-session", workspace, baldaagent.RuntimeSessionContext{BaldaSessionID: "browser-authorized"})
-		if err != nil {
-			_ = manager.Stop(context.Background())
-			cancel()
-			t.Fatal(err)
-		}
-		var final strings.Builder
-		for event, runErr := range runtime.Runner.Run(ctx, "fixture-user", session.ID(), genai.NewContentFromText("invoke worker", genai.RoleUser), adkagent.RunConfig{}) {
-			if runErr != nil {
-				err = runErr
-				break
-			}
-			if event.Content != nil {
-				for _, part := range event.Content.Parts {
-					final.WriteString(part.Text)
-				}
-			}
-		}
-		closeErr := manager.Stop(ctx)
-		cancel()
-		want := "hosted tool completed"
-		if providers[id].Type == agentconfig.AgentTypeGenericACP {
-			want = "actual ACP tool " + resource
-		}
-		if err != nil || closeErr != nil || !strings.Contains(final.String(), want) {
-			t.Fatalf("actual %s invocation failed: run=%v close=%v", id, err, closeErr)
-		}
 	}
 }
 

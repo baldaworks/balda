@@ -37,9 +37,8 @@ Status: active
 
 ## Chat session archive evidence
 
-[The Backoffice QA runbook](../reference/backoffice-ui-review.md#chat-session-archive-layout-gate)
-defines the ordered synthetic-layout then authenticated-application browser
-gates. `TestChatArchiveSharedProviderLifecycleAndTurns` joins the real selected
+[The Backoffice UI review guide](../reference/backoffice-ui-review.md)
+covers browser and authenticated application checks. `TestChatArchiveSharedProviderLifecycleAndTurns` joins the real selected
 SQLite provider, ADK session storage, deterministic provider, session manager,
 original-input admission and committed-final execution/replay. It covers durable
 reopen, memory boot replacement, reset/close/fallback identity and late committed

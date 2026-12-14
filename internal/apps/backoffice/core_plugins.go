@@ -7,13 +7,13 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
 )
 
 func coreInstalledPlugin(item plugincmd.InstalledView) coreapi.InstalledPlugin {
 	return coreapi.InstalledPlugin{Name: item.Name, Version: item.Version, Marketplace: item.Marketplace, Description: item.Description,
-		Revision: item.Revision, DetailPath: webui.PluginDetailPath(item.Name), Enabled: item.Enabled,
+		Revision: item.Revision, DetailPath: projection.PluginDetailPath(item.Name), Enabled: item.Enabled,
 		RecoveryPending: item.RecoveryPending, DeclaresBaldaExtension: item.DeclaresBaldaExtension}
 }
 
@@ -63,7 +63,7 @@ func (a *coreApplication) GetInstalledPlugin(ctx context.Context, params coreapi
 	if err != nil {
 		return nil, err
 	}
-	view := webui.ProjectPluginDetail(detail)
+	view := projection.ProjectPluginDetail(detail)
 	revisions := make([]coreapi.PluginRevision, 0, len(view.Revisions))
 	for _, revision := range view.Revisions {
 		item := coreapi.PluginRevision{Version: revision.Version, Revision: revision.Revision, Current: revision.Current, Available: revision.Available}
@@ -119,7 +119,7 @@ func (a *coreApplication) ReviewPlugin(ctx context.Context, params coreapi.Revie
 	}
 	return &coreapi.PluginReview{Name: candidate.Name, Version: candidate.Version, Marketplace: candidate.Marketplace,
 		Description: candidate.Description, Revision: candidate.Revision, ExpectedState: candidate.ExpectedState,
-		CandidateToken: candidate.CandidateToken, Diagnostics: append([]string{}, webui.ProjectPluginDiagnostics(candidate.DiagnosticCodes)...),
+		CandidateToken: candidate.CandidateToken, Diagnostics: append([]string{}, projection.ProjectPluginDiagnostics(candidate.DiagnosticCodes)...),
 		Capabilities: coreapi.PluginCapabilities{Commands: candidate.Capabilities.Commands, Skills: candidate.Capabilities.Skills,
 			McpServers: candidate.Capabilities.MCPServers, Diagnostics: candidate.Capabilities.Diagnostics}}, nil
 }

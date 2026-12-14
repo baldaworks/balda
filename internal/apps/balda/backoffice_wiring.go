@@ -17,16 +17,12 @@ import (
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
 )
 
-func backofficeSharedHandler(ctx context.Context, runtime *backoffice.Runtime, cfg BaldaConfig, mcp *mcpbackofficeapp.Operations) (http.Handler, error) {
+func backofficeSharedHandler(ctx context.Context, runtime *backoffice.Runtime, cfg BaldaConfig) (http.Handler, error) {
 	server, err := cfg.ResolveSharedBackofficeServer()
 	if err != nil {
 		return nil, err
 	}
-	services := backoffice.HandlerServices{}
-	if mcp != nil {
-		services.MCP, services.MCPAuthorizations = mcp, mcp
-	}
-	return runtime.Handler(ctx, server, services)
+	return runtime.Handler(ctx, server)
 }
 
 func newSharedBackofficeMCP(cfg BaldaConfig, grants *mcpmanage.Grants, definitions *mcpmanage.Definitions, catalog *catalogapp.Runtime) (*mcpbackofficeapp.Operations, *mcpmanage.Authorizations, error) {

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
 
@@ -36,7 +36,7 @@ func (a *coreApplication) accessBindingChannels(ctx context.Context, user usercm
 				}
 			}
 		}
-		form := webui.ProjectBindingForm(info, user, "", pending, time.Now().UTC())
+		form := projection.ProjectBindingForm(info, user, "", pending, time.Now().UTC())
 		view := coreapi.AccessBindingChannel{Channel: channel, BotName: form.BotName, BotUsername: form.BotUsername,
 			Endpoint: string(form.Endpoint), Ready: form.Ready && a.invites != nil, Disabled: form.Disabled, Active: form.Active,
 			Pending: make([]coreapi.AccessInvitation, 0, len(form.Pending))}
@@ -75,8 +75,8 @@ func (a *coreApplication) IssueAccessInvitation(ctx context.Context, request *co
 	if err != nil {
 		return nil, coreAccessError(err)
 	}
-	form := webui.ProjectBindingForm(info, usercmd.User{}, "", nil, time.Now().UTC())
-	reveal := webui.ProjectBindingReveal(form, issued)
+	form := projection.ProjectBindingForm(info, usercmd.User{}, "", nil, time.Now().UTC())
+	reveal := projection.ProjectBindingReveal(form, issued)
 	return &coreapi.AccessInvitationReveal{
 		Payload: reveal.Payload, Command: reveal.Command, DmCommand: reveal.DMCommand,
 		BotURL: string(reveal.BotURL), ExpiresAt: reveal.ExpiresAt,

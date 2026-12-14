@@ -42,7 +42,7 @@ import (
 
 // This extends the ordinary browser fixture with a real command/lifetime/native
 // boundary. It does not replace protocol, archive, provider or catalog owners.
-func verifyOAuthBrowserFreshLifetime(t *testing.T, catalog *catalogapp.Runtime, registry *mcpregistry.MapRegistry, binder baldaagent.SessionCapabilityBinder, configs map[string]agentconfig.Config, p state.Provider, credentials *mcpmanage.Service, store *oauthControlledExpiryStore, issuer *backofficeOAuthIssuer, stateDir, baseURL, alias string) {
+func verifyOAuthBrowserFreshLifetime(t *testing.T, catalog *catalogapp.Runtime, registry *mcpregistry.MapRegistry, binder baldaagent.SessionCapabilityBinder, configs map[string]agentconfig.Config, p state.Provider, credentials *mcpmanage.Service, store *oauthControlledExpiryStore, issuer *backofficeOAuthIssuer, stateDir, alias string, restore func(connectionID string)) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
@@ -130,7 +130,7 @@ func verifyOAuthBrowserFreshLifetime(t *testing.T, catalog *catalogapp.Runtime, 
 	}
 	issuer.rejectRefresh.Store(false)
 	store.expiredGeneration.Store(0)
-	runOAuthBrowser(t, baseURL, issuer.server.URL, "browser", "managed-lifetime-restore", 1440)
+	restore(revisionA.ConnectionID)
 	revisionB := oauthBrowserConnectionRevision(t, p, "managed-tools")
 	if revisionB.ID == revisionA.ID || revisionB.Definition.AuthBinding == nil || *revisionB.Definition.AuthBinding == bindingA {
 		t.Fatal("browser recovery did not select a distinct client-bound revision B")

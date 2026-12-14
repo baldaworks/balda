@@ -1,29 +1,18 @@
 # Backoffice application
 
-This page is the authoritative application and Web UI foundation for
-Backoffice. Read it before changing `cmd/balda` or
-`internal/apps/backoffice`.
+Balda Core owns administration use cases, authentication, and state. The
+[Balda Backoffice application](https://github.com/baldaworks/backoffice-v2)
+owns browser pages and forms.
 
 ## Application boundary
 
-- `cmd/balda` is the sole executable entrypoint. Its `start` command owns the
-  production process lifecycle; `backoffice bootstrap-admin`,
-  `backoffice reset-password`, and `backoffice recover-2fa` are offline
-  administrator maintenance subcommands.
-  `backoffice qa serve` is a local preview command without application state.
-- `internal/apps/balda` composes one state provider for bot and Backoffice.
-- `internal/apps/backoffice` owns Backoffice application behavior, including
-  HTTP routes, security enforcement, server-side rendering, view models,
-  templates, static assets, and tests.
-- The browser communicates only with Backoffice. Backoffice performs Assistant
-  calls server-side; the browser must never call Assistant directly.
-- `superadmin` is the interface name, not a new authorization role. Existing
-  `administrator` and `operator` roles remain authoritative.
-
-The source rollback restores the complete original embedded application and
-browser security owners. Existing extraction deployments must first follow the
-[non-destructive audit schema compatibility procedure](database.md#embedded-backoffice-compatibility-after-the-extraction-rollback).
-It is not an automatic database downgrade or a restore of an older backup.
+- The Balda `start` command serves the typed Core API and registered callbacks
+  on the shared HTTP listener. Administrator maintenance commands run offline.
+- The standalone Laravel Go application serves Inertia and React at `/v2`.
+  Its server calls Core with the current user's session or an authorized
+  service account. Core holds the database connection and enforces permissions.
+- Core browser-session operations and OAuth handoffs share the state provider
+  with the bot. Both applications run next to each other in the mf deployment.
 
 ## Startup and configuration
 
@@ -90,8 +79,8 @@ Commands:
   failures also abort startup.
 
 The safe shared HTTP defaults are loopback `127.0.0.1:8095`, public origin
-`http://127.0.0.1:8095`, and an empty deployment prefix. Backoffice starts at
-`http://127.0.0.1:8095/backoffice/`. Its defaults include a 15-minute opaque
+`http://127.0.0.1:8095`, and an empty deployment prefix. The Core API starts at
+`http://127.0.0.1:8095/api/core/v1`. Its defaults include a 15-minute opaque
 access-token lifetime and a 30-day rolling refresh-token lifetime.
 `access_token_ttl` must be
 positive and shorter than `refresh_token_ttl`; both are bounded. A
@@ -109,14 +98,12 @@ balda:
   backoffice:
     access_token_ttl: "15m"
     refresh_token_ttl: "720h"
-    qa_ui: false
-    redirect_to_v2: false
 ```
 
 Every field has the normal `BALDA_*` environment override, for example
 `BALDA_HTTP_LISTEN_ADDR`, `BALDA_HTTP_BASE_URL`, `BALDA_HTTP_BASE_PATH`,
 `BALDA_BACKOFFICE_ACCESS_TOKEN_TTL`,
-`BALDA_BACKOFFICE_REFRESH_TOKEN_TTL`, and `BALDA_BACKOFFICE_QA_UI`. Access
+and `BALDA_BACKOFFICE_REFRESH_TOKEN_TTL`. Access
 tokens may live from 1 minute through 1 hour. Refresh families must outlive
 access tokens and may live for at most 30 days. Every successful refresh renews the deadline to the effective rotation time
 plus `refresh_token_ttl`; the default is 30 elapsed days (`720h`), rather than a
@@ -127,28 +114,21 @@ default.
 and enabled HTTP transport callbacks. `base_url` is the public origin, without
 a path or trailing slash; it is independent of that bind. `base_path` is an
 optional canonical absolute deployment prefix without a trailing slash, for
-example `/balda`; an explicit empty value selects the origin root. Backoffice
-serves pages, assets, OAuth callbacks, and browser/session endpoints under
-`<base_path>/backoffice/`. Browser cookies are scoped to that browser subtree,
-not the sibling `/webhooks` or `/gateway` routes. A reverse proxy must forward
-the configured paths unchanged.
+example `/balda`. An explicit empty value selects the origin root.
 
-When Laravel Backoffice is available at `/v2` on the same public origin, set
-`balda.backoffice.redirect_to_v2` or `BALDA_BACKOFFICE_REDIRECT_TO_V2` to `true`.
-GET and HEAD requests for the old pages receive a temporary redirect to their
-`/v2` paths with the query intact. Reload open Backoffice tabs after the switch.
-The Core API, browser health endpoint and registered MCP OAuth callbacks still
-use their original paths. Set the option back to `false` and restart Balda to
-restore the embedded browser interface during the migration.
+Route `/v2` and `/v2/*` to the standalone Backoffice first. Forward
+`<base_path>/api/core/v1/*` and `<base_path>/backoffice/*` to Core with
+their paths intact. Core returns a temporary redirect to the corresponding
+`/v2` path for old browser bookmarks, preserving their queries. The old
+browser tree continues to expose `/backoffice/healthz` and the registered MCP
+OAuth callback paths. The shared listener also handles the configured
+`<base_path>/webhooks` and `<base_path>/gateway` endpoints.
 
-For an example deployment, set `balda.http.base_url` to
-`https://balda.example.com` and `balda.http.base_path` to `/balda`. The public
-URLs are `https://balda.example.com/balda/backoffice/`, its management page at
-`https://balda.example.com/balda/backoffice/webhooks`, an `orders` callback
-at `https://balda.example.com/balda/webhooks/orders`, and Slack callbacks at
-`https://balda.example.com/balda/gateway/slack/events` and
-`https://balda.example.com/balda/gateway/slack/commands`. These example addresses require a reverse proxy and
-external callback registrations matching the configured origin and prefix.
+For example, an installation at `https://balda.example.com` with the Core
+prefix `/balda` serves the management page at
+`https://balda.example.com/v2/webhooks`, the Core API at
+`https://balda.example.com/balda/api/core/v1`, and an orders delivery
+callback at `https://balda.example.com/balda/webhooks/orders`.
 
 If a `balda.http` field is omitted, it falls back to its corresponding
 `balda.backoffice.listen_addr`, `public_url`, or `base_path` value and then the
@@ -157,8 +137,7 @@ Backoffice address fields do not create a second listener or browser mount.
 
 ## Deployment and first administrator
 
-The shipped Balda binary embeds the Backoffice UI; no second binary, frontend
-toolchain, or runtime asset download is required:
+Build Balda Core and initialize its state before starting the standalone Backoffice.
 
 ```bash
 mkdir -p ./bin
@@ -349,16 +328,9 @@ raw User-Agent and token values are never displayed.
   its cards show daily-operation channel settings and canonical callback
   locations without legacy bind addresses. A configured card makes no claim
   about live connectivity or health.
-- A terminal refresh failure offers sign-in as the primary action. A
-  concurrent-refresh conflict offers a safe page reopen because another
-  request may already have installed new cookies. Failed native and HTMX forms
-  retain their HTTP status and show an actionable message.
-- Keep `qa_ui: false` in production. A private development instance may enable
-  the same synthetic previews under `/qa/ui/`, but the preferred local workflow
-  uses `balda backoffice qa serve` without configuration or database access.
-  QA routes accept GET/HEAD only and send `no-store` and `noindex` headers.
-  Follow the [Backoffice UI review runbook](backoffice-ui-review.md) for routes,
-  browser checks, and the separate authenticated runtime check.
+- For changes to pages and forms, use the
+  [Backoffice UI review guide](backoffice-ui-review.md), including the
+  authenticated browser check against Core.
 - Username/password remains the browser sign-in provider. Administrators can
   optionally enable a WebAuthn passkey as their second factor in Account; it is
   off by default for each user. OIDC remains deferred.
@@ -431,197 +403,18 @@ select a fallback provider. Retained encrypted-state integrity is an earlier
 startup boundary: a missing or mismatched `balda.security.key` blocks startup
 rather than exposing Backoffice against unreadable historical secrets.
 
-## Web UI foundation
+## Browser application
 
-The foundation is:
+Use the standalone Backoffice for page and form changes. The [Core OpenAPI
+contract](../../api/core/openapi.yaml) defines the requests, filter and sort
+parameters, pagination cursors, errors, and permissions used by that
+application. Keep role checks, transactional writes, and audit at the
+corresponding Core operations.
 
-```text
-AdminLTE presentation
-        +
-Go SSR as authority
-        +
-HTMX as optional enhancement
-        +
-server-side security boundary
-```
-
-The pinned stack is:
-
-| Component | Version | Responsibility |
-| --- | --- | --- |
-| Go `html/template` | Go 1.26.10 | Authoritative SSR and HTML fragments |
-| AdminLTE | 4.9.1 | Shell and UI components |
-| Bootstrap | 5.3.8 | Shared confirmation modal |
-| HTMX | 2.0.10 | Browser navigation and fragment updates |
-| Bootstrap Icons | 1.13.1 | Local icons |
-| Vanilla JavaScript | Built in | HTMX lifecycle, focus, sidebar and create-form field visibility |
-
-The shell adapts the AlaTooGuide Backoffice layout: a sticky utility top bar with the
-current authenticated username, the sole Account navigation link and native
-CSRF-protected sign-out; a branded permission-derived sidebar; a shared content frame; and a footer
-in normal grid flow. The top bar and sidebar brand share the same height;
-navigation scrolls content below the top bar so page headings remain visible.
-The viewer identity is independent of an inspected user.
-The sidebar groups authorized links by purpose: Workspace contains Overview and Agent;
-Operations contains Plugins, MCP, Schedules, Webhooks, Aliases, and Fact memory; Administration contains Access and Audit.
-It omits groups with no authorized links. Active administrators see all three;
-active operators see Workspace while Account remains available in the top bar.
-Nested Access, Plugins, MCP, Schedules, Webhooks, Aliases, and Fact memory pages keep their parent sidebar link active.
-Desktop collapse hides the sidebar and expands content. Mobile navigation uses
-an overlay with backdrop, Escape and focus containment.
-
-Console, authentication and recovery use the Cobalt & Raspberry light theme from the Balda Backoffice Stitch project. The navigation rail is cobalt, primary actions are raspberry, and status labels use semantic colors.
-`data-lte-color-mode="off"` disables OS-driven mutation. Shared CSS tokens and
-primitives own surfaces, headings, controls, statuses, cards, tables, empty and
-danger states. Review the synthetic component and full-layout examples before
-changing runtime page layouts; see the UI review runbook.
-
-Go templates are the only source of HTML. JavaScript must not assemble HTML.
-Backoffice requires JavaScript for navigation, session refresh, and interactive forms.
-
-HTMX may improve navigation and interaction, but it must not own
-authentication, authorization, validation, or domain state. Those concerns
-remain server-side and authoritative.
-
-Eligible HTMX mutation forms expose a server-rendered live status. While a
-request is pending, the form has `aria-busy=true`, its enabled submit controls
-are temporarily disabled, and a repeated submission is ignored. Success,
-failure, fragment replacement, and history restoration settle the form and
-clear write-only inputs. Native forms keep normal browser submission and
-navigation behavior; the server response remains the authority in both modes.
-
-Tables that exceed their container keep horizontal scrolling inside the page.
-Their scroll instruction is rendered with the page but is shown only after the
-browser measures real overflow. Only then does the region become keyboard
-focusable and reference the instruction. Wider non-overflowing tables receive
-no extra tab stop or scroll announcement. This behavior is recalculated after
-resize, HTMX replacement, and history restoration.
-
-## Confirmation dialogs
-
-Actions that require acknowledgement open a shared Bootstrap dialog with the
-specific target, consequences, Cancel and the action button. Cancel, Close,
-Escape and the backdrop leave the action unsubmitted. Affirmative confirmation
-submits once; a later attempt needs fresh consent, including after an error.
-Keyboard focus stays in the dialog and returns to the initiating control when
-it remains available. The standard modal opens without a fade animation so
-immediate dismissal and navigation cannot race its transition.
-
-Ordinary settings remain checkboxes: hook enablement, MCP provider targets and
-webhook delivery acknowledgement still select their own values. Conditional
-confirmations keep their existing meaning: own credential/current browser
-session revocation, changes to effective bot access, pending invitation
-replacement, and running or testing an inactive definition. Enabling a plugin
-does not introduce an acknowledgement.
-
-Go templates author the dialog shell outside the replaceable/history content,
-plain confirmation metadata on the relevant form and a disabled hidden consent
-field with the server's exact name/value. The shared script presents text and
-resumes the original native or HTMX form with its entered data, submitter,
-versions and request keys. It does not generate HTML or authorize a mutation.
-Consent is transient and cleared on cancellation, replacement and navigation;
-malformed or unavailable confirmation machinery fails closed with a visible
-reload message. Existing server acknowledgement, authority, CSRF/origin,
-assurance and stale-state checks remain authoritative. Native password and
-WebAuthn flows retain their transport and history restrictions.
-
-## Packaging and frontend provenance
-
-The Balda Go binary contains the Backoffice templates, CSS, JavaScript, icons, and
-fonts. Node/npm as a frontend build or runtime dependency, an SPA router, a
-separate frontend development server, and CDN-hosted runtime assets are
-prohibited. The local QA preview is served by the same Go binary and uses the
-same embedded templates and assets.
-Application CSS and JavaScript use content-versioned asset URLs so a browser or
-edge cache receives the matching files after a deployment. Static asset responses
-use immutable caching; a change to either application file changes its URL.
-
-Every vendored frontend dependency must be pinned with its exact version,
-license, and SHA-256 digest in
-`internal/apps/backoffice/internal/webui/static/vendor/provenance.json`.
-
-## Rendering contract
-
-Return an HTML fragment only when all of these conditions hold:
-
-```text
-HX-Request: true
-HX-Target: main-content
-HX-History-Restore-Request != true
-```
-
-The fragment contains only:
-
-```html
-<title>...</title>
-<main id="main-content">...</main>
-```
-
-Every other request, including an HTMX history restoration request, receives a
-complete HTML document. Every rendered response contains exactly one
-`main-content` element. Links and forms targeting `#main-content` use
-`hx-swap="outerHTML"` because the response includes the main element itself.
-
-Use a buffered HTML writer. Do not commit response headers or status until the
-template has rendered successfully.
-
-## Mutations and errors
-
-A successful mutation follows these response contracts:
-
-| Request | Response |
-| --- | --- |
-| Ordinary form submission | `303 See Other` with `Location` |
-| HTMX request | `204 No Content` with JSON `HX-Location`: local `path`, `target: "#main-content"`, `swap: "outerHTML"` |
-
-Invitation issuance is the deliberate exception: return `200 OK` with the full
-page for native forms or `#main-content` for HTMX, and `Cache-Control: no-store`.
-Reveal the newly generated value in that response only; a redirect would need
-credential persistence. Protected GET of the issuance URL redirects to user
-detail without a secret. Reload, refresh, and history recovery expose only safe
-metadata. The shared `.app-main` is the explicit HTMX history element so
-complete history-recovery responses restore content without re-executing shell
-scripts; HTMX history caching is disabled on binding detail and secrets are
-cleared on pagehide. Native no-store POST history may require reopening the
-issuance URL as GET; it redirects to metadata-only user detail. Cancel and identity retry retain the ordinary contracts.
-
-Errors retain their original HTTP status. For an eligible HTMX fragment
-request, an error replaces only `#main-content`; it must not replace the shell
-or return a successful status.
-
-Logout, CSV downloads, and WebAuthn interactions must disable HTMX boosting.
-They use their native browser request and response behavior.
-
-## Adding a page
-
-Add pages in this order:
-
-1. Implement authentication, authorization, CSRF protection, assurance,
-   validation, and audit behavior in Go.
-2. Add the server-side route.
-3. Build navigation only from server-provided capabilities.
-4. Use the shared AdminLTE shell and console view model.
-5. Render through a buffered HTML writer.
-6. Add the template to the explicit allowlist under
-   `internal/apps/backoffice/internal/webui`.
-7. Render exactly one `main-content` element. Links and forms targeting `#main-content` use
-`hx-swap="outerHTML"` because the response includes the main element itself.
-8. Do not assemble HTML with JavaScript.
-9. Verify the full page, fragment, canonical URL, and error paths.
-
-## Verification matrix
-
-For every page or interaction, verify:
-
-| Path | Expected behavior |
-| --- | --- |
-| Full-page navigation | Complete HTML document, canonical URL, one `main-content` |
-| Eligible HTMX navigation | Only `title` and `main#main-content` |
-| HTMX history restoration | Complete HTML document |
-| Ordinary mutation | `303` with `Location` |
-| HTMX mutation | `204` with `HX-Location` |
-| Validation or authorization error | Original error status and correct full-page or fragment shape |
-| Logout, CSV, or WebAuthn | Native non-boosted behavior |
+For a Core rollback on mf, restore the previously published image digest and
+revision in the deployment configuration. A rollback to a Core release that
+still includes the embedded UI must also restore that release's redirect
+setting. Keep the existing database when reverting this UI removal.
 
 ## Optional administrator passkey 2FA
 
@@ -674,7 +467,7 @@ bound to its browser, CSRF token, purpose, user and current authority.
   keeps the factor setting unchanged. Retry while the ceremony is live, or
   cancel and start again. Unsupported browsers show guidance;
   they cannot bypass an enrolled factor. Authentication pages and ceremonies
-  are native, non-boosted and excluded from HTMX history; responses use no-store.
+  use private, no-store responses.
 
 Password change, Access password reset and `balda backoffice reset-password` preserve
 an enrolled passkey. Losing the key requires an explicitly confirmed operation
@@ -771,8 +564,7 @@ succeeds but publication/completion fails, the page shows **Accepted; recovery
 pending**, effective state and a reopen link; it suppresses mutation replay.
 Ordinary lifecycle recovery reconciles the retained activation intent. A stale
 form returns 409 with **Reopen plugin** or **Reopen marketplace** guidance.
-Contextual HTMX errors preserve the error status and replace only a Plugins
-main region, so validation, conflicts and pending state remain actionable.
+Core preserves the error status for validation, conflicts and pending state.
 
 Backoffice consumes its local `PluginsOperations` port through
 `pluginbackofficeapp`, using the same global `pluginapp.Service` and catalog
@@ -785,7 +577,7 @@ sharing its filesystem. No additional schema migration or listener is needed.
 
 See [Plugins and session capabilities](plugins.md), the
 [runtime contribution catalog](../architecture/runtime-contribution-catalog.md)
-and [ordered browser review gates](backoffice-ui-review.md#plugins-layout-and-application-gates).
+and [ordered browser review gates](backoffice-ui-review.md).
 
 ## MCP management
 
@@ -841,9 +633,7 @@ deadline, with earlier cancellation honored. Successful probing reports a tool c
 and leaves runtime readiness unchanged. Probe inputs are cleared; enter them
 again before saving. Saves redirect to the current detail. Conflicts return
 409 and require reopening the editor. Errors retain their HTTP status and never
-reflect submitted values or private transport errors. Native forms use 303;
-creation is native even with JavaScript; eligible saved-editor HTMX mutations
-use 204 with a local `HX-Location`. If a change commits but reading its current
+reflect submitted values or private transport errors. If a change commits but reading its current
 state fails, the error response explicitly reports the saved change and offers
 **Open saved connection**. Use that record to check its state instead of repeating
 creation; the error status and write-only input clearing are preserved.
@@ -985,14 +775,11 @@ or attempt. Callback validation uses the same current administrator and fresh
 assurance checks, then clears this temporary cookie. Ordinary session cookies
 remain `SameSite=Strict`.
 
-Every callback outcome redirects to a safe continuation page before rendering,
-including access or assurance failures. Use **Continue to MCP** to return through
-a local browser navigation; this restores ordinary Strict-cookie eligibility
-after the external issuer's redirect chain. The page contains no code or state;
-refresh and history never replay the callback. Device verification
-instructions appear once in the native begin response. Status GETs show safe
-progress only; if instructions are lost, cancel and start again. Pending attempts
-live only in memory: host restart invalidates them and requires a new attempt.
+Core redirects OAuth callbacks to `/v2/mcp/oauth/return` with a sanitized
+result. The continuation request contains only result and connection metadata.
+Device instructions appear once in the Core begin response. Status requests
+show progress. If instructions are lost, cancel and start a fresh attempt.
+Pending attempts live in memory, so a Core restart invalidates them.
 Already saved encrypted worker grants survive restart.
 
 Completion checks the original definition revision, current administrator
@@ -1051,7 +838,7 @@ in logs, URLs used for recovery, exported read models or browser history caches.
 For the user-facing workflow, see [Schedules](../features/schedules.md).
 
 Administrators with a normal browser session can open **Schedules** at
-`<balda.http.base_path>/backoffice/schedules`. Operators cannot view or mutate
+`/v2/schedules`. Operators cannot view or mutate
 schedules. The
 inventory lists recurring definitions from both `balda.scheduler.jobs` and
 Backoffice, with source, UTC cron, a **Report to** column for the configured alias or locator,
@@ -1156,7 +943,7 @@ route starts on the shared listener, preserving the existing startup order.
 For the user-facing workflow, see [Webhooks](../features/webhooks.md).
 
 Administrators can open **Webhooks** at
-`<balda.http.base_path>/backoffice/webhooks`. Operators cannot view or change
+`/v2/webhooks`. Operators cannot view or change
 routes. The inventory combines routes from `balda.webhooks.routes`
 and Backoffice, showing **Route name**, **Source**, **Webhook URL**, **Report to**, and
 **State**. Config routes are read-only: edit their declarations in
@@ -1242,12 +1029,12 @@ holds neutral management values, `channel/webhook` handles HTTP transport,
 `webhookapp` owns route selection, authentication, templates and admission,
 `webhookfx` composes ingress, and `state` owns SQL persistence and guarded
 authority/audit transactions. See [the runtime contract](job-runtime.md#inbound-webhook-contract-internal)
-and [UI review](backoffice-ui-review.md#webhooks-layout-and-application-gates).
+and [UI review](backoffice-ui-review.md).
 
 ## Managed locator aliases
 
 Administrators can open **Aliases** at
-`<balda.http.base_path>/backoffice/aliases` to create, inspect, retarget, and
+`/v2/aliases` to create, inspect, retarget, and
 delete named report destinations. Operators cannot view or mutate
 them. A name such as `main_chat` maps to one public locator such as
 `telegram:-1003953132277:0`. Names use lowercase letters, digits, underscores,
@@ -1276,7 +1063,7 @@ retains its selected concrete locator.
 ## Fact memory management
 
 Administrators open **Operations → Fact memory** at
-`<balda.http.base_path>/backoffice/memory`. This manages the existing single
+`/v2/memory`. This manages the existing single
 global fact source used by all Balda sessions, MCP tools and the memory actor.
 It has no per-fact owners, scopes or grants. Operators do not see the navigation
 link and cannot access its routes. Management uses ordinary Backoffice
@@ -1312,7 +1099,7 @@ Writes use existing browser authority, CSRF and same-origin checks. The SQL
 transaction rechecks current user, credential, MFA and session versions, changes
 the existing app-KV record and appends a body-free audit event atomically. Audit
 contains actor, operation, fact ID and time, never the fact or search text.
-Browser responses are private/no-store and do not enter HTMX history caching.
+Core responses are private and use no-store.
 
 Accepted changes apply on the next active or restored session turn. Deleting
 the last fact retains an initialized empty record, preventing file reimport,
@@ -1324,8 +1111,7 @@ previous facts. This is separate from optional locator-scoped session memory.
 Store used by runtime writers. `memorycmd` carries neutral values; `state`
 owns guarded KV/audit persistence. Backoffice consumes `FactMemoryOperations`
 through `memorybackofficeapp`, bound before startup. This feature adds no table
-or schema migration. Run the ordered synthetic layout and isolated authenticated
-browser checks in the [UI review runbook](backoffice-ui-review.md#fact-memory-layout-and-application-gates).
+or schema migration. Run the [Backoffice browser checks](backoffice-ui-review.md).
 
 ## Agent hooks management
 
@@ -1415,9 +1201,8 @@ review, optimistic state and publication lifecycle.
 ## Chat session archive
 
 Administrators open **Workspace → Chat sessions** at
-`<balda.http.base_path>/backoffice/chat-sessions`. Operators cannot read the
-inventory, individual sessions or HTMX fragments, and do not see its navigation
-entry. The ordinary browser login and refresh flow applies; there is no extra
+`/v2/chat-sessions`. Operators cannot read the
+inventory or individual sessions. The ordinary browser login and refresh flow applies; there is no extra
 factor ceremony. Every read rechecks current administrator and browser-family
 authority, including credential/MFA versions and expiry.
 
