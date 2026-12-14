@@ -2,23 +2,11 @@ package backoffice
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"sync"
-	"time"
 
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
-)
-
-const (
-	readHeaderTimeout = 5 * time.Second
-	readTimeout       = 15 * time.Second
-	writeTimeout      = 30 * time.Second
-	idleTimeout       = 60 * time.Second
-	shutdownTimeout   = 10 * time.Second
 )
 
 // Runtime composes Backoffice operations over the selected Balda database only.
@@ -29,9 +17,7 @@ type Runtime struct {
 	bootstrap         *BootstrapService
 	owned             bool
 	mu                sync.Mutex
-	server            *http.Server
-	done              chan struct{}
-	serveErr          error
+	handlerStarted    bool
 	mcp               MCPOperations
 	providers         ProvidersOperations
 	schedules         SchedulesOperations
@@ -46,21 +32,11 @@ type Runtime struct {
 	invitations       BindingInvitations
 	bindingChannels   BindingChannels
 
-	sharedMCPAuthorizations MCPAuthorizations
-	mcpBrowserHandoffs      mcpBrowserHandoffs
-}
-
-// HandlerServices supplies operations whose OAuth attempts belong to the shared handler.
-type HandlerServices struct {
-	MCP               MCPOperations
-	MCPAuthorizations MCPAuthorizations
+	mcpBrowserHandoffs mcpBrowserHandoffs
 }
 
 // NewRuntime constructs Backoffice over a provider owned by its host.
 func NewRuntime(config ResolvedConfig, provider state.Provider) (*Runtime, error) {
-	if err := webui.VerifyAssets(); err != nil {
-		return nil, fmt.Errorf("verify Backoffice frontend: %w", err)
-	}
 	if provider == nil {
 		return nil, fmt.Errorf("backoffice state provider is required")
 	}
@@ -117,129 +93,31 @@ func (r *Runtime) Recover2FA(ctx context.Context, input RecoveryInput) (Recovery
 	return service.Recover(ctx, input)
 }
 
-// Start validates readiness and binds HTTP before returning to the host.
-func (r *Runtime) Start(ctx context.Context) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.server != nil {
-		return nil
-	}
-	if err := r.ValidateReady(ctx); err != nil {
-		return err
-	}
-	handler, err := r.handler(r.config.Server, HandlerServices{MCP: r.mcp, MCPAuthorizations: r.mcpAuthorizations})
-	if err != nil {
-		return err
-	}
-	listener, err := net.Listen("tcp", r.config.Server.ListenAddr)
-	if err != nil {
-		return fmt.Errorf("listen for Backoffice: %w", err)
-	}
-	server := &http.Server{
-		Handler:           handler,
-		ReadHeaderTimeout: readHeaderTimeout,
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
-		IdleTimeout:       idleTimeout,
-	}
-	r.server = server
-	r.done = make(chan struct{})
-	r.serveErr = nil
-	go func() {
-		err := server.Serve(listener)
-		r.mu.Lock()
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			r.serveErr = fmt.Errorf("serve Backoffice: %w", err)
-		}
-		close(r.done)
-		r.mu.Unlock()
-	}()
-	return nil
-}
-
-// Handler returns the secured Backoffice browser handler for a shared listener.
-// The browser config is independent of the standalone listener until cutover.
-func (r *Runtime) Handler(ctx context.Context, browserConfig ResolvedServerConfig, services HandlerServices) (http.Handler, error) {
+// Handler serves Backoffice compatibility redirects and OAuth callbacks.
+func (r *Runtime) Handler(ctx context.Context, browserConfig ResolvedServerConfig) (http.Handler, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err := r.ValidateReady(ctx); err != nil {
 		return nil, err
 	}
-	if (r.mcp != nil && services.MCP == nil) || (r.mcpAuthorizations != nil && services.MCPAuthorizations == nil) {
-		return nil, fmt.Errorf("shared Backoffice handler requires its own MCP services")
-	}
-	handler, err := r.handler(browserConfig, services)
+	handler, err := r.handler(browserConfig)
 	if err == nil {
-		r.sharedMCPAuthorizations = services.MCPAuthorizations
+		r.handlerStarted = true
 	}
 	return handler, err
 }
 
-func (r *Runtime) handler(browserConfig ResolvedServerConfig, services HandlerServices) (http.Handler, error) {
-	config := r.config
-	config.Server = browserConfig
-	httpApplication, err := newHTTPApp(r.provider.Users(), config)
+func (r *Runtime) handler(browserConfig ResolvedServerConfig) (http.Handler, error) {
+	store := r.provider.Users()
+	service, err := newSecurityService(store, browserConfig)
 	if err != nil {
-		return nil, fmt.Errorf("construct Backoffice HTTP application: %w", err)
+		return nil, err
 	}
-	httpApplication.mcp = services.MCP
-	httpApplication.providers = r.providers
-	httpApplication.schedules = r.schedules
-	httpApplication.webhooks = r.webhooks
-	httpApplication.aliases = r.aliases
-	httpApplication.factMemory = r.factMemory
-	httpApplication.chatArchive = r.chatArchive
-	httpApplication.hooks = r.hooks
-	httpApplication.plugins = r.plugins
-	httpApplication.skills = r.skills
-	httpApplication.mcpAuthorizations = services.MCPAuthorizations
-	httpApplication.mcpBrowserHandoffs = &r.mcpBrowserHandoffs
-	httpApplication.invitations = r.invitations
-	httpApplication.bindingChannels = r.bindingChannels
-	if browserConfig.RedirectToV2 {
-		return httpApplication.v2RedirectHandler(), nil
+	callbacks := oauthCallback{
+		basePath: browserConfig.BasePath, store: store, security: service,
+		authorizations: r.mcpAuthorizations, handoffs: &r.mcpBrowserHandoffs,
 	}
-	handler, err := httpApplication.handler()
-	if err != nil {
-		return nil, fmt.Errorf("construct Backoffice HTTP routes: %w", err)
-	}
-	return handler, nil
-}
-
-// Done closes when the HTTP serving loop exits; Err reports its failure.
-func (r *Runtime) Done() <-chan struct{} {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.done
-}
-
-// Err returns a background serving error after Done closes.
-func (r *Runtime) Err() error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.serveErr
-}
-
-// Stop gracefully shuts down the listener without closing the shared provider.
-func (r *Runtime) Stop(ctx context.Context) error {
-	r.mu.Lock()
-	server, done := r.server, r.done
-	r.mu.Unlock()
-	if server == nil {
-		return nil
-	}
-	shutdownCtx, cancel := context.WithTimeout(ctx, shutdownTimeout)
-	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		_ = server.Close()
-		return fmt.Errorf("shutdown Backoffice: %w", err)
-	}
-	<-done
-	r.mu.Lock()
-	r.server = nil
-	err := r.serveErr
-	r.mu.Unlock()
-	return err
+	return callbacks.handler(), nil
 }
 
 func healthHandler() http.Handler {
@@ -257,7 +135,7 @@ func healthHandler() http.Handler {
 func (r *Runtime) ConfigureBindingInvitations(invitations BindingInvitations, channels BindingChannels) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.server != nil || invitations == nil || channels == nil {
+	if r.handlerStarted || invitations == nil || channels == nil {
 		return fmt.Errorf("binding services must be configured before Backoffice start")
 	}
 	r.invitations = invitations

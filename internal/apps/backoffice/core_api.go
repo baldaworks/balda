@@ -11,7 +11,7 @@ import (
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/access"
 	"github.com/baldaworks/balda/internal/apps/backoffice/audit"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
@@ -31,7 +31,7 @@ type coreApplication struct {
 	accounts       usercmd.ServiceAccountStore
 	security       *security.Service
 	schedules      SchedulesOperations
-	cards          []webui.CapabilityCard
+	cards          []projection.CapabilityCard
 	agent          AgentConfig
 	access         *access.Service
 	invites        BindingInvitations
@@ -65,17 +65,13 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	authorizations := r.sharedMCPAuthorizations
-	if authorizations == nil {
-		authorizations = r.mcpAuthorizations
-	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
 		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
-		mcpAuthorizations: authorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
+		mcpAuthorizations: r.mcpAuthorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
 		webhooks: r.webhooks, webhookURLPrefix: webhookPrefix, missingWebhookOrigin: webhookOrigin == "",
 	}
 	server, err := coreapi.NewServer(app, app, coreapi.WithErrorHandler(coreError))

@@ -5,13 +5,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
-func projectProviderRow(item providers.Item, version providers.StateVersion) webui.ProviderRow {
-	row := webui.ProviderRow{ID: item.Record.ID, Source: string(item.Source), Type: item.Revision.DriverType,
+func projectProviderRow(item providers.Item, version providers.StateVersion) projection.ProviderRow {
+	row := projection.ProviderRow{ID: item.Record.ID, Source: string(item.Source), Type: item.Revision.DriverType,
 		Revision: item.Revision.ID, Reproducible: item.Revision.Definition.Reproducible,
 		ReadOnly: item.Source == providers.SourceConfigured, Deleted: item.Record.Deleted,
 		Enabled: item.Record.Enabled, DetailPath: "/providers/" + url.PathEscape(item.Record.ID), Version: uint64(version)}
@@ -34,13 +34,13 @@ func projectProviderRow(item providers.Item, version providers.StateVersion) web
 	return row
 }
 
-func projectProviderEditor(item providers.Item, version providers.StateVersion, create bool) *webui.ProviderEditor {
+func projectProviderEditor(item providers.Item, version providers.StateVersion, create bool) *projection.ProviderEditor {
 	return projectProviderEditorForType(item, version, create, "")
 }
 
-func projectProviderEditorForType(item providers.Item, version providers.StateVersion, create bool, selectedType string) *webui.ProviderEditor {
+func projectProviderEditorForType(item providers.Item, version providers.StateVersion, create bool, selectedType string) *projection.ProviderEditor {
 	row := projectProviderRow(item, version)
-	editor := &webui.ProviderEditor{Row: row, New: create, Action: row.DetailPath,
+	editor := &projection.ProviderEditor{Row: row, New: create, Action: row.DetailPath,
 		ID:               row.ID,
 		HasAPIKey:        item.Revision.Definition.HasAPIKey,
 		EnvironmentNames: append([]string(nil), item.Revision.Definition.EnvironmentNames...)}
@@ -82,7 +82,7 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 		if descriptor.Type == agentconfig.AgentTypeGenericACP || descriptor.Deprecated {
 			continue
 		}
-		editor.Types = append(editor.Types, webui.ProviderTypeOption{Value: descriptor.Type, Label: descriptor.Type, Selected: descriptor.Type == cfg.Type})
+		editor.Types = append(editor.Types, projection.ProviderTypeOption{Value: descriptor.Type, Label: descriptor.Type, Selected: descriptor.Type == cfg.Type})
 	}
 	editor.SelectType = create && cfg.Type == ""
 	if descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(cfg.Type); ok {

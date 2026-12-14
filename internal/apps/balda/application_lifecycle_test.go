@@ -12,6 +12,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
+	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
@@ -211,7 +212,7 @@ func TestApplicationLifecycleStagesStartQuestionProjectorAfterTransport(t *testi
 	}
 }
 
-func TestBackofficeReadinessAndRollbackBeforeIngress(t *testing.T) {
+func TestBackofficeReadinessAndSharedIngressRollback(t *testing.T) {
 	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -232,25 +233,40 @@ func TestBackofficeReadinessAndRollbackBeforeIngress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ingressStarted := false
+	registry, err := httpfx.NewRegistry("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := applicationLifecycleParams{
+		Backoffice: runtime, HTTPRegistry: registry,
+		HTTPConfig:  ResolvedHTTPConfig{ListenAddr: address, BaseURL: "http://" + address},
+		Config:      BaldaConfig{HTTP: HTTPConfig{ListenAddr: address, BaseURL: "http://" + address}},
+		WebhookHTTP: func(context.Context, *httpfx.Registry) error { return nil },
+	}
+	var server *httpfx.Server
+	workerStarted := false
 	coordinator := newApplicationLifecycle(zerolog.Nop(), []lifecycleStage{
 		{name: "user readiness", start: runtime.ValidateReady},
-		{name: "Backoffice HTTP", start: runtime.Start, stop: runtime.Stop},
-		{name: "ingress", start: func(context.Context) error {
-			ingressStarted = true
-			return errors.New("ingress failed")
+		{name: sharedHTTPIngressStage, start: func(ctx context.Context) error {
+			var err error
+			server, err = startSharedHTTPIngress(ctx, params)
+			return err
+		}, stop: func(ctx context.Context) error { return server.Stop(ctx) }},
+		{name: "dependent worker", start: func(context.Context) error {
+			workerStarted = true
+			return errors.New("worker failed")
 		}},
 	})
-	if err := coordinator.Start(t.Context()); err == nil || ingressStarted {
-		t.Fatalf("startup without admin = %v, ingress started = %t", err, ingressStarted)
+	if err := coordinator.Start(t.Context()); err == nil || workerStarted {
+		t.Fatalf("startup without admin = %v, worker started = %t", err, workerStarted)
 	}
 	if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{
 		Username: "superuser", Password: []byte("correct horse battery staple"),
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := coordinator.Start(t.Context()); err == nil || !ingressStarted {
-		t.Fatalf("later ingress failure = %v, ingress started = %t", err, ingressStarted)
+	if err := coordinator.Start(t.Context()); err == nil || !workerStarted {
+		t.Fatalf("dependent worker failure = %v, worker started = %t", err, workerStarted)
 	}
 	connection, err := net.DialTimeout("tcp", address, time.Second)
 	if err == nil {

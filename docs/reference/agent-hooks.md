@@ -1,7 +1,7 @@
 # Managed agent hooks
 
 Administrators configure agent hooks in **Operations → Agent hooks** at
-`<balda.http.base_path>/backoffice/hooks`. These hooks respond to agent lifecycle
+`/v2/hooks`. These hooks respond to agent lifecycle
 and native tool events. They are separate from incoming HTTP webhook routes.
 
 ## Events
@@ -67,9 +67,8 @@ commits the configuration with its body-free audit event in one transaction.
 Definitions live in the existing application KV table for SQLite or PostgreSQL;
 no new table or migration is needed. Restart reads the same durable record.
 Hook policy is live configuration and does not replace the session's pinned
-commands, skills or MCP capabilities. Browser responses are private/no-store,
-and editor content is excluded from HTMX history. Inventory and audit never
-include executable arguments or event payloads.
+commands, skills or MCP capabilities. Core responses are private and use
+no-store. Inventory and audit omit executable arguments and event payloads.
 
 ## Command protocol
 
@@ -385,6 +384,5 @@ session-runtime factory port; `catalogapp` supplies
 private launch defaults and agent-owned release. Session/transport packages do
 not own native provider contracts.
 
-Run the ordered synthetic layout and authenticated application gates described
-in the [Backoffice UI review runbook](backoffice-ui-review.md), then the required
+Run the browser and authenticated application checks described in the [Backoffice UI review runbook](backoffice-ui-review.md), then the required
 [contribution checks](../../CONTRIBUTING.md).

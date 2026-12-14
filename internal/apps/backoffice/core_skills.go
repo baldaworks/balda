@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
@@ -25,7 +25,7 @@ func (a *coreApplication) skillActor(ctx context.Context) (skillcmd.Authority, e
 	return skillAuthority(p), nil
 }
 
-func (a *coreApplication) skillInventory(ctx context.Context) (*webui.SkillsView, error) {
+func (a *coreApplication) skillInventory(ctx context.Context) (*projection.SkillsView, error) {
 	authority, err := a.skillActor(ctx)
 	if err != nil {
 		return nil, err
@@ -34,14 +34,14 @@ func (a *coreApplication) skillInventory(ctx context.Context) (*webui.SkillsView
 	if err != nil {
 		return nil, err
 	}
-	return webui.ProjectSkills(inventory), nil
+	return projection.ProjectSkills(inventory), nil
 }
 
-func coreSkillMetadata(view *webui.SkillsView) coreapi.SkillMetadata {
+func coreSkillMetadata(view *projection.SkillsView) coreapi.SkillMetadata {
 	return coreapi.SkillMetadata{ExpectedState: view.ExpectedState, Pending: view.Pending, Diagnostics: append([]string{}, view.Diagnostics...)}
 }
 
-func coreSkillRow(row webui.SkillRow) coreapi.SkillRow {
+func coreSkillRow(row projection.SkillRow) coreapi.SkillRow {
 	projected := coreapi.SkillRow{
 		Name: row.Name, QualifiedID: row.ID.String(), Description: row.Description, Ownership: string(row.Ownership), SourceLabel: row.SourceLabel,
 		Revision: string(row.Revision), CurrentRevision: string(row.CurrentRevision), Enabled: row.Enabled, Pending: row.Pending,
@@ -103,7 +103,7 @@ func (a *coreApplication) GetSkillContribution(ctx context.Context, params corea
 	if err != nil {
 		return nil, err
 	}
-	id, err := webui.SkillContributionToken(params.ID)
+	id, err := projection.SkillContributionToken(params.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (a *coreApplication) ReviewSkill(ctx context.Context, req *coreapi.SkillRev
 	if err != nil {
 		return nil, err
 	}
-	return &coreapi.SkillCandidate{Handle: candidate.Handle, Entry: coreSkillRow(webui.ProjectSkillRow(candidate.Entry)),
+	return &coreapi.SkillCandidate{Handle: candidate.Handle, Entry: coreSkillRow(projection.ProjectSkillRow(candidate.Entry)),
 		SkillPath: candidate.SkillPath, ResolvedCommit: candidate.ResolvedCommit, ExpiresAt: candidate.ExpiresAt}, nil
 }
 
@@ -146,9 +146,9 @@ func coreSkillOutcome(outcome skillcmd.Outcome, err error) (*coreapi.SkillOutcom
 	if err != nil && (!outcome.Accepted || !outcome.Pending) {
 		return nil, err
 	}
-	path := string(webui.LocationSkills)
+	path := string(projection.LocationSkills)
 	if outcome.Entry != nil {
-		path = webui.SkillDetailPath(*outcome.Entry)
+		path = projection.SkillDetailPath(*outcome.Entry)
 	}
 	return &coreapi.SkillOutcome{Path: path, Pending: outcome.Pending}, nil
 }

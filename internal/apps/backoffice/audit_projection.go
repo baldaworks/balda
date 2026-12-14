@@ -6,13 +6,13 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice/access"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
 
-func projectAuditEvents(ctx context.Context, service *access.Service, principal security.Principal, items []usercmd.AuditEvent) ([]webui.AuditView, error) {
-	events := make([]webui.AuditView, 0, len(items))
+func projectAuditEvents(ctx context.Context, service *access.Service, principal security.Principal, items []usercmd.AuditEvent) ([]projection.AuditView, error) {
+	events := make([]projection.AuditView, 0, len(items))
 	actor := accessActor(principal)
 	knownUsers := make(map[string]string)
 	userName := func(id string) (string, error) {
@@ -31,7 +31,7 @@ func projectAuditEvents(ctx context.Context, service *access.Service, principal 
 		return user.DisplayName, nil
 	}
 	for _, event := range items {
-		view := webui.ProjectAudit(event)
+		view := projection.ProjectAudit(event)
 		if name, ok := strings.CutPrefix(event.ActorUserID, "service-account:"); ok && event.ActorSessionID == "" && serviceAccountName.MatchString(name) {
 			view.ActorName = "Service account · " + name
 			view.ActorServiceAccount = name

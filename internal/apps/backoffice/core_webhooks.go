@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookroutecmd"
@@ -29,7 +29,7 @@ func (a *coreApplication) webhookActor(ctx context.Context) (webhookroutecmd.Aut
 }
 
 func (a *coreApplication) webhookRow(item webhookroutecmd.Item) coreapi.WebhookRow {
-	row := webui.ProjectWebhookRow(item)
+	row := projection.ProjectWebhookRow(item)
 	return coreapi.WebhookRow{Name: row.Name, URL: a.webhookURLPrefix + row.Name, Source: row.Source,
 		ReportTo: row.ReportTo, State: row.State, Enabled: row.Enabled, ReadOnly: row.ReadOnly, Deleted: row.Deleted,
 		Version: coreapi.WebhookVersion(strconv.FormatUint(row.Version, 10))}
@@ -75,7 +75,7 @@ func (a *coreApplication) GetWebhook(ctx context.Context, params coreapi.GetWebh
 	if err != nil {
 		return nil, err
 	}
-	editor := webui.ProjectWebhookEditor(item, false)
+	editor := projection.ProjectWebhookEditor(item, false)
 	source := editor.DedupeSource
 	if source == "" {
 		source = webhookroutecmd.DedupeSourceRequestID
@@ -224,7 +224,7 @@ func (a *coreApplication) ListWebhookHistory(ctx context.Context, params coreapi
 		history = history[:webhookHistoryPageSize]
 	}
 	for _, record := range history {
-		row := webui.ProjectWebhookHistoryRow(record, "")
+		row := projection.ProjectWebhookHistoryRow(record, "")
 		page.Items = append(page.Items, coreapi.WebhookHistoryRow{JobID: record.JobID, Requested: record.CreatedAt,
 			Source: row.Source, State: row.State, DeliveryState: row.DeliveryState})
 	}
@@ -240,8 +240,8 @@ func (a *coreApplication) GetWebhookHistory(ctx context.Context, params coreapi.
 	if err != nil {
 		return nil, err
 	}
-	row := webui.ProjectWebhookHistoryRow(record, "")
-	detail := webui.ProjectWebhookHistoryDetail(record)
+	row := projection.ProjectWebhookHistoryRow(record, "")
+	detail := projection.ProjectWebhookHistoryDetail(record)
 	return &coreapi.WebhookHistoryDetail{JobID: record.JobID, Source: row.Source, State: row.State,
 		Requested: record.CreatedAt, Input: detail.Input, InputAvailable: detail.InputAvailable, Output: detail.Output,
 		HasReportTo: detail.HasReportTo, ReportTo: detail.ReportTo, DeliveryState: row.DeliveryState,

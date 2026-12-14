@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
@@ -42,7 +42,7 @@ func coreProviderError(err error) error {
 	}
 }
 
-func coreProviderRow(row webui.ProviderRow) coreapi.ProviderRow {
+func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 	return coreapi.ProviderRow{
 		ID: row.ID, Source: row.Source, Type: row.Type, ModelOrMode: row.ModelOrMode, Members: row.Members,
 		State: row.State, Revision: row.Revision, Reproducible: row.Reproducible, ReadOnly: row.ReadOnly,
@@ -50,7 +50,7 @@ func coreProviderRow(row webui.ProviderRow) coreapi.ProviderRow {
 	}
 }
 
-func coreProviderType(editor *webui.ProviderEditor) coreapi.ProviderType {
+func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
 	return coreapi.ProviderType{
 		Type: editor.Type, DriverClass: editor.DriverClass, ShowAPIKey: editor.ShowAPIKey, RequireAPIKey: editor.RequireAPIKey,
 		ShowEnvironment: editor.ShowEnvironment, ShowReasoning: editor.ShowReasoning, ShowTimeout: editor.ShowTimeout,

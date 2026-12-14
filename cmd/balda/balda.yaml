@@ -235,8 +235,6 @@ balda:
     access_token_ttl: "15m"
     refresh_token_ttl: "720h"
     ceremony_ttl: "5m"
-    qa_ui: false
-    redirect_to_v2: false
 
   sessions:
     # Conversation/session persistence:

@@ -30,11 +30,10 @@ can be read, linked, and indexed independently:
   first operator checks, including `task runtime-state`.
 - [Internal packages and startup architecture](reference/internals.md) — owned
   packages, dependency boundaries, architecture layers, and startup order.
-- [Backoffice application](reference/backoffice.md) — application ownership,
-  Web UI foundation, Schedules, Webhooks and global Fact memory management,
-  and the page-development workflow.
-- [Backoffice UI review](reference/backoffice-ui-review.md) — local synthetic
-  preview gallery, browser review, and authenticated deployment checks.
+- [Backoffice application](reference/backoffice.md) — Core API, browser
+  authentication, callbacks, and management use cases.
+- [Backoffice UI review](reference/backoffice-ui-review.md) — Laravel preview,
+  browser regression tests, and deployment checks.
 - [Configuration](reference/configuration.md) — the complete runtime, provider,
   channel, workspace, scheduler, webhook, and MCP configuration contract.
 - [State database](reference/database.md) — SQLite defaults, PostgreSQL selection,

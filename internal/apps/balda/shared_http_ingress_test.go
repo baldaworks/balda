@@ -74,7 +74,7 @@ func TestSharedHTTPIngressUsesOnlySharedSocket(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = server.Stop(context.Background()) })
 	for path, want := range map[string]int{
-		"/balda/backoffice/login":        http.StatusOK,
+		"/balda/backoffice/healthz":      http.StatusOK,
 		"/balda/gateway/slack/events":    http.StatusAccepted,
 		"/balda/webhooks/orders":         http.StatusAccepted,
 		"/balda/webhooks/unknown":        http.StatusNotFound,

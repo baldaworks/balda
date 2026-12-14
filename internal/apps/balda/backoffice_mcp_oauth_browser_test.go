@@ -1,519 +1,58 @@
 package balda
 
 import (
+	"encoding/base64"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+
+	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
+	"github.com/baldaworks/balda/internal/apps/balda/catalogapp"
+	"github.com/baldaworks/balda/internal/apps/balda/mcpbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
+	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/runtime/v2/agentconfig"
+	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
+	"github.com/baldaworks/runtime/v2/mcpregistry"
+	"go.uber.org/fx"
+
 	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/internal/apps/balda/state"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
-	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
-	"github.com/baldaworks/balda/internal/apps/balda/catalogapp"
-	"github.com/baldaworks/balda/internal/apps/balda/mcpbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpbridge"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
-	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
-	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
-	"github.com/baldaworks/balda/internal/apps/balda/state"
-	"github.com/baldaworks/runtime/v2/agentconfig"
-	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
-	"github.com/baldaworks/runtime/v2/mcpregistry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.uber.org/fx"
 	"golang.org/x/oauth2"
 )
 
 const (
 	oauthBrowserClientID             = "browser-client"
 	oauthBrowserConfidentialClientID = "confidential-client"
-	oauthBrowserRenewalDeclined      = "declined"
+	oauthBrowserRenewalDeclined      = "declined-renewal"
 	oauthBrowserRefreshGrant         = "refresh_token"
 )
 
-// This gate starts ordinary Backoffice authentication and the production owners.
-// The only remote services are a controlled OAuth issuer, MCP server and model.
-func TestBackofficeMCPOAuthBrowserWorkflow(t *testing.T) {
-	if os.Getenv("BALDA_BACKOFFICE_BROWSER_TEST") != "1" {
-		t.Skip("enable BALDA_BACKOFFICE_BROWSER_TEST with Playwright installed")
-	}
-	for _, scenario := range []struct {
-		transport, flow, base string
-		width                 int
-		omitIssuer            bool
-		renewal               string
-	}{
-		{"http", "browser", "", 1440, false, ""}, {"http", "device", "/balda", 390, false, ""},
-		{"sse", "browser", "/balda", 1440, false, ""}, {"sse", "device", "", 390, false, ""},
-		{"http", "browser", "/balda", 1440, true, ""},
-		{"http", "browser", "/balda", 1440, true, "supported"},
-		{"http", "browser", "/balda", 1440, true, oauthBrowserRenewalDeclined},
-		{"http", "browser", "/balda", 1440, true, "reset"},
-		{"http", "browser", "/balda", 1440, true, "new"},
-	} {
-		name := scenario.transport + "/" + scenario.flow
-		if scenario.renewal != "" {
-			if scenario.renewal == "reset" || scenario.renewal == "new" {
-				name += "-lifetime-" + scenario.renewal
-			} else {
-				name += "-renewal-" + scenario.renewal
-			}
-		} else if scenario.omitIssuer {
-			name += "-without-issuer"
-		}
-		t.Run(name, func(t *testing.T) {
-			dir := t.TempDir()
-			t.Cleanup(func() {
-				_ = filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
-					if err != nil {
-						return err
-					}
-					mode := fs.FileMode(0600)
-					if e.IsDir() {
-						mode = 0700
-					}
-					return os.Chmod(path, mode)
-				})
-			})
-			p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = p.Close() })
-			issuer := newBackofficeOAuthIssuer(t, scenario.transport)
-			issuer.omitIssuerResponse.Store(scenario.omitIssuer)
-			issuer.renewalProfile.Store(scenario.renewal != "")
-			issuer.declineRenewal.Store(scenario.renewal == oauthBrowserRenewalDeclined)
-			credentials, err := newMCPService(base64.StdEncoding.EncodeToString(make([]byte, 32)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			var grantStore mcpmanage.GrantStore = mcpfx.NewGrantStore(p.MCP())
-			leaseStore := &oauthControlledExpiryStore{GrantStore: grantStore, lease: 35 * time.Second}
-			if scenario.renewal != "" {
-				if scenario.renewal == oauthBrowserRenewalDeclined {
-					leaseStore.lease = 10 * time.Second
-				}
-				grantStore = leaseStore
-			}
-			grants, err := mcpmanage.NewGrants(credentials, grantStore, mcpfx.NewOAuthProvider(issuer.server.Client()))
-			if err != nil {
-				t.Fatal(err)
-			}
-			bridge := mcpbridge.New(mcpfx.GrantCredentials{Grants: grants}, nil)
-			if err := bridge.Start(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = bridge.Close(context.Background()) })
-			listener, err := net.Listen("tcp", "127.0.0.1:0")
-			if err != nil {
-				t.Fatal(err)
-			}
-			address := listener.Addr().String()
-			_ = listener.Close()
-			origin := "http://" + address
-			providers := oauthBrowserProviders(t)
-			for _, prefix := range []string{"managed", "static", "partial", "public"} {
-				for _, kind := range []string{"hosted", "acp"} {
-					provider := providers[kind]
-					provider.MCPServers = nil
-					providers[prefix+"-"+kind] = provider
-				}
-			}
-			bootstrapped := false
-			var retryChecks atomic.Int32
-			var currentOperations *mcpbackofficeapp.Operations
-			start := func(resource string) (*backoffice.Runtime, *catalogapp.Runtime, *mcpregistry.MapRegistry, baldaagent.SessionCapabilityBinder, *mcpmanage.Authorizations) {
-				registry := mcpregistry.New(nil)
-				configs := map[string]agentconfig.MCPServerConfig{
-					"worker-tools": {Type: agentconfig.MCPServerType(scenario.transport), URL: issuer.server.URL + resource, Headers: map[string]string{"X-Worker-Secret": "synthetic-oauth-header" + resource}},
-					"public-tools": {Type: agentconfig.MCPServerType(scenario.transport), URL: issuer.server.URL + "/public", Headers: map[string]string{"X-Worker-Secret": "synthetic-oauth-header/public"}},
-				}
-				for _, id := range []string{"public-hosted", "public-acp"} {
-					provider := providers[id]
-					provider.MCPServers = []string{"public-tools"}
-					providers[id] = provider
-				}
-				config := runtimeconfig.RuntimeConfig{Providers: providers, MCPServers: configs}
-				var catalog *catalogapp.Runtime
-				var binder baldaagent.SessionCapabilityBinder
-				container := fx.New(catalogapp.Module, fx.NopLogger, fx.Supply(config, registry, credentials, bridge), fx.Provide(func() state.Provider { return p }, fx.Annotate(func() string { return dir }, fx.ResultTags(`name:"balda_state_dir"`)), fx.Annotate(func() string { return "hosted" }, fx.ResultTags(`name:"balda_provider"`)), fx.Annotate(func() []string { return nil }, fx.ResultTags(`name:"balda_mcp_servers"`))), fx.Populate(&catalog, &binder))
-				if err := container.Err(); err != nil {
-					t.Fatal(err)
-				}
-				t.Cleanup(func() { _ = catalog.MCP().Shutdown(context.Background()) })
-				candidate, err := catalog.PreparePluginCandidate(t.Context(), nil, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := catalog.PublishCandidate(t.Context(), candidate); err != nil {
-					t.Fatal(err)
-				}
-				probe, err := mcpfx.NewManagedProbe(credentials, mcpfx.NewClientLauncher(), bridge)
-				if err != nil {
-					t.Fatal(err)
-				}
-				definitions, err := mcpmanage.NewDefinitions(credentials, mcpfx.NewDefinitionStore(p.MCP()), mcpfx.NewConfiguredDefinitions(configs, providers, "hosted", nil), catalog, probe, unusedDiagnosticProbe{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				flows, err := mcpmanage.NewAuthorizations(grants, origin+scenario.base+"/mcp/oauth/callback", definitions)
-				if err != nil {
-					t.Fatal(err)
-				}
-				operations := mcpbackofficeapp.New(definitions, catalog)
-				currentOperations = operations
-				if err := operations.ConfigureAuthorizations(flows); err != nil {
-					t.Fatal(err)
-				}
-				runtime, err := backoffice.NewRuntime(backoffice.ResolvedConfig{Server: backoffice.ResolvedServerConfig{ListenAddr: address, PublicURL: origin, BasePath: scenario.base, AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: time.Hour}}, p)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !bootstrapped {
-					if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{Username: "superuser", Password: []byte("correct-horse-battery")}); err != nil {
-						t.Fatal(err)
-					}
-				}
-				bootstrapped = true
-				if err := runtime.ConfigureMCPOperations(operations); err != nil {
-					t.Fatal(err)
-				}
-				if err := runtime.ConfigureMCPAuthorizations(&oauthBrowserAuthorizations{MCPAuthorizations: operations, deviceBegins: &issuer.deviceBegins, retryChecks: &retryChecks, t: t}); err != nil {
-					t.Fatal(err)
-				}
-				if err := runtime.Start(t.Context()); err != nil {
-					t.Fatal(err)
-				}
-				t.Cleanup(func() { flows.Close(); _ = runtime.Stop(context.Background()) })
-				return runtime, catalog, registry, binder, flows
-			}
-			runtime, catalog, registry, binder, flows := start("/mcp")
-			if scenario.renewal == "reset" || scenario.renewal == "new" {
-				runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-lifetime-create", scenario.width)
-				verifyOAuthBrowserFreshLifetime(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, dir, origin+scenario.base, scenario.renewal)
-				return
-			}
-			if scenario.renewal != "" {
-				runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-renewal-"+scenario.transport, scenario.width)
-				verifyOAuthBrowserRenewal(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, scenario.renewal == oauthBrowserRenewalDeclined)
-				return
-			}
-			captures, err := p.MCP().ListMCPConnections(t.Context())
-			if err != nil || len(captures) != 0 {
-				t.Fatal("startup must not create a configured capture")
-			}
-			inventory, err := currentOperations.Inventory(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			publicFound := false
-			for _, item := range inventory {
-				if item.Connection.PublicID == "public-tools" {
-					publicFound = !item.Definition.OAuth && item.Recovery == "" && item.Authorization == ""
-				}
-			}
-			if !publicFound {
-				t.Fatal("configured public entry unexpectedly requires OAuth or recovery")
-			}
-			publicBefore, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, publicBefore.ID, "/public", "public-hosted", "public-acp")
-			configStoreBefore := oauthBrowserStoreSnapshot(t, p)
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "configured-public", scenario.width)
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "configured-worker", scenario.width)
-			if configStoreAfter := oauthBrowserStoreSnapshot(t, p); !reflect.DeepEqual(configStoreAfter, configStoreBefore) {
-				t.Fatal("opening configuration-owned MCP metadata changed durable MCP state")
-			}
-			publicAfter, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if publicAfter.ID != publicBefore.ID {
-				t.Fatal("opening configuration-owned MCP metadata changed the catalog snapshot")
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, publicBefore.ID, "/public", "public-hosted", "public-acp")
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-create-"+scenario.transport, scenario.width)
-			managedPin, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, managedPin.ID, "/mcp", "managed-hosted", "managed-acp")
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-partial-"+scenario.transport, scenario.width)
-			partialPin, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, partialPin.ID, "/mcp", "partial-hosted", "partial-acp")
-			_ = oauthBrowserConnectionRevision(t, p, "partial-tools")
-			managedBefore := oauthBrowserConnectionRevision(t, p, "managed-tools")
-			for _, intent := range []string{"missing", "equal"} {
-				runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-"+intent+"-"+scenario.transport, scenario.width)
-				unchanged := oauthBrowserConnectionRevision(t, p, "managed-tools")
-				if !sameOAuthBrowserRevision(unchanged, managedBefore) {
-					t.Fatal("missing or unchanged native scopes replaced the bound revision")
-				}
-				verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, managedPin.ID, "/mcp", "managed-hosted", "managed-acp")
-			}
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-scopes-"+scenario.transport, scenario.width)
-			managedAfter := oauthBrowserConnectionRevision(t, p, "managed-tools")
-			retained, found, err := p.MCP().GetMCPRevision(t.Context(), managedBefore.ConnectionID, managedBefore.ID)
-			if err != nil || !found || !sameOAuthBrowserRevision(retained, managedBefore) || managedAfter.ID == managedBefore.ID || len(managedAfter.Definition.Scopes) != 0 || managedAfter.Definition.AuthBinding == nil {
-				t.Fatal("native scope change lost the exact historical revision or current authorization")
-			}
-			if _, err := grants.RequestCredentials(t.Context(), *managedBefore.Definition.AuthBinding, managedBefore.Definition.Scopes); err != nil {
-				t.Fatal("discovery-derived resource defaults did not preserve compatible historical scope access")
-			}
-			scopePin, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, scopePin.ID, "/mcp", "managed-hosted", "managed-acp")
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-restore-"+scenario.transport, scenario.width)
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, managedPin.ID, "/mcp", "managed-hosted", "managed-acp")
-			staticGrantsBefore, err := p.MCP().ListMCPGrants(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-static-"+scenario.transport, scenario.width)
-			staticPin, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			verifyOAuthBrowserExecution(t, catalog, registry, binder, providers, staticPin.ID, "/public", "static-hosted", "static-acp")
-			staticCurrent := oauthBrowserConnectionRevision(t, p, "static-tools")
-			if staticCurrent.Definition.OAuth || staticCurrent.Definition.AuthBinding != nil || staticCurrent.Definition.Headers["X-Worker-Secret"].Kind != mcpcmd.ValueProtected {
-				t.Fatal("managed static entry did not remain OAuth-neutral with its protected header")
-			}
-			staticGrantsAfter, err := p.MCP().ListMCPGrants(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(staticGrantsAfter, staticGrantsBefore) {
-				t.Fatal("opening managed OAuth-neutral MCP metadata changed grants")
-			}
-			if scenario.flow == "device" {
-				runOAuthBrowserRestart(t, origin+scenario.base, issuer.server.URL, scenario.flow, "pending-restart", scenario.width, func() {
-					flows.Close()
-					if err := runtime.Stop(t.Context()); err != nil {
-						t.Fatal(err)
-					}
-					if err := catalog.MCP().Shutdown(t.Context()); err != nil {
-						t.Fatal(err)
-					}
-					runtime, catalog, registry, binder, flows = start("/mcp")
-				})
-			}
-			// Restart replaces the current declaration while retained managed pins keep
-			// their original protected headers and exact resource identity.
-			beforeRestart, err := catalog.Store().Application()
-			if err != nil {
-				t.Fatal(err)
-			}
-			flows.Close()
-			if err := runtime.Stop(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			if err := catalog.MCP().Shutdown(t.Context()); err != nil {
-				t.Fatal(err)
-			}
-			_, restarted, nextRegistry, nextBinder, _ := start("/changed")
-			current, err := restarted.Store().Application()
-			if err != nil || current.ID == beforeRestart.ID {
-				t.Fatal("changed configuration did not publish a new snapshot")
-			}
-			restartedStoreBefore := oauthBrowserStoreSnapshot(t, p)
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "configured-worker", scenario.width)
-			if restartedStoreAfter := oauthBrowserStoreSnapshot(t, p); !reflect.DeepEqual(restartedStoreAfter, restartedStoreBefore) {
-				t.Fatal("opening changed configuration-owned MCP metadata changed durable MCP state")
-			}
-			verifyOAuthBrowserExecution(t, restarted, nextRegistry, nextBinder, providers, current.ID, "/public", "public-hosted", "public-acp")
-			verifyOAuthBrowserExecution(t, restarted, nextRegistry, nextBinder, providers, managedPin.ID, "/mcp", "managed-hosted", "managed-acp")
-			verifyOAuthBrowserExecution(t, restarted, nextRegistry, nextBinder, providers, staticPin.ID, "/public", "static-hosted", "static-acp")
-			if scenario.flow == "browser" && issuer.registrations.Load() == 0 {
-				t.Fatal("managed browser onboarding did not use supported client registration")
-			}
-			if issuer.hostedCalls.Load() < 3 || issuer.acpCalls.Load() < 3 {
-				t.Fatal("native authorization did not reach actual hosted and ACP invocation")
-			}
-			if retryChecks.Load() < 4 {
-				t.Fatal("native retries were not verified against actual returned revision identities")
-			}
-			runOAuthBrowser(t, origin+scenario.base, issuer.server.URL, scenario.flow, "managed-revoke", scenario.width)
-			currentManaged := oauthBrowserConnectionRevision(t, p, "managed-tools")
-			for _, retained := range []mcpcmd.Revision{managedBefore, currentManaged} {
-				if retained.Definition.AuthBinding == nil {
-					t.Fatal("managed revision lost its authorization context")
-				}
-				if _, err := grants.RequestCredentials(t.Context(), *retained.Definition.AuthBinding, retained.Definition.Scopes); !errors.Is(err, mcpcmd.ErrDisconnected) {
-					t.Fatalf("native revocation retained worker credentials: %v", err)
-				}
-			}
-		})
-	}
-}
-
-func oauthBrowserConnectionRevision(t *testing.T, p state.Provider, publicID string) mcpcmd.Revision {
-	t.Helper()
-	connections, err := p.MCP().ListMCPConnections(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var selected mcpcmd.Connection
-	count := 0
-	for _, connection := range connections {
-		if connection.PublicID == publicID {
-			selected = connection
-			count++
-		}
-	}
-	if count != 1 {
-		t.Fatal("native onboarding did not retain exactly one connection")
-	}
-	revision, found, err := p.MCP().GetMCPRevision(t.Context(), selected.ID, selected.CurrentRevisionID)
-	if err != nil || !found {
-		t.Fatal("current native authorization revision unavailable")
-	}
-	return revision
-}
-
-type oauthBrowserStoreState struct {
-	connections []mcpcmd.Connection
-	revisions   []mcpcmd.Revision
-	grants      []mcpcmd.Grant
-}
-
-func oauthBrowserStoreSnapshot(t *testing.T, p state.Provider) oauthBrowserStoreState {
-	t.Helper()
-	connections, err := p.MCP().ListMCPConnections(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	revisions, err := p.MCP().ListMCPRevisions(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	grants, err := p.MCP().ListMCPGrants(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return oauthBrowserStoreState{connections: connections, revisions: revisions, grants: grants}
-}
-
-func sameOAuthBrowserRevision(a, b mcpcmd.Revision) bool {
-	first, _ := json.Marshal(a)
-	second, _ := json.Marshal(b)
-	return bytes.Equal(first, second)
-}
-
-func runOAuthBrowser(t *testing.T, base, issuer, flow, phase string, width int) {
-	t.Helper()
-	runOAuthBrowserRestart(t, base, issuer, flow, phase, width, nil)
-}
-
-func runOAuthBrowserRestart(t *testing.T, base, issuer, flow, phase string, width int, restart func()) {
-	t.Helper()
-	root, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	command := exec.CommandContext(t.Context(), "node", "qa/backoffice-e2e/mcp-oauth.cjs", base, issuer, flow, phase, fmt.Sprint(width))
-	command.Dir = root
-	var output []byte
-	if restart == nil {
-		output, err = command.CombinedOutput()
-	} else {
-		markers := t.TempDir()
-		command.Args = append(command.Args, markers)
-		var captured bytes.Buffer
-		command.Stdout, command.Stderr = &captured, &captured
-		if err := command.Start(); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = command.Process.Kill() })
-		done := make(chan error, 1)
-		go func() { done <- command.Wait() }()
-		deadline := time.NewTimer(45 * time.Second)
-		defer deadline.Stop()
-		ticker := time.NewTicker(100 * time.Millisecond)
-		defer ticker.Stop()
-		waiting := true
-		for waiting {
-			select {
-			case err = <-done:
-				t.Fatalf("pending device phase ended before restart: %v\n%s", err, captured.Bytes())
-			case <-deadline.C:
-				t.Fatal("pending device phase did not reach restart checkpoint")
-			case <-ticker.C:
-				if _, markerErr := os.Stat(filepath.Join(markers, "pending")); markerErr == nil {
-					waiting = false
-				}
-			}
-		}
-		restart()
-		if err := os.WriteFile(filepath.Join(markers, "restarted"), nil, 0600); err != nil {
-			t.Fatal(err)
-		}
-		err = <-done
-		output = captured.Bytes()
-	}
-	if err != nil {
-		t.Fatalf("ordinary-login OAuth browser phase %s failed: %v\n%s", phase, err, output)
-	}
-	t.Log(string(output))
-}
-
 type backofficeOAuthRequest struct{ resource, challenge, redirect, state, clientID, scope string }
 type backofficeOAuthDevice struct{ resource, clientID, scope string }
-
-type oauthBrowserAuthorizations struct {
-	backoffice.MCPAuthorizations
-	deviceBegins *atomic.Int32
-	retryChecks  *atomic.Int32
-	t            *testing.T
-}
-
-func (a *oauthBrowserAuthorizations) BeginDevice(ctx context.Context, request mcpcmd.BeginAuthorization) (mcpcmd.DeviceAuthorization, error) {
-	a.deviceBegins.Add(1)
-	return a.MCPAuthorizations.BeginDevice(ctx, request)
-}
-
-func (a *oauthBrowserAuthorizations) CreateAndBeginDevice(ctx context.Context, creation mcpcmd.CreateDefinition, request mcpcmd.BeginAuthorization) (mcpcmd.Item, mcpcmd.DeviceAuthorization, error) {
-	a.deviceBegins.Add(1)
-	return a.MCPAuthorizations.CreateAndBeginDevice(ctx, creation, request)
-}
-
-func (a *oauthBrowserAuthorizations) RetryAuthorization(ctx context.Context, request mcpcmd.SelectAuthorization) (mcpcmd.Item, error) {
-	item, err := a.MCPAuthorizations.RetryAuthorization(ctx, request)
-	if err == nil {
-		if item.Connection.ID != request.ConnectionID || item.Connection.CurrentRevisionID != request.ExpectedRevisionID {
-			a.t.Error("native retry changed its exact selected connection or revision")
-		}
-		a.retryChecks.Add(1)
-	}
-	return item, err
-}
 
 type backofficeOAuthIssuer struct {
 	server              *httptest.Server
@@ -813,4 +352,288 @@ func oauthBrowserRequestClientID(r *http.Request) string {
 		return id
 	}
 	return r.Form.Get("client_id")
+}
+
+func beginCoreBrowserOAuth(t *testing.T, core http.Handler, token string, request *coreapi.MCPBeginAuthorization) (coreapi.MCPAuthorizationStarted, coreapi.MCPBrowserStart) {
+	t.Helper()
+	body, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	beginRequest := httptest.NewRequest(http.MethodPost, "/mcp/oauth/attempts", bytes.NewReader(body))
+	beginRequest.Header.Set("Content-Type", "application/json")
+	beginRequest.Header.Set("Authorization", "Bearer "+token)
+	begin := httptest.NewRecorder()
+	core.ServeHTTP(begin, beginRequest)
+	if begin.Code != http.StatusOK {
+		t.Fatalf("Core OAuth begin = %d %s", begin.Code, begin.Body.String())
+	}
+	var started coreapi.MCPAuthorizationStarted
+	if err := json.Unmarshal(begin.Body.Bytes(), &started); err != nil {
+		t.Fatal(err)
+	}
+	browser, ok := started.Browser.Get()
+	if !ok {
+		t.Fatal("Core omitted the browser handoff")
+	}
+	return started, browser
+}
+
+func approveFixtureOAuth(t *testing.T, issuer *backofficeOAuthIssuer, browser coreapi.MCPBrowserStart) *url.URL {
+	t.Helper()
+	authorizationURL, err := url.Parse(browser.AuthorizationURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuerResponse, err := issuer.server.Client().Get(authorizationURL.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, issuerResponse.Body)
+	_ = issuerResponse.Body.Close()
+	if issuerResponse.StatusCode != http.StatusOK {
+		t.Fatalf("issuer authorization page = %d", issuerResponse.StatusCode)
+	}
+	issuer.mu.Lock()
+	var code string
+	for issuedCode, request := range issuer.codes {
+		if request.state == authorizationURL.Query().Get("state") {
+			code = issuedCode
+			break
+		}
+	}
+	issuer.mu.Unlock()
+	if code == "" {
+		t.Fatal("issuer did not issue authorization code")
+	}
+	approve := url.Values{"account": {"service-user"}, "password": {"synthetic-service-password"}, "code": {code}, "decision": {"accept"}}
+	issuerRequest, err := http.NewRequestWithContext(t.Context(), http.MethodPost, issuer.server.URL+"/authorize", bytes.NewBufferString(approve.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuerRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	issuerClient := *issuer.server.Client()
+	issuerClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	approved, err := issuerClient.Do(issuerRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = approved.Body.Close()
+	if approved.StatusCode != http.StatusSeeOther {
+		t.Fatalf("issuer approval = %d", approved.StatusCode)
+	}
+	callbackLocation, err := url.Parse(approved.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return callbackLocation
+}
+
+func callCoreBrowserOAuthCallback(handler http.Handler, callbackLocation *url.URL, browser coreapi.MCPBrowserStart) *httptest.ResponseRecorder {
+	callbackRequest := httptest.NewRequest(http.MethodGet, callbackLocation.String(), nil)
+	callbackRequest.AddCookie(&http.Cookie{Name: "balda_v2_mcp_callback", Value: browser.CallbackTicket})
+	callback := httptest.NewRecorder()
+	handler.ServeHTTP(callback, callbackRequest)
+	return callback
+}
+
+func oauthBrowserConnectionRevision(t *testing.T, p state.Provider, publicID string) mcpcmd.Revision {
+	t.Helper()
+	connections, err := p.MCP().ListMCPConnections(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var selected mcpcmd.Connection
+	count := 0
+	for _, connection := range connections {
+		if connection.PublicID == publicID {
+			selected = connection
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatal("native onboarding did not retain exactly one connection")
+	}
+	revision, found, err := p.MCP().GetMCPRevision(t.Context(), selected.ID, selected.CurrentRevisionID)
+	if err != nil || !found {
+		t.Fatal("current native authorization revision unavailable")
+	}
+	return revision
+}
+
+func sameOAuthBrowserRevision(a, b mcpcmd.Revision) bool {
+	first, _ := json.Marshal(a)
+	second, _ := json.Marshal(b)
+	return bytes.Equal(first, second)
+}
+
+func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
+	for _, scenario := range []string{"renewal", oauthBrowserRenewalDeclined, "reset", "new"} {
+		t.Run(scenario, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Cleanup(func() {
+				_ = filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
+					if err != nil {
+						return err
+					}
+					if e.IsDir() {
+						return os.Chmod(path, 0700)
+					}
+					return os.Chmod(path, 0600)
+				})
+			})
+			p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = p.Close() })
+			issuer := newBackofficeOAuthIssuer(t, "http")
+			issuer.omitIssuerResponse.Store(true)
+			issuer.renewalProfile.Store(true)
+			issuer.declineRenewal.Store(scenario == oauthBrowserRenewalDeclined)
+			credentials, err := newMCPService(base64.StdEncoding.EncodeToString(make([]byte, 32)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			leaseStore := &oauthControlledExpiryStore{GrantStore: mcpfx.NewGrantStore(p.MCP()), lease: 35 * time.Second}
+			if scenario == oauthBrowserRenewalDeclined {
+				leaseStore.lease = 10 * time.Second
+			}
+			grants, err := mcpmanage.NewGrants(credentials, leaseStore, mcpfx.NewOAuthProvider(issuer.server.Client()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			bridge := mcpbridge.New(mcpfx.GrantCredentials{Grants: grants}, nil)
+			if err := bridge.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = bridge.Close(context.Background()) })
+			providers := oauthBrowserProviders(t)
+			for _, id := range []string{"hosted", "acp"} {
+				provider := providers[id]
+				provider.MCPServers = nil
+				providers["managed-"+id] = provider
+			}
+			registry := mcpregistry.New(nil)
+			config := runtimeconfig.RuntimeConfig{
+				Providers: providers,
+				MCPServers: map[string]agentconfig.MCPServerConfig{
+					"worker-tools": {Type: agentconfig.MCPServerTypeHTTP, URL: issuer.server.URL + "/mcp",
+						Headers: map[string]string{"X-Worker-Secret": "synthetic-oauth-header/mcp"}},
+				},
+			}
+			var catalog *catalogapp.Runtime
+			var binder baldaagent.SessionCapabilityBinder
+			container := fx.New(catalogapp.Module, fx.NopLogger, fx.Supply(config, registry, credentials, bridge), fx.Provide(func() state.Provider { return p }, fx.Annotate(func() string { return dir }, fx.ResultTags(`name:"balda_state_dir"`)), fx.Annotate(func() string { return "hosted" }, fx.ResultTags(`name:"balda_provider"`)), fx.Annotate(func() []string { return nil }, fx.ResultTags(`name:"balda_mcp_servers"`))), fx.Populate(&catalog, &binder))
+			if err := container.Err(); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = catalog.MCP().Shutdown(context.Background()) })
+			candidate, err := catalog.PreparePluginCandidate(t.Context(), nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := catalog.PublishCandidate(t.Context(), candidate); err != nil {
+				t.Fatal(err)
+			}
+			probe, err := mcpfx.NewManagedProbe(credentials, mcpfx.NewClientLauncher(), bridge)
+			if err != nil {
+				t.Fatal(err)
+			}
+			definitions, err := mcpmanage.NewDefinitions(credentials, mcpfx.NewDefinitionStore(p.MCP()), mcpfx.NewConfiguredDefinitions(config.MCPServers, providers, "hosted", nil), catalog, probe, unusedDiagnosticProbe{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			const appOrigin = "https://balda.example.test"
+			flows, err := mcpmanage.NewAuthorizations(grants, appOrigin+"/backoffice/mcp/oauth/callback", definitions)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(flows.Close)
+			operations := mcpbackofficeapp.New(definitions, catalog)
+			if err := operations.ConfigureAuthorizations(flows); err != nil {
+				t.Fatal(err)
+			}
+			configured := backoffice.ResolvedServerConfig{BasePath: "/backoffice", PublicURL: appOrigin, AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: time.Hour}
+			runtime, err := backoffice.NewRuntime(backoffice.ResolvedConfig{Server: configured}, p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := runtime.ConfigureMCPOperations(operations); err != nil {
+				t.Fatal(err)
+			}
+			if err := runtime.ConfigureMCPAuthorizations(operations); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{
+				Username: "superuser", Password: []byte("correct-horse-battery"),
+			}); err != nil {
+				t.Fatal(err)
+			}
+			handler, err := runtime.Handler(t.Context(), configured)
+			if err != nil {
+				t.Fatal(err)
+			}
+			core, err := runtime.CoreHandler()
+			if err != nil {
+				t.Fatal(err)
+			}
+			token, err := runtime.CreateServiceAccount(t.Context(), "worker-lifecycle", usercmd.RoleAdministrator)
+			if err != nil {
+				t.Fatal(err)
+			}
+			authorize := func(request *coreapi.MCPBeginAuthorization) {
+				t.Helper()
+				started, browser := beginCoreBrowserOAuth(t, core, token, request)
+				callback := callCoreBrowserOAuthCallback(handler, approveFixtureOAuth(t, issuer, browser), browser)
+				location, err := url.Parse(callback.Header().Get("Location"))
+				if err != nil || callback.Code != http.StatusSeeOther || location.Path != "/v2/mcp/oauth/return" || location.Query().Get("result") != "authorized_pending" {
+					t.Fatalf("OAuth callback = %d %q", callback.Code, callback.Header().Get("Location"))
+				}
+				revision := oauthBrowserConnectionRevision(t, p, "managed-tools")
+				payload := &coreapi.MCPRetryAuthorization{ExpectedRevision: revision.ID}
+				body, err := json.Marshal(payload)
+				if err != nil {
+					t.Fatal(err)
+				}
+				retry := httptest.NewRequest(http.MethodPost, "/mcp/connections/"+started.ConnectionID+"/oauth/retry", bytes.NewReader(body))
+				retry.Header.Set("Authorization", "Bearer "+token)
+				retry.Header.Set("Content-Type", "application/json")
+				result := httptest.NewRecorder()
+				core.ServeHTTP(result, retry)
+				if result.Code != http.StatusNoContent {
+					t.Fatalf("OAuth selection = %d %s", result.Code, result.Body.String())
+				}
+			}
+			authorize(&coreapi.MCPBeginAuthorization{
+				Flow: coreapi.MCPBeginAuthorizationFlowBrowser, ClientID: oauthBrowserClientID,
+				ClientAuthMethod: coreapi.MCPBeginAuthorizationClientAuthMethodNone,
+				Definition: coreapi.NewOptMCPConnectionForm(coreapi.MCPConnectionForm{
+					PublicID: "managed-tools", ExpectedVersion: "0", Transport: coreapi.MCPTransportHTTP,
+					URL: issuer.server.URL + "/mcp", Providers: []string{"managed-acp", "managed-hosted"},
+					Headers: []coreapi.MCPValueEdit{{
+						Key: "X-Worker-Secret", Kind: coreapi.MCPValueKindProtected,
+						Operation: coreapi.MCPValueEditOperationSet, Value: "synthetic-oauth-header/mcp",
+					}},
+				}),
+			})
+			if scenario == "reset" || scenario == "new" {
+				verifyOAuthBrowserFreshLifetime(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, dir, scenario, func(connectionID string) {
+					authorize(&coreapi.MCPBeginAuthorization{
+						Flow: coreapi.MCPBeginAuthorizationFlowBrowser, ConnectionID: coreapi.NewOptString(connectionID),
+						ClientID: oauthBrowserConfidentialClientID, ClientSecret: "synthetic-client-secret",
+						ClientAuthMethod: coreapi.MCPBeginAuthorizationClientAuthMethodClientSecretBasic,
+					})
+				})
+				return
+			}
+			verifyOAuthBrowserRenewal(t, catalog, registry, binder, providers, p, credentials, leaseStore, issuer, scenario == oauthBrowserRenewalDeclined)
+		})
+	}
+}
+
+type unusedDiagnosticProbe struct{}
+
+func (unusedDiagnosticProbe) DiagnoseMCP(context.Context, mcpcmd.Revision) mcpcmd.DiagnosticResult {
+	return mcpcmd.DiagnosticResult{Outcome: mcpcmd.DiagnosticFailed}
 }

@@ -2,19 +2,16 @@ package backoffice
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
-	"github.com/baldaworks/balda/internal/apps/balda/users"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/google/uuid"
 )
@@ -35,182 +32,11 @@ const protectedActionClear = "clear"
 func (r *Runtime) ConfigureProvidersOperations(operations ProvidersOperations) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.server != nil || operations == nil {
+	if r.handlerStarted || operations == nil {
 		return fmt.Errorf("provider operations must be configured before Backoffice start")
 	}
 	r.providers = operations
 	return nil
-}
-
-func (a *httpApp) providersPage(w http.ResponseWriter, r *http.Request) {
-	p, _ := security.PrincipalFromContext(r.Context())
-	page, err := a.providersView(r, p)
-	if err != nil {
-		a.providerError(w, r, page, err)
-		return
-	}
-	a.render(w, r, http.StatusOK, webui.TemplateProviders, page)
-}
-
-func (a *httpApp) providerBasePage(r *http.Request, p security.Principal) webui.Page {
-	return webui.Page{Title: "Providers · Balda", ViewerUsername: p.User.Username,
-		CSRFToken: a.browser.CSRFToken(r), Current: webui.LocationProviders,
-		Navigation: webui.Navigation(users.BackofficeCapabilities(p.User), webui.LocationProviders)}
-}
-
-func (a *httpApp) providersView(r *http.Request, p security.Principal) (webui.Page, error) {
-	page := a.providerBasePage(r, p)
-	if a.providers == nil {
-		return page, providers.ErrUnavailable
-	}
-	selected, ok := lifecycleSelection(r.URL.Query())
-	if !ok {
-		return page, providers.ErrInvalid
-	}
-	lifecycle := lifecycleView("/providers", selected)
-	view := &webui.ProvidersView{Lifecycle: lifecycle, EmptyMessage: "No providers match this lifecycle filter."}
-	id := r.PathValue("provider_id")
-	if id != "" {
-		item, version, err := a.providers.Get(r.Context(), id)
-		if err != nil {
-			return page, err
-		}
-		page.Title = item.Record.ID + " · Providers · Balda"
-		view.Version = uint64(version)
-		view.Editor = projectProviderEditor(item, version, false)
-		view.Editor.Row.DetailPath = lifecyclePath(view.Editor.Row.DetailPath, selected)
-		page.Providers = view
-		return page, nil
-	}
-	inventory, err := a.providers.InventoryByFilter(r.Context(), providers.InventoryFilter(selected))
-	if err != nil {
-		return page, err
-	}
-	view.Version = uint64(inventory.Version)
-	for _, item := range inventory.Items {
-		row := projectProviderRow(item, inventory.Version)
-		row.DetailPath = lifecyclePath(row.DetailPath, selected)
-		view.Rows = append(view.Rows, row)
-	}
-	if r.Method == http.MethodPost || r.URL.Query().Get("new") == "1" {
-		page.Title = "Add provider · Balda"
-		selectedType := strings.TrimSpace(r.URL.Query().Get("type"))
-		if selectedType != "" && !managedProviderType(selectedType) {
-			return page, providers.ErrInvalid
-		}
-		view.Editor = projectProviderEditorForType(providers.Item{}, inventory.Version, true, selectedType)
-		view.Editor.Action = lifecyclePath(view.Editor.Action, selected)
-	}
-	page.Providers = view
-	return page, nil
-}
-
-func (a *httpApp) providerMutation(w http.ResponseWriter, r *http.Request) (url.Values, webui.Page, security.Principal, bool) {
-	form, p, ok := a.browser.AdministratorMutationLimit(w, r, 1<<20)
-	if !ok {
-		return nil, webui.Page{}, security.Principal{}, false
-	}
-	page, err := a.providersView(r, p)
-	if err != nil {
-		a.providerError(w, r, page, err)
-		return nil, page, security.Principal{}, false
-	}
-	return form, page, p, true
-}
-
-func (a *httpApp) providerCreate(w http.ResponseWriter, r *http.Request) {
-	form, page, principal, ok := a.providerMutation(w, r)
-	if !ok {
-		return
-	}
-	change, err := providerChange(form, nil, providerAudit(principal))
-	if err == nil {
-		_, err = a.providers.Create(r.Context(), change)
-	}
-	if err != nil {
-		retainProviderDraft(&page, form, nil)
-	}
-	a.providerResult(w, r, page, change.ID, err)
-}
-
-func (a *httpApp) providerUpdate(w http.ResponseWriter, r *http.Request) {
-	form, page, principal, ok := a.providerMutation(w, r)
-	if !ok {
-		return
-	}
-	if page.Providers == nil || page.Providers.Editor == nil || page.Providers.Editor.Row.ReadOnly {
-		a.providerError(w, r, page, providers.ErrInvalid)
-		return
-	}
-	item := page.Providers.Editor
-	change, err := providerChange(form, item, providerAudit(principal))
-	change.ID = r.PathValue("provider_id")
-	if err == nil {
-		_, err = a.providers.Update(r.Context(), change)
-	}
-	if err != nil {
-		retainProviderDraft(&page, form, item)
-	}
-	a.providerResult(w, r, page, change.ID, err)
-}
-
-func retainProviderDraft(page *webui.Page, form url.Values, current *webui.ProviderEditor) {
-	if page == nil || page.Providers == nil {
-		return
-	}
-	typeName := strings.TrimSpace(form.Get("type"))
-	if current == nil {
-		if !managedProviderType(typeName) {
-			return
-		}
-		page.Providers.Editor = projectProviderEditorForType(providers.Item{}, providers.StateVersion(page.Providers.Version), true, typeName)
-		current = page.Providers.Editor
-	}
-	current.ID = strings.TrimSpace(form.Get("id"))
-	current.Model = strings.TrimSpace(form.Get("model"))
-	current.ReasoningEffort = strings.TrimSpace(form.Get("reasoning_effort"))
-	current.Mode = strings.TrimSpace(form.Get("mode"))
-	current.Timeout = strings.TrimSpace(form.Get("timeout"))
-	current.BridgeVersion = strings.TrimSpace(form.Get("bridge_version"))
-	current.RegistryID = strings.TrimSpace(form.Get("registry_id"))
-	current.ModelConfigID = strings.TrimSpace(form.Get("model_config_id"))
-	current.ReasoningEffortConfigID = strings.TrimSpace(form.Get("reasoning_effort_config_id"))
-	current.ExtraArgs = strings.TrimSpace(form.Get("extra_args"))
-	current.InheritEnv = strings.TrimSpace(form.Get("inherit_env"))
-	current.MCPServers = strings.TrimSpace(form.Get("mcp_servers"))
-	current.PoolMembers = strings.TrimSpace(form.Get("pool_members"))
-	current.SystemInstructions = strings.TrimSpace(form.Get("system_instructions"))
-}
-
-func (a *httpApp) providerSelection(w http.ResponseWriter, r *http.Request) {
-	form, page, principal, ok := a.providerMutation(w, r)
-	if !ok {
-		return
-	}
-	version, err := providerVersion(form)
-	if err == nil && form.Get("confirm") != checkedFormValue {
-		err = providers.ErrInvalid
-	}
-	enabled := form.Get("enabled") == checkedFormValue
-	if err == nil {
-		_, err = a.providers.SetEnabled(r.Context(), version, r.PathValue("provider_id"), enabled, providerAudit(principal))
-	}
-	a.providerResult(w, r, page, r.PathValue("provider_id"), err)
-}
-
-func (a *httpApp) providerDelete(w http.ResponseWriter, r *http.Request) {
-	form, page, principal, ok := a.providerMutation(w, r)
-	if !ok {
-		return
-	}
-	version, err := providerVersion(form)
-	if err == nil && form.Get("confirm") != checkedFormValue {
-		err = providers.ErrInvalid
-	}
-	if err == nil {
-		_, err = a.providers.Delete(r.Context(), version, r.PathValue("provider_id"), providerAudit(principal))
-	}
-	a.providerResult(w, r, page, r.PathValue("provider_id"), err)
 }
 
 func providerVersion(form url.Values) (providers.StateVersion, error) {
@@ -221,7 +47,7 @@ func providerVersion(form url.Values) (providers.StateVersion, error) {
 	return providers.StateVersion(value), nil
 }
 
-func providerChange(form url.Values, current *webui.ProviderEditor, audit usercmd.AuditEvent) (providers.Change, error) {
+func providerChange(form url.Values, current *projection.ProviderEditor, audit usercmd.AuditEvent) (providers.Change, error) {
 	version, err := providerVersion(form)
 	if err != nil {
 		return providers.Change{}, err
@@ -297,11 +123,6 @@ func providerConfig(form url.Values) (agentconfig.Config, error) {
 	return cfg, nil
 }
 
-func managedProviderType(typeName string) bool {
-	descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(typeName)
-	return ok && descriptor.Type == typeName && descriptor.Type != agentconfig.AgentTypeGenericACP && !descriptor.Deprecated
-}
-
 func rejectInapplicableProviderFields(form url.Values, descriptor agentconfig.DriverDescriptor) error {
 	allowed := map[string]bool{"mcp_servers": true, "system_instructions": true}
 	switch descriptor.Class {
@@ -355,7 +176,7 @@ func setProviderACPBlock(cfg *agentconfig.Config, typeName string, block *agentc
 	}
 }
 
-func providerProtectedEdit(form url.Values, current *webui.ProviderEditor, typeName string) (providers.ProtectedEdit, error) {
+func providerProtectedEdit(form url.Values, current *projection.ProviderEditor, typeName string) (providers.ProtectedEdit, error) {
 	descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(typeName)
 	if !ok || descriptor.Deprecated {
 		return providers.ProtectedEdit{}, providers.ErrInvalid
@@ -431,44 +252,4 @@ func providerList(raw string) []string {
 func providerAudit(p security.Principal) usercmd.AuditEvent {
 	return usercmd.AuditEvent{ID: uuid.NewString(), ActorUserID: p.User.ID, ActorSessionID: p.FamilyID,
 		Source: "backoffice", OccurredAt: time.Now().UTC()}
-}
-
-func (a *httpApp) providerResult(w http.ResponseWriter, r *http.Request, page webui.Page, id string, err error) {
-	if err != nil {
-		a.providerError(w, r, page, err)
-		return
-	}
-	location := "/providers"
-	if id != "" {
-		location += "/" + url.PathEscape(id)
-	}
-	if err := webui.RespondMutationPath(w, r, a.path(location)); err != nil {
-		a.providerError(w, r, page, providers.ErrUnavailable)
-	}
-}
-
-func (a *httpApp) providerError(w http.ResponseWriter, r *http.Request, page webui.Page, err error) {
-	status, message := providerOperationFailure(err)
-	page.Error = &webui.ErrorView{Heading: "Provider operation could not complete", Message: message}
-	templateName := webui.TemplateProviders
-	if page.Providers == nil {
-		page.Title = "Providers unavailable · Balda"
-		templateName = webui.TemplateError
-	}
-	a.render(w, r, status, templateName, page)
-}
-
-func providerOperationFailure(err error) (int, string) {
-	switch {
-	case errors.Is(err, providers.ErrInvalid):
-		return http.StatusBadRequest, "Review the provider type, public settings, pool members, and protected-value action."
-	case errors.Is(err, providers.ErrConflict):
-		return http.StatusConflict, "Provider state changed. Reopen Providers before trying again."
-	case errors.Is(err, providers.ErrNotFound):
-		return http.StatusNotFound, "This provider is no longer available. Reopen Providers."
-	case errors.Is(err, providers.ErrUnavailable):
-		return http.StatusServiceUnavailable, "The provider definition or required protected values are unavailable. Reopen Providers and check the current state."
-	default:
-		return http.StatusServiceUnavailable, "Provider management is unavailable. Reopen Providers after the service recovers."
-	}
 }

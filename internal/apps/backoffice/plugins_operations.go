@@ -24,7 +24,7 @@ type PluginsOperations interface {
 func (r *Runtime) ConfigurePluginsOperations(operations PluginsOperations) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.server != nil || operations == nil {
+	if r.handlerStarted || operations == nil {
 		return fmt.Errorf("plugin operations must be configured before Backoffice start")
 	}
 	r.plugins = operations

@@ -200,7 +200,7 @@ Balda startup order is strict:
    provider.
 4. Start session/mailbox and durable actor infrastructure: event projector,
    job-event outbox publisher, actor host, and scheduler.
-5. Bind Backoffice HTTP over the same state provider and canonical users.
+5. Bind the shared Core API and callback listener over canonical state.
 6. Start inbound webhooks and enabled channel ingress.
 7. Send the readiness message best-effort to every confirmed direct-message
    binding of the active primary administrator through channel-owned resolvers.

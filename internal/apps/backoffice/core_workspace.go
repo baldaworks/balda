@@ -4,7 +4,7 @@ import (
 	"context"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/users"
 )
@@ -24,7 +24,7 @@ func (a *coreApplication) GetViewer(ctx context.Context) (coreapi.GetViewerRes, 
 	if err != nil {
 		return nil, err
 	}
-	groups := webui.Navigation(users.BackofficeCapabilities(principal.User), "")
+	groups := projection.Navigation(users.BackofficeCapabilities(principal.User), "")
 	navigation := make([]coreapi.NavGroup, 0, len(groups))
 	for _, group := range groups {
 		items := make([]coreapi.NavItem, 0, len(group.Items))

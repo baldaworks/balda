@@ -4,7 +4,7 @@ import (
 	"context"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 )
 
@@ -20,7 +20,7 @@ func (a *coreApplication) requireMCPAuthorization(ctx context.Context, id string
 	if err != nil {
 		return err
 	}
-	if !webui.ProjectMCPEditor(item, nil, false).AuthorizationAvailable {
+	if !projection.ProjectMCPEditor(item, nil, false).AuthorizationAvailable {
 		return mcpcmd.ErrForbidden
 	}
 	return nil

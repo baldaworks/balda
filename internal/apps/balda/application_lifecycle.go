@@ -18,7 +18,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/jobexec"
 	baldajobs "github.com/baldaworks/balda/internal/apps/balda/jobs"
-	"github.com/baldaworks/balda/internal/apps/balda/mcpbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpbridge"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
@@ -174,7 +173,6 @@ type applicationLifecycleParams struct {
 	TelegramSource       runtime.UpdateSource
 	Backoffice           *backoffice.Runtime
 	CommandWorkers       *commandoutboxfx.LifecycleWorkers
-	BackofficeMCP        *mcpbackofficeapp.Operations
 	MCP                  *internalmcp.InternalMCPManager
 	MCPManagement        *mcpmanage.Service
 	ProviderManagement   *providers.Service
@@ -319,7 +317,7 @@ func commandRecoveryStages(
 }
 
 func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (*httpfx.Server, error) {
-	handler, err := backofficeSharedHandler(ctx, p.Backoffice, p.Config, p.BackofficeMCP)
+	handler, err := backofficeSharedHandler(ctx, p.Backoffice, p.Config)
 	if err != nil {
 		return nil, err
 	}

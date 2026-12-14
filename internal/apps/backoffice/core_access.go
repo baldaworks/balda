@@ -9,7 +9,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/backoffice/access"
-	"github.com/baldaworks/balda/internal/apps/backoffice/internal/webui"
+	"github.com/baldaworks/balda/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
@@ -42,7 +42,7 @@ func coreAccessError(err error) error {
 }
 
 func projectAccessUser(user usercmd.User) coreapi.AccessUser {
-	u := webui.ProjectUser(user)
+	u := projection.ProjectUser(user)
 	view := coreapi.AccessUser{
 		ID: u.ID, DisplayName: u.DisplayName, Username: u.Username, Role: coreapi.AccessRole(u.Role), Status: coreapi.AccessStatus(u.Status),
 		Primary: u.Primary, Version: coreapi.ScheduleVersion(strconv.FormatUint(u.Version, 10)),

@@ -32,8 +32,6 @@ type ServerConfig struct {
 	AccessTokenTTL  string `mapstructure:"access_token_ttl"`
 	RefreshTokenTTL string `mapstructure:"refresh_token_ttl"`
 	CeremonyTTL     string `mapstructure:"ceremony_ttl"`
-	QAUI            bool   `mapstructure:"qa_ui"`
-	RedirectToV2    bool   `mapstructure:"redirect_to_v2"`
 }
 
 // ResolvedServerConfig contains validated runtime values.
@@ -50,8 +48,6 @@ type ResolvedServerConfig struct {
 	RefreshTokenTTL     time.Duration
 	CeremonyTTL         time.Duration
 	SecureCookies       bool
-	QAUI                bool
-	RedirectToV2        bool
 }
 
 // Resolve validates listener exposure, public URL, and bounded token lifetimes.
@@ -111,7 +107,7 @@ func (c ServerConfig) Resolve() (ResolvedServerConfig, error) {
 		CeremonyTTL: ceremonyTTL,
 		ListenAddr:  listenAddr, PublicURL: strings.TrimSuffix(publicURL, "/"), BasePath: basePath,
 		AccessTokenTTL: accessTTL, RefreshTokenTTL: refreshTTL,
-		SecureCookies: parsedURL.Scheme == httpsScheme, QAUI: c.QAUI, RedirectToV2: c.RedirectToV2,
+		SecureCookies: parsedURL.Scheme == httpsScheme,
 	}, nil
 }
 

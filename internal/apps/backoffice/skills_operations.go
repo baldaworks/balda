@@ -3,6 +3,7 @@ package backoffice
 import (
 	"context"
 	"fmt"
+
 	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
 )
 
@@ -31,7 +32,7 @@ type SkillsOperations interface {
 func (r *Runtime) ConfigureSkillsOperations(operations SkillsOperations) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.server != nil || operations == nil {
+	if r.handlerStarted || operations == nil {
 		return fmt.Errorf("skill operations must be configured before Backoffice start")
 	}
 	r.skills = operations
