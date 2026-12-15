@@ -47,6 +47,10 @@ These records are active architecture contracts.
   serving multiple ACP sessions, with Backoffice-issued digest-only bearer
   authentication, exact profile descriptor checks, connection-generation
   fencing, and an initial single-process Balda scope; Approval: pending.
+- [ADR 0005: Backoffice-managed chat transport integrations](adr/0005-managed-transport-integrations.md) —
+  one integration per transport instance, with isolated routing and a one-time
+  migration from YAML for Telegram, Slack Agent, Mattermost and Zulip.
+  Approval: pending.
 
 ## Invariants
 
