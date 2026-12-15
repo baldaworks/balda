@@ -21,6 +21,7 @@ New code should attach to one of these zones deliberately instead of landing in
 | Session runtime | runtime session lifecycle, restore/ensure/get session semantics, workspace/session binding, provider-backed runtime ownership for Balda sessions and goal runs | `session`, `sessionapp`, session-facing runtime support in `agent` | queued turn execution policy, durable job orchestration, feature actor behavior |
 | Turn execution | queued turn restoration, provider turn execution, turn progress/final reply orchestration | `sessionturn`, `sessionturnapp` | general session lifecycle, generic job persistence |
 | Job lifecycle | durable job records, job events, delivery persistence, projections, scheduled durable work execution | `jobs`, `jobexec`, `scheduledjobs` | transport adapters, ingress parsing, conversational session ownership |
+| Transport integration management | desired connection state and revision checks | `integrations`, neutral commands in `integrationcmd` | SDK clients, SQL, HTTP DTOs, session and delivery policy |
 | Destination management | administrator-managed locator names, canonical public locator policy, guarded alias mutation and lookup | `aliases`; contracts in `aliascmd`, wiring in `aliasfx` and `aliasbackofficeapp` | role authorization state, concrete transport adapters, job execution |
 | Control and access | operator-driven cancel/clear/wait flows, owner/collaborator/channel auth state | `controlapp`, `auth` | feature actor behavior, transport-specific command handling |
 | Command behavior | exact-name product command handlers and neutral command envelopes | `actors/command`, `commandcmd`; wiring in `commandfx` | transport parsing, provider markup, generic session ownership |
@@ -31,6 +32,19 @@ New code should attach to one of these zones deliberately instead of landing in
 | Application support | small app-facing ports and support helpers used by the zones above | `appports`, `envelopetarget`, `memory` | broad workflow orchestration, feature-specific business logic |
 
 ## Zone details
+
+### Transport integration management
+
+`integrationcmd` is a leaf. Its ID names one configured connection, independent
+of the channel type and the public chat address. A revision identifies one
+saved configuration of that connection. Commands carry the revision the
+operator saw. They do not expose stored credentials.
+
+`integrations` owns the ports for committing a change and applying a committed
+revision. Storage checks the expected version atomically. The runtime owns live
+clients and rejects stale activations. Keeping these calls separate lets an
+operator retry activation without rewriting the configuration. Composition
+binds the ports. SQL, HTTP, SDKs and YAML stay outside both packages.
 
 ### Session runtime
 

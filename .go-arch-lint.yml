@@ -61,6 +61,14 @@ vendors:
       - google.golang.org/adk/v2/platform
 
 components:
+  integration_contracts:
+    in:
+      - internal/apps/balda/integrationcmd
+
+  integration_policy:
+    in:
+      - internal/apps/balda/integrations
+
   chat_archive_app:
     in:
       - internal/apps/balda/chatarchiveapp
@@ -648,6 +656,16 @@ components:
       - cmd/balda
 
 deps:
+  integration_contracts:
+    mayDependOn:
+      - integration_contracts
+    anyVendorDeps: false
+
+  integration_policy:
+    mayDependOn:
+      - integration_contracts
+    anyVendorDeps: false
+
   chat_archive_app:
     mayDependOn:
       - chat_archive_contracts
