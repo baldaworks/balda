@@ -1,0 +1,117 @@
+package state
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
+	"github.com/google/uuid"
+)
+
+// IntegrationStore persists desired state and sealed credentials only.
+type IntegrationStore interface {
+	Create(ctx context.Context, record integrationcmd.Record, credentials []integrationcmd.ProtectedCredential) error
+	SetEnabled(ctx context.Context, change integrationcmd.SetEnabled) (integrationcmd.Revision, error)
+	Credentials(ctx context.Context) ([]integrationcmd.ProtectedCredential, error)
+}
+
+type sqlIntegrationStore struct {
+	users *sqlUserStore
+}
+
+func (s *sqlIntegrationStore) Create(ctx context.Context, record integrationcmd.Record, credentials []integrationcmd.ProtectedCredential) error {
+	// Ordinary creation requires a confirmed account. Only the offline importer
+	// may call insert directly with an unresolved identity.
+	if record.AccountKey == "" {
+		return integrationcmd.ErrUnavailable
+	}
+	tx, err := s.users.begin(ctx)
+	if err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := s.insert(ctx, tx, record, credentials); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	return nil
+}
+
+// insert also accepts the transaction that records the configuration import.
+func (s *sqlIntegrationStore) insert(ctx context.Context, tx *sql.Tx, record integrationcmd.Record, credentials []integrationcmd.ProtectedCredential) error {
+	id, err := uuid.Parse(string(record.ID))
+	if err != nil || id == uuid.Nil || id.String() != string(record.ID) {
+		return integrationcmd.ErrUnavailable
+	}
+	if record.Version != 1 || !json.Valid([]byte(record.SettingsJSON)) {
+		return integrationcmd.ErrUnavailable
+	}
+	result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_integrations
+		(integration_id, channel_type, account_key, display_name, settings_json, enabled, version)
+		VALUES (?, ?, NULLIF(?, ''), ?, ?, ?, 1) ON CONFLICT DO NOTHING`),
+		record.ID, record.ChannelType, record.AccountKey, record.DisplayName, record.SettingsJSON, boolInt(record.Enabled))
+	if err := checkIntegrationWrite(result, err); err != nil {
+		return err
+	}
+	for _, credential := range credentials {
+		if credential.ID != record.ID {
+			return integrationcmd.ErrUnavailable
+		}
+		if _, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_integration_secrets
+			(integration_id, purpose, ciphertext) VALUES (?, ?, ?)`),
+			record.ID, credential.Purpose, credential.Ciphertext); err != nil {
+			return integrationcmd.ErrUnavailable
+		}
+	}
+	return nil
+}
+
+func (s *sqlIntegrationStore) SetEnabled(ctx context.Context, change integrationcmd.SetEnabled) (integrationcmd.Revision, error) {
+	expected := change.Expected
+	result, err := s.users.db.ExecContext(ctx, s.users.bind(`UPDATE balda_integrations
+		SET enabled = ?, version = version + 1
+		WHERE integration_id = ? AND version = ? AND deleted = 0`),
+		boolInt(change.Enabled), expected.ID, expected.Version)
+	if err := checkIntegrationWrite(result, err); err != nil {
+		return integrationcmd.Revision{}, err
+	}
+	return integrationcmd.Revision{ID: expected.ID, Version: expected.Version + 1}, nil
+}
+
+func checkIntegrationWrite(result sql.Result, err error) error {
+	if err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	if count != 1 {
+		return integrationcmd.ErrConflict
+	}
+	return nil
+}
+
+func (s *sqlIntegrationStore) Credentials(ctx context.Context) ([]integrationcmd.ProtectedCredential, error) {
+	rows, err := s.users.db.QueryContext(ctx, `SELECT integration_id, purpose, ciphertext
+		FROM balda_integration_secrets ORDER BY integration_id, purpose`)
+	if err != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	defer func() { _ = rows.Close() }()
+	var records []integrationcmd.ProtectedCredential
+	for rows.Next() {
+		var record integrationcmd.ProtectedCredential
+		if err := rows.Scan(&record.ID, &record.Purpose, &record.Ciphertext); err != nil {
+			return nil, integrationcmd.ErrUnavailable
+		}
+		records = append(records, record)
+	}
+	if rows.Err() != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	return records, nil
+}

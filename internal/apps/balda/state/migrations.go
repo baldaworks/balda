@@ -15,6 +15,10 @@ var baldaMigrationsFS embed.FS
 
 var requiredBaldaStateTables = []string{
 	"balda_app_kv",
+	"balda_integrations",
+	"balda_integration_secrets",
+	"balda_integration_origins",
+	"balda_integration_imports",
 	"balda_session_metadata",
 	"balda_turn_status",
 	"balda_telegram_offsets",

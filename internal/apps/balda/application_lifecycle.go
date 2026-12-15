@@ -15,6 +15,7 @@ import (
 	natsbus "github.com/baldaworks/balda/internal/apps/balda/eventbus/nats"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/integrations"
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/jobexec"
 	baldajobs "github.com/baldaworks/balda/internal/apps/balda/jobs"
@@ -176,6 +177,7 @@ type applicationLifecycleParams struct {
 	MCP                  *internalmcp.InternalMCPManager
 	MCPManagement        *mcpmanage.Service
 	ProviderManagement   *providers.Service
+	IntegrationSecrets   *integrations.Credentials
 	MCPBridge            *mcpbridge.Bridge
 	MCPAuthorizations    *mcpmanage.Authorizations
 	StateProvider        state.Provider
@@ -221,6 +223,17 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 		// startup stage also closes pending browser authorization attempts.
 		{name: "MCP authorization attempts", stop: func(context.Context) error { p.MCPAuthorizations.Close(); return nil }},
 		{name: "user readiness", start: p.Backoffice.ValidateReady},
+		{name: "integration credential readiness", start: func(ctx context.Context) error {
+			return p.IntegrationSecrets.ValidateCredentials(ctx, p.StateProvider.Integrations())
+		}},
+	}
+	stages = append(stages, commandRecoveryStages(
+		p.CommandWorkers.StartDispatcher,
+		p.CommandWorkers.StopDispatcher,
+		p.CommandWorkers.StartAnswerRecovery,
+		p.CommandWorkers.StopAnswerRecovery,
+	)...)
+	stages = append(stages, []lifecycleStage{
 		{name: "bundled MCP", start: p.MCP.EnsureStarted, stop: p.MCP.Stop},
 		{name: "managed MCP credential readiness", start: func(ctx context.Context) error {
 			return p.MCPManagement.ValidateCredentials(ctx, p.StateProvider.MCP())
@@ -275,13 +288,7 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 			}
 			return sharedServer.Stop(ctx)
 		}},
-	}
-	stages = append(stages[:2], append(commandRecoveryStages(
-		p.CommandWorkers.StartDispatcher,
-		p.CommandWorkers.StopDispatcher,
-		p.CommandWorkers.StartAnswerRecovery,
-		p.CommandWorkers.StopAnswerRecovery,
-	), stages[2:]...)...)
+	}...)
 	for _, stage := range p.TransportStages {
 		stages = append(stages, lifecycleStage{
 			name:  stage.Name,

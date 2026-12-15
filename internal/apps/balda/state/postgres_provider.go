@@ -235,6 +235,10 @@ func (p *postgresProvider) Plugins() PluginStore { return p.plugins }
 
 func (p *postgresProvider) MCP() MCPStore { return p.mcp }
 
+func (p *postgresProvider) Integrations() IntegrationStore {
+	return &sqlIntegrationStore{users: newPostgresUserStore(p.db)}
+}
+
 func (p *postgresProvider) ProviderManagement() providers.Store { return p.providers }
 
 func (p *postgresProvider) Users() usercmd.Store { return p.users }

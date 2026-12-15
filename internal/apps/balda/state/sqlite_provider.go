@@ -271,6 +271,10 @@ func (p *sqliteProvider) Collaborators() CollaboratorStore {
 
 func (p *sqliteProvider) Plugins() PluginStore { return p.plugins }
 
+func (p *sqliteProvider) Integrations() IntegrationStore {
+	return &sqlIntegrationStore{users: newSQLiteUserStore(p.db)}
+}
+
 func (p *sqliteProvider) ProviderManagement() providers.Store { return p.providers }
 
 func (p *sqliteProvider) MCP() MCPStore { return p.mcp }

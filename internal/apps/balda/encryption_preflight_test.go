@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
@@ -24,13 +25,15 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 	wrongKey := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x32}, 32))
 	for _, tc := range []struct {
 		name             string
+		seedIntegration  bool
 		seedMCP          bool
 		seedProvider     bool
 		preflightKey     string
 		wantError        error
 		wantErrorContext string
 	}{
-		{name: "matching mixed state", seedMCP: true, seedProvider: true, preflightKey: key},
+		{name: "matching mixed state", seedMCP: true, seedProvider: true, seedIntegration: true, preflightKey: key},
+		{name: "wrong integration root", seedIntegration: true, preflightKey: wrongKey, wantError: secrets.ErrUnavailable, wantErrorContext: "retained integration"},
 		{name: "missing MCP root", seedMCP: true, wantError: mcpcmd.ErrCredentials, wantErrorContext: "retained MCP"},
 		{name: "wrong MCP root", seedMCP: true, preflightKey: wrongKey, wantError: mcpcmd.ErrCredentials, wantErrorContext: "retained MCP"},
 		{name: "missing Provider root", seedProvider: true, wantError: providers.ErrUnavailable, wantErrorContext: "retained provider"},
@@ -45,6 +48,9 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 			provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(cfg.Balda.StateDir, "state.db"))
 			if err != nil {
 				t.Fatal(err)
+			}
+			if tc.seedIntegration {
+				persistIntegrationCredential(t, provider, key)
 			}
 			if tc.seedMCP {
 				mcp, err := newMCPService(key)
@@ -97,6 +103,29 @@ func persistStartupProviderRevision(t *testing.T, provider state.Provider, key s
 		Audit:     usercmd.AuditEvent{ID: "startup-provider-create", Source: "encryption-preflight", OccurredAt: now},
 	})
 	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func persistIntegrationCredential(t *testing.T, p state.Provider, key string) {
+	t.Helper()
+	root, err := secrets.NewRoot(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	credentials, err := newIntegrationCredentials(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := integrationcmd.Record{
+		Revision:    integrationcmd.Revision{ID: "196e05d6-b3d4-4c92-8fc0-b5025e9cf403", Version: 1},
+		ChannelType: "telegram", AccountKey: "fixture", DisplayName: "Test", SettingsJSON: "{}",
+	}
+	value, err := credentials.Protect(record.ID, "token", []byte("fixture"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Integrations().Create(t.Context(), record, []integrationcmd.ProtectedCredential{value}); err != nil {
 		t.Fatal(err)
 	}
 }

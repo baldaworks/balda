@@ -33,6 +33,9 @@ func TestSQLiteTransportUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkTransportUpgrade(t, opened)
+	checkIntegrationStorage(t, opened, func() (Provider, error) {
+		return NewSQLiteProvider(t.Context(), path)
+	})
 }
 
 // Seed through the frozen schema rather than today's stores, so new columns

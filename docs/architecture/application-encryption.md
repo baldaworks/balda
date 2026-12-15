@@ -12,7 +12,7 @@ forbidden.
 AES-256-GCM key per registered scope with HKDF-SHA-256. The derivation salt is
 `balda/application-encryption/v1`; scope labels are stable, unique, versioned
 compatibility contracts. Trusted composition selects the scope before
-persisted input reaches the protector. MCP and Provider packages own their AAD,
+persisted input reaches the protector. MCP, Provider and transport integration packages own their AAD,
 schemas, authorization, redaction, and immutable revision policy; the secrets
 package owns only derivation and versioned AEAD framing.
 
@@ -37,7 +37,12 @@ hashing, and provider-owned stores that are not Balda at-rest encryption.
 
 Normal startup and maintenance preflight derive the same protectors and
 passively open all retained encrypted MCP revisions, OAuth grants, and managed
-Provider revisions, including historical and deleted rows. Validation does not
+Provider revisions, including historical and deleted rows. The integration
+credential check also opens every retained transport credential before recovery,
+including disabled connections. The scope is `balda/integration/credential/v1`.
+The AAD is a JSON array of the immutable integration ID and credential purpose.
+The backup includes the integration records, ciphertext, import origins and
+completion marker together with the same application key. Validation does not
 rewrite ciphertext. An empty root remains valid only when no protected state or
 write requires it.
 

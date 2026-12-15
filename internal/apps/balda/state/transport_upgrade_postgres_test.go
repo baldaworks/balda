@@ -34,4 +34,7 @@ func TestPostgresTransportUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkTransportUpgrade(t, opened)
+	checkIntegrationStorage(t, opened, func() (Provider, error) {
+		return initializePostgresProvider(t.Context(), stdlib.OpenDB(*cfg))
+	})
 }

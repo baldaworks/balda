@@ -664,6 +664,7 @@ deps:
   integration_policy:
     mayDependOn:
       - integration_contracts
+      - secret_protection
     anyVendorDeps: false
 
   chat_archive_app:
@@ -1583,6 +1584,7 @@ deps:
 
   storage:
     mayDependOn:
+      - integration_contracts
       - chat_archive_contracts
       - hook_contracts
       - memory_contracts
@@ -1612,6 +1614,7 @@ deps:
 
   composition_root:
     mayDependOn:
+      - integration_policy
       - plugin_policy
       - chat_archive_wiring
       - chat_archive_backoffice_wiring

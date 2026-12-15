@@ -459,6 +459,7 @@ func Module(
 				})
 				return provider, nil
 			},
+			newIntegrationCredentials,
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},

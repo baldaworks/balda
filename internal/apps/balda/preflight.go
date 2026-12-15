@@ -14,6 +14,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/channel/zulip"
 	natsbus "github.com/baldaworks/balda/internal/apps/balda/eventbus/nats"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
+	"github.com/baldaworks/balda/internal/apps/balda/integrations"
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/memory"
@@ -232,6 +233,7 @@ func PreflightRuntime(
 			func() (*secrets.Root, error) {
 				return secrets.NewRoot(cfg.Balda.Security.Key)
 			},
+			newIntegrationCredentials,
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},
@@ -379,13 +381,16 @@ func PreflightRuntime(
 		questions.Module,
 		preflightScopeClassifiers(),
 		fx.Populate(&runtimeManager, &mcpManager),
-		fx.Invoke(func(lc fx.Lifecycle, manager *internalmcp.InternalMCPManager, runtimeManager *baldaagent.RuntimeManager, memoryRuntime *portableapp.Runtime, provider baldastate.Provider, mcpCredentials *mcpmanage.Service, providerCredentials *providers.Service) {
+		fx.Invoke(func(lc fx.Lifecycle, manager *internalmcp.InternalMCPManager, runtimeManager *baldaagent.RuntimeManager, memoryRuntime *portableapp.Runtime, provider baldastate.Provider, mcpCredentials *mcpmanage.Service, providerCredentials *providers.Service, integrationCredentials *integrations.Credentials) {
 			lc.Append(fx.Hook{OnStart: func(ctx context.Context) error {
 				if err := mcpCredentials.ValidateCredentials(ctx, provider.MCP()); err != nil {
 					return fmt.Errorf("validate retained MCP credentials: %w", err)
 				}
 				if err := providerCredentials.ValidateCredentials(ctx); err != nil {
 					return fmt.Errorf("validate retained provider credentials: %w", err)
+				}
+				if err := integrationCredentials.ValidateCredentials(ctx, provider.Integrations()); err != nil {
+					return fmt.Errorf("validate retained integration credentials: %w", err)
 				}
 				if err := manager.EnsureStarted(ctx); err != nil {
 					_ = manager.Stop(context.Background())

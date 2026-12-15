@@ -131,6 +131,7 @@ type Provider interface {
 	Collaborators() CollaboratorStore
 	Plugins() PluginStore
 	MCP() MCPStore
+	Integrations() IntegrationStore
 	ProviderManagement() providers.Store
 	Users() usercmd.Store
 	Close() error
