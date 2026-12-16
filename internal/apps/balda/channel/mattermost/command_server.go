@@ -70,6 +70,7 @@ const HTTPCallbackWriteTimeout = commandServerWriteTimeout
 
 // CommandServerConfig holds the HTTP slash-command receiver settings.
 type CommandServerConfig struct {
+	IntegrationID string
 	// Enabled turns the receiver on. It is independent from the websocket
 	// ingress: a deployment may run both, and commands need the HTTP receiver.
 	Enabled bool
@@ -274,6 +275,7 @@ func (s *CommandServer) handleCommand(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
 		return
 	}
+	locator.IntegrationID = s.config.IntegrationID
 	postID := strings.TrimSpace(form.Get("post_id"))
 	command := InboundCommand{
 		InvocationID: commandInvocationIDForRequest(form.Get("trigger_id"), postID),

@@ -79,6 +79,9 @@ func ValidateConfig(serverURL, token string) error {
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		return fmt.Errorf("balda.mattermost.server_url must be an absolute http(s) URL")
 	}
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" {
+		return fmt.Errorf("mattermost server URL must not contain credentials, a query or a fragment")
+	}
 	switch parsed.Scheme {
 	case "http", "https":
 	default:

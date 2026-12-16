@@ -75,6 +75,12 @@ ambiguous channel IDs. Installations need `channels:read` for public channels
 and `groups:read` to classify private channels. Direct messages bypass this
 lookup. Unknown visibility prevents dispatch.
 
+Mattermost verifies the configured bot against the server and opens its
+first authenticated WebSocket before activation. Each receiver waits for
+admission, reconnects independently, and drains accepted posts on shutdown.
+Slash commands use a separate optional token and the same connection ID.
+
+
 
 ### Session runtime
 

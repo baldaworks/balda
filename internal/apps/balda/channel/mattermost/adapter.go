@@ -28,8 +28,9 @@ var (
 // delivered as posts. Questions are answered by text replies, so their
 // settlement does not edit any existing Mattermost post.
 type Adapter struct {
-	client *Client
-	logger zerolog.Logger
+	integrationID string
+	client        *Client
+	logger        zerolog.Logger
 	// botUserID is needed to address posts and resolve direct channels.
 	botUserID string
 
@@ -48,6 +49,13 @@ func NewAdapter(client *Client, logger zerolog.Logger) *Adapter {
 		botUserID: botUserID,
 		now:       time.Now,
 	}
+}
+
+// NewManagedAdapter restricts delivery to a single configured bot.
+func NewManagedAdapter(id string, client *Client, logger zerolog.Logger) *Adapter {
+	adapter := NewAdapter(client, logger)
+	adapter.integrationID = id
+	return adapter
 }
 
 // SetBotUserID overrides the cached bot identity (useful when it is resolved
@@ -69,6 +77,9 @@ func (a *Adapter) BotUserID() string {
 
 // Deliver executes one semantic Mattermost delivery operation.
 func (a *Adapter) Deliver(ctx context.Context, locator deliverycmd.Locator, operation deliverycmd.Operation) (deliverycmd.Result, error) {
+	if a.integrationID != "" && (locator.IntegrationID != a.integrationID || locator.ChannelType != ChannelType) {
+		return deliverycmd.Result{}, deliverycmd.PermanentError(fmt.Errorf("mattermost connection mismatch"))
+	}
 	var err error
 	result := deliverycmd.Result{}
 	switch operation.Kind {

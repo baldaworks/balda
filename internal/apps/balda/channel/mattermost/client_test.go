@@ -107,6 +107,8 @@ func TestValidateConfigRequiresServerURLAndToken(t *testing.T) {
 		{name: "missing server url", serverURL: "", token: "token", wantError: true},
 		{name: "missing token", serverURL: "https://mm.example.com", token: "", wantError: true},
 		{name: "relative server url", serverURL: "mm.example.com", token: "token", wantError: true},
+		{name: "embedded credentials", serverURL: "https://user:pass@mm.example.com", token: "token", wantError: true},
+		{name: "query", serverURL: "https://mm.example.com?token=value", token: "token", wantError: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1550,6 +1550,8 @@ deps:
 
   mattermost_wiring:
     mayDependOn:
+      - integration_runtime
+      - integration_contracts
       - http_composition
       - user_contracts
       - foundation
