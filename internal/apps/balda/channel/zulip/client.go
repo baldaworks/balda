@@ -70,6 +70,9 @@ func ValidateConfig(baseURL, botEmail, apiKey string) error {
 	if err != nil || parsedBaseURL.Scheme == "" || parsedBaseURL.Host == "" {
 		return fmt.Errorf("balda.zulip.server_url must be an absolute http(s) URL")
 	}
+	if parsedBaseURL.User != nil || parsedBaseURL.RawQuery != "" || parsedBaseURL.ForceQuery || parsedBaseURL.Fragment != "" {
+		return fmt.Errorf("zulip server URL must not contain credentials, a query or a fragment")
+	}
 	switch parsedBaseURL.Scheme {
 	case "http", "https":
 	default:

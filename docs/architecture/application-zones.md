@@ -80,7 +80,10 @@ first authenticated WebSocket before activation. Each receiver waits for
 admission, reconnects independently, and drains accepted posts on shutdown.
 Slash commands use a separate optional token and the same connection ID.
 
-
+Zulip checks the active bot profile on the configured server. Incoming
+webhooks must match both its email and token. Each connection uses its own
+REST credentials for direct messages and stream topics, even if two servers
+use identical numeric IDs.
 
 ### Session runtime
 

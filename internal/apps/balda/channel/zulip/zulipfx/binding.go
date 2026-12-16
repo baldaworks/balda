@@ -26,12 +26,16 @@ func registerBindingIdentity(p bindingIdentityParams) error {
 		if err != nil {
 			return usercmd.BindingChannel{}, err
 		}
-		id := strconv.Itoa(identity.UserID)
-		return usercmd.BindingChannel{
-			Integration: usercmd.BindingIntegration{ChannelType: zulip.ChannelType, Key: identity.RealmURL + "#" + id},
-			Name:        identity.FullName, BotUsername: identity.Email,
-			Endpoint:        identity.RealmURL + "/#narrow/dm/" + id,
-			CommandsEnabled: true,
-		}, nil
+		return bindingChannel("", identity), nil
 	})
+}
+
+func bindingChannel(integrationID string, identity zulip.BindingIdentity) usercmd.BindingChannel {
+	id := strconv.Itoa(identity.UserID)
+	return usercmd.BindingChannel{
+		Integration: usercmd.BindingIntegration{IntegrationID: integrationID, ChannelType: zulip.ChannelType, Key: identity.RealmURL + "#" + id},
+		Name:        identity.FullName, BotUsername: identity.Email,
+		Endpoint:        identity.RealmURL + "/#narrow/dm/" + id,
+		CommandsEnabled: true,
+	}
 }
