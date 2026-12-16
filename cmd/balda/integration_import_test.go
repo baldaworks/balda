@@ -117,9 +117,12 @@ func TestPreviousTransportSettings(t *testing.T) {
 }
 
 func TestPreviousEmptyInstallation(t *testing.T) {
+	// Other CLI commands load .env into the process. Keep a conflicting
+	// ambient token to prove this fixture reads only its own environment.
+	t.Setenv("BALDA_TELEGRAM_TOKEN", "unrelated-test-token")
 	dir := t.TempDir()
 	require.NoError(t, writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), acpTestRuntime))
-	opts := appconfig.AppLoadOptions{AppName: "balda", DefaultsYAML: defaultBaldaConfig, UseDotConfigAppDir: true}
+	opts := appconfig.AppLoadOptions{AppName: "balda", EnvPrefix: "EMPTY_INSTALL_TEST", DefaultsYAML: defaultBaldaConfig, UseDotConfigAppDir: true}
 	var doc baldaConfigDocument
 	_, previous, err := loadBaldaInfrastructure(appconfig.RuntimeLoadOptions{WorkingDir: dir}, opts, &doc)
 	require.NoError(t, err)
