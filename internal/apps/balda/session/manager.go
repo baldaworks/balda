@@ -452,6 +452,11 @@ func (m *Manager) BaldaProviderID() string {
 
 // CreateSession builds an agent for the given locator and stores it in memory.
 func (m *Manager) CreateSession(ctx context.Context, sessionCtx SessionContext, agentName string) error {
+	loc, err := m.ResolveLocator(ctx, sessionCtx.Locator)
+	if err != nil {
+		return err
+	}
+	sessionCtx.Locator = loc
 	return m.createSession(ctx, sessionCtx, agentName, nil, false)
 }
 
@@ -1215,6 +1220,10 @@ func (m *Manager) ResetSessionWithReason(ctx context.Context, locator SessionLoc
 }
 
 func (m *Manager) resetSessionWithReason(ctx context.Context, locator SessionLocator, reason BoundaryReason) error {
+	locator, err := m.ResolveLocator(ctx, locator)
+	if err != nil {
+		return err
+	}
 	sessionID := strings.TrimSpace(locator.SessionID)
 	if sessionID == "" {
 		return fmt.Errorf("session_id is required")
@@ -1237,7 +1246,7 @@ func (m *Manager) resetSessionWithReason(ctx context.Context, locator SessionLoc
 	if err != nil {
 		return fmt.Errorf("read session metadata: %w", err)
 	}
-	if !ok {
+	if !ok || record.IntegrationID != locator.IntegrationID {
 		return fmt.Errorf("session %q not found", sessionID)
 	}
 	recordLocator, err := LocatorFromRecord(record)
@@ -1393,6 +1402,9 @@ func (m *Manager) resetActiveSession(ctx context.Context, locator SessionLocator
 	if ts == nil {
 		return false, nil
 	}
+	if ts.locator.IntegrationID != locator.IntegrationID {
+		return true, fmt.Errorf("session integration mismatch")
+	}
 	if ts.pendingBoundaries == nil {
 		ts.pendingBoundaries = make(map[BoundaryReason]boundaryAttempt)
 	}
@@ -1484,6 +1496,10 @@ func (m *Manager) removeActiveSession(ctx context.Context, locator SessionLocato
 	sessionID := strings.TrimSpace(locator.SessionID)
 	m.mu.Lock()
 	ts, exists := m.sessions[sessionID]
+	if exists && ts.locator.IntegrationID != locator.IntegrationID {
+		m.mu.Unlock()
+		return false, fmt.Errorf("session integration mismatch")
+	}
 	if exists {
 		delete(m.sessions, sessionID)
 	}
@@ -1687,6 +1703,7 @@ func (m *Manager) sessionRecordFromValue(ts *TopicSession, status string, value 
 		SessionID:           ts.sessionID,
 		UserID:              value.userID,
 		ChannelType:         ts.locator.ChannelType,
+		IntegrationID:       ts.locator.IntegrationID,
 		AddressKey:          ts.locator.AddressKey,
 		AddressJSON:         ts.locator.AddressJSON,
 		AgentName:           ts.agentName,

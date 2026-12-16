@@ -73,7 +73,7 @@ func TestArchiveDestructionCompletionRecovery(t *testing.T) {
 	if err := m.ResetSession(t.Context(), archiveInput().Locator); !errors.Is(err, chatarchivecmd.ErrUnavailable) {
 		t.Fatalf("reset=%v", err)
 	}
-	pending, err := f.provider.ChatArchive().Pending(t.Context(), "telegram", "10:0")
+	pending, err := f.provider.ChatArchive().Pending(t.Context(), "", "telegram", "10:0")
 	if err != nil || pending.Kind != chatarchivecmd.KindDestroy {
 		t.Fatalf("pending=%#v, %v", pending, err)
 	}
@@ -245,7 +245,7 @@ func TestArchiveDestructionContradictoryEpochStaysUncertain(t *testing.T) {
 	if _, err := f.manager().EnsureSession(t.Context(), archiveInput(), "saved"); !errors.Is(err, chatarchivecmd.ErrConflict) {
 		t.Fatalf("uncertain prepare=%v", err)
 	}
-	pending, err := f.provider.ChatArchive().Pending(t.Context(), "telegram", "10:0")
+	pending, err := f.provider.ChatArchive().Pending(t.Context(), "", "telegram", "10:0")
 	if err != nil || pending.Token != intent.Token || pending.Outcome != chatarchivecmd.StatusUncertain {
 		t.Fatalf("uncertain=%#v, %v", pending, err)
 	}

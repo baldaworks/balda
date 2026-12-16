@@ -212,7 +212,7 @@ type resetOutcomeArchive struct {
 func (a resetOutcomeArchive) Get(context.Context, string) (chatarchivecmd.Session, error) {
 	return a.session, nil
 }
-func (a resetOutcomeArchive) Pending(context.Context, string, string) (chatarchivecmd.Intent, error) {
+func (a resetOutcomeArchive) Pending(context.Context, string, string, string) (chatarchivecmd.Intent, error) {
 	return chatarchivecmd.Intent{}, chatarchivecmd.ErrNotFound
 }
 func (a resetOutcomeArchive) Begin(_ context.Context, intent chatarchivecmd.Intent) (chatarchivecmd.Intent, error) {
@@ -286,7 +286,7 @@ func TestArchiveShutdownReconcilesCommittedDeadline(t *testing.T) {
 	if err != nil || old.Status != chatarchivecmd.StatusEnded || old.EndReason != "shutdown" {
 		t.Fatalf("shutdown archive=%#v, %v", old, err)
 	}
-	if _, err := f.provider.ChatArchive().Pending(t.Context(), "telegram", "10:0"); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := f.provider.ChatArchive().Pending(t.Context(), "", "telegram", "10:0"); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("shutdown destruction not settled: %v", err)
 	}
 	if !first.runtimeDeleted || !first.runtimeClosed || f.builder.freshCalls != 1 {

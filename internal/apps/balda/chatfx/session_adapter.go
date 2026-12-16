@@ -35,7 +35,7 @@ func (a *SessionAdapter) Prepare(ctx context.Context, inbound chatapp.InboundCon
 		return chatapp.SessionPreparation{}, actorlayer.TransientError(fmt.Errorf("session manager is unavailable"))
 	}
 	locator := baldasession.SessionLocator{
-		ChannelType: inbound.ChannelType,
+		IntegrationID: inbound.IntegrationID, ChannelType: inbound.ChannelType,
 		AddressKey:  inbound.AddressKey,
 		AddressJSON: inbound.AddressJSON,
 		SessionID:   inbound.SessionID,
@@ -85,7 +85,7 @@ func NewIngressSessionAdapter(sessions *baldasession.Manager) ingressapp.Session
 // Prepare delegates lifecycle preparation and only converts neutral port values.
 func (a *IngressSessionAdapter) Prepare(ctx context.Context, inbound ingressapp.InboundContext) (ingressapp.SessionPreparation, error) {
 	prep, err := a.shared.Prepare(ctx, chatapp.InboundContext{
-		InboundID: inbound.InboundID, SessionID: inbound.SessionID, ChannelType: inbound.ChannelType,
+		InboundID: inbound.InboundID, SessionID: inbound.SessionID, IntegrationID: inbound.IntegrationID, ChannelType: inbound.ChannelType,
 		AddressKey: inbound.AddressKey, AddressJSON: inbound.AddressJSON, UserID: inbound.UserID,
 		TopicID: inbound.TopicID, Direct: inbound.Direct, Source: inbound.Source,
 	})

@@ -32,7 +32,7 @@ func (m *Manager) openExactModelRuntime(
 	archived, err := m.archive.Get(ctx, record.ArchiveID)
 	if err != nil || archived.Status != chatarchivecmd.StatusActive || archived.StableID != record.SessionID ||
 		strings.TrimSpace(archived.RuntimeID) == "" || archived.Location.Channel != record.ChannelType ||
-		archived.Location.AddressKey != record.AddressKey {
+		archived.Location.IntegrationID != record.IntegrationID || archived.Location.AddressKey != record.AddressKey {
 		return nil, ErrRuntimeUnavailable
 	}
 	workspaceDir := strings.TrimSpace(record.WorkspaceDir)

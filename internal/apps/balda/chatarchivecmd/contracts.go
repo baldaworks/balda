@@ -16,6 +16,7 @@ var (
 
 // Location is a historical snapshot, independent of live transport bindings.
 type Location struct {
+	IntegrationID    string `json:",omitempty"`
 	Channel          string
 	AddressKey       string
 	Locator          string

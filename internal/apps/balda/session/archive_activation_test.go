@@ -113,7 +113,7 @@ func waitSessionOperationRefs(t *testing.T, manager *Manager, sessionID string, 
 	}
 }
 
-func (s *blockingAddressSessionStore) GetByAddress(ctx context.Context, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
+func (s *blockingAddressSessionStore) GetByAddress(ctx context.Context, integrationID, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
 	s.calls++
 	if s.calls == 2 {
 		close(s.entered)
@@ -123,7 +123,7 @@ func (s *blockingAddressSessionStore) GetByAddress(ctx context.Context, channelT
 			return baldastate.SessionRecord{}, false, ctx.Err()
 		}
 	}
-	return s.SessionStore.GetByAddress(ctx, channelType, addressKey)
+	return s.SessionStore.GetByAddress(ctx, integrationID, channelType, addressKey)
 }
 
 func newArchiveFixture(t *testing.T) *archiveFixture {
@@ -400,7 +400,7 @@ func TestArchiveCommitRecoveryDoesNotRepeatHooks(t *testing.T) {
 	if _, err := manager.GetSession(archiveInput().Locator); err == nil {
 		t.Fatal("uncommitted runtime exposed")
 	}
-	pending, err := f.provider.ChatArchive().Pending(t.Context(), "telegram", "10:0")
+	pending, err := f.provider.ChatArchive().Pending(t.Context(), "", "telegram", "10:0")
 	if err != nil {
 		t.Fatal(err)
 	}

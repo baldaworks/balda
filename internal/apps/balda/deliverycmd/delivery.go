@@ -518,7 +518,7 @@ func envelope(jobID string, from actorlayer.ActorAddress, payload Payload, dedup
 	if err != nil {
 		return actorlayer.Envelope{}, fmt.Errorf("encode delivery payload: %w", err)
 	}
-	dedupeKey := deliveryDedupeKey(trimmedJobID, payload.Mode, dedupeSuffix)
+	dedupeKey := payload.Locator.ScopedKey(deliveryDedupeKey(trimmedJobID, payload.Mode, dedupeSuffix))
 	return actorlayer.Envelope{
 		ID:            dedupeKey,
 		Namespace:     namespaceAgentResult,

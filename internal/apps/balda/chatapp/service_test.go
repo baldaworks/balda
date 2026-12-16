@@ -632,3 +632,36 @@ func TestService_HandleChat_AttachmentsOnly(t *testing.T) {
 		t.Fatalf("outcome = %q, want %q", res.Settlement.Outcome, turncmd.InboundAccepted)
 	}
 }
+
+func TestIntegrationInboundScope(t *testing.T) {
+	dispatcher := &recordingDispatcher{receipt: &actortransport.DispatchReceipt{MsgID: "accepted"}}
+	service, err := NewService(ServiceParams{
+		Sessions: SessionPreparerFunc(func(_ context.Context, msg InboundContext) (SessionPreparation, error) {
+			return SessionPreparation{Ready: true, SessionID: "saved-" + msg.IntegrationID}, nil
+		}),
+		Dispatcher: dispatcher,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, id := range []string{"first", "second", "first"} {
+		req := testRequest("message-1", "hello")
+		req.Locator.IntegrationID = id
+		result, err := service.HandleChat(t.Context(), req)
+		if err != nil || !result.Activated {
+			t.Fatalf("admit %s: %+v, err=%v", id, result, err)
+		}
+		env := dispatcher.envelopes[i]
+		var payload turncmd.SessionTurnPayload
+		if err := actorlayer.UnmarshalPayload(env.Payload, &payload); err != nil {
+			t.Fatal(err)
+		}
+		if env.To.Key != "saved-"+id || payload.Locator.IntegrationID != id || payload.Locator.SessionID != env.To.Key {
+			t.Fatalf("wrong destination %v for %s", payload.Locator, id)
+		}
+	}
+	events := dispatcher.envelopes
+	if events[0].DedupeKey == events[1].DedupeKey || events[0].DedupeKey != events[2].DedupeKey {
+		t.Fatal("identical message IDs must only deduplicate within one connection")
+	}
+}

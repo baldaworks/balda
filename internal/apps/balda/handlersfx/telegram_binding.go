@@ -3,9 +3,12 @@ package handlersfx
 import (
 	"context"
 	"strconv"
+
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/telegramref"
 )
 
-func (h *telegramInboundHandler) activateBoundPrimary(ctx context.Context, userID, chatID int64) {
+func (h *telegramInboundHandler) activateBoundPrimary(ctx context.Context, userID int64, locator deliverycmd.Locator) {
 	if h.ownerStore == nil {
 		return
 	}
@@ -18,10 +21,12 @@ func (h *telegramInboundHandler) activateBoundPrimary(ctx context.Context, userI
 		return
 	}
 	if h.sessionManager == nil {
-		h.setOwner(userID, chatID)
+		if address, ok, err := telegramref.DecodeLocator(locator); ok && err == nil {
+			h.setOwner(userID, address.ChatID)
+		}
 		return
 	}
-	if err := h.ActivateOwner(ctx, userID, chatID); err != nil {
+	if err := h.ActivateOwner(ctx, userID, locator); err != nil {
 		h.logger.Warn().Err(err).Msg("account connected but primary session activation failed")
 	}
 }

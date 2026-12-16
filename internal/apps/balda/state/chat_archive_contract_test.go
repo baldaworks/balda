@@ -175,14 +175,14 @@ func checkChatArchiveLifecycle(t *testing.T, open contractOpener) {
 	if err := s.Complete(ctx, destruction.Token, "uncertain"); err != nil {
 		t.Fatal(err)
 	}
-	unresolved, err := s.Pending(ctx, rec.Location.Channel, rec.Location.AddressKey)
+	unresolved, err := s.Pending(ctx, rec.Location.IntegrationID, rec.Location.Channel, rec.Location.AddressKey)
 	if err != nil || unresolved.Outcome != "uncertain" {
 		t.Fatalf("pending uncertain=%+v,%v", unresolved, err)
 	}
 	if err := s.Complete(ctx, destruction.Token, "retained"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Pending(ctx, rec.Location.Channel, rec.Location.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := s.Pending(ctx, rec.Location.IntegrationID, rec.Location.Channel, rec.Location.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("resolved operation=%v", err)
 	}
 	destruction.Token = "reset-again"
@@ -519,7 +519,7 @@ func checkChatArchiveMemoryBoot(t *testing.T, open contractOpener) {
 			t.Fatalf("unrelated lifetime changed=%#v", row)
 		}
 	}
-	if _, err := s.Pending(t.Context(), "telegram", "former-pending"); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := s.Pending(t.Context(), "", "telegram", "former-pending"); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("former pending operation=%v", err)
 	}
 }

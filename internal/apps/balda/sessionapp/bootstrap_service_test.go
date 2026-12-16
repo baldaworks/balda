@@ -17,7 +17,9 @@ type fakeTelegramOwnerActivator struct {
 	err error
 }
 
-func (f *fakeTelegramOwnerActivator) ActivateOwner(_ context.Context, ownerID, chatID int64) error {
+func (f *fakeTelegramOwnerActivator) ActivateOwner(_ context.Context, ownerID int64, locator deliverycmd.Locator) error {
+	address, _, _ := telegramref.DecodeLocator(locator)
+	chatID := address.ChatID
 	f.calls = append(f.calls, struct {
 		ownerID int64
 		chatID  int64

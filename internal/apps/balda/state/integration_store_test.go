@@ -5,6 +5,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"testing"
+	"time"
+
+	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/google/uuid"
 
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
@@ -79,6 +83,7 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 		t.Fatalf("stale change: %v", err)
 	}
 	checkOfflineTransportIdentity(t, store)
+	checkSessionAddresses(t, provider)
 	if err := provider.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -88,6 +93,7 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 	}
 	t.Cleanup(func() { _ = next.Close() })
 	store = next.Integrations()
+	checkRestoredAddresses(t, next)
 	if err := empty.ValidateCredentials(ctx, store); !errors.Is(err, secrets.ErrUnavailable) {
 		t.Fatalf("missing key on restart: %v", err)
 	}
@@ -136,5 +142,70 @@ func checkOfflineTransportIdentity(t *testing.T, store IntegrationStore) {
 	record.ID = "dedcd34d-9bb3-48d7-b4ed-cdebf1ebd7cf"
 	if err := s.insert(ctx, tx, record, nil); !errors.Is(err, integrationcmd.ErrConflict) {
 		t.Fatalf("second unconfirmed connection for one transport: %v", err)
+	}
+}
+
+func checkSessionAddresses(t *testing.T, p Provider) {
+	t.Helper()
+	ctx := t.Context()
+	now := time.Now().UTC()
+	for _, address := range []string{"70:0", "70:9"} {
+		var intents []chatarchivecmd.Intent
+		for _, id := range []string{"02c6074d-6a2e-4ade-afd1-52ce2d229ed0", "999263c9-9b22-410b-b02c-b66159780d50"} {
+			location := chatarchivecmd.Location{IntegrationID: id, Channel: "telegram", AddressKey: address, Locator: "telegram:" + address}
+			sessionID := id + "/" + address
+			rec := chatarchivecmd.Session{
+				ID: uuid.NewString(), StableID: sessionID, RuntimeID: sessionID,
+				Persistence: chatarchivecmd.PersistenceDurable, BootID: "test", Location: location, StartedAt: now, ObservedAt: now,
+			}
+			created, err := p.ChatArchive().Begin(ctx, chatarchivecmd.Intent{
+				Token: uuid.NewString(), Kind: chatarchivecmd.KindFresh, Session: rec, At: now,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			intents = append(intents, created)
+		}
+		for _, intent := range intents {
+			loc := intent.Session.Location
+			pending, err := p.ChatArchive().Pending(ctx, loc.IntegrationID, loc.Channel, address)
+			if err != nil || pending.Token != intent.Token {
+				t.Fatalf("pending operation for %s: %v, %v", loc.IntegrationID, pending, err)
+			}
+			live := SessionRecord{
+				IntegrationID: loc.IntegrationID, SessionID: intent.Session.StableID, ChannelType: loc.Channel,
+				AddressKey: address, AddressJSON: "{}", Status: SessionStatusActive,
+			}
+			if _, err := p.ChatArchive().Activate(ctx, intent.Token, &live); err != nil {
+				t.Fatal(err)
+			}
+			live.IntegrationID = "unrelated"
+			if err := p.Sessions().Upsert(ctx, live); err == nil {
+				t.Fatal("reassigned a persisted session to an unrelated connection")
+			}
+		}
+	}
+}
+
+func checkRestoredAddresses(t *testing.T, p Provider) {
+	t.Helper()
+	ctx := t.Context()
+	for _, address := range []string{"70:0", "70:9"} {
+		for _, id := range []string{"", "02c6074d-6a2e-4ade-afd1-52ce2d229ed0", "999263c9-9b22-410b-b02c-b66159780d50"} {
+			saved, found, err := p.Sessions().GetByAddress(ctx, id, "telegram", address)
+			if err != nil || !found || saved.IntegrationID != id {
+				t.Fatalf("restore %q at %s: %v, found=%v", id, address, err, found)
+			}
+			if id == "" {
+				if saved.SessionID != "tg-70-"+address[3:] {
+					t.Fatalf("changed previous session ID: %s", saved.SessionID)
+				}
+				continue
+			}
+			rec, err := p.ChatArchive().Get(ctx, saved.ArchiveID)
+			if err != nil || rec.StableID != id+"/"+address || rec.Location.IntegrationID != id || rec.Location.Locator != "telegram:"+address {
+				t.Fatalf("wrong restored archive: %+v, err=%v", rec, err)
+			}
+		}
 	}
 }

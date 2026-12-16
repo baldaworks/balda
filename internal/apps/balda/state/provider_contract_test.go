@@ -791,7 +791,7 @@ func checkProvider_SessionStoreRoundTrip(t *testing.T, open contractOpener) {
 	if err := store.Upsert(ctx, record); err != nil {
 		t.Fatalf("Upsert() error = %v", err)
 	}
-	got, ok, err := store.GetByAddress(ctx, ChannelTypeTelegram, "1:2")
+	got, ok, err := store.GetByAddress(ctx, "", ChannelTypeTelegram, "1:2")
 	if err != nil {
 		t.Fatalf("GetByAddress() error = %v", err)
 	}
@@ -1468,7 +1468,7 @@ func checkProvider_SessionStoreUpsert_DoesNotDecodeAddressJSON(t *testing.T, ope
 		t.Fatalf("Upsert() error = %v", err)
 	}
 
-	got, ok, err := store.GetByAddress(ctx, ChannelTypeTelegram, "9:9")
+	got, ok, err := store.GetByAddress(ctx, "", ChannelTypeTelegram, "9:9")
 	if err != nil {
 		t.Fatalf("GetByAddress() error = %v", err)
 	}

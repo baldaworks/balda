@@ -39,23 +39,13 @@ func NewSessionAccessor(manager *baldasession.Manager) sessionturn.SessionAccess
 }
 
 func (a sessionAccessor) GetSession(locator sessionturn.SessionLocator) (sessionturn.ActiveSession, error) {
-	topic, err := a.manager.GetSession(baldasession.SessionLocator{
-		SessionID:   locator.SessionID,
-		ChannelType: locator.ChannelType,
-		AddressKey:  locator.AddressKey,
-		AddressJSON: locator.AddressJSON,
-	})
+	topic, err := a.manager.GetSession(locator)
 	return wrapActiveSession(topic), err
 }
 
 func (a sessionAccessor) RestoreSession(ctx context.Context, sessionCtx sessionturn.SessionContext) (sessionturn.ActiveSession, error) {
 	ts, err := a.manager.RestoreSession(ctx, baldasession.SessionContext{
-		Locator: baldasession.SessionLocator{
-			SessionID:   sessionCtx.Locator.SessionID,
-			ChannelType: sessionCtx.Locator.ChannelType,
-			AddressKey:  sessionCtx.Locator.AddressKey,
-			AddressJSON: sessionCtx.Locator.AddressJSON,
-		},
+		Locator:    sessionCtx.Locator,
 		UserID:     sessionCtx.UserID,
 		Kind:       baldasession.Kind(sessionCtx.Kind),
 		OwnerJobID: sessionCtx.OwnerJobID,
@@ -68,12 +58,7 @@ func (a sessionAccessor) RestoreSession(ctx context.Context, sessionCtx sessiont
 
 func (a sessionAccessor) EnsureSession(ctx context.Context, sessionCtx sessionturn.SessionContext, agentName string) (sessionturn.ActiveSession, error) {
 	topic, err := a.manager.EnsureSession(ctx, baldasession.SessionContext{
-		Locator: baldasession.SessionLocator{
-			SessionID:   sessionCtx.Locator.SessionID,
-			ChannelType: sessionCtx.Locator.ChannelType,
-			AddressKey:  sessionCtx.Locator.AddressKey,
-			AddressJSON: sessionCtx.Locator.AddressJSON,
-		},
+		Locator:    sessionCtx.Locator,
 		UserID:     sessionCtx.UserID,
 		Kind:       baldasession.Kind(sessionCtx.Kind),
 		OwnerJobID: sessionCtx.OwnerJobID,
@@ -83,10 +68,7 @@ func (a sessionAccessor) EnsureSession(ctx context.Context, sessionCtx sessiontu
 
 func (a sessionAccessor) EnsureTransientSession(ctx context.Context, sessionCtx sessionturn.SessionContext, agentName string) (sessionturn.ActiveSession, error) {
 	topic, err := a.manager.EnsureTransientSession(ctx, baldasession.SessionContext{
-		Locator: baldasession.SessionLocator{
-			SessionID: sessionCtx.Locator.SessionID, ChannelType: sessionCtx.Locator.ChannelType,
-			AddressKey: sessionCtx.Locator.AddressKey, AddressJSON: sessionCtx.Locator.AddressJSON,
-		},
+		Locator:             sessionCtx.Locator,
 		UserID:              sessionCtx.UserID,
 		Kind:                baldasession.Kind(sessionCtx.Kind),
 		OwnerJobID:          sessionCtx.OwnerJobID,

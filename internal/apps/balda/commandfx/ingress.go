@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -26,6 +27,9 @@ type SkillCommandAdmission interface {
 func (h *CommandIngress) SetSkillAdmission(admission SkillCommandAdmission) { h.skills = admission }
 
 type CommandIngress struct {
+	sessions interface {
+		ResolveLocator(ctx context.Context, locator deliverycmd.Locator) (deliverycmd.Locator, error)
+	}
 	skills     SkillCommandAdmission
 	dispatcher CommandDispatcher
 	snapshots  EffectiveSnapshotResolver
@@ -54,6 +58,16 @@ func (h *CommandIngress) PublishCommand(ctx context.Context, req commandcmd.Requ
 	if h.snapshots == nil {
 		return fmt.Errorf("command snapshot resolver is required")
 	}
+	if req.Payload.Locator.IntegrationID != "" {
+		if h.sessions == nil {
+			return fmt.Errorf("command session resolver is required")
+		}
+		loc, err := h.sessions.ResolveLocator(ctx, req.Payload.Locator)
+		if err != nil {
+			return fmt.Errorf("resolve command session: %w", err)
+		}
+		req.Payload.Locator = loc
+	}
 	snapshotID, err := h.snapshots.ResolveEffectiveSnapshot(ctx, SnapshotRequest{SessionID: strings.TrimSpace(req.Payload.Locator.SessionID)})
 	if err != nil {
 		return fmt.Errorf("resolve command snapshot: %w", err)
@@ -63,6 +77,7 @@ func (h *CommandIngress) PublishCommand(ctx context.Context, req commandcmd.Requ
 	}
 	if req.Payload.OriginalInput != nil {
 		req.Payload.OriginalInput = req.Payload.OriginalInput.Clone()
+		req.Payload.OriginalInput.Location.IntegrationID = req.Payload.Locator.IntegrationID
 		req.Payload.OriginalInput.Source = "command:" + strings.TrimSpace(req.InvocationID)
 	}
 	req.Payload.Version = commandcmd.SchemaVersion
@@ -73,7 +88,7 @@ func (h *CommandIngress) PublishCommand(ctx context.Context, req commandcmd.Requ
 			return err
 		}
 	}
-	id := strings.TrimSpace(req.InvocationID)
+	id := req.Payload.Locator.ScopedKey(strings.TrimSpace(req.InvocationID))
 	env, err := commandcmd.NewEnvelope(req.Payload, commandcmd.EnvelopeOptions{
 		ID:            id,
 		DedupeKey:     id,

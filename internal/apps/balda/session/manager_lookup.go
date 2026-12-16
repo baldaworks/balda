@@ -25,7 +25,7 @@ func (m *Manager) GetSession(locator SessionLocator) (*TopicSession, error) {
 	activeSessions := len(m.sessions)
 	m.mu.RUnlock()
 
-	if ts == nil {
+	if ts == nil || ts.locator.IntegrationID != locator.IntegrationID {
 		m.logger.Debug().
 			Str("session_id", sessionID).
 			Str("channel_type", locator.ChannelType).
@@ -38,7 +38,7 @@ func (m *Manager) GetSession(locator SessionLocator) (*TopicSession, error) {
 	if m.archive != nil && ts.GetArchiveID() != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
 		defer cancel()
-		pending, err := m.archive.Pending(ctx, ts.locator.ChannelType, ts.locator.AddressKey)
+		pending, err := m.archive.Pending(ctx, ts.locator.IntegrationID, ts.locator.ChannelType, ts.locator.AddressKey)
 		if err != nil && !errors.Is(err, chatarchivecmd.ErrNotFound) {
 			return nil, err
 		}
@@ -111,11 +111,16 @@ func (m *Manager) prepareSession(ctx context.Context, sessionCtx SessionContext,
 	if m.sessionStore == nil {
 		return EnsureResult{}, fmt.Errorf("session metadata store is required")
 	}
+	loc, err := m.ResolveLocator(ctx, sessionCtx.Locator)
+	if err != nil {
+		return EnsureResult{}, err
+	}
+	sessionCtx.Locator = loc
 	for {
 		if err := m.lifecycleInterruption(ctx); err != nil {
 			return EnsureResult{}, err
 		}
-		record, found, err := m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
+		record, found, err := m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.IntegrationID, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
 		if err != nil {
 			return EnsureResult{}, fmt.Errorf("read session metadata: %w", err)
 		}
@@ -126,7 +131,7 @@ func (m *Manager) prepareSession(ctx context.Context, sessionCtx SessionContext,
 		unlock := m.lockSessionOperation(lookupID)
 		// Metadata can be replaced while waiting for the session operation. Resolve
 		// its authoritative identity again before opening or creating any runtime.
-		record, found, err = m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
+		record, found, err = m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.IntegrationID, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
 		if err != nil {
 			unlock()
 			return EnsureResult{}, fmt.Errorf("read session metadata: %w", err)
@@ -146,7 +151,7 @@ func (m *Manager) prepareSession(ctx context.Context, sessionCtx SessionContext,
 		// Model recovery may atomically advance the canonical generation. Reload
 		// metadata before opening the runtime so the restored slot uses that exact
 		// committed generation and model.
-		record, found, err = m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
+		record, found, err = m.sessionStore.GetByAddress(ctx, sessionCtx.Locator.IntegrationID, sessionCtx.Locator.ChannelType, sessionCtx.Locator.AddressKey)
 		if err != nil {
 			unlock()
 			return EnsureResult{}, fmt.Errorf("read session metadata after recovery: %w", err)
@@ -212,6 +217,9 @@ func (m *Manager) prepareSessionLocked(ctx context.Context, sessionCtx SessionCo
 	m.mu.RLock()
 	active := m.sessions[sessionID]
 	m.mu.RUnlock()
+	if active != nil && active.locator.IntegrationID != sessionCtx.Locator.IntegrationID {
+		return nil, fmt.Errorf("session integration mismatch")
+	}
 	if active != nil && found && !runtimeMatchesSessionRecord(active, record) {
 		active.fenceRuntimeRecovery()
 		return nil, ErrRuntimeRecoveryRequired
@@ -502,7 +510,7 @@ func (m *Manager) ActiveRuntimeStateValue(ctx context.Context, locator SessionLo
 	m.mu.RLock()
 	ts := m.sessions[locator.SessionID]
 	m.mu.RUnlock()
-	if ts == nil {
+	if ts == nil || ts.locator.IntegrationID != locator.IntegrationID {
 		return nil, false, nil
 	}
 	return ts.RuntimeStateValue(ctx, key)
@@ -522,7 +530,7 @@ func (m *Manager) ActiveRuntimeStateValueForArchive(
 	m.mu.RLock()
 	ts := m.sessions[locator.SessionID]
 	m.mu.RUnlock()
-	if ts == nil || ts.GetArchiveID() != archiveID {
+	if ts == nil || ts.locator.IntegrationID != locator.IntegrationID || ts.GetArchiveID() != archiveID {
 		return nil, false, false, nil
 	}
 	value, found, err = ts.RuntimeStateValue(ctx, key)
@@ -537,7 +545,7 @@ func (m *Manager) UpdateRuntimeStateForArchive(ctx context.Context, locator Sess
 	m.mu.RLock()
 	ts := m.sessions[locator.SessionID]
 	m.mu.RUnlock()
-	if ts == nil || ts.GetArchiveID() != epoch {
+	if ts == nil || ts.locator.IntegrationID != locator.IntegrationID || ts.GetArchiveID() != epoch {
 		return false, nil
 	}
 	if err := ts.UpdateRuntimeState(ctx, values); err != nil {
@@ -564,7 +572,7 @@ func (m *Manager) ResumeArchiveRuntime(ctx context.Context, locator SessionLocat
 	active := m.sessions[locator.SessionID]
 	m.mu.RUnlock()
 	if active != nil {
-		return active.GetArchiveID() == epoch, nil
+		return active.locator.IntegrationID == locator.IntegrationID && active.GetArchiveID() == epoch, nil
 	}
 	if !m.sessionsPersistent || m.archive == nil || m.sessionStore == nil {
 		return false, nil
@@ -573,17 +581,17 @@ func (m *Manager) ResumeArchiveRuntime(ctx context.Context, locator SessionLocat
 	if err != nil {
 		return false, err
 	}
-	if !found || record.ArchiveID != epoch || record.Status != baldastate.SessionStatusActive {
+	if !found || record.IntegrationID != locator.IntegrationID || record.ArchiveID != epoch || record.Status != baldastate.SessionStatusActive {
 		return false, nil
 	}
 	archived, err := m.archive.Get(ctx, epoch)
 	if err != nil {
 		return false, err
 	}
-	if archived.Status != chatarchivecmd.StatusActive || archived.Persistence != chatarchivecmd.PersistenceDurable {
+	if archived.Location.IntegrationID != locator.IntegrationID || archived.Status != chatarchivecmd.StatusActive || archived.Persistence != chatarchivecmd.PersistenceDurable {
 		return false, nil
 	}
-	pending, err := m.archive.Pending(ctx, locator.ChannelType, locator.AddressKey)
+	pending, err := m.archive.Pending(ctx, locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 	if err != nil && !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		return false, err
 	}

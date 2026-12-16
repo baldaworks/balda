@@ -1283,6 +1283,12 @@ func (a *Adapter) topicIDFromMessage(msg *client.Message) int {
 	return topicID
 }
 
+// CommandLocator preserves the same private and group topic rules as messages.
+func CommandLocator(event *events.CommandEvent) deliverycmd.Locator {
+	msg := event.Message
+	return NewLocator(msg.Chat.Id, telegramTopicID(msg.Chat.Type, msg.MessageThreadId, msg.IsTopicMessage))
+}
+
 func telegramTopicID(chatType string, messageThreadID *int, topicMessage *bool) int {
 	if messageThreadID == nil {
 		return 0

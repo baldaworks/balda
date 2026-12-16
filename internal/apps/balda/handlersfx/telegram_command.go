@@ -74,6 +74,7 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 	}
 
 	chatID := event.Message.Chat.Id
+	locator := baldatelegram.CommandLocator(event)
 	userID := int64(0)
 	if event.Message.From != nil {
 		userID = event.Message.From.Id
@@ -86,24 +87,24 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 		payload, exact := authpayload.Parse(args)
 		info, available := h.bindingChannels.Get("telegram")
 		if !exact || !available || info.Integration.Key == "" || event.Message.From == nil {
-			return sendPlain(ctx, h.dispatcher, serverActorAddress, telegramref.NewLocator(chatID, 0), "Could not connect this account. Copy the complete invitation from Backoffice and try again.")
+			return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, "Could not connect this account. Copy the complete invitation from Backoffice and try again.")
 		}
 		username := ""
 		if event.Message.From.Username != nil {
 			username = *event.Message.From.Username
 		}
-		_, err := h.bindings.Consume(ctx, usercmd.BindingProof{Payload: payload, Integration: info.Integration, Principal: strconv.FormatInt(userID, 10), Direct: true, Locator: telegramref.NewLocator(chatID, 0), DisplayName: event.Message.From.FirstName, ProviderUsername: username, ProviderFirstName: event.Message.From.FirstName, Provenance: "chat_id=" + strconv.FormatInt(chatID, 10)})
+		_, err := h.bindings.Consume(ctx, usercmd.BindingProof{Payload: payload, Integration: info.Integration, Principal: strconv.FormatInt(userID, 10), Direct: true, Locator: locator, DisplayName: event.Message.From.FirstName, ProviderUsername: username, ProviderFirstName: event.Message.From.FirstName, Provenance: "chat_id=" + strconv.FormatInt(chatID, 10)})
 		reply := "Account connected. Refresh bindings in Backoffice."
 		if err != nil {
 			reply = "Could not connect this account. Check or replace the invitation in Backoffice."
 		}
 		if err == nil && h.inbound != nil {
-			h.inbound.activateBoundPrimary(ctx, userID, chatID)
+			h.inbound.activateBoundPrimary(ctx, userID, locator)
 		}
-		return sendPlain(ctx, h.dispatcher, serverActorAddress, telegramref.NewLocator(chatID, 0), reply)
+		return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, reply)
 	}
 	if args == "" && h.bindings != nil && h.inbound != nil && !h.inbound.canAccessCollaboratorScope(ctx, userID) {
-		return sendPlain(ctx, h.dispatcher, serverActorAddress, telegramref.NewLocator(chatID, 0), "Open Backoffice Access, select your user and create a Telegram invitation. Open its bot link or send the invitation payload here.")
+		return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, "Open Backoffice Access, select your user and create a Telegram invitation. Open its bot link or send the invitation payload here.")
 	}
 
 	h.logger.Debug().
@@ -131,7 +132,7 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 			Version:      commandcmd.SchemaVersion,
 			Name:         commandStart,
 			Args:         args,
-			Locator:      telegramref.NewLocator(chatID, 0),
+			Locator:      locator,
 			Transport:    telegramref.ChannelType,
 			Principal:    telegramref.UserID(userID),
 			Access:       commandcmd.Access{SessionCommands: true, Owner: isOwner, Collaborator: !isOwner},

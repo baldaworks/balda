@@ -30,7 +30,7 @@ func (m *Manager) ResolveProgressTarget(_ context.Context, locator SessionLocato
 	if active == nil {
 		return ProgressTarget{}, fmt.Errorf("active session %q not found", sessionID)
 	}
-	if strings.ToLower(strings.TrimSpace(active.locator.ChannelType)) != channelType ||
+	if active.locator.IntegrationID != locator.IntegrationID || strings.ToLower(strings.TrimSpace(active.locator.ChannelType)) != channelType ||
 		strings.TrimSpace(active.locator.AddressKey) != addressKey ||
 		strings.TrimSpace(active.locator.SessionID) != sessionID {
 		return ProgressTarget{}, fmt.Errorf("session locator does not match active target")

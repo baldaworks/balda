@@ -59,10 +59,11 @@ func validateActivationScope(env actorlayer.Envelope, locator deliverycmd.Locato
 		return fmt.Errorf("invalid session activation: %w", err)
 	}
 	sessionID := strings.TrimSpace(locator.SessionID)
-	if sessionID == "" || activation.SessionID != sessionID {
+	if sessionID == "" || activation.IntegrationID != locator.IntegrationID || activation.SessionID != sessionID {
 		return fmt.Errorf("session activation does not match authenticated locator")
 	}
 	canonical, err := deliverycmd.NewLocator(locator.ChannelType, locator.AddressKey, locator.AddressJSON, locator.SessionID)
+	canonical.IntegrationID = locator.IntegrationID
 	if err != nil || canonical != locator {
 		return fmt.Errorf("session activation requires a canonical authenticated locator")
 	}

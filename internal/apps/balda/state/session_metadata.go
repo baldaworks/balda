@@ -1,6 +1,7 @@
 package state
 
 import (
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -170,4 +171,13 @@ func structuralPublicValue(value string, maxBytes int) bool {
 		}
 	}
 	return true
+}
+
+// checkSessionOwner prevents a conflicting session ID from moving between bots.
+func checkSessionOwner(result sql.Result) error {
+	count, err := result.RowsAffected()
+	if err != nil || count != 1 {
+		return fmt.Errorf("session belongs to another integration")
+	}
+	return nil
 }

@@ -199,7 +199,8 @@ type commandActorParams struct {
 }
 
 type commandIngressParams struct {
-	Skills SkillCommandAdmission
+	Sessions *session.Manager
+	Skills   SkillCommandAdmission
 	fx.In
 	Dispatcher CommandDispatcher         `name:"command_ingress"`
 	Snapshots  EffectiveSnapshotResolver `optional:"true"`
@@ -366,6 +367,7 @@ var Module = fx.Module("balda_command",
 		fx.Annotate(
 			func(p commandIngressParams) *CommandIngress {
 				ingress := NewCommandIngress(p.Dispatcher, p.Snapshots)
+				ingress.sessions = p.Sessions
 				ingress.SetSkillAdmission(p.Skills)
 				return ingress
 			},

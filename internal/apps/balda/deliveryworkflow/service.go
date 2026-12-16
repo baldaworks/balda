@@ -402,7 +402,7 @@ func (s *Service) bindQuestionDelivery(ctx context.Context, payload deliverycmd.
 	}
 	return s.questions.BindDelivery(ctx, questionID, questioncmd.DeliveryRef{
 		Provider:          strings.TrimSpace(payload.Locator.ChannelType),
-		ConversationKey:   strings.TrimSpace(payload.Locator.AddressKey),
+		ConversationKey:   payload.Locator.ScopedKey(strings.TrimSpace(payload.Locator.AddressKey)),
 		ProviderMessageID: providerMessageID,
 		ProviderCreatedAt: result.ProviderCreatedAt,
 		ControlHandle:     strings.TrimSpace(payload.Refs["question_control_handle"]),

@@ -6,7 +6,7 @@ import (
 )
 
 // LocatorScopeKind is the transport-neutral classification returned by a
-// concrete locator codec. The exact locator ref remains the isolation key;
+// concrete locator codec. IntegrationID and the address identify the conversation;
 // this value is descriptive policy metadata only.
 type LocatorScopeKind string
 
@@ -20,10 +20,11 @@ const (
 
 // Locator identifies a delivery target without exposing transport-specific tuples.
 type Locator struct {
-	ChannelType string `json:"channel_type"`
-	AddressKey  string `json:"address_key"`
-	AddressJSON string `json:"address_json"`
-	SessionID   string `json:"session_id"`
+	IntegrationID string `json:"integration_id,omitempty"`
+	ChannelType   string `json:"channel_type"`
+	AddressKey    string `json:"address_key"`
+	AddressJSON   string `json:"address_json"`
+	SessionID     string `json:"session_id"`
 }
 
 // NewLocator builds a canonical delivery locator.
@@ -54,12 +55,20 @@ func (locator Locator) DeliveryActorKey() string {
 	channelType := strings.ToLower(strings.TrimSpace(locator.ChannelType))
 	addressKey := strings.TrimSpace(locator.AddressKey)
 	if channelType != "" && addressKey != "" {
-		return channelType + ":" + addressKey
+		return locator.ScopedKey(channelType + ":" + addressKey)
 	}
 	for _, candidate := range []string{addressKey, strings.TrimSpace(locator.SessionID), channelType, "telegram"} {
 		if candidate != "" {
-			return candidate
+			return locator.ScopedKey(candidate)
 		}
 	}
 	return ""
+}
+
+// ScopedKey partitions transport-local identifiers. Empty IDs preserve existing queued work.
+func (locator Locator) ScopedKey(key string) string {
+	if locator.IntegrationID == "" || key == "" {
+		return key
+	}
+	return "integration/" + locator.IntegrationID + "/" + key
 }

@@ -102,7 +102,7 @@ func TestACPColdRestoredFirstTurn(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			record, found, err := first.provider.Sessions().GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey)
+			record, found, err := first.provider.Sessions().GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 			if err != nil || !found {
 				t.Fatalf("saved metadata: %v, %v", found, err)
 			}
@@ -141,7 +141,7 @@ func TestACPColdRestoredFirstTurn(t *testing.T) {
 				t.Fatalf("warm provider attempt: %v", err)
 			}
 			assertStartupHistory(t, second.provider, restored, event)
-			after, _, err := second.provider.Sessions().GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey)
+			after, _, err := second.provider.Sessions().GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 			if err != nil || !reflect.DeepEqual(after, record) {
 				t.Fatalf("turn replaced saved metadata: %+v, %v", after, err)
 			}

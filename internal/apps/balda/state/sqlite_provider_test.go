@@ -276,7 +276,7 @@ func TestSQLiteProvider_MigratesPreviousSchema(t *testing.T) {
 	}
 
 	store := provider.Sessions()
-	record, ok, err := store.GetByAddress(ctx, ChannelTypeTelegram, "1:2")
+	record, ok, err := store.GetByAddress(ctx, "", ChannelTypeTelegram, "1:2")
 	if err != nil {
 		t.Fatalf("GetByAddress() error = %v", err)
 	}
@@ -332,7 +332,7 @@ func TestSQLiteProvider_MigratesPreviousSchemaAtVersion8(t *testing.T) {
 	}
 
 	store := provider.Sessions()
-	record, ok, err := store.GetByAddress(ctx, ChannelTypeTelegram, "1:2")
+	record, ok, err := store.GetByAddress(ctx, "", ChannelTypeTelegram, "1:2")
 	if err != nil {
 		t.Fatalf("GetByAddress() error = %v", err)
 	}

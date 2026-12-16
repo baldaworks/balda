@@ -283,6 +283,7 @@ type CollaboratorStore interface {
 
 // SessionRecord persists balda session metadata for lazy restore.
 type SessionRecord struct {
+	IntegrationID string `json:",omitempty"`
 	// ArchiveID pins this live runtime to its historical lifetime.
 	ArchiveID    string
 	SessionID    string
@@ -416,7 +417,7 @@ type RuntimeOperationStore interface {
 // SessionStore persists balda session metadata.
 type SessionStore interface {
 	Upsert(ctx context.Context, record SessionRecord) error
-	GetByAddress(ctx context.Context, channelType, addressKey string) (SessionRecord, bool, error)
+	GetByAddress(ctx context.Context, integrationID, channelType, addressKey string) (SessionRecord, bool, error)
 	GetBySessionID(ctx context.Context, sessionID string) (SessionRecord, bool, error)
 	DeleteBySessionID(ctx context.Context, sessionID string) error
 	List(ctx context.Context) ([]SessionRecord, error)
@@ -749,7 +750,7 @@ type ChatArchiveStore interface {
 	Begin(ctx context.Context, intent chatarchivecmd.Intent) (chatarchivecmd.Intent, error)
 	Activate(ctx context.Context, token string, live *SessionRecord) (chatarchivecmd.Session, error)
 	Complete(ctx context.Context, token, outcome string) error
-	Pending(ctx context.Context, channel, address string) (chatarchivecmd.Intent, error)
+	Pending(ctx context.Context, integrationID, channel, address string) (chatarchivecmd.Intent, error)
 	Get(ctx context.Context, id string) (chatarchivecmd.Session, error)
 	List(ctx context.Context, filter chatarchivecmd.Filter) ([]chatarchivecmd.Session, error)
 	Record(ctx context.Context, message chatarchivecmd.Message) (chatarchivecmd.Message, error)

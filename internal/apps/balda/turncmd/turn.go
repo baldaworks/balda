@@ -144,7 +144,7 @@ func (m NormalizedInbound) SessionTurn() (SessionTurnPayload, error) {
 		ProgressPolicy:   m.ProgressPolicy,
 		Deliver:          true,
 		Source:           strings.TrimSpace(m.Source),
-		DedupeKey:        id,
+		DedupeKey:        m.Locator.ScopedKey(id),
 	}, nil
 }
 
@@ -192,7 +192,7 @@ func SessionTurnEnvelope(payload SessionTurnPayload) (actorlayer.Envelope, error
 		if err := activation.Validate(); err != nil {
 			return actorlayer.Envelope{}, fmt.Errorf("invalid session activation: %w", err)
 		}
-		if activation.SessionID != sessionID {
+		if activation.IntegrationID != payload.Locator.IntegrationID || activation.SessionID != sessionID {
 			return actorlayer.Envelope{}, fmt.Errorf("session activation does not match locator")
 		}
 		payload.Activation = activation

@@ -6,11 +6,11 @@ import (
 	"reflect"
 	"unsafe"
 
-	"github.com/baldaworks/go-actorlayer"
-	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/go-actorlayer"
+	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	"github.com/tgbotkit/client"
 	"testing"
 )
@@ -215,7 +215,7 @@ func (f *fakeBaldaRestoreSessionStore) Upsert(_ context.Context, record baldasta
 	return nil
 }
 
-func (f *fakeBaldaRestoreSessionStore) GetByAddress(_ context.Context, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
+func (f *fakeBaldaRestoreSessionStore) GetByAddress(_ context.Context, _ string, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
 	if !f.foundByAddress {
 		return baldastate.SessionRecord{}, false, nil
 	}

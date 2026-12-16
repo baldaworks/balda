@@ -41,7 +41,7 @@ func (m *Manager) recoverPreparedFreshLifetimeOperation(ctx context.Context, ope
 		m.fenceRuntimeRecovery(operation.SessionID)
 		return ErrRuntimeRecoveryRequired
 	}
-	if pending, pendingErr := m.archive.Pending(ctx, record.ChannelType, record.AddressKey); pendingErr == nil {
+	if pending, pendingErr := m.archive.Pending(ctx, record.IntegrationID, record.ChannelType, record.AddressKey); pendingErr == nil {
 		if !freshLifetimeArchiveIntentMatches(pending, operation, record) ||
 			m.archive.Complete(ctx, pending.Token, chatarchivecmd.OutcomeAborted) != nil {
 			m.fenceRuntimeRecovery(operation.SessionID)
@@ -82,7 +82,7 @@ func (m *Manager) recoverApplyingFreshLifetimeOperation(ctx context.Context, ope
 	}
 
 	if record.ArchiveID == operation.ExpectedArchiveID {
-		pending, pendingErr := m.archive.Pending(ctx, record.ChannelType, record.AddressKey)
+		pending, pendingErr := m.archive.Pending(ctx, record.IntegrationID, record.ChannelType, record.AddressKey)
 		if pendingErr != nil || !freshLifetimeArchiveIntentMatches(pending, operation, record) {
 			return ErrRuntimeRecoveryRequired
 		}
@@ -203,7 +203,7 @@ func (m *Manager) recoverApplyingIndependentFreshLifetime(ctx context.Context, o
 		return ErrRuntimeRecoveryRequired
 	}
 	if record.ArchiveID == operation.ExpectedArchiveID {
-		pending, pendingErr := m.archive.Pending(ctx, record.ChannelType, record.AddressKey)
+		pending, pendingErr := m.archive.Pending(ctx, record.IntegrationID, record.ChannelType, record.AddressKey)
 		if pendingErr != nil || !freshLifetimeArchiveIntentMatches(pending, operation, record) {
 			return ErrRuntimeRecoveryRequired
 		}
@@ -271,7 +271,7 @@ func (m *Manager) recoverApplyingColdFreshLifetime(ctx context.Context, operatio
 		return ErrRuntimeRecoveryRequired
 	}
 	if record.ArchiveID == operation.ExpectedArchiveID {
-		pending, pendingErr := m.archive.Pending(ctx, record.ChannelType, record.AddressKey)
+		pending, pendingErr := m.archive.Pending(ctx, record.IntegrationID, record.ChannelType, record.AddressKey)
 		if pendingErr != nil || !freshLifetimeArchiveIntentMatches(pending, operation, record) {
 			return ErrRuntimeRecoveryRequired
 		}
@@ -374,7 +374,7 @@ func freshLifetimeArchiveIntentMatches(intent chatarchivecmd.Intent, operation b
 	return intent.Kind == chatarchivecmd.KindFresh && intent.OldID == operation.ExpectedArchiveID &&
 		intent.Session.ID == operation.TargetArchiveID && intent.Session.RuntimeID == operation.TargetArchiveID &&
 		intent.Session.PredecessorID == operation.ExpectedArchiveID && intent.Session.StableID == operation.SessionID &&
-		intent.Session.Location.Channel == record.ChannelType && intent.Session.Location.AddressKey == record.AddressKey
+		intent.Session.Location.Channel == record.ChannelType && intent.Session.Location.IntegrationID == record.IntegrationID && intent.Session.Location.AddressKey == record.AddressKey
 }
 
 func freshLifetimeTargetRecord(record baldastate.SessionRecord, operation baldastate.RuntimeOperationRecord) baldastate.SessionRecord {
@@ -393,7 +393,7 @@ func (m *Manager) freshLifetimeArchiveTargetMatches(ctx context.Context, operati
 	return err == nil && target.Status == chatarchivecmd.StatusActive && target.ID == operation.TargetArchiveID &&
 		target.RuntimeID == operation.TargetArchiveID && target.StableID == operation.SessionID &&
 		target.PredecessorID == operation.ExpectedArchiveID && target.Location.Channel == record.ChannelType &&
-		target.Location.AddressKey == record.AddressKey && m.freshLifetimeDurableTargetMatches(ctx, operation)
+		target.Location.IntegrationID == record.IntegrationID && target.Location.AddressKey == record.AddressKey && m.freshLifetimeDurableTargetMatches(ctx, operation)
 }
 
 func (m *Manager) finalizeFreshLifetimeRecoveryAborted(ctx context.Context, operation baldastate.RuntimeOperationRecord) (baldastate.RuntimeOperationRecord, bool) {

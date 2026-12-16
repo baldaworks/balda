@@ -700,3 +700,17 @@ func TestRunnerKeepsCreationSeedAndRestoreFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationLocatorSurvivesExecution(t *testing.T) {
+	executor := &testExecutor{}
+	runner := newMemoryTestRunner(&testActiveSession{}, executor, nil)
+	payload := testTurnPayload()
+	payload.Locator.IntegrationID = "first"
+	payload.Locator.AddressKey = "1:0"
+	if err := runner.RunSessionTurnPayload(t.Context(), payload); err != nil {
+		t.Fatal(err)
+	}
+	if len(executor.requests) != 1 || executor.requests[0].DeliveryLocator != payload.Locator {
+		t.Fatal("provider delivery lost its connection")
+	}
+}

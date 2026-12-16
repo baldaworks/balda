@@ -174,7 +174,7 @@ func (a *mutationRecordingArchive) Complete(context.Context, string, string) err
 	a.mutations++
 	return nil
 }
-func (a *mutationRecordingArchive) Pending(context.Context, string, string) (chatarchivecmd.Intent, error) {
+func (a *mutationRecordingArchive) Pending(context.Context, string, string, string) (chatarchivecmd.Intent, error) {
 	a.mutations++
 	return chatarchivecmd.Intent{}, chatarchivecmd.ErrNotFound
 }
@@ -345,7 +345,7 @@ func TestEnsureSessionRecoversFailedSQLiteRestore(t *testing.T) {
 	if testRuntimeSession(prepared).Events().Len() != 0 || prepared.GetRuntimeSnapshotID() != currentSnapshotID {
 		t.Fatal("fallback did not create fresh current runtime")
 	}
-	saved, found, err := provider.Sessions().GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey)
+	saved, found, err := provider.Sessions().GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 	if err != nil || !found || saved.RuntimeSnapshotID != currentSnapshotID || saved.RuntimeGeneration != 1 || saved.RuntimeOutcome != string(baldastate.RuntimeOperationOutcomeContextReset) {
 		t.Fatalf("saved fallback = %+v, %v, %v", saved, found, err)
 	}

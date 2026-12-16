@@ -73,7 +73,7 @@ func (s *sqlChatArchiveStore) Begin(ctx context.Context, candidate chatarchivecm
 	if !errors.Is(err, sql.ErrNoRows) {
 		return chatarchivecmd.Intent{}, archiveError(ctx, err)
 	}
-	err = tx.QueryRowContext(ctx, s.users.bind(`SELECT token FROM balda_archive_lifecycle_intents WHERE channel_type = ? AND address_key = ? AND outcome IN ('pending','uncertain')`), candidate.Session.Location.Channel, candidate.Session.Location.AddressKey).Scan(&raw)
+	err = tx.QueryRowContext(ctx, s.users.bind(`SELECT token FROM balda_archive_lifecycle_intents WHERE integration_id = ? AND channel_type = ? AND address_key = ? AND outcome IN ('pending','uncertain')`), candidate.Session.Location.IntegrationID, candidate.Session.Location.Channel, candidate.Session.Location.AddressKey).Scan(&raw)
 	if err == nil {
 		return chatarchivecmd.Intent{}, chatarchivecmd.ErrConflict
 	}
@@ -106,7 +106,7 @@ func (s *sqlChatArchiveStore) Begin(ctx context.Context, candidate chatarchivecm
 	}
 	candidate.Outcome = chatarchivecmd.StatusPending
 	body, _ := json.Marshal(candidate)
-	_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_archive_lifecycle_intents(token,channel_type,address_key,outcome,record_json) VALUES(?,?,?,?,?)`), candidate.Token, candidate.Session.Location.Channel, candidate.Session.Location.AddressKey, candidate.Outcome, string(body))
+	_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_archive_lifecycle_intents(token,integration_id,channel_type,address_key,outcome,record_json) VALUES(?,?,?,?,?,?)`), candidate.Token, candidate.Session.Location.IntegrationID, candidate.Session.Location.Channel, candidate.Session.Location.AddressKey, candidate.Outcome, string(body))
 	if err != nil {
 		return chatarchivecmd.Intent{}, archiveError(ctx, err)
 	}
@@ -167,7 +167,7 @@ func (s *sqlChatArchiveStore) writeSession(ctx context.Context, tx *sql.Tx, rec 
 	raw, _ := json.Marshal(rec)
 	var err error
 	if insert {
-		_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_archive_sessions(archive_id,channel_type,address_key,status,observed_at,record_json) VALUES(?,?,?,?,?,?)`), rec.ID, rec.Location.Channel, rec.Location.AddressKey, rec.Status, archiveTime(rec.ObservedAt), string(raw))
+		_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_archive_sessions(archive_id,integration_id,channel_type,address_key,status,observed_at,record_json) VALUES(?,?,?,?,?,?,?)`), rec.ID, rec.Location.IntegrationID, rec.Location.Channel, rec.Location.AddressKey, rec.Status, archiveTime(rec.ObservedAt), string(raw))
 	} else {
 		_, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_archive_sessions SET status = ?, observed_at = ?, record_json = ? WHERE archive_id = ?`), rec.Status, archiveTime(rec.ObservedAt), string(raw), rec.ID)
 	}
@@ -234,7 +234,7 @@ func (s *sqlChatArchiveStore) Activate(ctx context.Context, token string, live *
 		}
 	}
 	if live != nil {
-		if live.SessionID != rec.StableID || live.ChannelType != rec.Location.Channel || live.AddressKey != rec.Location.AddressKey || live.AddressJSON == "" {
+		if live.IntegrationID != rec.Location.IntegrationID || live.SessionID != rec.StableID || live.ChannelType != rec.Location.Channel || live.AddressKey != rec.Location.AddressKey || live.AddressJSON == "" {
 			return rec, chatarchivecmd.ErrInvalid
 		}
 		bound := *live
@@ -267,7 +267,8 @@ func (s *sqlChatArchiveStore) Activate(ctx context.Context, token string, live *
 }
 
 func sameArchiveLocation(left, right chatarchivecmd.Session) bool {
-	return left.Location.Channel == right.Location.Channel &&
+	return left.Location.IntegrationID == right.Location.IntegrationID &&
+		left.Location.Channel == right.Location.Channel &&
 		left.Location.AddressKey == right.Location.AddressKey &&
 		left.Location.Locator == right.Location.Locator
 }
@@ -281,9 +282,12 @@ func (s *sqlChatArchiveStore) upsertLive(ctx context.Context, tx *sql.Tx, r Sess
 	if err != nil {
 		return chatarchivecmd.ErrInvalid
 	}
-	_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_session_metadata(session_id,user_id,chat_id,topic_id,channel_type,address_key,address_json,agent_name,workspace_dir,branch_name,runtime_snapshot_id,provider_binding_json,archive_id,runtime_generation,effective_model,runtime_outcome,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET user_id=excluded.user_id,chat_id=excluded.chat_id,topic_id=excluded.topic_id,channel_type=excluded.channel_type,address_key=excluded.address_key,address_json=excluded.address_json,agent_name=excluded.agent_name,workspace_dir=excluded.workspace_dir,branch_name=excluded.branch_name,runtime_snapshot_id=excluded.runtime_snapshot_id,provider_binding_json=excluded.provider_binding_json,archive_id=excluded.archive_id,runtime_generation=excluded.runtime_generation,effective_model=excluded.effective_model,runtime_outcome=excluded.runtime_outcome,status=excluded.status,updated_at=excluded.updated_at`), r.SessionID, r.UserID, chat, topic, r.ChannelType, r.AddressKey, r.AddressJSON, r.AgentName, r.WorkspaceDir, r.BranchName, r.RuntimeSnapshotID, nullableSessionMetadata(strings.TrimSpace(r.ProviderBindingJSON)), r.ArchiveID, runtimeGeneration, r.EffectiveModel, r.RuntimeOutcome, r.Status, archiveTime(time.Now()))
+	result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_session_metadata(integration_id,session_id,user_id,chat_id,topic_id,channel_type,address_key,address_json,agent_name,workspace_dir,branch_name,runtime_snapshot_id,provider_binding_json,archive_id,runtime_generation,effective_model,runtime_outcome,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET user_id=excluded.user_id,chat_id=excluded.chat_id,topic_id=excluded.topic_id,channel_type=excluded.channel_type,address_key=excluded.address_key,address_json=excluded.address_json,agent_name=excluded.agent_name,workspace_dir=excluded.workspace_dir,branch_name=excluded.branch_name,runtime_snapshot_id=excluded.runtime_snapshot_id,provider_binding_json=excluded.provider_binding_json,archive_id=excluded.archive_id,runtime_generation=excluded.runtime_generation,effective_model=excluded.effective_model,runtime_outcome=excluded.runtime_outcome,status=excluded.status,updated_at=excluded.updated_at WHERE balda_session_metadata.integration_id = excluded.integration_id`), r.IntegrationID, r.SessionID, r.UserID, chat, topic, r.ChannelType, r.AddressKey, r.AddressJSON, r.AgentName, r.WorkspaceDir, r.BranchName, r.RuntimeSnapshotID, nullableSessionMetadata(strings.TrimSpace(r.ProviderBindingJSON)), r.ArchiveID, runtimeGeneration, r.EffectiveModel, r.RuntimeOutcome, r.Status, archiveTime(time.Now()))
 	if err != nil {
 		return archiveError(ctx, err)
+	}
+	if checkSessionOwner(result) != nil {
+		return chatarchivecmd.ErrConflict
 	}
 	return nil
 }
@@ -366,10 +370,10 @@ func (s *sqlChatArchiveStore) Complete(ctx context.Context, token, outcome strin
 	return nil
 }
 
-func (s *sqlChatArchiveStore) Pending(ctx context.Context, channel, address string) (chatarchivecmd.Intent, error) {
+func (s *sqlChatArchiveStore) Pending(ctx context.Context, integrationID, channel, address string) (chatarchivecmd.Intent, error) {
 	var raw string
 	var i chatarchivecmd.Intent
-	err := s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT record_json FROM balda_archive_lifecycle_intents WHERE channel_type = ? AND address_key = ? AND outcome IN ('pending','uncertain')`), channel, address).Scan(&raw)
+	err := s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT record_json FROM balda_archive_lifecycle_intents WHERE integration_id = ? AND channel_type = ? AND address_key = ? AND outcome IN ('pending','uncertain')`), integrationID, channel, address).Scan(&raw)
 	if err != nil {
 		return i, archiveError(ctx, err)
 	}
@@ -501,7 +505,7 @@ func (s *sqlChatArchiveStore) record(ctx context.Context, m chatarchivecmd.Messa
 			if err != nil {
 				return m, err
 			}
-			if rec.Location.Channel != location.Channel || rec.Location.AddressKey != location.AddressKey || rec.Location.Locator != location.Locator {
+			if rec.Location.IntegrationID != location.IntegrationID || rec.Location.Channel != location.Channel || rec.Location.AddressKey != location.AddressKey || rec.Location.Locator != location.Locator {
 				return m, chatarchivecmd.ErrConflict
 			}
 		}
@@ -531,7 +535,7 @@ func (s *sqlChatArchiveStore) record(ctx context.Context, m chatarchivecmd.Messa
 		return m, archiveError(ctx, err)
 	}
 	if location != nil {
-		if rec.Location.Channel != location.Channel || rec.Location.AddressKey != location.AddressKey || rec.Location.Locator != location.Locator {
+		if rec.Location.IntegrationID != location.IntegrationID || rec.Location.Channel != location.Channel || rec.Location.AddressKey != location.AddressKey || rec.Location.Locator != location.Locator {
 			return m, chatarchivecmd.ErrConflict
 		}
 		fillUnknown := func(current *string, incoming string) {
@@ -619,7 +623,7 @@ func (s *sqlChatArchiveStore) Messages(ctx context.Context, id string, before in
 
 // sameArchiveIdentity fences lifecycle operations to one existing runtime epoch.
 func sameArchiveIdentity(a, b chatarchivecmd.Session) bool {
-	return a.ID == b.ID && a.StableID == b.StableID && a.RuntimeID == b.RuntimeID && a.Persistence == b.Persistence && (a.Persistence != chatarchivecmd.PersistenceMemory || a.BootID == b.BootID) && a.Location.Channel == b.Location.Channel && a.Location.AddressKey == b.Location.AddressKey && a.Location.Locator == b.Location.Locator
+	return a.ID == b.ID && a.StableID == b.StableID && a.RuntimeID == b.RuntimeID && a.Persistence == b.Persistence && (a.Persistence != chatarchivecmd.PersistenceMemory || a.BootID == b.BootID) && sameArchiveLocation(a, b)
 }
 
 func liveFingerprint(live *SessionRecord, id string) string {
@@ -678,7 +682,7 @@ func (s *sqlChatArchiveStore) ReconcileMemory(ctx context.Context, bootID string
 		}
 		// Resolve the location's pending operation only if it belongs to that epoch.
 		var raw string
-		err := tx.QueryRowContext(ctx, s.users.bind(`SELECT record_json FROM balda_archive_lifecycle_intents WHERE channel_type=? AND address_key=? AND outcome IN ('pending','uncertain')`), rec.Location.Channel, rec.Location.AddressKey).Scan(&raw)
+		err := tx.QueryRowContext(ctx, s.users.bind(`SELECT record_json FROM balda_archive_lifecycle_intents WHERE integration_id = ? AND channel_type=? AND address_key=? AND outcome IN ('pending','uncertain')`), rec.Location.IntegrationID, rec.Location.Channel, rec.Location.AddressKey).Scan(&raw)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}

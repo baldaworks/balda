@@ -48,6 +48,20 @@ binds the ports. SQL, HTTP, SDKs and YAML stay outside both packages.
 
 ### Session runtime
 
+A managed address consists of the integration UUID, channel type and exact
+address key. The public locator reference still contains only the channel
+type and address key. Pass the complete `deliverycmd.Locator` through chat,
+command, execution and delivery boundaries. Rebuilding it from the public
+reference loses the selected connection.
+
+`session.Manager.ResolveLocator` looks up the persisted address before
+publication. Existing records keep their session IDs. New managed addresses
+use the integration UUID as the namespace for a deterministic session ID.
+The dispatcher queues and cancels work by that resolved ID. Unresolved
+archive operations use the full address, so two bots can open the same topic
+independently. An empty integration ID identifies data awaiting the one-time
+import and retains its original address and queue keys.
+
 This zone owns the meaning of a live Balda session:
 
 - locating a session;

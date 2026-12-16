@@ -74,9 +74,10 @@ func buildActivationFromReceipt(
 	warnings []sessioncmd.WarningCode,
 ) (*sessioncmd.Activation, error) {
 	activation := &sessioncmd.Activation{
-		Kind:      kind,
-		SessionID: topic.GetSessionID(),
-		Label:     strings.TrimSpace(topic.GetAgentName()),
+		IntegrationID: topic.locator.IntegrationID,
+		Kind:          kind,
+		SessionID:     topic.GetSessionID(),
+		Label:         strings.TrimSpace(topic.GetAgentName()),
 		Runtime: sessioncmd.RuntimeSummary{
 			PublicRuntimeMetadata: metadata.Clone(),
 			EffectiveModel:        strings.TrimSpace(effectiveModel),
