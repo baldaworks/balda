@@ -13,7 +13,7 @@ import (
 
 var _ usercmd.InvitationStore = (*sqlUserStore)(nil)
 
-const invitationColumns = `invitation_id, user_id, channel_type, integration_key, token_digest,
+const invitationColumns = `invitation_id, user_id, channel_type, integration_id, integration_key, token_digest,
 COALESCE(issued_by, 'service-account:' || issued_by_service_account), created_at, expires_at, consumed_at, revoked_at, revocation_reason, version`
 
 type invitationUser struct {
@@ -99,7 +99,10 @@ func (s *sqlUserStore) IssueBindingInvitation(ctx context.Context, change usercm
 	if target.version != change.ExpectedUserVersion {
 		return usercmd.ErrConflict
 	}
-	current, found, err := s.loadInvitation(ctx, tx, `user_id = ? AND channel_type = ? AND integration_key = ? AND consumed_at = '' AND revoked_at = ''`, true, i.UserID, i.Integration.ChannelType, i.Integration.Key)
+	if err := s.checkBindingInstance(ctx, tx, i.Integration); err != nil {
+		return err
+	}
+	current, found, err := s.loadInvitation(ctx, tx, `user_id = ? AND channel_type = ? AND integration_id = ? AND integration_key = ? AND consumed_at = '' AND revoked_at = ''`, true, i.UserID, i.Integration.ChannelType, i.Integration.IntegrationID, i.Integration.Key)
 	if err != nil {
 		return err
 	}
@@ -118,8 +121,8 @@ func (s *sqlUserStore) IssueBindingInvitation(ctx context.Context, change usercm
 		issuedByServiceAccount = strings.TrimPrefix(i.IssuedBy, "service-account:")
 	}
 	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO balda_binding_invitations
-        (invitation_id, user_id, channel_type, integration_key, token_digest, issued_by, issued_by_service_account, created_at, expires_at, version)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), i.ID, i.UserID, i.Integration.ChannelType, i.Integration.Key,
+        (invitation_id, user_id, channel_type, integration_id, integration_key, token_digest, issued_by, issued_by_service_account, created_at, expires_at, version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), i.ID, i.UserID, i.Integration.ChannelType, i.Integration.IntegrationID, i.Integration.Key,
 		i.TokenDigest, issuedBy, issuedByServiceAccount, formatUserTime(i.CreatedAt), formatUserTime(i.ExpiresAt), i.Version); err != nil {
 		return s.mutationError("insert invitation", err)
 	}
@@ -207,25 +210,30 @@ func (s *sqlUserStore) ConsumeBindingInvitation(ctx context.Context, change user
 	if !found || !i.ConsumedAt.IsZero() || !i.RevokedAt.IsZero() || !change.ConsumedAt.Before(i.ExpiresAt) {
 		return "", usercmd.ErrBindingInvitationUnavailable
 	}
-	if i.Integration != change.Integration {
+	if i.Integration != change.Integration || change.Binding.IntegrationID != i.Integration.IntegrationID {
 		return "", usercmd.ErrBindingInvitationScope
 	}
 	if user.status != usercmd.StatusActive {
 		return "", usercmd.ErrAuthenticationDisabled
 	}
-	var count int
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM balda_user_bindings WHERE channel_type = ? AND principal = ?`), change.Binding.ChannelType, change.Binding.Principal).Scan(&count); err != nil {
-		return "", s.wrapError("check invitation principal", err)
-	}
-	if count != 0 {
-		return "", usercmd.ErrBindingPrincipalInUse
+	if err := s.checkBindingInstance(ctx, tx, i.Integration); err != nil {
+		return "", err
 	}
 	b := change.Binding
-	if _, err := tx.ExecContext(ctx, s.bind(`INSERT INTO balda_user_bindings
-        (binding_id, user_id, channel_type, principal, display_name, provider_username, provider_first_name, provenance, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`), b.ID, i.UserID, b.ChannelType, b.Principal, b.DisplayName,
-		b.ProviderUsername, b.ProviderFirstName, b.Provenance, formatUserTime(change.ConsumedAt), formatUserTime(change.ConsumedAt)); err != nil {
+	if err := s.claimSubject(ctx, tx, i.UserID, b); err != nil {
+		return "", err
+	}
+	result, err := tx.ExecContext(ctx, s.bind(`INSERT INTO balda_user_bindings
+        (binding_id, user_id, integration_id, subject_scope, channel_type, principal, display_name, provider_username, provider_first_name, provenance, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(channel_type, integration_id, principal) DO NOTHING`), b.ID, i.UserID, b.IntegrationID, b.SubjectScope, b.ChannelType, b.Principal, b.DisplayName,
+		b.ProviderUsername, b.ProviderFirstName, b.Provenance, formatUserTime(change.ConsumedAt), formatUserTime(change.ConsumedAt))
+	if err != nil {
 		return "", s.mutationError("attach invitation binding", err)
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return "", s.wrapError("check invitation binding", err)
+	} else if n != 1 {
+		return "", usercmd.ErrBindingPrincipalInUse
 	}
 	if err := s.advanceBindingUserVersion(ctx, tx, i.UserID, user.version, change.ConsumedAt); err != nil {
 		return "", err
@@ -279,7 +287,7 @@ func (s *sqlUserStore) loadInvitation(ctx context.Context, q userQueryer, predic
 func scanInvitation(row interface{ Scan(dest ...any) error }) (usercmd.BindingInvitation, error) {
 	var i usercmd.BindingInvitation
 	var created, expires, consumed, revoked string
-	if err := row.Scan(&i.ID, &i.UserID, &i.Integration.ChannelType, &i.Integration.Key, &i.TokenDigest,
+	if err := row.Scan(&i.ID, &i.UserID, &i.Integration.ChannelType, &i.Integration.IntegrationID, &i.Integration.Key, &i.TokenDigest,
 		&i.IssuedBy, &created, &expires, &consumed, &revoked, &i.RevocationReason, &i.Version); err != nil {
 		return i, err
 	}

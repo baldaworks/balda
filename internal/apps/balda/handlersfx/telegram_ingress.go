@@ -159,7 +159,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 	if authpayload.Contains(messageCtx.Text) {
 		if h.bindings != nil && h.bindingChannels != nil && messageCtx.IsDM {
 			payload, exact := authpayload.Parse(messageCtx.Text)
-			info, available := h.bindingChannels.Get("telegram")
+			info, available := h.bindingChannels.Get(telegramBindingSelector(messageCtx.Locator))
 			if exact && available && info.Integration.Key != "" {
 				_, err := h.bindings.Consume(ctx, usercmd.BindingProof{Payload: payload, Integration: info.Integration, Principal: strconv.FormatInt(messageCtx.UserID, 10), Direct: messageCtx.IsDM, Locator: messageCtx.Locator, DisplayName: messageCtx.FirstName, ProviderUsername: messageCtx.Username, ProviderFirstName: messageCtx.FirstName, Provenance: "chat_id=" + strconv.FormatInt(messageCtx.ChatID, 10)})
 				reply := "Account connected. Refresh bindings in Backoffice."
@@ -182,7 +182,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 			Msg("ignored inbound telegram message")
 		return nil
 	}
-	allowed, err := h.accessCollaboratorScope(ctx, messageCtx.UserID)
+	allowed, err := h.accessCollaboratorScope(ctx, messageCtx.UserID, messageCtx.Locator)
 	if err != nil {
 		return err
 	}
@@ -264,7 +264,7 @@ func (h *telegramInboundHandler) HandleCallback(ctx context.Context, callback ba
 	if h.questionService == nil || h.ownerStore == nil || h.collaboratorStore == nil {
 		return h.channel.AnswerQuestionCallback(ctx, callback.CallbackQueryID, "This request is unavailable.", true)
 	}
-	if !h.canAccessCollaboratorScope(ctx, callback.UserID) {
+	if !h.canAccessCollaboratorScope(ctx, callback.UserID, callback.Locator) {
 		return h.channel.AnswerQuestionCallback(ctx, callback.CallbackQueryID, "You cannot answer this request.", true)
 	}
 	receivedAt := time.Now()
@@ -388,12 +388,16 @@ func (h *telegramInboundHandler) handleQuestionReply(ctx context.Context, messag
 	return true, nil
 }
 
-func (h *telegramInboundHandler) canAccessCollaboratorScope(ctx context.Context, userID int64) bool {
-	allowed, err := h.accessCollaboratorScope(ctx, userID)
+func (h *telegramInboundHandler) canAccessCollaboratorScope(ctx context.Context, userID int64, locator deliverycmd.Locator) bool {
+	allowed, err := h.accessCollaboratorScope(ctx, userID, locator)
 	return err == nil && allowed
 }
 
-func (h *telegramInboundHandler) accessCollaboratorScope(ctx context.Context, userID int64) (bool, error) {
+func (h *telegramInboundHandler) accessCollaboratorScope(ctx context.Context, userID int64, locator deliverycmd.Locator) (bool, error) {
+	if locator.IntegrationID != "" {
+		access, err := h.ownerStore.AccessForIntegration(ctx, locator, strconv.FormatInt(userID, 10))
+		return access.Owner || access.Collaborator, err
+	}
 	if h.ownerStore != nil && h.ownerStore.IsOwner(userID) {
 		return true, nil
 	}
@@ -429,7 +433,7 @@ func (h *telegramInboundHandler) authorizeTelegramInbound(ctx context.Context, i
 	if err != nil {
 		return ingressapp.Authorization{Reason: ingressapp.ReasonUnauthorized}, nil
 	}
-	allowed, err := h.accessCollaboratorScope(ctx, userID)
+	allowed, err := h.accessCollaboratorScope(ctx, userID, deliverycmd.Locator{IntegrationID: inbound.IntegrationID, ChannelType: inbound.ChannelType})
 	if err != nil {
 		return ingressapp.Authorization{}, err
 	}

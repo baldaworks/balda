@@ -130,3 +130,31 @@ func TestDestinationStore_Validation(t *testing.T) {
 		t.Fatal("expected error on channel mismatch, got nil")
 	}
 }
+
+func TestRoleDestinationsKeepIntegrationAfterReload(t *testing.T) {
+	kv := newMemoryOwnerKV()
+	s, err := NewDestinationStore(kv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"a", "b"} {
+		loc, err := deliverycmd.NewLocator("telegram", "123:0", `{"chat_id":123}`, "session-"+id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		loc.IntegrationID = id
+		if err := s.RegisterDestination(t.Context(), deliverycmd.DestinationRecord{
+			Locator: loc, ChannelType: "telegram", Roles: []string{deliverycmd.RoleOwner}, Principal: "telegram:123",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reopened, err := NewDestinationStore(kv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := reopened.GetDestinationsByRole(t.Context(), deliverycmd.RoleOwner)
+	if err != nil || len(got) != 2 || got[0].Locator.IntegrationID != "a" || got[1].Locator.IntegrationID != "b" {
+		t.Fatalf("destinations = %+v, %v", got, err)
+	}
+}

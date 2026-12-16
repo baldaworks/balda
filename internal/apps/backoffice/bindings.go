@@ -15,6 +15,7 @@ type BindingInvitations interface {
 
 // BindingChannels reads or retries identity from configured transport adapters.
 type BindingChannels interface {
+	List() []usercmd.BindingChannel
 	Get(channel string) (usercmd.BindingChannel, bool)
 	Refresh(ctx context.Context, channel string) (usercmd.BindingChannel, error)
 }

@@ -12,7 +12,14 @@ func (h *telegramInboundHandler) activateBoundPrimary(ctx context.Context, userI
 	if h.ownerStore == nil {
 		return
 	}
-	primary, err := h.ownerStore.IsPrimaryOwnerSubject(ctx, "telegram:"+strconv.FormatInt(userID, 10))
+	var primary bool
+	var err error
+	if locator.IntegrationID != "" {
+		access, lookupErr := h.ownerStore.AccessForIntegration(ctx, locator, strconv.FormatInt(userID, 10))
+		primary, err = access.Primary, lookupErr
+	} else {
+		primary, err = h.ownerStore.IsPrimaryOwnerSubject(ctx, "telegram:"+strconv.FormatInt(userID, 10))
+	}
 	if err != nil {
 		h.logger.Warn().Err(err).Msg("could not check primary session activation")
 		return
@@ -29,4 +36,11 @@ func (h *telegramInboundHandler) activateBoundPrimary(ctx context.Context, userI
 	if err := h.ActivateOwner(ctx, userID, locator); err != nil {
 		h.logger.Warn().Err(err).Msg("account connected but primary session activation failed")
 	}
+}
+
+func telegramBindingSelector(locator deliverycmd.Locator) string {
+	if locator.IntegrationID != "" {
+		return locator.IntegrationID
+	}
+	return telegramref.ChannelType
 }

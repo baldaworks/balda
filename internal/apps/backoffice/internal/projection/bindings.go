@@ -51,7 +51,7 @@ type BindingForm struct {
 func ProjectBindingForm(info usercmd.BindingChannel, user usercmd.User, csrf string, pending []usercmd.BindingInvitation, now time.Time) BindingForm {
 	form := BindingForm{ChannelType: info.Integration.ChannelType, Integration: info.Integration, UserID: user.ID, UserVersion: user.Version, CSRFToken: csrf, BotName: info.Name, BotUsername: info.BotUsername, Endpoint: channelURL(info.Integration.ChannelType, info.Endpoint), Ready: info.Integration.Key != "", Disabled: user.Status != usercmd.StatusActive, CommandsEnabled: info.CommandsEnabled}
 	for _, invitation := range pending {
-		if invitation.Integration.ChannelType != form.ChannelType {
+		if invitation.Integration.ChannelType != form.ChannelType || invitation.Integration.IntegrationID != info.Integration.IntegrationID {
 			continue
 		}
 		item := BindingInvitationView{ID: invitation.ID, Version: invitation.Version, ExpiresAt: invitation.ExpiresAt, Expired: !now.Before(invitation.ExpiresAt), Current: invitation.Integration == info.Integration}

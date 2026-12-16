@@ -45,6 +45,7 @@ var requiredBaldaStateTables = []string{
 	"balda_users",
 	"balda_core_service_accounts",
 	"balda_user_bindings",
+	"balda_binding_subjects",
 	"balda_user_binding_claims",
 	"balda_backoffice_sessions",
 	"balda_backoffice_refresh_tokens",

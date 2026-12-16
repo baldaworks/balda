@@ -9,8 +9,18 @@ import (
 
 // BindingIntegration identifies one configured transport instance.
 type BindingIntegration struct {
-	ChannelType string
-	Key         string
+	IntegrationID string
+	ChannelType   string
+	Key           string
+}
+
+// Selector identifies an invitation option. A configured single-channel
+// transport keeps its original selector until the integration is imported.
+func (i BindingIntegration) Selector() string {
+	if i.IntegrationID != "" {
+		return i.IntegrationID
+	}
+	return i.ChannelType
 }
 
 // BindingChannel is safe configured or verified metadata for one binding interface.

@@ -85,7 +85,7 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 			return nil
 		}
 		payload, exact := authpayload.Parse(args)
-		info, available := h.bindingChannels.Get("telegram")
+		info, available := h.bindingChannels.Get(telegramBindingSelector(locator))
 		if !exact || !available || info.Integration.Key == "" || event.Message.From == nil {
 			return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, "Could not connect this account. Copy the complete invitation from Backoffice and try again.")
 		}
@@ -103,7 +103,7 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 		}
 		return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, reply)
 	}
-	if args == "" && h.bindings != nil && h.inbound != nil && !h.inbound.canAccessCollaboratorScope(ctx, userID) {
+	if args == "" && h.bindings != nil && h.inbound != nil && !h.inbound.canAccessCollaboratorScope(ctx, userID, locator) {
 		return sendPlain(ctx, h.dispatcher, serverActorAddress, locator, "Open Backoffice Access, select your user and create a Telegram invitation. Open its bot link or send the invitation payload here.")
 	}
 
@@ -116,7 +116,19 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 		return nil
 	}
 
-	isOwner := h.ownerStore != nil && h.ownerStore.IsOwner(userID)
+	var isOwner bool
+	if locator.IntegrationID != "" {
+		access, err := h.ownerStore.AccessForIntegration(ctx, locator, strconv.FormatInt(userID, 10))
+		if err != nil {
+			return err
+		}
+		if !access.Owner && !access.Collaborator {
+			return nil
+		}
+		isOwner = access.Owner
+	} else {
+		isOwner = h.ownerStore != nil && h.ownerStore.IsOwner(userID)
+	}
 	if isOwner && event.Message.From != nil {
 		username := ""
 		if event.Message.From.Username != nil {
@@ -204,13 +216,25 @@ func (h *telegramCommandHandler) onCommand(ctx context.Context, event *events.Co
 	if h.commandIngress == nil {
 		return nil
 	}
-	allowed := h.canUseSessionCommand(ctx, commandCtx.UserID)
+	var allowed, isOwner bool
+	if commandCtx.Locator.IntegrationID != "" {
+		access, err := h.ownerStore.AccessForIntegration(ctx, commandCtx.Locator, strconv.FormatInt(commandCtx.UserID, 10))
+		if err != nil {
+			return err
+		}
+		allowed, isOwner = access.Owner || access.Collaborator, access.Owner
+		if !allowed {
+			return nil
+		}
+	} else {
+		allowed = h.canUseSessionCommand(ctx, commandCtx.UserID)
+		isOwner = h.ownerStore != nil && h.ownerStore.IsOwner(commandCtx.UserID)
+	}
 	if allowed {
 		if err := h.telegramProfiles.Refresh(ctx, commandCtx.UserID, commandCtx.Username, commandCtx.FirstName); err != nil {
 			h.logger.Warn().Err(err).Int64("user_id", commandCtx.UserID).Msg("failed to refresh telegram binding profile")
 		}
 	}
-	isOwner := h.ownerStore != nil && h.ownerStore.IsOwner(commandCtx.UserID)
 	return h.commandIngress.PublishCommand(ctx, commandcmd.Request{
 		InvocationID: fmt.Sprintf("telegram:command:%d:%d", commandCtx.ChatID, commandCtx.MessageID),
 		Payload: commandcmd.Payload{

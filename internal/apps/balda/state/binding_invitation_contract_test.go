@@ -13,14 +13,16 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/users"
 	"github.com/google/uuid"
 )
 
-func checkBindingInvitations(t *testing.T, open contractOpener) {
+func checkBindingInvitations(t *testing.T, factory func(*testing.T) contractOpener) {
 	fixture := func(t *testing.T) (Provider, *auth.BindingInvitations, usercmd.User) {
 		t.Helper()
-		p := newContractProvider(t, open)
+		p := newContractProvider(t, factory(t))
 		t.Cleanup(func() { closeContractProvider(t, p) })
 		now := time.Now().UTC()
 		targetID := uuid.NewString()
@@ -51,8 +53,150 @@ func checkBindingInvitations(t *testing.T, open contractOpener) {
 	}
 	proof := func(i usercmd.IssuedBindingInvitation, principal string) usercmd.BindingProof {
 		return usercmd.BindingProof{Payload: i.Payload, Integration: i.Invitation.Integration, Principal: principal, Direct: true,
-			Locator: deliverycmd.Locator{ChannelType: i.Invitation.Integration.ChannelType, AddressKey: "direct-address", SessionID: "session"}}
+			Locator: deliverycmd.Locator{IntegrationID: i.Invitation.Integration.IntegrationID, ChannelType: i.Invitation.Integration.ChannelType, AddressKey: "direct-address", SessionID: "session"}}
 	}
+	t.Run("original rights only on imported bot", func(t *testing.T) {
+		p, s, target := fixture(t)
+		ctx := t.Context()
+		old := issue(t, s, target, usercmd.BindingIntegration{ChannelType: "telegram", Key: "11"}, false)
+		if _, err := s.Consume(ctx, proof(old, "101")); err != nil {
+			t.Fatal(err)
+		}
+		first, second := uuid.NewString(), uuid.NewString()
+		for _, record := range []integrationcmd.Record{
+			{Revision: integrationcmd.Revision{ID: integrationcmd.ID(first), Version: 1}, ChannelType: "telegram", DisplayName: "old", AccountKey: "11", SettingsJSON: "{}", Enabled: true},
+			{Revision: integrationcmd.Revision{ID: integrationcmd.ID(second), Version: 1}, ChannelType: "telegram", DisplayName: "new", AccountKey: "22", SettingsJSON: "{}", Enabled: true},
+		} {
+			if err := p.Integrations().Create(ctx, record, nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+		store := p.Users().(*sqlUserStore)
+		if _, err := store.db.ExecContext(ctx, store.bind(`INSERT INTO balda_integration_origins(channel_type,integration_id) VALUES ('telegram',?)`), first); err != nil {
+			t.Fatal(err)
+		}
+		if got, found, err := store.GetUserByIntegration(ctx, first, "telegram", "101"); err != nil || !found || got.ID != target.ID || got.Role != target.Role {
+			t.Fatalf("imported user = %+v, %v", got, err)
+		}
+		if _, found, err := store.GetUserByIntegration(ctx, second, "telegram", "101"); err != nil || found {
+			t.Fatalf("second bot inherited access: %t, %v", found, err)
+		}
+		if _, found, err := store.GetUserByBinding(ctx, "telegram", "101"); err != nil || found {
+			t.Fatalf("unscoped access: %t, %v", found, err)
+		}
+	})
+	t.Run("scoped operator and owner on different servers", func(t *testing.T) {
+		ctx := t.Context()
+		p, s, target := fixture(t)
+		adminID := target.ID + "-issuer"
+		owners, err := auth.NewCanonicalOwnerStore(p.Users())
+		if err != nil {
+			t.Fatal(err)
+		}
+		newBot := func(key string) usercmd.BindingIntegration {
+			t.Helper()
+			i := usercmd.BindingIntegration{IntegrationID: uuid.NewString(), ChannelType: "zulip", Key: key}
+			if err := p.Integrations().Create(ctx, integrationcmd.Record{
+				Revision:    integrationcmd.Revision{ID: integrationcmd.ID(i.IntegrationID), Version: 1},
+				DisplayName: "test", ChannelType: i.ChannelType, AccountKey: key, SettingsJSON: "{}", Enabled: true,
+			}, nil); err != nil {
+				t.Fatal(err)
+			}
+			return i
+		}
+		first := newBot("https://one.example#111")
+		second := newBot("https://one.example#222")
+		other := newBot("https://two.example#111")
+		check := func(i usercmd.BindingIntegration, want string) {
+			t.Helper()
+			loc := deliverycmd.Locator{IntegrationID: i.IntegrationID, ChannelType: i.ChannelType}
+			got, err := owners.AccessForIntegration(ctx, loc, "101")
+			if err != nil || got.UserID != want || got.Owner != (want == adminID) || got.Collaborator != (want == target.ID) {
+				t.Fatalf("rights for %q = %+v, %v", i.Key, got, err)
+			}
+		}
+		invite := issue(t, s, target, first, false)
+		wrong := proof(invite, "101")
+		wrong.Locator.IntegrationID = second.IntegrationID
+		if _, err := s.Consume(ctx, wrong); !errors.Is(err, usercmd.ErrBindingInvitationScope) {
+			t.Fatalf("wrong locator = %v", err)
+		}
+		wrong.Integration = second
+		if _, err := s.Consume(ctx, wrong); !errors.Is(err, usercmd.ErrBindingInvitationScope) {
+			t.Fatalf("wrong connection = %v", err)
+		}
+		if id, err := s.Consume(ctx, proof(invite, "101")); err != nil || id != target.ID {
+			t.Fatalf("first binding = %q, %v", id, err)
+		}
+		check(first, target.ID)
+		check(second, "")
+		check(other, "")
+		issueAdmin := func(i usercmd.BindingIntegration) usercmd.IssuedBindingInvitation {
+			t.Helper()
+			admin, _, err := p.Users().GetUser(ctx, adminID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			token, err := s.Issue(ctx, usercmd.InvitationActor{UserID: adminID, SessionID: "browser-family"}, adminID, admin.Version, i, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return token
+		}
+		if _, err := s.Consume(ctx, proof(issueAdmin(second), "101")); !errors.Is(err, usercmd.ErrBindingPrincipalInUse) {
+			t.Fatalf("same service subject changed user: %v", err)
+		}
+		if _, err := s.Consume(ctx, proof(issueAdmin(other), "101")); err != nil {
+			t.Fatal(err)
+		}
+		check(other, adminID)
+		check(second, "")
+		if !owners.HasOwner() || owners.IsOwnerSubject(auth.ZulipSubject(101)) {
+			t.Fatal("owner lost or projected to a global subject")
+		}
+		bound, _, err := p.Users().GetUser(ctx, target.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Consume(ctx, proof(issue(t, s, bound, second, false), "101")); err != nil {
+			t.Fatal(err)
+		}
+		check(first, target.ID)
+		check(second, target.ID)
+		bound, _, err = p.Users().GetUser(ctx, target.ID)
+		if err != nil || len(bound.Bindings) != 2 || users.ValidateUser(bound) != nil || bound.Role != usercmd.RoleOperator {
+			t.Fatalf("two explicit grants for one user = %+v, %v", bound, err)
+		}
+		pending := issue(t, s, bound, second, false)
+		if _, err := p.Integrations().SetEnabled(ctx, integrationcmd.SetEnabled{Expected: integrationcmd.Revision{ID: integrationcmd.ID(second.IntegrationID), Version: 1}}); err != nil {
+			t.Fatal(err)
+		}
+		check(second, "")
+		check(first, target.ID)
+		check(other, adminID)
+		if _, err := s.Consume(ctx, proof(pending, "102")); !errors.Is(err, usercmd.ErrBindingInvitationScope) {
+			t.Fatalf("consumed while disabled: %v", err)
+		}
+		for _, b := range bound.Bindings {
+			if b.IntegrationID == second.IntegrationID {
+				audit := contractAudit(uuid.NewString(), usercmd.AuditActionBindingDetached, b.ID, time.Now().UTC())
+				if err := p.Users().DeleteBinding(ctx, bound.ID, b.ID, bound.Version, audit); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if _, err := p.Integrations().SetEnabled(ctx, integrationcmd.SetEnabled{
+			Expected: integrationcmd.Revision{ID: integrationcmd.ID(second.IntegrationID), Version: 2}, Enabled: true,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		check(first, target.ID)
+		check(second, "")
+		check(other, adminID)
+		if _, err := s.Consume(ctx, proof(pending, "102")); err != nil {
+			t.Fatalf("disabled attempt burned the proof: %v", err)
+		}
+	})
 	t.Run("selected operator and four integrations", func(t *testing.T) {
 		p, s, target := fixture(t)
 		for _, channel := range []struct{ name, principal string }{{"telegram", "101"}, {"slackagent", "T1:U1"}, {"zulip", "202"}, {"mattermost", "opaque-user"}} {

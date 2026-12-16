@@ -1,7 +1,6 @@
 package backoffice
 
 import (
-	"slices"
 	"testing"
 	"time"
 )
@@ -77,9 +76,6 @@ func TestProjectCapabilityCardsOmitsDisabledAndShowsOperationalSettings(t *testi
 				t.Fatalf("Slack endpoints = %+v", card.Endpoints)
 			}
 		}
-	}
-	if got := configuredBindingChannels(cfg); !slices.Equal(got, []string{"telegram", "slackagent", "mattermost"}) {
-		t.Fatalf("configured binding channels = %v", got)
 	}
 }
 

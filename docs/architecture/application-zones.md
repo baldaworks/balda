@@ -150,6 +150,21 @@ resolve the same partition. Replay and forget operate on the frozen scope.
 Deleting an integration leaves the original mapping in place. The portable
 memory packages have no dependency on transport registration or Balda state.
 
+### Transport access
+
+Roles belong to the canonical user. A verified principal belongs to a service
+scope (global for Telegram, workspace for Slack, server for Mattermost and
+Zulip). Each connection requires its own binding. Invitations carry the
+connection UUID and verified account key. Issuance and consumption check
+that identity under the same transaction as the invitation update. The
+runtime registry supplies live choices. A channel name is sufficient only
+when it identifies one connection.
+
+During upgrade, a previously unscoped grant can apply only to its recorded
+import owner. Managed commands use the capabilities established by ingress
+for the receiving integration. They cannot gain owner rights from an
+unrelated global transport ID.
+
 Do not mix feature behavior into this zone. It should express "who may do what"
 and "how operator actions settle", not product actor workflows.
 

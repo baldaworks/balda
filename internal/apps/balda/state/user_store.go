@@ -304,7 +304,9 @@ func (s *sqlUserStore) GetUserByNormalizedUsername(ctx context.Context, normaliz
 }
 
 func (s *sqlUserStore) GetUserByBinding(ctx context.Context, channelType, principal string) (usercmd.User, bool, error) {
-	return s.getUser(ctx, `EXISTS (SELECT 1 FROM balda_user_bindings b WHERE b.user_id = u.user_id AND b.channel_type = ? AND b.principal = ?)`, channelType, principal)
+	return s.getUser(ctx, `EXISTS (SELECT 1 FROM balda_user_bindings b WHERE b.user_id = u.user_id AND b.channel_type = ? AND b.principal = ?
+		AND b.integration_id = '' AND NOT EXISTS (SELECT 1 FROM balda_integration_imports)
+		AND NOT EXISTS (SELECT 1 FROM balda_integrations i WHERE i.channel_type = b.channel_type))`, channelType, principal)
 }
 
 func (s *sqlUserStore) getUser(ctx context.Context, predicate string, args ...any) (usercmd.User, bool, error) {
@@ -405,7 +407,7 @@ func (s *sqlUserStore) CreateBindingClaim(ctx context.Context, claim usercmd.Bin
 }
 
 func (s *sqlUserStore) AttachBinding(ctx context.Context, claimID string, binding usercmd.Binding, consumedAt time.Time, audit usercmd.AuditEvent) error {
-	if strings.TrimSpace(claimID) == "" || consumedAt.IsZero() || binding.UserID == "" || binding.ID == "" {
+	if binding.IntegrationID != "" || binding.SubjectScope != "" || strings.TrimSpace(claimID) == "" || consumedAt.IsZero() || binding.UserID == "" || binding.ID == "" {
 		return usercmd.ErrInvalid
 	}
 	if err := usercmd.ValidateAuditEvent(audit); err != nil {
@@ -416,6 +418,9 @@ func (s *sqlUserStore) AttachBinding(ctx context.Context, claimID string, bindin
 		return s.wrapError("begin attach binding", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := s.checkBindingInstance(ctx, tx, usercmd.BindingIntegration{ChannelType: binding.ChannelType}); err != nil {
+		return err
+	}
 	var userID, channelType, expiresAt, alreadyConsumed string
 	err = tx.QueryRowContext(ctx, s.bind(`
 		SELECT user_id, channel_type, expires_at, consumed_at
@@ -439,7 +444,7 @@ func (s *sqlUserStore) AttachBinding(ctx context.Context, claimID string, bindin
 	}
 	var count int
 	if err := tx.QueryRowContext(ctx, s.bind(`
-		SELECT COUNT(*) FROM balda_user_bindings WHERE channel_type = ? AND principal = ?`),
+		SELECT COUNT(*) FROM balda_user_bindings WHERE integration_id = '' AND channel_type = ? AND principal = ?`),
 		binding.ChannelType, binding.Principal).Scan(&count); err != nil {
 		return s.wrapError("check binding principal", err)
 	}
@@ -471,7 +476,7 @@ func (s *sqlUserStore) AttachBinding(ctx context.Context, claimID string, bindin
 }
 
 func (s *sqlUserStore) CreateManagedBinding(ctx context.Context, binding usercmd.Binding, expectedUserVersion uint64, audit usercmd.AuditEvent) error {
-	if binding.ID == "" || binding.UserID == "" || binding.ChannelType == "" || binding.Principal == "" ||
+	if binding.IntegrationID != "" || binding.SubjectScope != "" || binding.ID == "" || binding.UserID == "" || binding.ChannelType == "" || binding.Principal == "" ||
 		binding.CreatedAt.IsZero() || binding.UpdatedAt.IsZero() || expectedUserVersion == 0 {
 		return usercmd.ErrInvalid
 	}
@@ -483,6 +488,9 @@ func (s *sqlUserStore) CreateManagedBinding(ctx context.Context, binding usercmd
 		return s.wrapError("begin managed binding creation", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := s.checkBindingInstance(ctx, tx, usercmd.BindingIntegration{ChannelType: binding.ChannelType}); err != nil {
+		return err
+	}
 	if err := s.advanceBindingUserVersion(ctx, tx, binding.UserID, expectedUserVersion, binding.UpdatedAt); err != nil {
 		return err
 	}
@@ -536,6 +544,12 @@ func (s *sqlUserStore) DeleteBinding(ctx context.Context, userID, bindingID stri
 	} else if affected != 1 {
 		return usercmd.ErrConflict
 	}
+	if _, err := tx.ExecContext(ctx, s.bind(`DELETE FROM balda_binding_subjects WHERE user_id = ?
+		AND NOT EXISTS (SELECT 1 FROM balda_user_bindings b WHERE b.user_id = balda_binding_subjects.user_id
+		AND b.channel_type = balda_binding_subjects.channel_type AND b.subject_scope = balda_binding_subjects.subject_scope
+		AND b.principal = balda_binding_subjects.principal)`), userID); err != nil {
+		return s.wrapError("release detached subject", err)
+	}
 	if err := s.insertAudit(ctx, tx, audit); err != nil {
 		return err
 	}
@@ -566,7 +580,7 @@ func (s *sqlUserStore) UpdateTelegramBindingProfile(ctx context.Context, princip
 	}
 	result, err := s.db.ExecContext(ctx, s.bind(`
 		UPDATE balda_user_bindings SET provider_username = ?, provider_first_name = ?, updated_at = ?
-		WHERE channel_type = 'telegram' AND principal = ?
+		WHERE channel_type = 'telegram' AND principal = ? AND integration_id = ''
 			AND (provider_username <> ? OR provider_first_name <> ?)`),
 		username, firstName, formatUserTime(updatedAt), principal, username, firstName)
 	if err != nil {
@@ -1057,7 +1071,7 @@ const userSelectSQL = `
 		u.user_id, u.display_name, u.username, u.normalized_username, u.status, u.role,
 		u.credential_state, u.must_change, u.credential_version, u.is_primary, u.version,
 		u.created_at, u.updated_at,
-		b.binding_id, b.user_id, b.channel_type, b.principal, b.display_name, b.provider_username, b.provider_first_name,
+		b.binding_id, b.user_id, b.integration_id, b.subject_scope, b.channel_type, b.principal, b.display_name, b.provider_username, b.provider_first_name,
 		b.provenance, b.created_at, b.updated_at
 	FROM balda_users u
 	LEFT JOIN balda_user_bindings b ON b.user_id = u.user_id AND b.binding_id = (
@@ -1077,14 +1091,14 @@ func scanUser(scanner userRowScanner) (usercmd.User, error) {
 	var user usercmd.User
 	var status, role, credentialState, createdAt, updatedAt string
 	var mustChange, primary int
-	var bindingID, bindingUserID, channelType, principal, bindingDisplayName sql.NullString
+	var bindingID, bindingUserID, integrationID, subjectScope, channelType, principal, bindingDisplayName sql.NullString
 	var providerUsername, providerFirstName sql.NullString
 	var provenance, bindingCreatedAt, bindingUpdatedAt sql.NullString
 	err := scanner.Scan(
 		&user.ID, &user.DisplayName, &user.Username, &user.NormalizedUsername, &status, &role,
 		&credentialState, &mustChange, &user.Credential.Version, &primary, &user.Version,
 		&createdAt, &updatedAt,
-		&bindingID, &bindingUserID, &channelType, &principal, &bindingDisplayName, &providerUsername, &providerFirstName,
+		&bindingID, &bindingUserID, &integrationID, &subjectScope, &channelType, &principal, &bindingDisplayName, &providerUsername, &providerFirstName,
 		&provenance, &bindingCreatedAt, &bindingUpdatedAt,
 	)
 	if err != nil {
@@ -1103,7 +1117,7 @@ func scanUser(scanner userRowScanner) (usercmd.User, error) {
 	}
 	if bindingID.Valid {
 		binding := usercmd.Binding{
-			ID: bindingID.String, UserID: bindingUserID.String, ChannelType: channelType.String,
+			ID: bindingID.String, UserID: bindingUserID.String, IntegrationID: integrationID.String, SubjectScope: subjectScope.String, ChannelType: channelType.String,
 			Principal: principal.String, DisplayName: bindingDisplayName.String,
 			ProviderUsername: providerUsername.String, ProviderFirstName: providerFirstName.String, Provenance: provenance.String,
 		}
@@ -1121,7 +1135,7 @@ func scanUser(scanner userRowScanner) (usercmd.User, error) {
 
 func (s *sqlUserStore) loadBindings(ctx context.Context, user *usercmd.User) error {
 	rows, err := s.db.QueryContext(ctx, s.bind(`
-		SELECT binding_id, user_id, channel_type, principal, display_name, provider_username, provider_first_name, provenance, created_at, updated_at
+		SELECT binding_id, user_id, integration_id, subject_scope, channel_type, principal, display_name, provider_username, provider_first_name, provenance, created_at, updated_at
 		FROM balda_user_bindings WHERE user_id = ? ORDER BY channel_type, principal, binding_id`), user.ID)
 	if err != nil {
 		return s.wrapError("load user bindings", err)
@@ -1131,7 +1145,7 @@ func (s *sqlUserStore) loadBindings(ctx context.Context, user *usercmd.User) err
 	for rows.Next() {
 		var binding usercmd.Binding
 		var createdAt, updatedAt string
-		if err := rows.Scan(&binding.ID, &binding.UserID, &binding.ChannelType, &binding.Principal,
+		if err := rows.Scan(&binding.ID, &binding.UserID, &binding.IntegrationID, &binding.SubjectScope, &binding.ChannelType, &binding.Principal,
 			&binding.DisplayName, &binding.ProviderUsername, &binding.ProviderFirstName,
 			&binding.Provenance, &createdAt, &updatedAt); err != nil {
 			return s.wrapError("scan user binding", err)

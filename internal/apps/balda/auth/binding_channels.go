@@ -31,10 +31,15 @@ func (s *BindingChannels) Register(info usercmd.BindingChannel) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.channels[info.Integration.ChannelType]; !ok {
+	key := info.Integration.Selector()
+	if previous, ok := s.channels[key]; info.Integration.IntegrationID != "" {
+		if ok && previous.Integration != info.Integration {
+			return usercmd.ErrBindingInvitationScope
+		}
+	} else if !ok {
 		return usercmd.ErrForbidden
 	}
-	s.channels[info.Integration.ChannelType] = info
+	s.channels[key] = info
 	return nil
 }
 
@@ -42,8 +47,22 @@ func (s *BindingChannels) Register(info usercmd.BindingChannel) error {
 func (s *BindingChannels) Get(channel string) (usercmd.BindingChannel, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	info, ok := s.channels[channel]
-	return info, ok
+	if info, ok := s.channels[channel]; ok && info.Integration.IntegrationID != "" {
+		return info, true
+	}
+	// Type-only clients may select an unambiguous connection.
+	var selected usercmd.BindingChannel
+	found := false
+	for _, info := range s.channels {
+		if info.Integration.ChannelType != channel {
+			continue
+		}
+		if found {
+			return usercmd.BindingChannel{}, false
+		}
+		selected, found = info, true
+	}
+	return selected, found
 }
 
 // List returns the configured binding interfaces in stable order.
@@ -54,7 +73,13 @@ func (s *BindingChannels) List() []usercmd.BindingChannel {
 	for _, info := range s.channels {
 		result = append(result, info)
 	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Integration.ChannelType < result[j].Integration.ChannelType })
+	sort.Slice(result, func(i, j int) bool {
+		a, b := result[i].Integration, result[j].Integration
+		if a.ChannelType == b.ChannelType {
+			return a.IntegrationID < b.IntegrationID
+		}
+		return a.ChannelType < b.ChannelType
+	})
 	return result
 }
 
@@ -85,7 +110,7 @@ func (s *BindingChannels) Refresh(ctx context.Context, channel string) (usercmd.
 		s.invalidate(channel)
 		return usercmd.BindingChannel{}, err
 	}
-	if info.Integration.ChannelType != channel {
+	if info.Integration.ChannelType != channel || info.Integration.IntegrationID != "" {
 		s.invalidate(channel)
 		return usercmd.BindingChannel{}, usercmd.ErrBindingInvitationScope
 	}
@@ -101,5 +126,17 @@ func (s *BindingChannels) invalidate(channel string) {
 	defer s.mu.Unlock()
 	if _, ok := s.channels[channel]; ok {
 		s.channels[channel] = usercmd.BindingChannel{Integration: usercmd.BindingIntegration{ChannelType: channel}}
+	}
+}
+
+// Unregister removes only the published identity of this connection.
+func (s *BindingChannels) Unregister(integration usercmd.BindingIntegration) {
+	if integration.IntegrationID == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if current, ok := s.channels[integration.IntegrationID]; ok && current.Integration == integration {
+		delete(s.channels, integration.IntegrationID)
 	}
 }

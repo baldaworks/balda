@@ -28,24 +28,23 @@ import (
 )
 
 type coreApplication struct {
-	accounts       usercmd.ServiceAccountStore
-	security       *security.Service
-	schedules      SchedulesOperations
-	cards          []projection.CapabilityCard
-	agent          AgentConfig
-	access         *access.Service
-	invites        BindingInvitations
-	channels       BindingChannels
-	bindingChoices []string
-	providers      ProvidersOperations
-	aliases        AliasesOperations
-	hooks          HookOperations
-	mcp            MCPOperations
-	skills         SkillsOperations
-	plugins        PluginsOperations
-	factMemory     FactMemoryOperations
-	chatArchive    ChatArchiveOperations
-	auditLog       *audit.Service
+	accounts    usercmd.ServiceAccountStore
+	security    *security.Service
+	schedules   SchedulesOperations
+	cards       []projection.CapabilityCard
+	agent       AgentConfig
+	access      *access.Service
+	invites     BindingInvitations
+	channels    BindingChannels
+	providers   ProvidersOperations
+	aliases     AliasesOperations
+	hooks       HookOperations
+	mcp         MCPOperations
+	skills      SkillsOperations
+	plugins     PluginsOperations
+	factMemory  FactMemoryOperations
+	chatArchive ChatArchiveOperations
+	auditLog    *audit.Service
 
 	mcpAuthorizations  MCPAuthorizations
 	mcpBrowserHandoffs *mcpBrowserHandoffs
@@ -70,7 +69,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
-		bindingChoices: configuredBindingChannels(r.config.Balda), providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
+		providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
 		mcpAuthorizations: r.mcpAuthorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
 		webhooks: r.webhooks, webhookURLPrefix: webhookPrefix, missingWebhookOrigin: webhookOrigin == "",
 	}

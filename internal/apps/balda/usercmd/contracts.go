@@ -72,6 +72,8 @@ type CredentialSecret struct {
 
 // Binding identifies a transport principal owned by a user.
 type Binding struct {
+	IntegrationID     string
+	SubjectScope      string
 	ID                string
 	UserID            string
 	ChannelType       string

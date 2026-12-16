@@ -109,9 +109,13 @@ func (s *fakeCanonicalUserStore) GetUser(_ context.Context, userID string) (user
 }
 
 func (s *fakeCanonicalUserStore) GetUserByBinding(_ context.Context, channelType, principal string) (usercmd.User, bool, error) {
+	return s.GetUserByIntegration(context.Background(), "", channelType, principal)
+}
+
+func (s *fakeCanonicalUserStore) GetUserByIntegration(_ context.Context, integrationID, channelType, principal string) (usercmd.User, bool, error) {
 	for _, user := range s.users {
 		for _, binding := range canonicalBindings(user) {
-			if binding.ChannelType == channelType && binding.Principal == principal {
+			if binding.IntegrationID == integrationID && binding.ChannelType == channelType && binding.Principal == principal {
 				return user, true, nil
 			}
 		}

@@ -183,6 +183,17 @@ func (h *Handler) Handle(ctx context.Context, env actorlayer.Envelope, p command
 		return commandactor.SendPlain(ctx, h.dispatcher, env.ID, p.Locator, invalidFormatMessage(p.Transport), "start-invalid-format")
 	}
 
+	// Scoped onboarding is admitted by the verified binding invitation
+	// handler before publication. Never consume an unscoped bootstrap token.
+	if p.Locator.IntegrationID != "" {
+		message := "Create an invitation for this bot in Backoffice Access."
+		if h.isOwner(p) {
+			message = "You are already registered as the bot owner."
+		} else if p.Access.Collaborator && p.Locator.ChannelType == p.Transport {
+			message = "You are already registered as a collaborator."
+		}
+		return commandactor.SendPlain(ctx, h.dispatcher, env.ID, p.Locator, message, "start-integration")
+	}
 	if args.mode == modeChannelToken {
 		return h.handleChannelToken(ctx, env, p, args.token)
 	}
@@ -416,6 +427,10 @@ func (h *Handler) handleInvite(ctx context.Context, env actorlayer.Envelope, p c
 }
 
 func (h *Handler) isOwner(p commandcmd.Payload) bool {
+	// Scoped commands carry the capability established for this connection.
+	if p.Locator.IntegrationID != "" {
+		return p.Access.Owner && p.Locator.ChannelType == p.Transport
+	}
 	if h.ownerStore == nil {
 		return false
 	}
