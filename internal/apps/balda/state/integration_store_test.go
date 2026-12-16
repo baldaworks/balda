@@ -69,6 +69,10 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 		t.Fatal(err)
 	}
 	duplicate := record
+	list, err := store.List(ctx)
+	if err != nil || len(list) != 1 || list[0] != record {
+		t.Fatalf("desired integrations = %+v, %v", list, err)
+	}
 	inventory, err := store.Destinations(ctx, record.ChannelType)
 	if err != nil || inventory.Imported || inventory.OriginID != "" || len(inventory.Connections) != 1 || inventory.Connections[0].ID != first || inventory.Connections[0].Enabled {
 		t.Fatalf("disabled destination inventory: %+v, err=%v", inventory, err)
@@ -83,6 +87,10 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 		t.Fatalf("enable: revision=%v err=%v", updated, err)
 	}
 	change.Enabled = false
+	saved, err := store.Get(ctx, first)
+	if err != nil || saved.Revision != updated || !saved.Enabled {
+		t.Fatalf("saved revision = %+v, %v", saved, err)
+	}
 	if _, err := store.SetEnabled(ctx, change); !errors.Is(err, integrationcmd.ErrConflict) {
 		t.Fatalf("stale change: %v", err)
 	}

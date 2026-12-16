@@ -18,6 +18,7 @@ type Record struct {
 	DisplayName  string
 	SettingsJSON string
 	Enabled      bool
+	Deleted      bool
 }
 
 // ProtectedCredential binds one sealed value to its connection and purpose.
@@ -38,4 +39,21 @@ type DestinationSet struct {
 type Destination struct {
 	ID      string
 	Enabled bool
+}
+
+// Phase is the public lifecycle state of a saved connection.
+type Phase string
+
+const (
+	Disabled   Phase = "Disabled"
+	Connecting Phase = "Connecting"
+	Connected  Phase = "Connected"
+	Failed     Phase = "Error"
+)
+
+// Status never exposes the SDK, the account settings or an activation error.
+type Status struct {
+	Revision
+	ChannelType string
+	Phase       Phase
 }

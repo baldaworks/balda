@@ -46,6 +46,20 @@ clients and rejects stale activations. Keeping these calls separate lets an
 operator retry activation without rewriting the configuration. Composition
 binds the ports. SQL, HTTP, SDKs and YAML stay outside both packages.
 
+The composition root supplies factories to `integrationruntime` once. This
+package owns the only live client set. It prepares desired revisions before
+command recovery and starts clients after HTTP is listening. A factory opens
+one connection and waits for readiness before admitting events. Operations
+on one UUID drain before its replacement starts. Cancellation closes admission
+immediately. A failed client stays isolated and a retry keeps the same ID.
+
+The shared HTTP registry delegates the gateway prefix to a prepared handler.
+The handler selects by transport, UUID and endpoint. Protocol validation
+belongs to the selected adapter. The delivery router sends all managed
+operations through the same owner. Connecting deliveries use the existing
+outbox retry path. Unscoped legacy routing exists only until the composition
+root switches to managed factories.
+
 ### Session runtime
 
 A managed address consists of the integration UUID, channel type and exact

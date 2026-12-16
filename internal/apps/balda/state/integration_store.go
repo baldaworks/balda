@@ -11,6 +11,8 @@ import (
 
 // IntegrationStore persists desired state and sealed credentials only.
 type IntegrationStore interface {
+	List(ctx context.Context) ([]integrationcmd.Record, error)
+	Get(ctx context.Context, id integrationcmd.ID) (integrationcmd.Record, error)
 	Destinations(ctx context.Context, channel string) (integrationcmd.DestinationSet, error)
 	Create(ctx context.Context, record integrationcmd.Record, credentials []integrationcmd.ProtectedCredential) error
 	SetEnabled(ctx context.Context, change integrationcmd.SetEnabled) (integrationcmd.Revision, error)
@@ -144,4 +146,39 @@ func (s *sqlIntegrationStore) Destinations(ctx context.Context, channel string) 
 		return integrationcmd.DestinationSet{}, integrationcmd.ErrUnavailable
 	}
 	return set, nil
+}
+
+const integrationSelect = `SELECT integration_id,version,channel_type,COALESCE(account_key,''),display_name,settings_json,enabled,deleted FROM balda_integrations`
+
+func scanIntegration(row interface{ Scan(dest ...any) error }) (integrationcmd.Record, error) {
+	var rec integrationcmd.Record
+	if err := row.Scan(&rec.ID, &rec.Version, &rec.ChannelType, &rec.AccountKey, &rec.DisplayName, &rec.SettingsJSON, &rec.Enabled, &rec.Deleted); err != nil {
+		return integrationcmd.Record{}, integrationcmd.ErrUnavailable
+	}
+	return rec, nil
+}
+
+// Get includes tombstones so a committed deletion can fence a late activation.
+func (s *sqlIntegrationStore) Get(ctx context.Context, id integrationcmd.ID) (integrationcmd.Record, error) {
+	return scanIntegration(s.users.db.QueryRowContext(ctx, s.users.bind(integrationSelect+" WHERE integration_id = ?"), id))
+}
+
+func (s *sqlIntegrationStore) List(ctx context.Context) ([]integrationcmd.Record, error) {
+	rows, err := s.users.db.QueryContext(ctx, integrationSelect+" ORDER BY integration_id")
+	if err != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	defer func() { _ = rows.Close() }()
+	var records []integrationcmd.Record
+	for rows.Next() {
+		rec, err := scanIntegration(rows)
+		if err != nil {
+			return nil, err
+		}
+		records = append(records, rec)
+	}
+	if rows.Err() != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	return records, nil
 }

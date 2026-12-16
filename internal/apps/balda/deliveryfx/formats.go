@@ -1,6 +1,7 @@
 package deliveryfx
 
 import (
+	baldachannel "github.com/baldaworks/balda/internal/apps/balda/channel"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"go.uber.org/fx"
@@ -41,6 +42,7 @@ type promptRegistryParams struct {
 
 type channelAdapterBindingsParams struct {
 	fx.In
+	Live baldachannel.LiveDelivery `optional:"true"`
 
 	Bindings []ChannelAdapterBinding `group:"balda_delivery_channel_adapter"`
 }

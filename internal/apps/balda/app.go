@@ -983,6 +983,7 @@ func Module(
 		sessionturnapp.Module,
 		hookfx.Module,
 		controlapp.Module,
+		managedTransportModule,
 		deliveryfx.Module,
 		startupnotifyapp.Module,
 		startupnotifyfx.Module,

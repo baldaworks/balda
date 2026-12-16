@@ -27,7 +27,7 @@ vendors:
     in:
       - github.com/baldaworks/runtime/v2/agentconfig
 
-  hook_policy_dependencies:
+  uuid_dependency:
     in:
       - github.com/google/uuid
 
@@ -64,6 +64,10 @@ components:
   integration_contracts:
     in:
       - internal/apps/balda/integrationcmd
+
+  integration_runtime:
+    in:
+      - internal/apps/balda/integrationruntime
 
   integration_policy:
     in:
@@ -661,6 +665,14 @@ deps:
       - integration_contracts
     anyVendorDeps: false
 
+  integration_runtime:
+    mayDependOn:
+      - contracts
+      - integration_contracts
+    anyVendorDeps: false
+    canUse:
+      - uuid_dependency
+
   integration_policy:
     mayDependOn:
       - integration_contracts
@@ -676,7 +688,7 @@ deps:
     anyVendorDeps: false
 
     canUse:
-      - hook_policy_dependencies
+      - uuid_dependency
 
   # Archive composition exposes SQL capabilities through consuming ports in
   # session, ingress and sessionturnapp; final replay policy stays in its executor.
@@ -839,7 +851,7 @@ deps:
       - runtime_catalog
       - storage
     canUse:
-      - hook_policy_dependencies
+      - uuid_dependency
       - hook_wiring_dependencies
     anyVendorDeps: false
     # Concrete catalog/persistence implementations bind consuming ports at composition.
@@ -850,7 +862,7 @@ deps:
     mayDependOn:
       - contracts
     canUse:
-      - hook_policy_dependencies
+      - uuid_dependency
     anyVendorDeps: false
     deepScan: false
 
@@ -885,7 +897,7 @@ deps:
     deepScan: false
     anyVendorDeps: false
     canUse:
-      - hook_policy_dependencies
+      - uuid_dependency
 
   hook_backoffice_wiring:
     mayDependOn:
@@ -1615,6 +1627,7 @@ deps:
 
   composition_root:
     mayDependOn:
+      - integration_runtime
       - integration_policy
       - plugin_policy
       - chat_archive_wiring

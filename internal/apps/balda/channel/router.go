@@ -2,21 +2,41 @@ package channel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 )
 
-// Router routes outbound channel operations to the correct ChannelAdapter
-// based on the locator's ChannelType.
+// LiveDelivery selects the current client per operation. The router never
+// stores individual live adapters or performs database lookups.
+type LiveDelivery interface {
+	deliverycmd.Adapter
+	Managed() bool
+}
+
+// Router routes outbound operations through the selected delivery path.
 type Router struct {
+	live     LiveDelivery
 	adapters map[string]deliverycmd.Adapter
 }
 
 func NewRouter(adapters map[string]deliverycmd.Adapter) *Router { return &Router{adapters: adapters} }
 
+// NewRouterWithLive retains static adapters only until the managed
+// lifecycle has prepared its first snapshot.
+func NewRouterWithLive(adapters map[string]deliverycmd.Adapter, live LiveDelivery) *Router {
+	return &Router{adapters: adapters, live: live}
+}
+
 func (r *Router) adapterFor(locator deliverycmd.Locator) (deliverycmd.Adapter, error) {
+	if locator.IntegrationID != "" || r.live != nil && r.live.Managed() {
+		if r.live == nil || locator.IntegrationID == "" {
+			return nil, deliverycmd.PermanentError(errors.New("missing integration route"))
+		}
+		return r.live, nil
+	}
 	adapter, ok := r.adapters[locator.ChannelType]
 	if !ok {
 		return nil, fmt.Errorf("no channel adapter for channel type %q", locator.ChannelType)

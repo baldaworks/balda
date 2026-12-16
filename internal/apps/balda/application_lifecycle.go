@@ -15,6 +15,7 @@ import (
 	natsbus "github.com/baldaworks/balda/internal/apps/balda/eventbus/nats"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/jobexec"
@@ -178,6 +179,7 @@ type applicationLifecycleParams struct {
 	MCPManagement        *mcpmanage.Service
 	ProviderManagement   *providers.Service
 	IntegrationSecrets   *integrations.Credentials
+	Managed              *integrationruntime.Manager
 	MCPBridge            *mcpbridge.Bridge
 	MCPAuthorizations    *mcpmanage.Authorizations
 	StateProvider        state.Provider
@@ -226,6 +228,9 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 		{name: "integration credential readiness", start: func(ctx context.Context) error {
 			return p.IntegrationSecrets.ValidateCredentials(ctx, p.StateProvider.Integrations())
 		}},
+	}
+	if p.Managed.Configured() {
+		stages = append(stages, lifecycleStage{name: "integration routing", start: p.Managed.Prepare})
 	}
 	stages = append(stages, commandRecoveryStages(
 		p.CommandWorkers.StartDispatcher,
@@ -289,14 +294,18 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 			return sharedServer.Stop(ctx)
 		}},
 	}...)
-	for _, stage := range p.TransportStages {
-		stages = append(stages, lifecycleStage{
-			name:  stage.Name,
-			start: stage.Start,
-			stop:  stage.Stop,
-		})
+	if p.Managed.Configured() {
+		stages = append(stages, lifecycleStage{name: "managed transports", start: p.Managed.Start, stop: p.Managed.Stop})
+	} else {
+		for _, stage := range p.TransportStages {
+			stages = append(stages, lifecycleStage{
+				name:  stage.Name,
+				start: stage.Start,
+				stop:  stage.Stop,
+			})
+		}
+		stages = append(stages, lifecycleStage{name: "telegram ingress", start: telegram.Start, stop: telegram.Stop})
 	}
-	stages = append(stages, lifecycleStage{name: "telegram ingress", start: telegram.Start, stop: telegram.Stop})
 	stages = append(stages, lifecycleStage{name: "startup readiness notification", start: p.StartupNotifier.Notify})
 	return stages
 }
@@ -338,13 +347,19 @@ func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (
 	if err := p.HTTPRegistry.AddCore("core", core); err != nil {
 		return nil, err
 	}
-	for _, provider := range p.GatewayCallbacks {
-		callbacks, err := provider(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("prepare gateway callbacks: %w", err)
-		}
-		if err := p.HTTPRegistry.AddGatewayCallbacks(callbacks); err != nil {
+	if p.Managed.Configured() {
+		if err := p.HTTPRegistry.SetGateway("managed transports", p.Managed); err != nil {
 			return nil, err
+		}
+	} else {
+		for _, provider := range p.GatewayCallbacks {
+			callbacks, err := provider(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("prepare gateway callbacks: %w", err)
+			}
+			if err := p.HTTPRegistry.AddGatewayCallbacks(callbacks); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if err := p.WebhookHTTP(ctx, p.HTTPRegistry); err != nil {

@@ -16,5 +16,6 @@ type Store interface {
 // Runtime reconciles a single committed revision with its live client.
 // The client owner must ignore superseded revisions, including late starts.
 type Runtime interface {
+	Disable(revision integrationcmd.Revision) error
 	Apply(ctx context.Context, revision integrationcmd.Revision) error
 }
