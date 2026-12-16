@@ -196,8 +196,24 @@ func (s *sqlChatArchiveStore) Activate(ctx context.Context, token string, live *
 	}
 	fingerprint := liveFingerprint(live, rec.ID)
 	if i.Outcome == chatarchivecmd.OutcomeCompleted {
-		if i.BindingFingerprint != fingerprint {
+		if live != nil && rec.Location.IntegrationID != live.IntegrationID {
 			return rec, chatarchivecmd.ErrConflict
+		}
+		if i.BindingFingerprint != fingerprint {
+			// Completed intents from before import hashed the same metadata
+			// without an integration ID. Only the recorded origin may replay it.
+			if live == nil || live.IntegrationID == "" {
+				return rec, chatarchivecmd.ErrConflict
+			}
+			var origin bool
+			if err := tx.QueryRowContext(ctx, s.users.bind(`SELECT EXISTS(SELECT 1 FROM balda_integration_origins WHERE integration_id=? AND channel_type=?)`), live.IntegrationID, live.ChannelType).Scan(&origin); err != nil {
+				return rec, archiveError(ctx, err)
+			}
+			old := *live
+			old.IntegrationID = ""
+			if !origin || i.BindingFingerprint != liveFingerprint(&old, rec.ID) {
+				return rec, chatarchivecmd.ErrConflict
+			}
 		}
 		return rec, nil
 	}

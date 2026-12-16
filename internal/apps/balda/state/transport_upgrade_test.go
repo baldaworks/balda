@@ -11,6 +11,15 @@ import (
 )
 
 func TestSQLiteTransportUpgrade(t *testing.T) {
+	runSQLiteUpgrade(t, checkIntegrationStorage)
+}
+
+func TestSQLiteTransportImport(t *testing.T) {
+	runSQLiteUpgrade(t, checkTransportImport)
+}
+
+func runSQLiteUpgrade(t *testing.T, check func(*testing.T, Provider, func() (Provider, error))) {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "state.db")
 	db, err := sql.Open(databaseSQLite, path)
 	if err != nil {
@@ -33,7 +42,7 @@ func TestSQLiteTransportUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkTransportUpgrade(t, opened)
-	checkIntegrationStorage(t, opened, func() (Provider, error) {
+	check(t, opened, func() (Provider, error) {
 		return NewSQLiteProvider(t.Context(), path)
 	})
 }

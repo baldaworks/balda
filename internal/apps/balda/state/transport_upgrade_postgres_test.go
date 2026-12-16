@@ -11,6 +11,15 @@ import (
 )
 
 func TestPostgresTransportUpgrade(t *testing.T) {
+	runPostgresUpgrade(t, checkIntegrationStorage)
+}
+
+func TestPostgresTransportImport(t *testing.T) {
+	runPostgresUpgrade(t, checkTransportImport)
+}
+
+func runPostgresUpgrade(t *testing.T, check func(*testing.T, Provider, func() (Provider, error))) {
+	t.Helper()
 	cfg := newPostgresTestConfig(t)
 	db := stdlib.OpenDB(*cfg)
 	t.Cleanup(func() { _ = db.Close() })
@@ -34,7 +43,7 @@ func TestPostgresTransportUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkTransportUpgrade(t, opened)
-	checkIntegrationStorage(t, opened, func() (Provider, error) {
+	check(t, opened, func() (Provider, error) {
 		return initializePostgresProvider(t.Context(), stdlib.OpenDB(*cfg))
 	})
 }

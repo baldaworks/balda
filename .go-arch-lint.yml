@@ -678,6 +678,8 @@ deps:
       - integration_contracts
       - secret_protection
     anyVendorDeps: false
+    canUse:
+      - uuid_dependency
 
   chat_archive_app:
     mayDependOn:

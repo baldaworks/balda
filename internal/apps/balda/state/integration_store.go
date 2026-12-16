@@ -11,6 +11,9 @@ import (
 
 // IntegrationStore persists desired state and sealed credentials only.
 type IntegrationStore interface {
+	Imported(ctx context.Context) (bool, error)
+	ImportOrigins(ctx context.Context, origins []integrationcmd.Origin) (bool, error)
+	ConfirmOrigin(ctx context.Context, rev integrationcmd.Revision, key, scope string) error
 	List(ctx context.Context) ([]integrationcmd.Record, error)
 	Get(ctx context.Context, id integrationcmd.ID) (integrationcmd.Record, error)
 	Destinations(ctx context.Context, channel string) (integrationcmd.DestinationSet, error)

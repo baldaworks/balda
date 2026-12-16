@@ -46,6 +46,20 @@ clients and rejects stale activations. Keeping these calls separate lets an
 operator retry activation without rewriting the configuration. Composition
 binds the ports. SQL, HTTP, SDKs and YAML stay outside both packages.
 
+The CLI separates infrastructure settings from the four previous transport
+sections after applying profiles and environment overrides. Only the startup
+importer can request their typed values. `integrations` checks the import
+marker before requesting them and seals credentials using the existing
+integration scope. `state` claims the unique marker inside the same transaction
+as the origins, session and archive addresses, grants, aliases, scheduled
+destinations and polling cursor. The transaction also records an empty
+installation. Conflicting ownership rolls back the whole import.
+
+Offline records have an unconfirmed account key. Activation verifies the
+external account and commits its identity against the original UUID and
+revision. Only that connection can resume its old user grants. Diagnostic
+commands must never request this import or open receivers.
+
 The composition root supplies factories to `integrationruntime` once. This
 package owns the only live client set. It prepares desired revisions before
 command recovery and starts clients after HTTP is listening. A factory opens
