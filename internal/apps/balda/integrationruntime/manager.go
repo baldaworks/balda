@@ -32,18 +32,21 @@ type Factory struct {
 // Client owns one activation. Its callbacks are keyed by a single path
 // segment, or the empty string for a callback directly on the UUID.
 type Client struct {
+	// Done closes if a long-lived event receiver exits unexpectedly.
+	Done      <-chan struct{}
 	Adapter   deliverycmd.Adapter
 	Callbacks map[string]http.Handler
 	Close     func()
 }
 
 type activation struct {
-	record   integrationcmd.Record
-	phase    integrationcmd.Phase
-	client   Client
-	cancel   context.CancelFunc
-	done     <-chan struct{}
-	inflight sync.WaitGroup
+	failureCode string
+	record      integrationcmd.Record
+	phase       integrationcmd.Phase
+	client      Client
+	cancel      context.CancelFunc
+	done        <-chan struct{}
+	inflight    sync.WaitGroup
 }
 
 // Manager publishes one activation per UUID for both directions. The mutex
@@ -254,14 +257,32 @@ func (m *Manager) run(ctx context.Context, a *activation) {
 	}
 	if err != nil || client.Adapter == nil {
 		a.phase = integrationcmd.Failed
+		switch {
+		case errors.Is(err, integrationcmd.ErrIdentity):
+			a.failureCode = "identity"
+		case errors.Is(err, integrationcmd.ErrRegistration):
+			a.failureCode = "registration"
+		default:
+			a.failureCode = "activation"
+		}
 		m.mu.Unlock()
 		return
 	}
 	a.client, a.phase = client, integrationcmd.Connected
 	close(ready)
 	m.mu.Unlock()
-	<-ctx.Done()
+	select {
+	case <-ctx.Done():
+	case <-client.Done:
+		m.mu.Lock()
+		if m.entries[a.record.ID] == a && !m.stopped {
+			a.phase, a.failureCode = integrationcmd.Failed, "receiver"
+		}
+		m.mu.Unlock()
+		a.cancel()
+	}
 	a.inflight.Wait()
+	a.client = Client{}
 }
 
 // Status projects only safe metadata for the selected instance.
@@ -272,7 +293,7 @@ func (m *Manager) Status(id integrationcmd.ID) (integrationcmd.Status, bool) {
 	if m.stopped || a == nil || a.record.Deleted {
 		return integrationcmd.Status{}, false
 	}
-	return integrationcmd.Status{Revision: a.record.Revision, ChannelType: a.record.ChannelType, Phase: a.phase}, true
+	return integrationcmd.Status{Revision: a.record.Revision, ChannelType: a.record.ChannelType, Phase: a.phase, FailureCode: a.failureCode}, true
 }
 
 // Stop closes admission before canceling all clients. The caller bounds

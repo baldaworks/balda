@@ -96,6 +96,11 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 	}
 	original, replacement := checkOfflineTransportIdentity(t, store)
 	checkSessionAddresses(t, provider)
+	for id, want := range map[string]int{first: 42, second: 1234} {
+		if err := provider.IntegrationPollingOffsetStore(id).Save(ctx, want); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := provider.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -110,6 +115,11 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 		t.Fatalf("recreated channel inherited original scope: %+v, %v", origins, err)
 	}
 	checkRestoredAddresses(t, next)
+	for id, want := range map[string]int{first: 42, second: 1234} {
+		if got, err := next.IntegrationPollingOffsetStore(id).Load(ctx); err != nil || got != want {
+			t.Fatalf("cursor %q = %d, %v", id, got, err)
+		}
+	}
 	if err := empty.ValidateCredentials(ctx, store); !errors.Is(err, secrets.ErrUnavailable) {
 		t.Fatalf("missing key on restart: %v", err)
 	}

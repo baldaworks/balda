@@ -257,3 +257,24 @@ func TestSerialReplacementDrainsOldClient(t *testing.T) {
 	require.EqualValues(t, 2, opened.Load())
 	require.EqualValues(t, 1, closed.Load())
 }
+
+func TestExitedReceiverClosesBothDirections(t *testing.T) {
+	first := record(firstID, "telegram")
+	done := make(chan struct{})
+	f := integrationruntime.Factory{ChannelType: "telegram", Gateway: "telegram", Open: func(context.Context, integrationcmd.Record, <-chan struct{}) (integrationruntime.Client, error) {
+		return integrationruntime.Client{Adapter: &sink{id: firstID}, Done: done}, nil
+	}}
+	m, err := integrationruntime.New(records{first.ID: first}, []integrationruntime.Factory{f})
+	require.NoError(t, err)
+	require.NoError(t, m.Prepare(t.Context()))
+	require.NoError(t, m.Start(t.Context()))
+	t.Cleanup(func() { require.NoError(t, m.Stop(context.Background())) })
+	phase(t, m, firstID, integrationcmd.Connected)
+	close(done)
+	phase(t, m, firstID, integrationcmd.Failed)
+	status, _ := m.Status(firstID)
+	require.Equal(t, "receiver", status.FailureCode)
+	require.Equal(t, http.StatusServiceUnavailable, request(gateway(t, m), "telegram/"+firstID).Code)
+	_, err = m.Deliver(t.Context(), deliverycmd.Locator{ChannelType: first.ChannelType, IntegrationID: firstID}, deliverycmd.Operation{Kind: deliverycmd.OperationPlain})
+	require.Error(t, err)
+}

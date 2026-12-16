@@ -8,7 +8,8 @@ import (
 )
 
 type postgresOffsetStore struct {
-	db *sql.DB
+	key string
+	db  *sql.DB
 }
 
 func (s *postgresOffsetStore) Load(ctx context.Context) (int, error) {
@@ -16,7 +17,7 @@ func (s *postgresOffsetStore) Load(ctx context.Context) (int, error) {
 	err := s.db.QueryRowContext(ctx, postgresBind(`
 		SELECT "offset"
 		FROM balda_telegram_offsets
-		WHERE bot_key = ?`), defaultBaldaBotOffsetKey,
+		WHERE bot_key = ?`), s.key,
 	).Scan(&offset)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -33,7 +34,7 @@ func (s *postgresOffsetStore) Save(ctx context.Context, offset int) error {
 		VALUES (?, ?, ?)
 		ON CONFLICT(bot_key) DO UPDATE SET
 			"offset" = excluded."offset",
-			updated_at = excluded.updated_at`), defaultBaldaBotOffsetKey,
+			updated_at = excluded.updated_at`), s.key,
 		offset,
 		time.Now().UTC().Format(time.RFC3339),
 	); err != nil {

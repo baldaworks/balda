@@ -76,7 +76,7 @@ func initializePostgresProvider(ctx context.Context, db *sql.DB) (Provider, erro
 		turnStatus:     &sqlTurnStatusStore{db: db, bind: postgresBind, postgres: true},
 		runtime:        &postgresJobStore{db: db},
 		ingress:        &postgresSessionMemoryIngressOutboxStore{db: db},
-		offset:         &postgresOffsetStore{db: db},
+		offset:         &postgresOffsetStore{db: db, key: defaultBaldaBotOffsetKey},
 		plugins:        &postgresPluginStore{db: db},
 		users:          newPostgresUserStore(db),
 		mcp:            &sqlMCPStore{users: newPostgresUserStore(db)},
@@ -225,6 +225,11 @@ func (p *postgresProvider) Jobs() JobStore {
 
 func (p *postgresProvider) PollingOffsetStore() PollingOffsetStore {
 	return p.offset
+}
+
+// IntegrationPollingOffsetStore retains an independent cursor across mode changes.
+func (p *postgresProvider) IntegrationPollingOffsetStore(id string) PollingOffsetStore {
+	return &postgresOffsetStore{db: p.offset.db, key: "integration:" + id}
 }
 
 func (p *postgresProvider) Collaborators() CollaboratorStore {

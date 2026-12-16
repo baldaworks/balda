@@ -76,7 +76,13 @@ func NewBot(
 	updateSource runtime.UpdateSource,
 	l zerolog.Logger,
 ) (*runtime.Bot, error) {
+	return NewVerifiedBot(cfg, client, updateSource, l, "")
+}
+
+// NewVerifiedBot reuses the username from activation's getMe check.
+func NewVerifiedBot(cfg Config, client client.ClientWithResponsesInterface, updateSource runtime.UpdateSource, l zerolog.Logger, username string) (*runtime.Bot, error) {
 	opts := []runtime.OptOptionsSetter{
+		runtime.WithBotUsername(username),
 		runtime.WithUpdateSource(updateSource),
 		runtime.WithClient(client),
 		runtime.WithLogger(newRedactingRuntimeLogger(logger.NewZerolog(l))),

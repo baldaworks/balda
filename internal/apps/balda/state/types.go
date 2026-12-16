@@ -128,6 +128,7 @@ type Provider interface {
 	SessionMemoryIngressOutbox() SessionMemoryIngressOutboxStore
 	Jobs() JobStore
 	PollingOffsetStore() PollingOffsetStore
+	IntegrationPollingOffsetStore(id string) PollingOffsetStore
 	Collaborators() CollaboratorStore
 	Plugins() PluginStore
 	MCP() MCPStore

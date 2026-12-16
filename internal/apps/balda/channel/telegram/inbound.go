@@ -137,7 +137,7 @@ func originalInput(message MessageContext) *chatarchivecmd.Input {
 	input := &chatarchivecmd.Input{
 		Text:     message.Text,
 		Speaker:  chatarchivecmd.Speaker{Principal: telegramref.UserID(message.UserID), Name: message.FirstName, Username: message.Username},
-		Location: chatarchivecmd.Location{Channel: message.Locator.ChannelType, AddressKey: message.Locator.AddressKey, Locator: locatorref.Format(message.Locator), Title: message.ChatTitle, Audience: audience, Subdivision: subdivision},
+		Location: chatarchivecmd.Location{IntegrationID: message.Locator.IntegrationID, Channel: message.Locator.ChannelType, AddressKey: message.Locator.AddressKey, Locator: locatorref.Format(message.Locator), Title: message.ChatTitle, Audience: audience, Subdivision: subdivision},
 	}
 	for _, item := range message.Attachments {
 		input.Attachments = append(input.Attachments, chatarchivecmd.AttachmentLabel(item.FileName, string(item.Kind)))

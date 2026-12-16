@@ -60,6 +60,13 @@ operations through the same owner. Connecting deliveries use the existing
 outbox retry path. Unscoped legacy routing exists only until the composition
 root switches to managed factories.
 
+Telegram verifies the account with `getMe` before registering any receiver.
+The gateway secret and the bot token stay outside the settings. Each UUID
+has a durable polling cursor. Switching to polling first checks the registered
+URL and removes only the connection's own webhook, retaining pending updates.
+Direct and group filters apply before normalization of messages, commands,
+callbacks and topic events. Topic IDs and existing mention rules still apply.
+
 ### Session runtime
 
 A managed address consists of the integration UUID, channel type and exact

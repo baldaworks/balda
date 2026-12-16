@@ -7,6 +7,9 @@ var (
 	ErrConflict = errors.New("integration identity or revision conflict")
 	// ErrUnavailable bounds storage failures at the integration boundary.
 	ErrUnavailable = errors.New("integration storage unavailable")
+	// ErrIdentity and ErrRegistration preserve distinct safe activation outcomes.
+	ErrIdentity     = errors.New("integration identity check failed")
+	ErrRegistration = errors.New("integration callback registration failed")
 )
 
 // Record is the desired configuration, without credential material.
@@ -53,6 +56,7 @@ const (
 
 // Status never exposes the SDK, the account settings or an activation error.
 type Status struct {
+	FailureCode string
 	Revision
 	ChannelType string
 	Phase       Phase

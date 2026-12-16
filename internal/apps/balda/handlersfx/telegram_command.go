@@ -27,6 +27,7 @@ const (
 
 // telegramStartHandler handles Telegram /start commands by publishing them to CommandActor.
 type telegramStartHandler struct {
+	channel          baldatelegram.Channel
 	bindings         bindingInvitationAdmitter
 	bindingChannels  bindingChannelRegistry
 	inbound          *telegramInboundHandler
@@ -75,6 +76,13 @@ func (h *telegramStartHandler) onCommand(ctx context.Context, event *events.Comm
 
 	chatID := event.Message.Chat.Id
 	locator := baldatelegram.CommandLocator(event)
+	if h.channel != nil {
+		command, ok := h.channel.CommandContextFromEvent(event)
+		if !ok {
+			return nil
+		}
+		locator = command.Locator
+	}
 	userID := int64(0)
 	if event.Message.From != nil {
 		userID = event.Message.From.Id

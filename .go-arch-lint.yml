@@ -1466,6 +1466,8 @@ deps:
 
   telegram_wiring:
     mayDependOn:
+      - integration_runtime
+      - integration_contracts
       - http_composition
       - foundation
       - contracts

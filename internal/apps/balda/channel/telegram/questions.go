@@ -22,6 +22,7 @@ const (
 // CallbackContext is the channel-normalized context of a Telegram question
 // selection.
 type CallbackContext struct {
+	filtered          bool
 	Locator           deliverycmd.Locator
 	CallbackQueryID   string
 	QuestionID        string
@@ -62,10 +63,6 @@ func (a *Adapter) CallbackContextFromEvent(event *events.CallbackQueryEvent) (Ca
 	if event == nil || event.CallbackQuery == nil || event.CallbackQuery.Data == nil || event.CallbackQuery.Message == nil {
 		return CallbackContext{}, false
 	}
-	questionID, optionIndex, ok := parseQuestionCallback(*event.CallbackQuery.Data)
-	if !ok {
-		return CallbackContext{}, false
-	}
 	var message struct {
 		MessageID          int   `json:"message_id"`
 		EphemeralMessageID *int  `json:"ephemeral_message_id,omitempty"`
@@ -83,6 +80,13 @@ func (a *Adapter) CallbackContextFromEvent(event *events.CallbackQueryEvent) (Ca
 	if err != nil || json.Unmarshal(raw, &message) != nil || message.Chat.ID == 0 {
 		return CallbackContext{}, false
 	}
+	if !a.accepts(message.Chat.Type) {
+		return CallbackContext{filtered: true}, false
+	}
+	questionID, optionIndex, ok := parseQuestionCallback(*event.CallbackQuery.Data)
+	if !ok {
+		return CallbackContext{}, false
+	}
 	providerMessageID := ""
 	switch {
 	case message.MessageID > 0:
@@ -94,7 +98,7 @@ func (a *Adapter) CallbackContextFromEvent(event *events.CallbackQueryEvent) (Ca
 	}
 	topicID := telegramTopicID(strings.ToLower(strings.TrimSpace(message.Chat.Type)), message.MessageThreadID, message.IsTopicMessage)
 	return CallbackContext{
-		Locator:           NewLocator(message.Chat.ID, topicID),
+		Locator:           a.locator(message.Chat.ID, topicID),
 		CallbackQueryID:   strings.TrimSpace(event.CallbackQuery.Id),
 		QuestionID:        questionID,
 		OptionIndex:       optionIndex,
