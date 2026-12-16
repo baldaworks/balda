@@ -107,7 +107,22 @@ func (s *Service) prepare(ctx context.Context, a integrationcmd.Authority, input
 		return m, err
 	}
 	for _, other := range all {
-		if !other.Deleted && other.ChannelType == r.ChannelType && other.ID != r.ID && other.AccountKey == account {
+		if other.Deleted || other.ChannelType != r.ChannelType {
+			continue
+		}
+		key := other.AccountKey
+		if key == "" && r.AccountKey == "" {
+			// An offline import, including a disabled bot, still owns its
+			// original account. Never let replacement credentials define it.
+			key, err = s.importedAccount(probe, other, options.ServerURL, verify)
+			if err != nil {
+				return m, err
+			}
+		}
+		if other.ID == r.ID && key != account {
+			return m, field("credentials", "different_account")
+		}
+		if other.ID != r.ID && key == account {
 			return m, integrationcmd.ErrDuplicate
 		}
 	}
@@ -132,6 +147,28 @@ func (s *Service) prepare(ctx context.Context, a integrationcmd.Authority, input
 		m.Credentials = append(m.Credentials, frame)
 	}
 	return m, nil
+}
+
+// importedAccount runs only on an explicit check or save. Activation remains
+// responsible for committing the verified identity with its subject scope.
+func (s *Service) importedAccount(ctx context.Context, origin integrationcmd.Record, server string, verify Verify) (string, error) {
+	var options integrationcmd.Options
+	if json.Unmarshal([]byte(origin.SettingsJSON), &options) != nil {
+		return "", integrationcmd.ErrUnavailable
+	}
+	if options.ServerURL != server {
+		return "", nil
+	}
+	keys, err := s.savedKeys(ctx, origin.Revision)
+	if err != nil {
+		return "", err
+	}
+	defer clear(keys)
+	key, err := verify(ctx, options, keys)
+	if err != nil || key == "" {
+		return "", integrationcmd.ErrUnavailable
+	}
+	return key, nil
 }
 
 func (s *Service) Check(ctx context.Context, a integrationcmd.Authority, in integrationcmd.Input) error {

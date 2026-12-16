@@ -39,20 +39,10 @@ func (s *Service) normalize(ctx context.Context, r integrationcmd.Record, in int
 		if saved.ServerURL != "" && strings.TrimSpace(o.ServerURL) != saved.ServerURL {
 			return saved, nil, field("server_url", "immutable")
 		}
-		frames, err := s.store.CredentialsFor(ctx, r.Revision)
+		var err error
+		keys, err = s.savedKeys(ctx, r.Revision)
 		if err != nil {
 			return saved, nil, err
-		}
-		if len(frames) == 0 {
-			return saved, nil, integrationcmd.ErrConflict
-		}
-		for _, frame := range frames {
-			raw, err := s.credentials.Open(frame)
-			if err != nil {
-				return saved, nil, integrationcmd.ErrUnavailable
-			}
-			keys[frame.Purpose] = string(raw)
-			clear(raw)
 		}
 	}
 	for purpose, secret := range in.Secrets {
@@ -146,4 +136,24 @@ func withDefault(value *bool, fallback bool) *bool {
 		return &fallback
 	}
 	return value
+}
+
+func (s *Service) savedKeys(ctx context.Context, rev integrationcmd.Revision) (map[string]string, error) {
+	keys := make(map[string]string)
+	frames, err := s.store.CredentialsFor(ctx, rev)
+	if err != nil {
+		return nil, err
+	}
+	if len(frames) == 0 {
+		return nil, integrationcmd.ErrConflict
+	}
+	for _, frame := range frames {
+		raw, err := s.credentials.Open(frame)
+		if err != nil {
+			return nil, integrationcmd.ErrUnavailable
+		}
+		keys[frame.Purpose] = string(raw)
+		clear(raw)
+	}
+	return keys, nil
 }
