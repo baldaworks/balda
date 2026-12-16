@@ -7,6 +7,10 @@ body.
 
 ## Slack App Setup
 
+Create the connection under **Administration → Integrations → Add integration → Slack Agent**
+in Backoffice, then use the two URLs for that ID. For filtering private
+channels, see [required metadata scopes](reference/integrations.md).
+
 1. Create a Slack app and configure it as an agent.
 2. Install it to the workspace with `chat:write`, `im:history`,
    `app_mentions:read`, `channels:history`, and `files:read` bot scopes. Add
@@ -24,9 +28,9 @@ body.
    - `app_mention`
    - `agent_session_stopped`
 4. Set the Events Request URL to
-   `<balda.http.base_url><balda.http.base_path>/gateway/slack/events`.
+   `<balda.http.base_url><balda.http.base_path>/gateway/slack/{id}/events`.
 5. Create a `/balda` slash command. Set its Request URL to
-   `<balda.http.base_url><balda.http.base_path>/gateway/slack/commands`.
+   `<balda.http.base_url><balda.http.base_path>/gateway/slack/{id}/commands`.
 
 Slack validates the Request URL with a signed `url_verification` request. The
 forwarding layer must preserve the exact raw body and the
@@ -47,6 +51,9 @@ are handled before conversational processing and excluded from thread history.
 If bot identity is unavailable, retry discovery in the Slack binding interface.
 
 ## Balda Configuration
+
+The transport settings in these examples apply to initial import. For a
+saved connection edit its settings and credentials in Backoffice.
 
 Environment:
 
@@ -87,8 +94,8 @@ balda:
 The HTTP Events API requires the Bot OAuth Token and Signing Secret. No Slack
 app-level token is required. User-token search, Canvas, file-search, and Slack
 MCP scopes are not used by conversational ingress. With the example above, use
-`https://balda.example.com/balda/gateway/slack/events` for Event Subscriptions
-and `https://balda.example.com/balda/gateway/slack/commands` for `/balda`.
+`https://balda.example.com/balda/gateway/slack/{id}/events` for Event Subscriptions
+and `https://balda.example.com/balda/gateway/slack/{id}/commands` for `/balda`.
 
 The attachment limit environment overrides are:
 
@@ -290,7 +297,7 @@ artifacts.
   the workspace, subscribed to the required events, and using HTTP Events API
   rather than Socket Mode.
 - Slash commands fail: confirm `/balda` uses
-  `<balda.http.base_url><balda.http.base_path>/gateway/slack/commands` and the
+  `<balda.http.base_url><balda.http.base_path>/gateway/slack/{id}/commands` and the
   reverse proxy preserves the path and raw request body.
 - Replies or session states fail: inspect Slack API error codes and confirm the
   app has the required bot scopes.

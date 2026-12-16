@@ -1,5 +1,10 @@
 # Balda state database
 
+For a chat integration upgrade, follow the [migration and rollback
+procedure](integrations.md#upgrade-an-existing-installation) before opening
+the database with new binaries. Restore SQL, session memory, JetStream and
+the original security key together.
+
 `balda.database` selects the database for the existing Balda state provider.
 SQLite is the default; PostgreSQL is optional. This is not a separate service
 or a Backoffice database. Start either configuration with `balda start`.
@@ -27,8 +32,8 @@ fields. Unknown fields, malformed templates and empty paths fail startup.
 Rendered relative paths are anchored to the working directory and cleaned.
 For example, `{{.StateDir}}/databases/runtime.db` selects a custom file.
 
-SQLite is intended for one Balda process on local persistent storage. The bot
-and embedded Backoffice share its provider. Do not run multiple active Balda
+SQLite is intended for one Balda process on local persistent storage.
+Core owns the provider and Backoffice uses its API. Do not run multiple active Balda
 processes, share the file across hosts, or place it on a network filesystem.
 It uses foreign keys, WAL where available, an immediate transaction lock for
 writes, a bounded busy timeout, and one pooled connection.

@@ -35,6 +35,12 @@ New code should attach to one of these zones deliberately instead of landing in
 
 ### Transport integration management
 
+The isolated `rollback_probe` under `scripts/qa/testdata` builds against the
+previous release. It uses the actor and delivery contracts and the Zulip
+locator constructor to publish one old command into a private JetStream.
+Only the fixture needs its NATS server and test endpoint. Production code
+has no dependency on the probe.
+
 `integrationcmd` is a leaf. Its ID names one configured connection, independent
 of the channel type and the public chat address. A revision identifies one
 saved configuration of that connection. Commands carry the revision the

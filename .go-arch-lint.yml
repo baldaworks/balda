@@ -11,6 +11,13 @@ exclude:
   - .config
 
 vendors:
+  rollback_probe_dependencies:
+    in:
+      - github.com/baldaworks/go-actorlayer
+      - github.com/nats-io/nats-server/v2/server
+      - github.com/nats-io/nats.go
+      - github.com/nats-io/nats.go/jetstream
+
   core_openapi_runtime:
     in:
       - github.com/go-faster/errors
@@ -61,6 +68,10 @@ vendors:
       - google.golang.org/adk/v2/platform
 
 components:
+  rollback_probe:
+    in:
+      - scripts/qa/testdata
+
   integration_contracts:
     in:
       - internal/apps/balda/integrationcmd
@@ -664,6 +675,14 @@ components:
       - cmd/balda
 
 deps:
+  rollback_probe:
+    mayDependOn:
+      - contracts
+      - zulip_transport
+    anyVendorDeps: false
+    canUse:
+      - rollback_probe_dependencies
+
   integration_contracts:
     mayDependOn:
       - integration_contracts

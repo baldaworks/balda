@@ -63,7 +63,7 @@ with a teammate. For a focused topic or a longer goal:
 ```
 
 Use `/cancel` to stop the current turn. `/reset` and `/new` queue a fresh,
-empty local conversation in the same workspace using the current catalog, provider revision and model.
+empty local conversation in the same workspace using the current catalog capabilities, provider revision and model.
 A previous manual model selection is cleared. The active model remains unknown
 until later provider attachment or execution.
 The reset notice reports committed provider/configured-model/reasoning/MCP facts and labels a requested
@@ -88,6 +88,11 @@ For the full setup, including Docker Compose, see
 
 ## Connect your team chat
 
+Open **Administration → Integrations** in Backoffice to connect multiple bots
+without restarting Core. Choose the exact connection for user invitations,
+aliases and scheduled reports. Before upgrading an existing installation,
+read the [one-time import and rollback guide](docs/reference/integrations.md).
+
 | Provider | Conversation scope | Setup |
 | --- | --- | --- |
 | Telegram | Direct messages and personal/group topics | [Onboarding](docs/reference/onboarding.md) |
@@ -100,9 +105,8 @@ account can use several bots. See [command access](docs/reference/command-runtim
 
 ## Make it fit your workflow
 
-Choose your agent, model, and integrations in `.config/balda/config.yaml`.
-Backoffice lets administrators manage supported integrations and capabilities
-from the browser.
+Choose your runtime in `.config/balda/config.yaml`. After the first import,
+edit chat connections in Backoffice. A bootstrapped Core can start without a bot.
 
 - [Configuration](docs/reference/configuration.md)
 - [Telegram formatting](docs/telegram-formatting.md)

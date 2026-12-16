@@ -4,6 +4,12 @@ Balda Core owns administration use cases, authentication, and state. The
 [Balda Backoffice application](https://github.com/baldaworks/backoffice-v2)
 owns browser pages and forms.
 
+Administrators connect Telegram, Slack Agent, Mattermost and Zulip in
+[Integrations](integrations.md). Each instance has its own identity, settings,
+activation status and binding invitations. The archive displays the saved
+integration ID. The aliases and schedules editors fetch enabled options
+from the typed Core client when the form opens.
+
 ## Application boundary
 
 - The Balda `start` command serves the typed Core API and registered callbacks
@@ -283,6 +289,7 @@ raw User-Agent and token values are never displayed.
 - Run `balda validate` for read-only configuration/graph checks. `balda start`
   is the authoritative user-readiness gate and refuses to expose listeners
   until provider migrations and administrator bootstrap are complete.
+- For a transport upgrade follow the [full snapshot procedure](integrations.md#upgrade-an-existing-installation).
 - Back up and restore the selected database as documented in
   [Balda state database](database.md). SQLite may be shared only by one Balda
   process; stop it for file backup or restore. PostgreSQL backups must include
