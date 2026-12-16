@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/google/uuid"
@@ -11,6 +12,8 @@ import (
 
 // IntegrationStore persists desired state and sealed credentials only.
 type IntegrationStore interface {
+	CheckAuthority(ctx context.Context, actor integrationcmd.Authority) error
+	Commit(ctx context.Context, change integrationcmd.Mutation) error
 	CredentialsFor(ctx context.Context, revision integrationcmd.Revision) ([]integrationcmd.ProtectedCredential, error)
 	OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error)
 	ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error
@@ -170,6 +173,9 @@ const integrationSelect = `SELECT integration_id,version,channel_type,COALESCE(a
 func scanIntegration(row interface{ Scan(dest ...any) error }) (integrationcmd.Record, error) {
 	var rec integrationcmd.Record
 	if err := row.Scan(&rec.ID, &rec.Version, &rec.ChannelType, &rec.AccountKey, &rec.DisplayName, &rec.SettingsJSON, &rec.Enabled, &rec.Deleted); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return integrationcmd.Record{}, integrationcmd.ErrNotFound
+		}
 		return integrationcmd.Record{}, integrationcmd.ErrUnavailable
 	}
 	return rec, nil

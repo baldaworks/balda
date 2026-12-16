@@ -231,6 +231,13 @@ func (m *Manager) Apply(ctx context.Context, rev integrationcmd.Revision) error 
 	if r.Revision != rev {
 		return integrationcmd.ErrConflict
 	}
+	return m.Publish(r)
+}
+
+// Publish fences the previous client directly from a committed snapshot.
+// No second read or request context can prevent the handoff after commit.
+func (m *Manager) Publish(r integrationcmd.Record) error {
+	rev := r.Revision
 	a, err := pending(r)
 	if err != nil {
 		return err

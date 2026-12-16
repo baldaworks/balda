@@ -27,6 +27,16 @@ func (a *coreApplication) accessBindingChannels(ctx context.Context, user usercm
 		return []coreapi.AccessBindingChannel{}, nil
 	}
 	choices := a.channels.List()
+	names := map[string]string{}
+	if a.integrations != nil {
+		items, err := a.integrations.Inventory(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range items {
+			names[string(item.ID)] = item.DisplayName
+		}
+	}
 	result := make([]coreapi.AccessBindingChannel, 0, len(choices))
 	for _, info := range choices {
 		channel := info.Integration.Selector()
@@ -36,7 +46,8 @@ func (a *coreApplication) accessBindingChannels(ctx context.Context, user usercm
 			}
 		}
 		form := projection.ProjectBindingForm(info, user, "", pending, time.Now().UTC())
-		view := coreapi.AccessBindingChannel{Channel: channel, BotName: form.BotName, BotUsername: form.BotUsername,
+		view := coreapi.AccessBindingChannel{Channel: channel, ChannelType: integrationString(info.Integration.ChannelType),
+			IntegrationID: integrationString(info.Integration.IntegrationID), IntegrationName: integrationString(names[channel]), BotName: form.BotName, BotUsername: form.BotUsername,
 			Endpoint: string(form.Endpoint), Ready: form.Ready && a.invites != nil, Disabled: form.Disabled, Active: form.Active,
 			Pending: make([]coreapi.AccessInvitation, 0, len(form.Pending))}
 		for _, invitation := range form.Pending {

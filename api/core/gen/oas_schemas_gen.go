@@ -41,12 +41,18 @@ func (*AcceptSkillUnauthorized) acceptSkillRes() {}
 
 // Ref: #/components/schemas/AccessBinding
 type AccessBinding struct {
-	ID                string `json:"id"`
-	Channel           string `json:"channel"`
-	Principal         string `json:"principal"`
-	DisplayName       string `json:"display_name"`
-	ProviderUsername  string `json:"provider_username"`
-	ProviderFirstName string `json:"provider_first_name"`
+	IntegrationID     OptString `json:"integration_id"`
+	ID                string    `json:"id"`
+	Channel           string    `json:"channel"`
+	Principal         string    `json:"principal"`
+	DisplayName       string    `json:"display_name"`
+	ProviderUsername  string    `json:"provider_username"`
+	ProviderFirstName string    `json:"provider_first_name"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *AccessBinding) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetID returns the value of ID.
@@ -77,6 +83,11 @@ func (s *AccessBinding) GetProviderUsername() string {
 // GetProviderFirstName returns the value of ProviderFirstName.
 func (s *AccessBinding) GetProviderFirstName() string {
 	return s.ProviderFirstName
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *AccessBinding) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetID sets the value of ID.
@@ -111,14 +122,32 @@ func (s *AccessBinding) SetProviderFirstName(val string) {
 
 // Ref: #/components/schemas/AccessBindingChannel
 type AccessBindingChannel struct {
-	Channel     string             `json:"channel"`
-	BotName     string             `json:"bot_name"`
-	BotUsername string             `json:"bot_username"`
-	Endpoint    string             `json:"endpoint"`
-	Ready       bool               `json:"ready"`
-	Disabled    bool               `json:"disabled"`
-	Active      bool               `json:"active"`
-	Pending     []AccessInvitation `json:"pending"`
+	ChannelType     OptString          `json:"channel_type"`
+	IntegrationName OptString          `json:"integration_name"`
+	IntegrationID   OptString          `json:"integration_id"`
+	Channel         string             `json:"channel"`
+	BotName         string             `json:"bot_name"`
+	BotUsername     string             `json:"bot_username"`
+	Endpoint        string             `json:"endpoint"`
+	Ready           bool               `json:"ready"`
+	Disabled        bool               `json:"disabled"`
+	Active          bool               `json:"active"`
+	Pending         []AccessInvitation `json:"pending"`
+}
+
+// GetChannelType returns the value of ChannelType.
+func (s *AccessBindingChannel) GetChannelType() OptString {
+	return s.ChannelType
+}
+
+// GetIntegrationName returns the value of IntegrationName.
+func (s *AccessBindingChannel) GetIntegrationName() OptString {
+	return s.IntegrationName
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *AccessBindingChannel) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetChannel returns the value of Channel.
@@ -159,6 +188,21 @@ func (s *AccessBindingChannel) GetActive() bool {
 // GetPending returns the value of Pending.
 func (s *AccessBindingChannel) GetPending() []AccessInvitation {
 	return s.Pending
+}
+
+// SetChannelType sets the value of ChannelType.
+func (s *AccessBindingChannel) SetChannelType(val OptString) {
+	s.ChannelType = val
+}
+
+// SetIntegrationName sets the value of IntegrationName.
+func (s *AccessBindingChannel) SetIntegrationName(val OptString) {
+	s.IntegrationName = val
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *AccessBindingChannel) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetChannel sets the value of Channel.
@@ -1074,9 +1118,15 @@ func (*Agent) getAgentRes() {}
 
 // Ref: #/components/schemas/Alias
 type Alias struct {
-	Name       string       `json:"name"`
-	LocatorRef string       `json:"locator_ref"`
-	Version    AliasVersion `json:"version"`
+	IntegrationID OptString    `json:"integration_id"`
+	Name          string       `json:"name"`
+	LocatorRef    string       `json:"locator_ref"`
+	Version       AliasVersion `json:"version"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *Alias) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetName returns the value of Name.
@@ -1092,6 +1142,11 @@ func (s *Alias) GetLocatorRef() string {
 // GetVersion returns the value of Version.
 func (s *Alias) GetVersion() AliasVersion {
 	return s.Version
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *Alias) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetName sets the value of Name.
@@ -1115,8 +1170,14 @@ func (*Alias) retargetAliasRes() {}
 
 // Ref: #/components/schemas/AliasCreateRequest
 type AliasCreateRequest struct {
-	Name       string `json:"name"`
-	LocatorRef string `json:"locator_ref"`
+	IntegrationID OptString `json:"integration_id"`
+	Name          string    `json:"name"`
+	LocatorRef    string    `json:"locator_ref"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *AliasCreateRequest) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetName returns the value of Name.
@@ -1127,6 +1188,11 @@ func (s *AliasCreateRequest) GetName() string {
 // GetLocatorRef returns the value of LocatorRef.
 func (s *AliasCreateRequest) GetLocatorRef() string {
 	return s.LocatorRef
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *AliasCreateRequest) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetName sets the value of Name.
@@ -1195,8 +1261,14 @@ func (*AliasPage) listAliasesRes() {}
 
 // Ref: #/components/schemas/AliasRetargetRequest
 type AliasRetargetRequest struct {
+	IntegrationID   OptString    `json:"integration_id"`
 	ExpectedVersion AliasVersion `json:"expected_version"`
 	LocatorRef      string       `json:"locator_ref"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *AliasRetargetRequest) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetExpectedVersion returns the value of ExpectedVersion.
@@ -1207,6 +1279,11 @@ func (s *AliasRetargetRequest) GetExpectedVersion() AliasVersion {
 // GetLocatorRef returns the value of LocatorRef.
 func (s *AliasRetargetRequest) GetLocatorRef() string {
 	return s.LocatorRef
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *AliasRetargetRequest) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetExpectedVersion sets the value of ExpectedVersion.
@@ -1808,23 +1885,29 @@ func (*ChatArchivePage) listChatSessionsRes() {}
 
 // Ref: #/components/schemas/ChatSessionSummary
 type ChatSessionSummary struct {
-	Label            string `json:"label"`
-	Channel          string `json:"channel"`
-	Locator          string `json:"locator"`
-	Title            string `json:"title"`
-	Audience         string `json:"audience"`
-	Subdivision      string `json:"subdivision"`
-	SubdivisionLabel string `json:"subdivision_label"`
-	Person           string `json:"person"`
-	Status           string `json:"status"`
-	EndReason        string `json:"end_reason"`
-	Started          string `json:"started"`
-	Activity         string `json:"activity"`
-	Ended            string `json:"ended"`
-	CoverageStart    string `json:"coverage_start"`
-	DetailPath       string `json:"detail_path"`
-	MessageCount     int64  `json:"message_count"`
-	Partial          bool   `json:"partial"`
+	IntegrationID    OptString `json:"integration_id"`
+	Label            string    `json:"label"`
+	Channel          string    `json:"channel"`
+	Locator          string    `json:"locator"`
+	Title            string    `json:"title"`
+	Audience         string    `json:"audience"`
+	Subdivision      string    `json:"subdivision"`
+	SubdivisionLabel string    `json:"subdivision_label"`
+	Person           string    `json:"person"`
+	Status           string    `json:"status"`
+	EndReason        string    `json:"end_reason"`
+	Started          string    `json:"started"`
+	Activity         string    `json:"activity"`
+	Ended            string    `json:"ended"`
+	CoverageStart    string    `json:"coverage_start"`
+	DetailPath       string    `json:"detail_path"`
+	MessageCount     int64     `json:"message_count"`
+	Partial          bool      `json:"partial"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *ChatSessionSummary) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetLabel returns the value of Label.
@@ -1910,6 +1993,11 @@ func (s *ChatSessionSummary) GetMessageCount() int64 {
 // GetPartial returns the value of Partial.
 func (s *ChatSessionSummary) GetPartial() bool {
 	return s.Partial
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *ChatSessionSummary) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetLabel sets the value of Label.
@@ -2068,6 +2156,44 @@ func (s *ChatTranscript) SetNextPath(val string) {
 }
 
 func (*ChatTranscript) getChatTranscriptRes() {}
+
+// CheckIntegrationBadRequest is response for CheckIntegration operation.
+type CheckIntegrationBadRequest struct{}
+
+func (*CheckIntegrationBadRequest) checkIntegrationRes() {}
+
+type CheckIntegrationConflict IntegrationProblem
+
+func (*CheckIntegrationConflict) checkIntegrationRes() {}
+
+// CheckIntegrationForbidden is response for CheckIntegration operation.
+type CheckIntegrationForbidden struct{}
+
+func (*CheckIntegrationForbidden) checkIntegrationRes() {}
+
+// CheckIntegrationNoContent is response for CheckIntegration operation.
+type CheckIntegrationNoContent struct{}
+
+func (*CheckIntegrationNoContent) checkIntegrationRes() {}
+
+// CheckIntegrationNotFound is response for CheckIntegration operation.
+type CheckIntegrationNotFound struct{}
+
+func (*CheckIntegrationNotFound) checkIntegrationRes() {}
+
+// CheckIntegrationServiceUnavailable is response for CheckIntegration operation.
+type CheckIntegrationServiceUnavailable struct{}
+
+func (*CheckIntegrationServiceUnavailable) checkIntegrationRes() {}
+
+// CheckIntegrationUnauthorized is response for CheckIntegration operation.
+type CheckIntegrationUnauthorized struct{}
+
+func (*CheckIntegrationUnauthorized) checkIntegrationRes() {}
+
+type CheckIntegrationUnprocessableEntity IntegrationProblem
+
+func (*CheckIntegrationUnprocessableEntity) checkIntegrationRes() {}
 
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
@@ -2228,6 +2354,39 @@ type CreateHookUnprocessableEntity struct{}
 
 func (*CreateHookUnprocessableEntity) createHookRes() {}
 
+// CreateIntegrationBadRequest is response for CreateIntegration operation.
+type CreateIntegrationBadRequest struct{}
+
+func (*CreateIntegrationBadRequest) createIntegrationRes() {}
+
+type CreateIntegrationConflict IntegrationProblem
+
+func (*CreateIntegrationConflict) createIntegrationRes() {}
+
+// CreateIntegrationForbidden is response for CreateIntegration operation.
+type CreateIntegrationForbidden struct{}
+
+func (*CreateIntegrationForbidden) createIntegrationRes() {}
+
+// CreateIntegrationNotFound is response for CreateIntegration operation.
+type CreateIntegrationNotFound struct{}
+
+func (*CreateIntegrationNotFound) createIntegrationRes() {}
+
+// CreateIntegrationServiceUnavailable is response for CreateIntegration operation.
+type CreateIntegrationServiceUnavailable struct{}
+
+func (*CreateIntegrationServiceUnavailable) createIntegrationRes() {}
+
+// CreateIntegrationUnauthorized is response for CreateIntegration operation.
+type CreateIntegrationUnauthorized struct{}
+
+func (*CreateIntegrationUnauthorized) createIntegrationRes() {}
+
+type CreateIntegrationUnprocessableEntity IntegrationProblem
+
+func (*CreateIntegrationUnprocessableEntity) createIntegrationRes() {}
+
 // CreateMCPConnectionBadRequest is response for CreateMCPConnection operation.
 type CreateMCPConnectionBadRequest struct{}
 
@@ -2375,11 +2534,17 @@ func (*CreateScheduleForbidden) createScheduleRes() {}
 
 // Ref: #/components/schemas/CreateScheduleRequest
 type CreateScheduleRequest struct {
-	ID          string `json:"id"`
-	Cron        string `json:"cron"`
-	ReportTo    string `json:"report_to"`
-	Content     string `json:"content"`
-	KeepSession bool   `json:"keep_session"`
+	IntegrationID OptString `json:"integration_id"`
+	ID            string    `json:"id"`
+	Cron          string    `json:"cron"`
+	ReportTo      string    `json:"report_to"`
+	Content       string    `json:"content"`
+	KeepSession   bool      `json:"keep_session"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *CreateScheduleRequest) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetID returns the value of ID.
@@ -2405,6 +2570,11 @@ func (s *CreateScheduleRequest) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *CreateScheduleRequest) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *CreateScheduleRequest) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetID sets the value of ID.
@@ -2541,6 +2711,44 @@ func (*DeleteHookServiceUnavailable) deleteHookRes() {}
 type DeleteHookUnauthorized struct{}
 
 func (*DeleteHookUnauthorized) deleteHookRes() {}
+
+// DeleteIntegrationBadRequest is response for DeleteIntegration operation.
+type DeleteIntegrationBadRequest struct{}
+
+func (*DeleteIntegrationBadRequest) deleteIntegrationRes() {}
+
+type DeleteIntegrationConflict IntegrationProblem
+
+func (*DeleteIntegrationConflict) deleteIntegrationRes() {}
+
+// DeleteIntegrationForbidden is response for DeleteIntegration operation.
+type DeleteIntegrationForbidden struct{}
+
+func (*DeleteIntegrationForbidden) deleteIntegrationRes() {}
+
+// DeleteIntegrationNoContent is response for DeleteIntegration operation.
+type DeleteIntegrationNoContent struct{}
+
+func (*DeleteIntegrationNoContent) deleteIntegrationRes() {}
+
+// DeleteIntegrationNotFound is response for DeleteIntegration operation.
+type DeleteIntegrationNotFound struct{}
+
+func (*DeleteIntegrationNotFound) deleteIntegrationRes() {}
+
+// DeleteIntegrationServiceUnavailable is response for DeleteIntegration operation.
+type DeleteIntegrationServiceUnavailable struct{}
+
+func (*DeleteIntegrationServiceUnavailable) deleteIntegrationRes() {}
+
+// DeleteIntegrationUnauthorized is response for DeleteIntegration operation.
+type DeleteIntegrationUnauthorized struct{}
+
+func (*DeleteIntegrationUnauthorized) deleteIntegrationRes() {}
+
+type DeleteIntegrationUnprocessableEntity IntegrationProblem
+
+func (*DeleteIntegrationUnprocessableEntity) deleteIntegrationRes() {}
 
 // DeleteMCPConnectionBadRequest is response for DeleteMCPConnection operation.
 type DeleteMCPConnectionBadRequest struct{}
@@ -3187,6 +3395,39 @@ func (*GetInstalledPluginServiceUnavailable) getInstalledPluginRes() {}
 type GetInstalledPluginUnauthorized struct{}
 
 func (*GetInstalledPluginUnauthorized) getInstalledPluginRes() {}
+
+// GetIntegrationBadRequest is response for GetIntegration operation.
+type GetIntegrationBadRequest struct{}
+
+func (*GetIntegrationBadRequest) getIntegrationRes() {}
+
+type GetIntegrationConflict IntegrationProblem
+
+func (*GetIntegrationConflict) getIntegrationRes() {}
+
+// GetIntegrationForbidden is response for GetIntegration operation.
+type GetIntegrationForbidden struct{}
+
+func (*GetIntegrationForbidden) getIntegrationRes() {}
+
+// GetIntegrationNotFound is response for GetIntegration operation.
+type GetIntegrationNotFound struct{}
+
+func (*GetIntegrationNotFound) getIntegrationRes() {}
+
+// GetIntegrationServiceUnavailable is response for GetIntegration operation.
+type GetIntegrationServiceUnavailable struct{}
+
+func (*GetIntegrationServiceUnavailable) getIntegrationRes() {}
+
+// GetIntegrationUnauthorized is response for GetIntegration operation.
+type GetIntegrationUnauthorized struct{}
+
+func (*GetIntegrationUnauthorized) getIntegrationRes() {}
+
+type GetIntegrationUnprocessableEntity IntegrationProblem
+
+func (*GetIntegrationUnprocessableEntity) getIntegrationRes() {}
 
 // GetMCPConnectionBadRequest is response for GetMCPConnection operation.
 type GetMCPConnectionBadRequest struct{}
@@ -4202,6 +4443,583 @@ func (s *InstalledPluginPage) SetTotal(val int) {
 
 func (*InstalledPluginPage) listInstalledPluginsRes() {}
 
+// Ref: #/components/schemas/Integration
+type Integration struct {
+	ID          string                `json:"id"`
+	Version     string                `json:"version"`
+	ChannelType string                `json:"channel_type"`
+	DisplayName string                `json:"display_name"`
+	Enabled     bool                  `json:"enabled"`
+	Settings    IntegrationSettings   `json:"settings"`
+	Status      string                `json:"status"`
+	FailureCode string                `json:"failure_code"`
+	Endpoints   []IntegrationEndpoint `json:"endpoints"`
+}
+
+// GetID returns the value of ID.
+func (s *Integration) GetID() string {
+	return s.ID
+}
+
+// GetVersion returns the value of Version.
+func (s *Integration) GetVersion() string {
+	return s.Version
+}
+
+// GetChannelType returns the value of ChannelType.
+func (s *Integration) GetChannelType() string {
+	return s.ChannelType
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *Integration) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *Integration) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetSettings returns the value of Settings.
+func (s *Integration) GetSettings() IntegrationSettings {
+	return s.Settings
+}
+
+// GetStatus returns the value of Status.
+func (s *Integration) GetStatus() string {
+	return s.Status
+}
+
+// GetFailureCode returns the value of FailureCode.
+func (s *Integration) GetFailureCode() string {
+	return s.FailureCode
+}
+
+// GetEndpoints returns the value of Endpoints.
+func (s *Integration) GetEndpoints() []IntegrationEndpoint {
+	return s.Endpoints
+}
+
+// SetID sets the value of ID.
+func (s *Integration) SetID(val string) {
+	s.ID = val
+}
+
+// SetVersion sets the value of Version.
+func (s *Integration) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetChannelType sets the value of ChannelType.
+func (s *Integration) SetChannelType(val string) {
+	s.ChannelType = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *Integration) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *Integration) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetSettings sets the value of Settings.
+func (s *Integration) SetSettings(val IntegrationSettings) {
+	s.Settings = val
+}
+
+// SetStatus sets the value of Status.
+func (s *Integration) SetStatus(val string) {
+	s.Status = val
+}
+
+// SetFailureCode sets the value of FailureCode.
+func (s *Integration) SetFailureCode(val string) {
+	s.FailureCode = val
+}
+
+// SetEndpoints sets the value of Endpoints.
+func (s *Integration) SetEndpoints(val []IntegrationEndpoint) {
+	s.Endpoints = val
+}
+
+func (*Integration) createIntegrationRes()     {}
+func (*Integration) getIntegrationRes()        {}
+func (*Integration) retryIntegrationRes()      {}
+func (*Integration) setIntegrationEnabledRes() {}
+func (*Integration) updateIntegrationRes()     {}
+
+// Ref: #/components/schemas/IntegrationDelete
+type IntegrationDelete struct {
+	ExpectedVersion string `json:"expected_version"`
+	Confirm         bool   `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *IntegrationDelete) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *IntegrationDelete) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *IntegrationDelete) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *IntegrationDelete) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/IntegrationEndpoint
+type IntegrationEndpoint struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// GetName returns the value of Name.
+func (s *IntegrationEndpoint) GetName() string {
+	return s.Name
+}
+
+// GetURL returns the value of URL.
+func (s *IntegrationEndpoint) GetURL() string {
+	return s.URL
+}
+
+// SetName sets the value of Name.
+func (s *IntegrationEndpoint) SetName(val string) {
+	s.Name = val
+}
+
+// SetURL sets the value of URL.
+func (s *IntegrationEndpoint) SetURL(val string) {
+	s.URL = val
+}
+
+// Ref: #/components/schemas/IntegrationInput
+type IntegrationInput struct {
+	ChannelType     string              `json:"channel_type"`
+	DisplayName     string              `json:"display_name"`
+	Enabled         bool                `json:"enabled"`
+	Settings        IntegrationSettings `json:"settings"`
+	ExpectedVersion OptString           `json:"expected_version"`
+	Token           OptString           `json:"token"`
+	AuthToken       OptString           `json:"auth_token"`
+	BotToken        OptString           `json:"bot_token"`
+	SigningSecret   OptString           `json:"signing_secret"`
+	CommandsToken   OptString           `json:"commands_token"`
+	APIKey          OptString           `json:"api_key"`
+	WebhookToken    OptString           `json:"webhook_token"`
+}
+
+// GetChannelType returns the value of ChannelType.
+func (s *IntegrationInput) GetChannelType() string {
+	return s.ChannelType
+}
+
+// GetDisplayName returns the value of DisplayName.
+func (s *IntegrationInput) GetDisplayName() string {
+	return s.DisplayName
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *IntegrationInput) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetSettings returns the value of Settings.
+func (s *IntegrationInput) GetSettings() IntegrationSettings {
+	return s.Settings
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *IntegrationInput) GetExpectedVersion() OptString {
+	return s.ExpectedVersion
+}
+
+// GetToken returns the value of Token.
+func (s *IntegrationInput) GetToken() OptString {
+	return s.Token
+}
+
+// GetAuthToken returns the value of AuthToken.
+func (s *IntegrationInput) GetAuthToken() OptString {
+	return s.AuthToken
+}
+
+// GetBotToken returns the value of BotToken.
+func (s *IntegrationInput) GetBotToken() OptString {
+	return s.BotToken
+}
+
+// GetSigningSecret returns the value of SigningSecret.
+func (s *IntegrationInput) GetSigningSecret() OptString {
+	return s.SigningSecret
+}
+
+// GetCommandsToken returns the value of CommandsToken.
+func (s *IntegrationInput) GetCommandsToken() OptString {
+	return s.CommandsToken
+}
+
+// GetAPIKey returns the value of APIKey.
+func (s *IntegrationInput) GetAPIKey() OptString {
+	return s.APIKey
+}
+
+// GetWebhookToken returns the value of WebhookToken.
+func (s *IntegrationInput) GetWebhookToken() OptString {
+	return s.WebhookToken
+}
+
+// SetChannelType sets the value of ChannelType.
+func (s *IntegrationInput) SetChannelType(val string) {
+	s.ChannelType = val
+}
+
+// SetDisplayName sets the value of DisplayName.
+func (s *IntegrationInput) SetDisplayName(val string) {
+	s.DisplayName = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *IntegrationInput) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetSettings sets the value of Settings.
+func (s *IntegrationInput) SetSettings(val IntegrationSettings) {
+	s.Settings = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *IntegrationInput) SetExpectedVersion(val OptString) {
+	s.ExpectedVersion = val
+}
+
+// SetToken sets the value of Token.
+func (s *IntegrationInput) SetToken(val OptString) {
+	s.Token = val
+}
+
+// SetAuthToken sets the value of AuthToken.
+func (s *IntegrationInput) SetAuthToken(val OptString) {
+	s.AuthToken = val
+}
+
+// SetBotToken sets the value of BotToken.
+func (s *IntegrationInput) SetBotToken(val OptString) {
+	s.BotToken = val
+}
+
+// SetSigningSecret sets the value of SigningSecret.
+func (s *IntegrationInput) SetSigningSecret(val OptString) {
+	s.SigningSecret = val
+}
+
+// SetCommandsToken sets the value of CommandsToken.
+func (s *IntegrationInput) SetCommandsToken(val OptString) {
+	s.CommandsToken = val
+}
+
+// SetAPIKey sets the value of APIKey.
+func (s *IntegrationInput) SetAPIKey(val OptString) {
+	s.APIKey = val
+}
+
+// SetWebhookToken sets the value of WebhookToken.
+func (s *IntegrationInput) SetWebhookToken(val OptString) {
+	s.WebhookToken = val
+}
+
+// Ref: #/components/schemas/IntegrationPage
+type IntegrationPage struct {
+	Items            []Integration `json:"items"`
+	Total            int           `json:"total"`
+	Page             int           `json:"page"`
+	PerPage          int           `json:"per_page"`
+	WebhookAvailable bool          `json:"webhook_available"`
+}
+
+// GetItems returns the value of Items.
+func (s *IntegrationPage) GetItems() []Integration {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *IntegrationPage) GetTotal() int {
+	return s.Total
+}
+
+// GetPage returns the value of Page.
+func (s *IntegrationPage) GetPage() int {
+	return s.Page
+}
+
+// GetPerPage returns the value of PerPage.
+func (s *IntegrationPage) GetPerPage() int {
+	return s.PerPage
+}
+
+// GetWebhookAvailable returns the value of WebhookAvailable.
+func (s *IntegrationPage) GetWebhookAvailable() bool {
+	return s.WebhookAvailable
+}
+
+// SetItems sets the value of Items.
+func (s *IntegrationPage) SetItems(val []Integration) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *IntegrationPage) SetTotal(val int) {
+	s.Total = val
+}
+
+// SetPage sets the value of Page.
+func (s *IntegrationPage) SetPage(val int) {
+	s.Page = val
+}
+
+// SetPerPage sets the value of PerPage.
+func (s *IntegrationPage) SetPerPage(val int) {
+	s.PerPage = val
+}
+
+// SetWebhookAvailable sets the value of WebhookAvailable.
+func (s *IntegrationPage) SetWebhookAvailable(val bool) {
+	s.WebhookAvailable = val
+}
+
+func (*IntegrationPage) listIntegrationsRes() {}
+
+// Ref: #/components/schemas/IntegrationProblem
+type IntegrationProblem struct {
+	Code  string `json:"code"`
+	Field string `json:"field"`
+}
+
+// GetCode returns the value of Code.
+func (s *IntegrationProblem) GetCode() string {
+	return s.Code
+}
+
+// GetField returns the value of Field.
+func (s *IntegrationProblem) GetField() string {
+	return s.Field
+}
+
+// SetCode sets the value of Code.
+func (s *IntegrationProblem) SetCode(val string) {
+	s.Code = val
+}
+
+// SetField sets the value of Field.
+func (s *IntegrationProblem) SetField(val string) {
+	s.Field = val
+}
+
+func (*IntegrationProblem) createAliasRes()    {}
+func (*IntegrationProblem) createScheduleRes() {}
+func (*IntegrationProblem) retargetAliasRes()  {}
+func (*IntegrationProblem) updateScheduleRes() {}
+
+// Ref: #/components/schemas/IntegrationRetry
+type IntegrationRetry struct {
+	ExpectedVersion string `json:"expected_version"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *IntegrationRetry) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *IntegrationRetry) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// Ref: #/components/schemas/IntegrationSelection
+type IntegrationSelection struct {
+	ExpectedVersion string `json:"expected_version"`
+	Enabled         bool   `json:"enabled"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *IntegrationSelection) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *IntegrationSelection) GetEnabled() bool {
+	return s.Enabled
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *IntegrationSelection) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *IntegrationSelection) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// Ref: #/components/schemas/IntegrationSettings
+type IntegrationSettings struct {
+	Mode                   OptString `json:"mode"`
+	Formatting             OptString `json:"formatting"`
+	ServerURL              OptString `json:"server_url"`
+	BotUserID              OptString `json:"bot_user_id"`
+	BotUsername            OptString `json:"bot_username"`
+	BotEmail               OptString `json:"bot_email"`
+	Direct                 OptBool   `json:"direct"`
+	Groups                 OptBool   `json:"groups"`
+	PlanUpdates            OptBool   `json:"plan_updates"`
+	IncludePrivateChannels OptBool   `json:"include_private_channels"`
+	EnableStreaming        OptBool   `json:"enable_streaming"`
+	SuggestedPrompts       OptBool   `json:"suggested_prompts"`
+	CommandsEnabled        OptBool   `json:"commands_enabled"`
+}
+
+// GetMode returns the value of Mode.
+func (s *IntegrationSettings) GetMode() OptString {
+	return s.Mode
+}
+
+// GetFormatting returns the value of Formatting.
+func (s *IntegrationSettings) GetFormatting() OptString {
+	return s.Formatting
+}
+
+// GetServerURL returns the value of ServerURL.
+func (s *IntegrationSettings) GetServerURL() OptString {
+	return s.ServerURL
+}
+
+// GetBotUserID returns the value of BotUserID.
+func (s *IntegrationSettings) GetBotUserID() OptString {
+	return s.BotUserID
+}
+
+// GetBotUsername returns the value of BotUsername.
+func (s *IntegrationSettings) GetBotUsername() OptString {
+	return s.BotUsername
+}
+
+// GetBotEmail returns the value of BotEmail.
+func (s *IntegrationSettings) GetBotEmail() OptString {
+	return s.BotEmail
+}
+
+// GetDirect returns the value of Direct.
+func (s *IntegrationSettings) GetDirect() OptBool {
+	return s.Direct
+}
+
+// GetGroups returns the value of Groups.
+func (s *IntegrationSettings) GetGroups() OptBool {
+	return s.Groups
+}
+
+// GetPlanUpdates returns the value of PlanUpdates.
+func (s *IntegrationSettings) GetPlanUpdates() OptBool {
+	return s.PlanUpdates
+}
+
+// GetIncludePrivateChannels returns the value of IncludePrivateChannels.
+func (s *IntegrationSettings) GetIncludePrivateChannels() OptBool {
+	return s.IncludePrivateChannels
+}
+
+// GetEnableStreaming returns the value of EnableStreaming.
+func (s *IntegrationSettings) GetEnableStreaming() OptBool {
+	return s.EnableStreaming
+}
+
+// GetSuggestedPrompts returns the value of SuggestedPrompts.
+func (s *IntegrationSettings) GetSuggestedPrompts() OptBool {
+	return s.SuggestedPrompts
+}
+
+// GetCommandsEnabled returns the value of CommandsEnabled.
+func (s *IntegrationSettings) GetCommandsEnabled() OptBool {
+	return s.CommandsEnabled
+}
+
+// SetMode sets the value of Mode.
+func (s *IntegrationSettings) SetMode(val OptString) {
+	s.Mode = val
+}
+
+// SetFormatting sets the value of Formatting.
+func (s *IntegrationSettings) SetFormatting(val OptString) {
+	s.Formatting = val
+}
+
+// SetServerURL sets the value of ServerURL.
+func (s *IntegrationSettings) SetServerURL(val OptString) {
+	s.ServerURL = val
+}
+
+// SetBotUserID sets the value of BotUserID.
+func (s *IntegrationSettings) SetBotUserID(val OptString) {
+	s.BotUserID = val
+}
+
+// SetBotUsername sets the value of BotUsername.
+func (s *IntegrationSettings) SetBotUsername(val OptString) {
+	s.BotUsername = val
+}
+
+// SetBotEmail sets the value of BotEmail.
+func (s *IntegrationSettings) SetBotEmail(val OptString) {
+	s.BotEmail = val
+}
+
+// SetDirect sets the value of Direct.
+func (s *IntegrationSettings) SetDirect(val OptBool) {
+	s.Direct = val
+}
+
+// SetGroups sets the value of Groups.
+func (s *IntegrationSettings) SetGroups(val OptBool) {
+	s.Groups = val
+}
+
+// SetPlanUpdates sets the value of PlanUpdates.
+func (s *IntegrationSettings) SetPlanUpdates(val OptBool) {
+	s.PlanUpdates = val
+}
+
+// SetIncludePrivateChannels sets the value of IncludePrivateChannels.
+func (s *IntegrationSettings) SetIncludePrivateChannels(val OptBool) {
+	s.IncludePrivateChannels = val
+}
+
+// SetEnableStreaming sets the value of EnableStreaming.
+func (s *IntegrationSettings) SetEnableStreaming(val OptBool) {
+	s.EnableStreaming = val
+}
+
+// SetSuggestedPrompts sets the value of SuggestedPrompts.
+func (s *IntegrationSettings) SetSuggestedPrompts(val OptBool) {
+	s.SuggestedPrompts = val
+}
+
+// SetCommandsEnabled sets the value of CommandsEnabled.
+func (s *IntegrationSettings) SetCommandsEnabled(val OptBool) {
+	s.CommandsEnabled = val
+}
+
 // IssueAccessInvitationBadRequest is response for IssueAccessInvitation operation.
 type IssueAccessInvitationBadRequest struct{}
 
@@ -4689,6 +5507,39 @@ func (s *ListInstalledPluginsSort) UnmarshalText(data []byte) error {
 type ListInstalledPluginsUnauthorized struct{}
 
 func (*ListInstalledPluginsUnauthorized) listInstalledPluginsRes() {}
+
+// ListIntegrationsBadRequest is response for ListIntegrations operation.
+type ListIntegrationsBadRequest struct{}
+
+func (*ListIntegrationsBadRequest) listIntegrationsRes() {}
+
+type ListIntegrationsConflict IntegrationProblem
+
+func (*ListIntegrationsConflict) listIntegrationsRes() {}
+
+// ListIntegrationsForbidden is response for ListIntegrations operation.
+type ListIntegrationsForbidden struct{}
+
+func (*ListIntegrationsForbidden) listIntegrationsRes() {}
+
+// ListIntegrationsNotFound is response for ListIntegrations operation.
+type ListIntegrationsNotFound struct{}
+
+func (*ListIntegrationsNotFound) listIntegrationsRes() {}
+
+// ListIntegrationsServiceUnavailable is response for ListIntegrations operation.
+type ListIntegrationsServiceUnavailable struct{}
+
+func (*ListIntegrationsServiceUnavailable) listIntegrationsRes() {}
+
+// ListIntegrationsUnauthorized is response for ListIntegrations operation.
+type ListIntegrationsUnauthorized struct{}
+
+func (*ListIntegrationsUnauthorized) listIntegrationsRes() {}
+
+type ListIntegrationsUnprocessableEntity IntegrationProblem
+
+func (*ListIntegrationsUnprocessableEntity) listIntegrationsRes() {}
 
 // ListMCPConnectionsBadRequest is response for ListMCPConnections operation.
 type ListMCPConnectionsBadRequest struct{}
@@ -11370,6 +12221,39 @@ type RetargetAliasUnauthorized struct{}
 
 func (*RetargetAliasUnauthorized) retargetAliasRes() {}
 
+// RetryIntegrationBadRequest is response for RetryIntegration operation.
+type RetryIntegrationBadRequest struct{}
+
+func (*RetryIntegrationBadRequest) retryIntegrationRes() {}
+
+type RetryIntegrationConflict IntegrationProblem
+
+func (*RetryIntegrationConflict) retryIntegrationRes() {}
+
+// RetryIntegrationForbidden is response for RetryIntegration operation.
+type RetryIntegrationForbidden struct{}
+
+func (*RetryIntegrationForbidden) retryIntegrationRes() {}
+
+// RetryIntegrationNotFound is response for RetryIntegration operation.
+type RetryIntegrationNotFound struct{}
+
+func (*RetryIntegrationNotFound) retryIntegrationRes() {}
+
+// RetryIntegrationServiceUnavailable is response for RetryIntegration operation.
+type RetryIntegrationServiceUnavailable struct{}
+
+func (*RetryIntegrationServiceUnavailable) retryIntegrationRes() {}
+
+// RetryIntegrationUnauthorized is response for RetryIntegration operation.
+type RetryIntegrationUnauthorized struct{}
+
+func (*RetryIntegrationUnauthorized) retryIntegrationRes() {}
+
+type RetryIntegrationUnprocessableEntity IntegrationProblem
+
+func (*RetryIntegrationUnprocessableEntity) retryIntegrationRes() {}
+
 // RetryMCPAuthorizationBadRequest is response for RetryMCPAuthorization operation.
 type RetryMCPAuthorizationBadRequest struct{}
 
@@ -11647,16 +12531,22 @@ func (*RunScheduleUnauthorized) runScheduleRes() {}
 
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
-	ID        string        `json:"id"`
-	Cron      string        `json:"cron"`
-	State     ScheduleState `json:"state"`
-	Archived  OptBool       `json:"archived"`
-	Source    OptString     `json:"source"`
-	NextRunAt OptDateTime   `json:"next_run_at"`
-	LastRunAt OptDateTime   `json:"last_run_at"`
+	IntegrationID OptString     `json:"integration_id"`
+	ID            string        `json:"id"`
+	Cron          string        `json:"cron"`
+	State         ScheduleState `json:"state"`
+	Archived      OptBool       `json:"archived"`
+	Source        OptString     `json:"source"`
+	NextRunAt     OptDateTime   `json:"next_run_at"`
+	LastRunAt     OptDateTime   `json:"last_run_at"`
 	// Configured delivery alias or public locator returned in the schedule inventory.
 	ReportTo   OptString             `json:"report_to"`
 	Definition OptScheduleDefinition `json:"definition"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *Schedule) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetID returns the value of ID.
@@ -11702,6 +12592,11 @@ func (s *Schedule) GetReportTo() OptString {
 // GetDefinition returns the value of Definition.
 func (s *Schedule) GetDefinition() OptScheduleDefinition {
 	return s.Definition
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *Schedule) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetID sets the value of ID.
@@ -11756,11 +12651,17 @@ func (*Schedule) updateScheduleRes()     {}
 
 // Ref: #/components/schemas/ScheduleDefinition
 type ScheduleDefinition struct {
-	Source      string `json:"source"`
-	Version     string `json:"version"`
-	ReportTo    string `json:"report_to"`
-	Content     string `json:"content"`
-	KeepSession bool   `json:"keep_session"`
+	IntegrationID OptString `json:"integration_id"`
+	Source        string    `json:"source"`
+	Version       string    `json:"version"`
+	ReportTo      string    `json:"report_to"`
+	Content       string    `json:"content"`
+	KeepSession   bool      `json:"keep_session"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *ScheduleDefinition) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetSource returns the value of Source.
@@ -11786,6 +12687,11 @@ func (s *ScheduleDefinition) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *ScheduleDefinition) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *ScheduleDefinition) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetSource sets the value of Source.
@@ -12266,6 +13172,39 @@ func (*SessionCredentials) loginSessionRes()           {}
 func (*SessionCredentials) refreshSessionRes()         {}
 func (*SessionCredentials) replaceAccountPasswordRes() {}
 func (*SessionCredentials) verifySessionRes()          {}
+
+// SetIntegrationEnabledBadRequest is response for SetIntegrationEnabled operation.
+type SetIntegrationEnabledBadRequest struct{}
+
+func (*SetIntegrationEnabledBadRequest) setIntegrationEnabledRes() {}
+
+type SetIntegrationEnabledConflict IntegrationProblem
+
+func (*SetIntegrationEnabledConflict) setIntegrationEnabledRes() {}
+
+// SetIntegrationEnabledForbidden is response for SetIntegrationEnabled operation.
+type SetIntegrationEnabledForbidden struct{}
+
+func (*SetIntegrationEnabledForbidden) setIntegrationEnabledRes() {}
+
+// SetIntegrationEnabledNotFound is response for SetIntegrationEnabled operation.
+type SetIntegrationEnabledNotFound struct{}
+
+func (*SetIntegrationEnabledNotFound) setIntegrationEnabledRes() {}
+
+// SetIntegrationEnabledServiceUnavailable is response for SetIntegrationEnabled operation.
+type SetIntegrationEnabledServiceUnavailable struct{}
+
+func (*SetIntegrationEnabledServiceUnavailable) setIntegrationEnabledRes() {}
+
+// SetIntegrationEnabledUnauthorized is response for SetIntegrationEnabled operation.
+type SetIntegrationEnabledUnauthorized struct{}
+
+func (*SetIntegrationEnabledUnauthorized) setIntegrationEnabledRes() {}
+
+type SetIntegrationEnabledUnprocessableEntity IntegrationProblem
+
+func (*SetIntegrationEnabledUnprocessableEntity) setIntegrationEnabledRes() {}
 
 // SetScheduleEnabledBadRequest is response for SetScheduleEnabled operation.
 type SetScheduleEnabledBadRequest struct{}
@@ -13063,6 +14002,39 @@ type UpdateHookUnprocessableEntity struct{}
 
 func (*UpdateHookUnprocessableEntity) updateHookRes() {}
 
+// UpdateIntegrationBadRequest is response for UpdateIntegration operation.
+type UpdateIntegrationBadRequest struct{}
+
+func (*UpdateIntegrationBadRequest) updateIntegrationRes() {}
+
+type UpdateIntegrationConflict IntegrationProblem
+
+func (*UpdateIntegrationConflict) updateIntegrationRes() {}
+
+// UpdateIntegrationForbidden is response for UpdateIntegration operation.
+type UpdateIntegrationForbidden struct{}
+
+func (*UpdateIntegrationForbidden) updateIntegrationRes() {}
+
+// UpdateIntegrationNotFound is response for UpdateIntegration operation.
+type UpdateIntegrationNotFound struct{}
+
+func (*UpdateIntegrationNotFound) updateIntegrationRes() {}
+
+// UpdateIntegrationServiceUnavailable is response for UpdateIntegration operation.
+type UpdateIntegrationServiceUnavailable struct{}
+
+func (*UpdateIntegrationServiceUnavailable) updateIntegrationRes() {}
+
+// UpdateIntegrationUnauthorized is response for UpdateIntegration operation.
+type UpdateIntegrationUnauthorized struct{}
+
+func (*UpdateIntegrationUnauthorized) updateIntegrationRes() {}
+
+type UpdateIntegrationUnprocessableEntity IntegrationProblem
+
+func (*UpdateIntegrationUnprocessableEntity) updateIntegrationRes() {}
+
 // UpdateMCPConnectionBadRequest is response for UpdateMCPConnection operation.
 type UpdateMCPConnectionBadRequest struct{}
 
@@ -13150,11 +14122,17 @@ func (*UpdateScheduleNotFound) updateScheduleRes() {}
 
 // Ref: #/components/schemas/UpdateScheduleRequest
 type UpdateScheduleRequest struct {
+	IntegrationID   OptString       `json:"integration_id"`
 	ExpectedVersion ScheduleVersion `json:"expected_version"`
 	Cron            string          `json:"cron"`
 	ReportTo        string          `json:"report_to"`
 	Content         string          `json:"content"`
 	KeepSession     bool            `json:"keep_session"`
+}
+
+// GetIntegrationID returns the value of IntegrationID.
+func (s *UpdateScheduleRequest) GetIntegrationID() OptString {
+	return s.IntegrationID
 }
 
 // GetExpectedVersion returns the value of ExpectedVersion.
@@ -13180,6 +14158,11 @@ func (s *UpdateScheduleRequest) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *UpdateScheduleRequest) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetIntegrationID sets the value of IntegrationID.
+func (s *UpdateScheduleRequest) SetIntegrationID(val OptString) {
+	s.IntegrationID = val
 }
 
 // SetExpectedVersion sets the value of ExpectedVersion.

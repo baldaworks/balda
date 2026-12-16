@@ -47,6 +47,9 @@ type resolver struct {
 
 func (r *resolver) ResolveConnection(ctx context.Context, loc deliverycmd.Locator, saved bool) (deliverycmd.Locator, error) {
 	selected, err := r.aliases.SelectConnection(ctx, loc, saved)
+	if errors.Is(err, aliascmd.ErrAmbiguous) {
+		return deliverycmd.Locator{}, errors.Join(envelopetarget.ErrAmbiguous, envelopetarget.ErrDestinationUnavailable)
+	}
 	if errors.Is(err, aliascmd.ErrInvalid) {
 		return deliverycmd.Locator{}, envelopetarget.ErrDestinationUnavailable
 	}

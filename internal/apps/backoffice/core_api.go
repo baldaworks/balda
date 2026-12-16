@@ -3,7 +3,9 @@ package backoffice
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"net/http"
 	"slices"
 	"strings"
@@ -28,23 +30,24 @@ import (
 )
 
 type coreApplication struct {
-	accounts    usercmd.ServiceAccountStore
-	security    *security.Service
-	schedules   SchedulesOperations
-	cards       []projection.CapabilityCard
-	agent       AgentConfig
-	access      *access.Service
-	invites     BindingInvitations
-	channels    BindingChannels
-	providers   ProvidersOperations
-	aliases     AliasesOperations
-	hooks       HookOperations
-	mcp         MCPOperations
-	skills      SkillsOperations
-	plugins     PluginsOperations
-	factMemory  FactMemoryOperations
-	chatArchive ChatArchiveOperations
-	auditLog    *audit.Service
+	integrations IntegrationOperations
+	accounts     usercmd.ServiceAccountStore
+	security     *security.Service
+	schedules    SchedulesOperations
+	cards        []projection.CapabilityCard
+	agent        AgentConfig
+	access       *access.Service
+	invites      BindingInvitations
+	channels     BindingChannels
+	providers    ProvidersOperations
+	aliases      AliasesOperations
+	hooks        HookOperations
+	mcp          MCPOperations
+	skills       SkillsOperations
+	plugins      PluginsOperations
+	factMemory   FactMemoryOperations
+	chatArchive  ChatArchiveOperations
+	auditLog     *audit.Service
 
 	mcpAuthorizations  MCPAuthorizations
 	mcpBrowserHandoffs *mcpBrowserHandoffs
@@ -66,7 +69,8 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
-		accounts: r.provider.Users(), security: service, schedules: r.schedules,
+		integrations: r.integrations,
+		accounts:     r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
 		providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
@@ -103,22 +107,39 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 
 func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
 	code := ogenerrors.ErrorCode(err)
+	var problem integrationcmd.FieldError
+	switch {
+	case errors.Is(err, aliascmd.ErrAmbiguous), errors.Is(err, schedulecmd.ErrAmbiguous):
+		code, problem.Code, problem.Field = http.StatusUnprocessableEntity, "ambiguous_destination", "integration_id"
+	case errors.Is(err, integrationcmd.ErrDuplicate):
+		code, problem.Code, problem.Field = http.StatusConflict, "duplicate_account", "credentials"
+	case errors.Is(err, integrationcmd.ErrConflict):
+		code, problem.Code, problem.Field = http.StatusConflict, "version_conflict", "expected_version"
+	case errors.As(err, &problem):
+		code = http.StatusUnprocessableEntity
+	}
+	if problem.Code != "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(coreapi.IntegrationProblem{Code: problem.Code, Field: problem.Field})
+		return
+	}
 	switch {
 	case errors.Is(err, security.ErrUnauthenticated):
 		code = http.StatusUnauthorized
 	case errors.Is(err, security.ErrRefreshConcurrent):
 		code = http.StatusConflict
-	case errors.Is(err, security.ErrForbidden), errors.Is(err, usercmd.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, skillcmd.ErrForbidden), errors.Is(err, memorycmd.ErrForbidden), errors.Is(err, chatarchivecmd.ErrForbidden), errors.Is(err, plugincmd.ErrForbidden), errors.Is(err, webhookroutecmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
+	case errors.Is(err, integrationcmd.ErrForbidden), errors.Is(err, security.ErrForbidden), errors.Is(err, usercmd.ErrForbidden), errors.Is(err, aliascmd.ErrForbidden), errors.Is(err, hookcmd.ErrForbidden), errors.Is(err, skillcmd.ErrForbidden), errors.Is(err, memorycmd.ErrForbidden), errors.Is(err, chatarchivecmd.ErrForbidden), errors.Is(err, plugincmd.ErrForbidden), errors.Is(err, webhookroutecmd.ErrForbidden), errors.Is(err, mcpcmd.ErrForbidden), errors.Is(err, schedulecmd.ErrForbidden):
 		code = http.StatusForbidden
 	case errors.Is(err, aliascmd.ErrInvalid), errors.Is(err, hookcmd.ErrInvalid), errors.Is(err, skillcmd.ErrInvalid), errors.Is(err, memorycmd.ErrInvalid), errors.Is(err, chatarchivecmd.ErrInvalid), errors.Is(err, plugincmd.ErrInvalid), errors.Is(err, webhookroutecmd.ErrInvalid), errors.Is(err, mcpcmd.ErrInvalid), errors.Is(err, schedulecmd.ErrInvalid), errors.Is(err, usercmd.ErrInvalid):
 		code = http.StatusBadRequest
-	case errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, skillcmd.ErrNotFound), errors.Is(err, memorycmd.ErrNotFound), errors.Is(err, chatarchivecmd.ErrNotFound), errors.Is(err, plugincmd.ErrNotFound), errors.Is(err, webhookroutecmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
+	case errors.Is(err, integrationcmd.ErrNotFound), errors.Is(err, aliascmd.ErrNotFound), errors.Is(err, hookcmd.ErrNotFound), errors.Is(err, skillcmd.ErrNotFound), errors.Is(err, memorycmd.ErrNotFound), errors.Is(err, chatarchivecmd.ErrNotFound), errors.Is(err, plugincmd.ErrNotFound), errors.Is(err, webhookroutecmd.ErrNotFound), errors.Is(err, mcpcmd.ErrNotFound), errors.Is(err, mcpcmd.ErrAuthAttempt), errors.Is(err, schedulecmd.ErrNotFound), errors.Is(err, usercmd.ErrNotFound):
 		code = http.StatusNotFound
 	case errors.Is(err, aliascmd.ErrConflict), errors.Is(err, hookcmd.ErrConflict), errors.Is(err, skillcmd.ErrConflict), errors.Is(err, memorycmd.ErrConflict), errors.Is(err, chatarchivecmd.ErrConflict), errors.Is(err, plugincmd.ErrConflict), errors.Is(err, webhookroutecmd.ErrConflict), errors.Is(err, mcpcmd.ErrConflict), errors.Is(err, schedulecmd.ErrConflict), errors.Is(err, usercmd.ErrConflict):
 		code = http.StatusConflict
 	case errors.Is(err, memorycmd.ErrDisabled), errors.Is(err, hookcmd.ErrUnsupported), errors.Is(err, mcpcmd.ErrAuthRequired), errors.Is(err, mcpcmd.ErrDisconnected):
 		code = http.StatusUnprocessableEntity
-	case errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, hookcmd.ErrUnavailable), errors.Is(err, skillcmd.ErrUnavailable), errors.Is(err, memorycmd.ErrUnavailable), errors.Is(err, chatarchivecmd.ErrUnavailable), errors.Is(err, plugincmd.ErrUnavailable), errors.Is(err, plugincmd.ErrRecoveryPending), errors.Is(err, webhookroutecmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrCredentials), errors.Is(err, schedulecmd.ErrUnavailable):
+	case errors.Is(err, integrationcmd.ErrUnavailable), errors.Is(err, aliascmd.ErrUnavailable), errors.Is(err, hookcmd.ErrUnavailable), errors.Is(err, skillcmd.ErrUnavailable), errors.Is(err, memorycmd.ErrUnavailable), errors.Is(err, chatarchivecmd.ErrUnavailable), errors.Is(err, plugincmd.ErrUnavailable), errors.Is(err, plugincmd.ErrRecoveryPending), errors.Is(err, webhookroutecmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrUnavailable), errors.Is(err, mcpcmd.ErrCredentials), errors.Is(err, schedulecmd.ErrUnavailable):
 		code = http.StatusServiceUnavailable
 	}
 	if code == http.StatusUnauthorized {
@@ -174,6 +195,9 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.ListIntegrationsOperation, coreapi.GetIntegrationOperation, coreapi.CheckIntegrationOperation, coreapi.CreateIntegrationOperation,
+		coreapi.UpdateIntegrationOperation, coreapi.SetIntegrationEnabledOperation, coreapi.RetryIntegrationOperation, coreapi.DeleteIntegrationOperation:
+		return context.WithValue(ctx, integrationPrincipalKey{}, p), nil
 	case coreapi.ListAuditEventsOperation:
 		return context.WithValue(ctx, auditPrincipalKey{}, p), nil
 	case coreapi.ListChatSessionsOperation, coreapi.GetChatTranscriptOperation:
@@ -220,7 +244,7 @@ func projectSchedule(item schedulecmd.Item) coreapi.Schedule {
 	if item.Enabled {
 		state = coreapi.ScheduleStateActive
 	}
-	result := coreapi.Schedule{ID: item.Definition.ID, Cron: item.Definition.Cron, State: state}
+	result := coreapi.Schedule{IntegrationID: integrationString(item.Definition.IntegrationID), ID: item.Definition.ID, Cron: item.Definition.Cron, State: state}
 	if item.Deleted {
 		result.Archived.SetTo(true)
 	}

@@ -43,7 +43,28 @@ func (a *coreApplication) GetOverview(ctx context.Context) (coreapi.GetOverviewR
 		return nil, err
 	}
 	cards := make([]coreapi.OverviewIntegration, 0, len(a.cards))
+	if a.integrations != nil {
+		items, err := a.integrations.Inventory(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range items {
+			card := coreapi.OverviewIntegration{ID: string(item.ID), Name: item.DisplayName, Mode: item.Options.Mode,
+				Settings:  []coreapi.OverviewSetting{{Label: "Transport", Value: item.ChannelType}, {Label: "Status", Value: string(item.Phase)}},
+				Endpoints: make([]coreapi.OverviewEndpoint, 0, len(item.Endpoints))}
+			if card.Mode == "" {
+				card.Mode = item.ChannelType
+			}
+			for _, ep := range item.Endpoints {
+				card.Endpoints = append(card.Endpoints, coreapi.OverviewEndpoint{Label: ep.Name, URL: ep.URL})
+			}
+			cards = append(cards, card)
+		}
+	}
 	for _, c := range a.cards {
+		if a.integrations != nil && c.ID != "webhooks" {
+			continue
+		}
 		card := coreapi.OverviewIntegration{ID: c.ID, Name: c.Name, Mode: c.Mode, RouteCount: c.RouteCount,
 			Settings:  make([]coreapi.OverviewSetting, 0, len(c.Settings)),
 			Endpoints: make([]coreapi.OverviewEndpoint, 0, len(c.Endpoints))}

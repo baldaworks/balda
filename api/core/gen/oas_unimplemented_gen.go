@@ -55,6 +55,13 @@ func (UnimplementedHandler) ChangeSkill(ctx context.Context, req *SkillChangeReq
 	return r, ht.ErrNotImplemented
 }
 
+// CheckIntegration implements checkIntegration operation.
+//
+// POST /integrations/check
+func (UnimplementedHandler) CheckIntegration(ctx context.Context, req *IntegrationInput, params CheckIntegrationParams) (r CheckIntegrationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateAccessUser implements createAccessUser operation.
 //
 // POST /access/users
@@ -73,6 +80,13 @@ func (UnimplementedHandler) CreateAlias(ctx context.Context, req *AliasCreateReq
 //
 // POST /hooks
 func (UnimplementedHandler) CreateHook(ctx context.Context, req *HookForm) (r CreateHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// CreateIntegration implements createIntegration operation.
+//
+// POST /integrations
+func (UnimplementedHandler) CreateIntegration(ctx context.Context, req *IntegrationInput) (r CreateIntegrationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -129,6 +143,13 @@ func (UnimplementedHandler) DeleteAlias(ctx context.Context, req *AliasDeleteReq
 //
 // DELETE /hooks/{name}
 func (UnimplementedHandler) DeleteHook(ctx context.Context, req *HookDeleteRequest, params DeleteHookParams) (r DeleteHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteIntegration implements deleteIntegration operation.
+//
+// DELETE /integrations/{id}
+func (UnimplementedHandler) DeleteIntegration(ctx context.Context, req *IntegrationDelete, params DeleteIntegrationParams) (r DeleteIntegrationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -248,6 +269,13 @@ func (UnimplementedHandler) GetHook(ctx context.Context, params GetHookParams) (
 //
 // GET /plugins/installed/{name}
 func (UnimplementedHandler) GetInstalledPlugin(ctx context.Context, params GetInstalledPluginParams) (r GetInstalledPluginRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetIntegration implements getIntegration operation.
+//
+// GET /integrations/{id}
+func (UnimplementedHandler) GetIntegration(ctx context.Context, params GetIntegrationParams) (r GetIntegrationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -388,6 +416,13 @@ func (UnimplementedHandler) ListHooks(ctx context.Context, params ListHooksParam
 //
 // GET /plugins
 func (UnimplementedHandler) ListInstalledPlugins(ctx context.Context, params ListInstalledPluginsParams) (r ListInstalledPluginsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListIntegrations implements listIntegrations operation.
+//
+// GET /integrations
+func (UnimplementedHandler) ListIntegrations(ctx context.Context, params ListIntegrationsParams) (r ListIntegrationsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -537,6 +572,13 @@ func (UnimplementedHandler) RetargetAlias(ctx context.Context, req *AliasRetarge
 	return r, ht.ErrNotImplemented
 }
 
+// RetryIntegration implements retryIntegration operation.
+//
+// POST /integrations/{id}/retry
+func (UnimplementedHandler) RetryIntegration(ctx context.Context, req *IntegrationRetry, params RetryIntegrationParams) (r RetryIntegrationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // RetryMCPAuthorization implements retryMCPAuthorization operation.
 //
 // POST /mcp/connections/{id}/oauth/retry
@@ -614,6 +656,13 @@ func (UnimplementedHandler) SelectWebhook(ctx context.Context, req *WebhookChang
 	return r, ht.ErrNotImplemented
 }
 
+// SetIntegrationEnabled implements setIntegrationEnabled operation.
+//
+// PUT /integrations/{id}/selection
+func (UnimplementedHandler) SetIntegrationEnabled(ctx context.Context, req *IntegrationSelection, params SetIntegrationEnabledParams) (r SetIntegrationEnabledRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SetScheduleEnabled implements setScheduleEnabled operation.
 //
 // PUT /schedules/{id}/selection
@@ -646,6 +695,13 @@ func (UnimplementedHandler) UpdateAccessUser(ctx context.Context, req *UpdateAcc
 //
 // PUT /hooks/{name}
 func (UnimplementedHandler) UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (r UpdateHookRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateIntegration implements updateIntegration operation.
+//
+// PUT /integrations/{id}
+func (UnimplementedHandler) UpdateIntegration(ctx context.Context, req *IntegrationInput, params UpdateIntegrationParams) (r UpdateIntegrationRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

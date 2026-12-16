@@ -23,7 +23,7 @@ func (a *coreApplication) archiveActor(ctx context.Context) (chatarchivecmd.Auth
 }
 
 func coreChatSession(row projection.ChatSessionRow) coreapi.ChatSessionSummary {
-	return coreapi.ChatSessionSummary{Label: row.Label, Channel: row.Channel, Locator: row.Locator, Title: row.Title, Audience: row.Audience,
+	return coreapi.ChatSessionSummary{IntegrationID: integrationString(row.IntegrationID), Label: row.Label, Channel: row.Channel, Locator: row.Locator, Title: row.Title, Audience: row.Audience,
 		Subdivision: row.Subdivision, SubdivisionLabel: row.SubdivisionLabel, Person: row.Person, Status: row.Status,
 		EndReason: row.EndReason, Started: row.Started, Activity: row.Activity, Ended: row.Ended, CoverageStart: row.CoverageStart,
 		DetailPath: row.DetailPath, MessageCount: row.MessageCount, Partial: row.Partial}

@@ -80,6 +80,20 @@ func encodeChangeSkillRequest(
 	return nil
 }
 
+func encodeCheckIntegrationRequest(
+	req *IntegrationInput,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateAccessUserRequest(
 	req *CreateAccessUserRequest,
 	r *http.Request,
@@ -110,6 +124,20 @@ func encodeCreateAliasRequest(
 
 func encodeCreateHookRequest(
 	req *HookForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeCreateIntegrationRequest(
+	req *IntegrationInput,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -222,6 +250,20 @@ func encodeDeleteAliasRequest(
 
 func encodeDeleteHookRequest(
 	req *HookDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteIntegrationRequest(
+	req *IntegrationDelete,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -486,6 +528,20 @@ func encodeRetargetAliasRequest(
 	return nil
 }
 
+func encodeRetryIntegrationRequest(
+	req *IntegrationRetry,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeRetryMCPAuthorizationRequest(
 	req *MCPRetryAuthorization,
 	r *http.Request,
@@ -612,6 +668,20 @@ func encodeSelectWebhookRequest(
 	return nil
 }
 
+func encodeSetIntegrationEnabledRequest(
+	req *IntegrationSelection,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeSetScheduleEnabledRequest(
 	req *ScheduleSelection,
 	r *http.Request,
@@ -670,6 +740,20 @@ func encodeUpdateAccessUserRequest(
 
 func encodeUpdateHookRequest(
 	req *HookForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateIntegrationRequest(
+	req *IntegrationInput,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

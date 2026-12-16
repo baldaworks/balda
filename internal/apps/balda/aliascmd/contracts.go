@@ -9,6 +9,7 @@ import (
 )
 
 var (
+	ErrAmbiguous   = errors.New("select an integration for this address")
 	ErrInvalid     = errors.New("invalid managed alias")
 	ErrForbidden   = errors.New("managed alias operation forbidden")
 	ErrNotFound    = errors.New("managed alias not found")

@@ -83,6 +83,16 @@ the old suffix in SQL. Slack events and commands are confirmed independently.
 A failed confirmation write leaves the previous path available for a retry.
 Neither an HTTP confirmation nor a restart changes the owner of queued work.
 
+The Core API translates ogen requests into `integrationcmd` values and passes
+the current administrator to `integrationbackofficeapp`. The `integrations`
+service checks authority before probing the selected transport. Verification
+uses the provider identity API only. The storage adapter locks the same
+administrator or service account again before committing the version,
+protected credentials and audit event together. The committed record goes
+straight to the live manager. The request never waits for registration.
+Inventory reads join safe settings with the matching live revision. Public
+locators retain their original syntax and carry the selected UUID separately.
+
 Telegram verifies the account with `getMe` before registering any receiver.
 The gateway secret and the bot token stay outside the settings. Each UUID
 has a durable polling cursor. Switching to polling first checks the registered

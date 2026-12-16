@@ -318,7 +318,8 @@ const (
 	// AuditActionMemoryFactDeleted records an explicit global fact deletion.
 	AuditActionMemoryFactDeleted AuditAction = "memory.fact.deleted"
 	// AuditActionAliasCreated records a new managed destination mapping.
-	AuditActionAliasCreated AuditAction = "alias.created"
+	AuditActionAliasCreated       AuditAction = "alias.created"
+	AuditActionIntegrationChanged AuditAction = "integration.changed"
 	// AuditActionAliasRetargeted records a managed destination change.
 	AuditActionAliasRetargeted AuditAction = "alias.retargeted"
 	// AuditActionAliasDeleted records removal of a managed destination mapping.
@@ -338,7 +339,7 @@ func (a AuditAction) Valid() bool {
 		AuditActionUserRoleChanged, AuditActionUserStatusChanged, AuditActionCredentialChanged,
 		AuditActionSessionRevoked, AuditActionBindingAttached, AuditActionBindingDetached, AuditActionBindingClaimCreated,
 		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged,
-		AuditActionRefreshReplay, AuditActionMFAEnabled, AuditActionMFAReplaced, AuditActionMFADisabled, AuditActionMFARecovered, AuditActionMFAVerified, AuditActionLogout, AuditActionInvitationIssued, AuditActionInvitationRevoked, AuditActionMCPDefinitionChanged, AuditActionMCPAuthorizationChanged, AuditActionMCPCredentialsRenewed, AuditActionScheduleDefinitionChanged, AuditActionScheduleRunRequested, AuditActionMemoryFactCreated, AuditActionMemoryFactEdited, AuditActionMemoryFactDeleted, AuditActionAliasCreated, AuditActionAliasRetargeted, AuditActionAliasDeleted, AuditActionWebhookRouteChanged, AuditActionWebhookTestRequested:
+		AuditActionRefreshReplay, AuditActionMFAEnabled, AuditActionMFAReplaced, AuditActionMFADisabled, AuditActionMFARecovered, AuditActionMFAVerified, AuditActionLogout, AuditActionInvitationIssued, AuditActionInvitationRevoked, AuditActionMCPDefinitionChanged, AuditActionMCPAuthorizationChanged, AuditActionMCPCredentialsRenewed, AuditActionScheduleDefinitionChanged, AuditActionScheduleRunRequested, AuditActionMemoryFactCreated, AuditActionMemoryFactEdited, AuditActionMemoryFactDeleted, AuditActionIntegrationChanged, AuditActionAliasCreated, AuditActionAliasRetargeted, AuditActionAliasDeleted, AuditActionWebhookRouteChanged, AuditActionWebhookTestRequested:
 		return true
 	default:
 		return false
@@ -389,7 +390,8 @@ const (
 	// AuditTargetMemoryFact identifies one global fact without exposing its body.
 	AuditTargetMemoryFact AuditTargetType = "memory_fact"
 	// AuditTargetAlias identifies a managed destination name without exposing its address.
-	AuditTargetAlias AuditTargetType = "alias"
+	AuditTargetAlias       AuditTargetType = "alias"
+	AuditTargetIntegration AuditTargetType = "integration"
 	// AuditTargetWebhookRoute identifies a webhook route without its secret or input.
 	AuditTargetWebhookRoute AuditTargetType = "webhook_route"
 	// AuditTargetProvider identifies a managed runtime provider without protected values.
@@ -399,7 +401,7 @@ const (
 // Valid reports whether the audit target type is supported.
 func (t AuditTargetType) Valid() bool {
 	switch t {
-	case AuditTargetSkill, AuditTargetHook, AuditTargetPlugin, AuditTargetPluginMarketplace, AuditTargetUser, AuditTargetSession, AuditTargetBinding, AuditTargetSystem, AuditTargetMigration, AuditTargetMCP, AuditTargetSchedule, AuditTargetMemoryFact, AuditTargetAlias, AuditTargetWebhookRoute, AuditTargetProvider:
+	case AuditTargetSkill, AuditTargetHook, AuditTargetPlugin, AuditTargetPluginMarketplace, AuditTargetUser, AuditTargetSession, AuditTargetBinding, AuditTargetSystem, AuditTargetMigration, AuditTargetMCP, AuditTargetSchedule, AuditTargetMemoryFact, AuditTargetIntegration, AuditTargetAlias, AuditTargetWebhookRoute, AuditTargetProvider:
 		return true
 	default:
 		return false

@@ -1,5 +1,5 @@
 // Package integrationcmd defines transport-independent values for managing
-// individual transport connections. These values never carry credentials.
+// individual transport connections. Read models never carry credentials.
 package integrationcmd
 
 // ID identifies one connection for its lifetime, including after deletion.

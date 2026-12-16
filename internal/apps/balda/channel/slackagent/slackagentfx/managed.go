@@ -117,3 +117,12 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrat
 	}
 	return live, nil
 }
+
+// VerifyAccount probes the account without creating a receiver or changing provider settings.
+func VerifyAccount(ctx context.Context, o integrationcmd.Options, keys map[string]string) (string, error) {
+	bot, err := slackagent.NewClient(keys["bot_token"]).BindingIdentity(ctx)
+	if err != nil {
+		return "", integrationcmd.ErrIdentity
+	}
+	return bot.TeamID + ":" + bot.UserID, nil
+}

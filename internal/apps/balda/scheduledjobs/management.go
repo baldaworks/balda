@@ -522,6 +522,9 @@ func (m *Management) build(ctx context.Context, definition schedulecmd.Definitio
 	if errors.Is(err, envelopetarget.ErrResolutionUnavailable) {
 		return state.ScheduledJobRecord{}, schedulecmd.ErrUnavailable
 	}
+	if errors.Is(err, envelopetarget.ErrAmbiguous) {
+		return state.ScheduledJobRecord{}, errors.Join(schedulecmd.ErrInvalid, schedulecmd.ErrAmbiguous)
+	}
 	target := selected.Locator
 	if err != nil {
 		return state.ScheduledJobRecord{}, schedulecmd.ErrInvalid

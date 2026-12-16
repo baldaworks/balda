@@ -25,7 +25,7 @@ func (a *coreApplication) aliasAuthority(ctx context.Context) (aliascmd.Authorit
 }
 
 func projectCoreAlias(record aliascmd.Record) *coreapi.Alias {
-	return &coreapi.Alias{Name: record.Name, LocatorRef: record.LocatorRef,
+	return &coreapi.Alias{IntegrationID: integrationString(record.IntegrationID), Name: record.Name, LocatorRef: record.LocatorRef,
 		Version: coreapi.AliasVersion(strconv.FormatUint(record.Version, 10))}
 }
 
@@ -75,7 +75,7 @@ func (a *coreApplication) CreateAlias(ctx context.Context, req *coreapi.AliasCre
 	if err != nil {
 		return nil, err
 	}
-	record, err := a.aliases.Create(ctx, aliascmd.Create{Name: req.Name, LocatorRef: req.LocatorRef, Authority: authority})
+	record, err := a.aliases.Create(ctx, aliascmd.Create{Name: req.Name, LocatorRef: req.LocatorRef, IntegrationID: req.IntegrationID.Or(""), Authority: authority})
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +91,7 @@ func (a *coreApplication) RetargetAlias(ctx context.Context, req *coreapi.AliasR
 	if err != nil {
 		return nil, err
 	}
-	record, err := a.aliases.Retarget(ctx, aliascmd.Retarget{Name: params.Name, LocatorRef: req.LocatorRef, ExpectedVersion: version, Authority: authority})
+	record, err := a.aliases.Retarget(ctx, aliascmd.Retarget{Name: params.Name, LocatorRef: req.LocatorRef, IntegrationID: req.IntegrationID.Or(""), ExpectedVersion: version, Authority: authority})
 	if err != nil {
 		return nil, err
 	}

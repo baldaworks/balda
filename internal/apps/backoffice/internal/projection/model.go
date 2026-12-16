@@ -80,6 +80,7 @@ type CapabilityEndpoint struct {
 
 // BindingView is the optional single transport binding shown read-only.
 type BindingView struct {
+	IntegrationID     string
 	ID                string
 	ChannelType       string
 	Principal         string
@@ -224,8 +225,9 @@ func ProjectUser(user usercmd.User) UserView {
 	}
 	if user.Binding != nil {
 		view.Binding = &BindingView{
-			ID:          user.Binding.ID,
-			ChannelType: user.Binding.ChannelType, Principal: user.Binding.Principal,
+			IntegrationID: user.Binding.IntegrationID,
+			ID:            user.Binding.ID,
+			ChannelType:   user.Binding.ChannelType, Principal: user.Binding.Principal,
 			DisplayName: user.Binding.DisplayName, ProviderUsername: user.Binding.ProviderUsername,
 			ProviderFirstName: user.Binding.ProviderFirstName, Provenance: user.Binding.Provenance,
 		}
@@ -236,7 +238,8 @@ func ProjectUser(user usercmd.User) UserView {
 	}
 	for _, binding := range bindings {
 		view.Bindings = append(view.Bindings, BindingView{
-			ID: binding.ID, ChannelType: binding.ChannelType, Principal: binding.Principal,
+			IntegrationID: binding.IntegrationID,
+			ID:            binding.ID, ChannelType: binding.ChannelType, Principal: binding.Principal,
 			DisplayName: binding.DisplayName, ProviderUsername: binding.ProviderUsername,
 			ProviderFirstName: binding.ProviderFirstName, Provenance: binding.Provenance,
 		})

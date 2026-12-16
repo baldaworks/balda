@@ -3,6 +3,7 @@ package aliases
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strings"
 
@@ -180,9 +181,12 @@ func (s *Service) SelectConnection(ctx context.Context, loc deliverycmd.Locator,
 		return loc, nil
 	}
 	if loc.IntegrationID == "" {
-		if saved {
+		switch {
+		case saved:
 			loc.IntegrationID = set.OriginID
-		} else if len(set.Connections) == 1 {
+		case len(set.Connections) > 1:
+			return deliverycmd.Locator{}, errors.Join(aliascmd.ErrInvalid, aliascmd.ErrAmbiguous)
+		case len(set.Connections) == 1:
 			loc.IntegrationID = set.Connections[0].ID
 		}
 	}

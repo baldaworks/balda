@@ -116,6 +116,13 @@ func TestManagedMattermostReconnect(t *testing.T) {
 		}
 	}))
 	defer server.Close()
+	opts := integrationcmd.Options{ServerURL: server.URL, BotUserID: "one", BotUsername: "one"}
+	if key, err := VerifyAccount(ctx, opts, map[string]string{"token": "one"}); err != nil || key != server.URL+"#one" || attempts.Load() != 0 {
+		t.Fatalf("probe opened a receiver or returned the wrong account: %v", err)
+	}
+	if _, err := VerifyAccount(ctx, opts, map[string]string{"token": "two"}); !errors.Is(err, integrationcmd.ErrIdentity) {
+		t.Fatalf("accepted a different bot: %v", err)
+	}
 
 	sink := mmSink{messages: make(chan mattermost.InboundMessage, 8), commands: make(chan mattermost.InboundCommand, 8)}
 	channels := auth.NewBindingChannels(nil)

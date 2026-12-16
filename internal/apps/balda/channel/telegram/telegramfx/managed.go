@@ -144,3 +144,19 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record, ready <-c
 	}
 	return live, nil
 }
+
+// VerifyAccount probes the account without creating a receiver or changing provider settings.
+func VerifyAccount(ctx context.Context, o integrationcmd.Options, keys map[string]string) (string, error) {
+	if _, err := telegram.ValidateFormattingMode(o.Formatting); err != nil {
+		return "", integrationcmd.FieldError{Field: "formatting", Code: "invalid"}
+	}
+	api, err := tgbotkit.NewClient(tgbotkit.Config{Token: keys["token"]})
+	if err != nil {
+		return "", integrationcmd.ErrIdentity
+	}
+	bot, err := telegram.VerifyBot(ctx, api)
+	if err != nil {
+		return "", integrationcmd.ErrIdentity
+	}
+	return strconv.FormatInt(bot.ID, 10), nil
+}

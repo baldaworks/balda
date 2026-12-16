@@ -97,6 +97,13 @@ func TestManagedZulipRealms(t *testing.T) {
 	first := testRealm(t, "9fb0cf11-9856-4c6a-b3d3-0d69b4ce29cb", "one@example.test", 501)
 	second := testRealm(t, "58fd14bd-d547-4054-8b1a-07b0863082a7", "two@example.test", 502)
 	store := zulipRecords{first, second}
+	for _, r := range store {
+		var options integrationcmd.Options
+		require.NoError(t, json.Unmarshal([]byte(r.SettingsJSON), &options))
+		account, err := VerifyAccount(ctx, options, map[string]string{"api_key": "key-" + r.DisplayName})
+		require.NoError(t, err)
+		require.Equal(t, r.AccountKey, account)
+	}
 	sink := &inboundSink{}
 	channels := auth.NewBindingChannels(nil)
 	factory := ManagedFactory(func(_ context.Context, r integrationcmd.Record) (Connection, error) {

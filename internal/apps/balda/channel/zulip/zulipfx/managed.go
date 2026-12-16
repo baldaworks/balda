@@ -89,3 +89,15 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrat
 	live.Callbacks = map[string]http.Handler{"": httpfx.WithCallbackDeadlines(handler, zulip.HTTPCallbackReadTimeout, zulip.HTTPCallbackWriteTimeout)}
 	return live, nil
 }
+
+// VerifyAccount probes the account without creating a receiver or changing provider settings.
+func VerifyAccount(ctx context.Context, o integrationcmd.Options, keys map[string]string) (string, error) {
+	if zulip.ValidateConfig(o.ServerURL, o.BotEmail, keys["api_key"]) != nil {
+		return "", integrationcmd.FieldError{Field: "server_url", Code: "invalid"}
+	}
+	bot, err := zulip.NewClient(o.ServerURL, o.BotEmail, keys["api_key"]).BindingIdentity(ctx)
+	if err != nil {
+		return "", integrationcmd.ErrIdentity
+	}
+	return bindingChannel("", bot).Integration.Key, nil
+}

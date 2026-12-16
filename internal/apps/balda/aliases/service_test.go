@@ -81,7 +81,7 @@ func TestAliasRequiresStableConnection(t *testing.T) {
 	}}
 	svc := NewWithConnections(store, connections)
 	req := aliascmd.Create{Name: "office", LocatorRef: "telegram:7:9"}
-	if _, err := svc.Create(ctx, req); !errors.Is(err, aliascmd.ErrInvalid) {
+	if _, err := svc.Create(ctx, req); !errors.Is(err, aliascmd.ErrInvalid) || !errors.Is(err, aliascmd.ErrAmbiguous) {
 		t.Fatalf("ambiguous destination: %v", err)
 	}
 	req.IntegrationID = "a"

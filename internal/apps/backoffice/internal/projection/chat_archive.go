@@ -26,6 +26,7 @@ type ChatArchiveView struct {
 
 // ChatSessionRow excludes runtime identities, boot identifiers and execution data.
 type ChatSessionRow struct {
+	IntegrationID                                                                   string
 	Label, Channel, Locator, Title, Audience, Subdivision, SubdivisionLabel, Person string
 	Status, EndReason, Started, Activity, Ended, CoverageStart, DetailPath          string
 	MessageCount                                                                    int64
@@ -108,7 +109,7 @@ func archiveRow(summary chatarchivecmd.Summary, query string) ChatSessionRow {
 	if label == "" {
 		label = "Unnamed session"
 	}
-	return ChatSessionRow{Label: label, Channel: archiveChannelLabel(s.Location.Channel), Locator: knownArchiveLabel(s.Location.Locator), Title: knownArchiveLabel(s.Location.Title), Audience: knownArchiveLabel(s.Location.Audience), Subdivision: knownArchiveLabel(s.Location.Subdivision), SubdivisionLabel: s.Location.SubdivisionLabel, Person: person, Status: status, EndReason: s.EndReason, Started: archiveTimeLabel(s.StartedAt), Activity: archiveTimeLabel(activity), Ended: archiveTimeLabel(s.EndedAt), CoverageStart: archiveTimeLabel(s.CoverageStart), DetailPath: "/chat-sessions/" + url.PathEscape(s.ID) + "?" + query, MessageCount: summary.MessageCount, Partial: s.Partial}
+	return ChatSessionRow{IntegrationID: s.Location.IntegrationID, Label: label, Channel: archiveChannelLabel(s.Location.Channel), Locator: knownArchiveLabel(s.Location.Locator), Title: knownArchiveLabel(s.Location.Title), Audience: knownArchiveLabel(s.Location.Audience), Subdivision: knownArchiveLabel(s.Location.Subdivision), SubdivisionLabel: s.Location.SubdivisionLabel, Person: person, Status: status, EndReason: s.EndReason, Started: archiveTimeLabel(s.StartedAt), Activity: archiveTimeLabel(activity), Ended: archiveTimeLabel(s.EndedAt), CoverageStart: archiveTimeLabel(s.CoverageStart), DetailPath: "/chat-sessions/" + url.PathEscape(s.ID) + "?" + query, MessageCount: summary.MessageCount, Partial: s.Partial}
 }
 func archiveQuery(q chatarchivecmd.BrowseQuery) url.Values {
 	v := url.Values{}

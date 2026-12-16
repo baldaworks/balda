@@ -7,6 +7,7 @@ import (
 )
 
 var (
+	ErrAmbiguous   = errors.New("select an integration for this address")
 	ErrInvalid     = errors.New("invalid schedule")
 	ErrForbidden   = errors.New("schedule management forbidden")
 	ErrNotFound    = errors.New("schedule not found")

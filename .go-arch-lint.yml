@@ -69,6 +69,10 @@ components:
     in:
       - internal/apps/balda/integrationruntime
 
+  integration_backoffice_wiring:
+    in:
+      - internal/apps/balda/integrationbackofficeapp
+
   integration_policy:
     in:
       - internal/apps/balda/integrations
@@ -673,6 +677,12 @@ deps:
     canUse:
       - uuid_dependency
 
+  integration_backoffice_wiring:
+    mayDependOn:
+      - integration_contracts
+      - integration_policy
+    anyVendorDeps: false
+
   integration_policy:
     mayDependOn:
       - integration_contracts
@@ -1103,6 +1113,7 @@ deps:
 
   backoffice_application:
     mayDependOn:
+      - integration_contracts
       - core_openapi
       - chat_archive_contracts
       - hook_contracts
@@ -1638,6 +1649,7 @@ deps:
 
   composition_root:
     mayDependOn:
+      - integration_backoffice_wiring
       - integration_contracts
       - integration_runtime
       - integration_policy

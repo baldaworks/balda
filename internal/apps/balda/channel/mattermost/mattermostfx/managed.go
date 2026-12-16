@@ -116,3 +116,15 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record, ready <-c
 	}
 	return live, nil
 }
+
+// VerifyAccount probes the account without creating a receiver or changing provider settings.
+func VerifyAccount(ctx context.Context, o integrationcmd.Options, keys map[string]string) (string, error) {
+	if mattermost.ValidateConfig(o.ServerURL, keys["token"]) != nil {
+		return "", integrationcmd.FieldError{Field: "server_url", Code: "invalid"}
+	}
+	bot, err := mattermost.NewClient(o.ServerURL, keys["token"], o.BotUserID).GetMe(ctx)
+	if err != nil || bot.DeleteAt != 0 || bot.ID != o.BotUserID || !strings.EqualFold(bot.Username, o.BotUsername) {
+		return "", integrationcmd.ErrIdentity
+	}
+	return o.ServerURL + "#" + bot.ID, nil
+}

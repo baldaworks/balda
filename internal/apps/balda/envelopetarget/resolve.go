@@ -20,6 +20,9 @@ var ErrResolutionUnavailable = errors.New("destination resolution unavailable")
 // ErrDestinationUnavailable means a named destination has no current mapping.
 var ErrDestinationUnavailable = errors.New("destination unavailable")
 
+// ErrAmbiguous marks a new direct reference that requires an explicit connection.
+var ErrAmbiguous = errors.New("destination requires an integration")
+
 const (
 	TargetAlias        = destinationcmd.TargetAlias
 	TargetManagedAlias = destinationcmd.TargetManagedAlias
