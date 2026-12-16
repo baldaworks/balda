@@ -615,6 +615,13 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 	if err := topic.DrainRuntime(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	// DrainRuntime waits for the published slot. The retired slot closes
+	// independently after release of the last incumbent lease.
+	drain, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := incumbent.slot.waitDrain(drain); err != nil {
+		t.Fatal(err)
+	}
 	if closeCalls.Load() != 1 {
 		t.Fatalf("incumbent aggregate close calls = %d, want 1", closeCalls.Load())
 	}
