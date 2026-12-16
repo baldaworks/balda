@@ -11,6 +11,7 @@ import (
 
 // IntegrationStore persists desired state and sealed credentials only.
 type IntegrationStore interface {
+	Destinations(ctx context.Context, channel string) (integrationcmd.DestinationSet, error)
 	Create(ctx context.Context, record integrationcmd.Record, credentials []integrationcmd.ProtectedCredential) error
 	SetEnabled(ctx context.Context, change integrationcmd.SetEnabled) (integrationcmd.Revision, error)
 	Credentials(ctx context.Context) ([]integrationcmd.ProtectedCredential, error)
@@ -114,4 +115,33 @@ func (s *sqlIntegrationStore) Credentials(ctx context.Context) ([]integrationcmd
 		return nil, integrationcmd.ErrUnavailable
 	}
 	return records, nil
+}
+
+// Destinations returns the import marker even when all connections were removed.
+func (s *sqlIntegrationStore) Destinations(ctx context.Context, channel string) (integrationcmd.DestinationSet, error) {
+	rows, err := s.users.db.QueryContext(ctx, s.users.bind(`
+		SELECT EXISTS(SELECT 1 FROM balda_integration_imports),
+		       COALESCE(o.integration_id, ''), COALESCE(i.integration_id, ''), COALESCE(i.enabled, 0)
+		FROM (SELECT 1 AS anchor) AS singleton
+		LEFT JOIN balda_integration_origins o ON o.channel_type = ?
+		LEFT JOIN balda_integrations i ON i.channel_type = ? AND i.deleted = 0
+		ORDER BY i.integration_id`), channel, channel)
+	if err != nil {
+		return integrationcmd.DestinationSet{}, integrationcmd.ErrUnavailable
+	}
+	defer func() { _ = rows.Close() }()
+	var set integrationcmd.DestinationSet
+	for rows.Next() {
+		var item integrationcmd.Destination
+		if err := rows.Scan(&set.Imported, &set.OriginID, &item.ID, &item.Enabled); err != nil {
+			return integrationcmd.DestinationSet{}, integrationcmd.ErrUnavailable
+		}
+		if item.ID != "" {
+			set.Connections = append(set.Connections, item)
+		}
+	}
+	if rows.Err() != nil {
+		return integrationcmd.DestinationSet{}, integrationcmd.ErrUnavailable
+	}
+	return set, nil
 }

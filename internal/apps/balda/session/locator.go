@@ -30,15 +30,26 @@ func (m *Manager) ResolveLocator(ctx context.Context, loc SessionLocator) (Sessi
 	if loc.IntegrationID == "" {
 		return loc, nil
 	}
+	if m == nil {
+		return SessionLocator{}, fmt.Errorf("session manager is required")
+	}
+	return ResolveLocator(ctx, m.sessionStore, loc)
+}
+
+// ResolveLocator also supports passive destination selection before a manager starts.
+func ResolveLocator(ctx context.Context, store baldastate.SessionStore, loc SessionLocator) (SessionLocator, error) {
+	if loc.IntegrationID == "" {
+		return loc, nil
+	}
 	id, err := uuid.Parse(loc.IntegrationID)
 	if err != nil || id == uuid.Nil || id.String() != loc.IntegrationID ||
 		strings.TrimSpace(loc.ChannelType) == "" || strings.TrimSpace(loc.AddressKey) == "" {
 		return SessionLocator{}, fmt.Errorf("invalid integration address")
 	}
-	if m == nil || m.sessionStore == nil {
+	if store == nil {
 		return SessionLocator{}, fmt.Errorf("session metadata store is required")
 	}
-	saved, found, err := m.sessionStore.GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
+	saved, found, err := store.GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
 	if err != nil {
 		return SessionLocator{}, fmt.Errorf("resolve session address: %w", err)
 	}
@@ -49,11 +60,11 @@ func (m *Manager) ResolveLocator(ctx context.Context, loc SessionLocator) (Sessi
 	// A UUID namespace keeps opaque addresses out of actor and filesystem keys.
 	address := fmt.Sprintf("%d:%s%s", len(loc.ChannelType), loc.ChannelType, loc.AddressKey)
 	loc.SessionID = "integration-" + uuid.NewSHA1(id, []byte(address)).String()
-	if _, taken, err := m.sessionStore.GetBySessionID(ctx, loc.SessionID); err != nil {
+	if _, taken, err := store.GetBySessionID(ctx, loc.SessionID); err != nil {
 		return SessionLocator{}, fmt.Errorf("check session identity: %w", err)
 	} else if taken {
 		// A concurrent first write may have committed between the two reads.
-		saved, found, err = m.sessionStore.GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
+		saved, found, err = store.GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
 		if err != nil || !found || saved.SessionID != loc.SessionID {
 			return SessionLocator{}, fmt.Errorf("conflicting session identity")
 		}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorref"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/google/uuid"
@@ -24,7 +25,20 @@ type Store interface {
 }
 
 // Service validates aliases and mediates guarded management and resolution.
-type Service struct{ store Store }
+type Service struct {
+	store       Store
+	connections Connections
+}
+
+// Connections supplies current identities without exposing credentials.
+type Connections interface {
+	Destinations(ctx context.Context, channel string) (integrationcmd.DestinationSet, error)
+}
+
+// NewWithConnections binds alias selection to the current connection inventory.
+func NewWithConnections(store Store, connections Connections) *Service {
+	return &Service{store: store, connections: connections}
+}
 
 // New creates managed alias policy with its persistence port.
 func New(store Store) *Service { return &Service{store: store} }
@@ -58,11 +72,11 @@ func (s *Service) Create(ctx context.Context, request aliascmd.Create) (aliascmd
 	if err != nil {
 		return aliascmd.Record{}, err
 	}
-	ref, err := validLocatorRef(request.LocatorRef)
+	loc, err := s.selectReference(ctx, request.LocatorRef, request.IntegrationID)
 	if err != nil {
 		return aliascmd.Record{}, err
 	}
-	record := aliascmd.Record{Name: name, LocatorRef: ref, Version: 1}
+	record := aliascmd.Record{Name: name, LocatorRef: locatorref.Format(loc), IntegrationID: loc.IntegrationID, Version: 1}
 	m := aliascmd.Mutation{Kind: aliascmd.MutationCreate, Record: record,
 		Authority: request.Authority, Audit: aliasAudit(name, usercmd.AuditActionAliasCreated, request.Authority)}
 	if err := s.store.Save(ctx, m); err != nil {
@@ -84,11 +98,11 @@ func (s *Service) Retarget(ctx context.Context, request aliascmd.Retarget) (alia
 	if err != nil || request.ExpectedVersion == 0 {
 		return aliascmd.Record{}, aliascmd.ErrInvalid
 	}
-	ref, err := validLocatorRef(request.LocatorRef)
+	loc, err := s.selectReference(ctx, request.LocatorRef, request.IntegrationID)
 	if err != nil {
 		return aliascmd.Record{}, err
 	}
-	record := aliascmd.Record{Name: name, LocatorRef: ref, Version: request.ExpectedVersion + 1}
+	record := aliascmd.Record{Name: name, LocatorRef: locatorref.Format(loc), IntegrationID: loc.IntegrationID, Version: request.ExpectedVersion + 1}
 	m := aliascmd.Mutation{Kind: aliascmd.MutationRetarget, Record: record,
 		ExpectedVersion: request.ExpectedVersion, Authority: request.Authority,
 		Audit: aliasAudit(name, usercmd.AuditActionAliasRetargeted, request.Authority)}
@@ -128,7 +142,8 @@ func (s *Service) Resolve(ctx context.Context, name string) (deliverycmd.Locator
 	if err != nil {
 		return deliverycmd.Locator{}, aliascmd.ErrUnavailable
 	}
-	return locator, nil
+	locator.IntegrationID = record.IntegrationID
+	return s.SelectConnection(ctx, locator, true)
 }
 
 func validName(raw string) (string, error) {
@@ -140,16 +155,43 @@ func validName(raw string) (string, error) {
 	return name, nil
 }
 
-func validLocatorRef(raw string) (string, error) {
+func (s *Service) selectReference(ctx context.Context, raw, id string) (deliverycmd.Locator, error) {
 	locator, err := locatorref.Parse(raw)
-	if err != nil {
-		return "", aliascmd.ErrInvalid
+	if err != nil || locatorref.Format(locator) == "" {
+		return deliverycmd.Locator{}, aliascmd.ErrInvalid
 	}
-	ref := locatorref.Format(locator)
-	if ref == "" {
-		return "", aliascmd.ErrInvalid
+	locator.IntegrationID = id
+	return s.SelectConnection(ctx, locator, false)
+}
+
+// SelectConnection checks the exact connection, even on retry. A saved
+// pre-import address belongs only to the original connection. New references
+// without an explicit choice are accepted only when unambiguous.
+func (s *Service) SelectConnection(ctx context.Context, loc deliverycmd.Locator, saved bool) (deliverycmd.Locator, error) {
+	var set integrationcmd.DestinationSet
+	if s.connections != nil {
+		var err error
+		set, err = s.connections.Destinations(ctx, loc.ChannelType)
+		if err != nil {
+			return deliverycmd.Locator{}, aliascmd.ErrUnavailable
+		}
 	}
-	return ref, nil
+	if !set.Imported && len(set.Connections) == 0 && set.OriginID == "" && loc.IntegrationID == "" {
+		return loc, nil
+	}
+	if loc.IntegrationID == "" {
+		if saved {
+			loc.IntegrationID = set.OriginID
+		} else if len(set.Connections) == 1 {
+			loc.IntegrationID = set.Connections[0].ID
+		}
+	}
+	for _, conn := range set.Connections {
+		if conn.ID != "" && conn.ID == loc.IntegrationID && conn.Enabled {
+			return loc, nil
+		}
+	}
+	return deliverycmd.Locator{}, aliascmd.ErrInvalid
 }
 
 func aliasAudit(name string, action usercmd.AuditAction, a aliascmd.Authority) usercmd.AuditEvent {

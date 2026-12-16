@@ -680,10 +680,10 @@ func TestScheduledJobSchedulerReconcilePreservesMigratedRuntimeForSameTarget(t *
 	previous := baldastate.ScheduledJobRecord{
 		JobID: "configured", Source: baldastate.ScheduledJobSourceConfig,
 		Enabled: true, DefinitionVersion: 1, TargetKind: "locator", TargetKey: "telegram:9001:0",
-		SessionID: locator.SessionID, ChannelType: locator.ChannelType,
+		IntegrationID: "a", SessionID: "session-a", ChannelType: locator.ChannelType,
 		AddressKey: locator.AddressKey, AddressJSON: locator.AddressJSON,
 		ReportToEnabled: true, ReportToTargetKind: "locator", ReportToTargetKey: "telegram:9001:0",
-		ReportToSessionID: locator.SessionID, ReportToChannelType: locator.ChannelType,
+		ReportToIntegrationID: "b", ReportToSessionID: "session-b", ReportToChannelType: locator.ChannelType,
 		ReportToAddressKey: locator.AddressKey, ReportToAddressJSON: locator.AddressJSON,
 		Content: "review", ScheduleSpec: "0 9 * * *", Status: baldastate.ScheduledJobStatusPaused,
 		RetryCount: 2, LastDispatchKey: "configured@old", NextRunAt: now.Add(time.Hour),
@@ -700,6 +700,7 @@ func TestScheduledJobSchedulerReconcilePreservesMigratedRuntimeForSameTarget(t *
 	}
 	got, found, err := store.GetByID(ctx, "configured")
 	if err != nil || !found || got.DefinitionVersion != 1 || got.Status != baldastate.ScheduledJobStatusPaused ||
+		got.IntegrationID != "a" || got.SessionID != "session-a" || got.ReportToIntegrationID != "b" || got.ReportToSessionID != "session-b" ||
 		got.RetryCount != 2 || got.LastDispatchKey != "configured@old" || !got.NextRunAt.Equal(previous.NextRunAt) ||
 		got.TargetKind != envelopetarget.TargetLocator || got.TargetKey != "telegram:9001:0" {
 		t.Fatalf("migrated config reset = %+v, %v, %v", got, found, err)

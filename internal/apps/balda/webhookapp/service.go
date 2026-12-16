@@ -88,6 +88,20 @@ func (s *Service) Accept(ctx context.Context, req Request) (Result, error) {
 	if selected.MessageID != "" {
 		return admissionResult(selected, true, legacySelected, reqID), nil
 	}
+	if !created && selected.ReportTo != nil {
+		// A pending retry may outlive a disabled connection or a changed alias.
+		if restorer, ok := s.targetResolver.(interface {
+			RestoreTarget(ctx context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error)
+		}); ok {
+			report, err := restorer.RestoreTarget(ctx, *selected.ReportTo)
+			if err != nil {
+				return Result{}, targetResolutionError(err)
+			}
+			selected.ReportTo = &report
+		} else if selected.ReportTo.IntegrationID != "" {
+			return Result{}, targetResolutionError(envelopetarget.ErrResolutionUnavailable)
+		}
+	}
 	payload := payloadFromAdmission(selected)
 	receipt, jobID, err := s.jobPublisher.PublishWebhookJob(ctx, payload, selected.RouteName, selected.RequestID)
 	if err != nil {

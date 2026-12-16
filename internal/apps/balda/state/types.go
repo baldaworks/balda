@@ -425,37 +425,39 @@ type SessionStore interface {
 
 // ScheduledJobRecord persists recurring job metadata and optional report targeting.
 type ScheduledJobRecord struct {
-	JobID               string
-	Source              string
-	Enabled             bool
-	Deleted             bool
-	KeepSession         bool
-	DefinitionVersion   uint64
-	TargetKind          string
-	TargetKey           string
-	ReportToTargetKind  string
-	ReportToTargetKey   string
-	SessionID           string
-	ChannelType         string
-	AddressKey          string
-	AddressJSON         string
-	ReportToEnabled     bool
-	ReportToSessionID   string
-	ReportToChannelType string
-	ReportToAddressKey  string
-	ReportToAddressJSON string
-	Content             string
-	ScheduleSpec        string
-	Timezone            string
-	Status              string
-	MaxRetries          int
-	RetryCount          int
-	LastDispatchKey     string
-	NextRunAt           time.Time
-	LastRunAt           time.Time
-	LastError           string
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	IntegrationID         string `json:",omitempty"`
+	ReportToIntegrationID string `json:",omitempty"`
+	JobID                 string
+	Source                string
+	Enabled               bool
+	Deleted               bool
+	KeepSession           bool
+	DefinitionVersion     uint64
+	TargetKind            string
+	TargetKey             string
+	ReportToTargetKind    string
+	ReportToTargetKey     string
+	SessionID             string
+	ChannelType           string
+	AddressKey            string
+	AddressJSON           string
+	ReportToEnabled       bool
+	ReportToSessionID     string
+	ReportToChannelType   string
+	ReportToAddressKey    string
+	ReportToAddressJSON   string
+	Content               string
+	ScheduleSpec          string
+	Timezone              string
+	Status                string
+	MaxRetries            int
+	RetryCount            int
+	LastDispatchKey       string
+	NextRunAt             time.Time
+	LastRunAt             time.Time
+	LastError             string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
 }
 
 // ScheduledJobStore persists scheduler jobs bound to canonical locators.

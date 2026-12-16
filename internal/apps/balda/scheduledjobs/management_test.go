@@ -2,6 +2,7 @@ package scheduledjobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -480,5 +481,39 @@ func TestManagementValidatesSuppliedPublicReportLocator(t *testing.T) {
 	stored, found, err := jobs.GetByID(t.Context(), base.ID)
 	if err != nil || !found || !stored.ReportToEnabled || stored.AddressKey != testTelegramAddressKey || stored.ReportToAddressKey != testTelegramAddressKey {
 		t.Fatalf("stored locator = %+v, %v", stored, err)
+	}
+}
+
+func TestManualRunRequiresBoundConnectionBeforeAdmission(t *testing.T) {
+	ctx := t.Context()
+	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.Close() })
+	store := &recordingScheduleManagementStore{jobs: p.ScheduledJobs(), runs: p.ScheduleRuns()}
+	manager := NewManagement(p.ScheduledJobs(), store, p.ScheduleRuns(), p.Jobs(), p.Jobs())
+	resolver := &mutableScheduleAliasResolver{}
+	manager.resolver = resolver
+	def := schedulecmd.Definition{ID: "daily", Cron: "0 9 * * *", Content: "review", Locator: "telegram:9001:0", IntegrationID: "a"}
+	item, err := manager.Create(ctx, schedulecmd.Create{Definition: def})
+	if err != nil || item.Definition.IntegrationID != "a" {
+		t.Fatalf("new schedule = %+v, %v", item, err)
+	}
+	request := schedulecmd.RunNow{ID: "daily", RequestKey: "request-111"}
+	resolver.unavailable = "a"
+	if _, err := manager.RunNow(ctx, request); !errors.Is(err, schedulecmd.ErrUnavailable) {
+		t.Fatalf("disabled recipient = %v", err)
+	}
+	resolver.unavailable = ""
+	run, err := manager.RunNow(ctx, request)
+	if err != nil || run.ID == "" {
+		t.Fatalf("readmission = %+v, %v", run, err)
+	}
+	got, found, err := p.ScheduleRuns().GetByID(ctx, run.ID)
+	var snapshot state.ScheduledJobRecord
+	if err != nil || !found || got.DispatchState != state.ScheduleRunPending || json.Unmarshal([]byte(got.PayloadJSON), &snapshot) != nil ||
+		snapshot.IntegrationID != "a" || snapshot.ReportToIntegrationID != "a" {
+		t.Fatalf("admitted snapshot = %+v, %v", snapshot, err)
 	}
 }

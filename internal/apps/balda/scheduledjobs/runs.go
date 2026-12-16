@@ -19,6 +19,10 @@ import (
 
 const cronPublishLease = 30 * time.Second
 
+// Only alias misses use the failed-slot policy. A disabled direct destination
+// fails before admission, just like other unavailable destination lookups.
+var errReportAliasUnavailable = errors.New("report alias unavailable")
+
 func (s *ScheduledJobScheduler) dispatchRecurringRun(
 	ctx context.Context, job state.ScheduledJobRecord, key string, now time.Time,
 ) error {
@@ -28,8 +32,8 @@ func (s *ScheduledJobScheduler) dispatchRecurringRun(
 		return s.processRun(ctx, existing, now)
 	}
 	selected := job
-	reportRef, resolutionErr := selectScheduleReport(ctx, s.getResolver(), &selected)
-	if resolutionErr != nil && !errors.Is(resolutionErr, envelopetarget.ErrDestinationUnavailable) {
+	reportRef, resolutionErr := selectScheduleDestinations(ctx, s.getResolver(), &selected)
+	if resolutionErr != nil && !errors.Is(resolutionErr, errReportAliasUnavailable) {
 		return s.markFailureForJob(ctx, job, fmt.Errorf("report destination resolution unavailable"))
 	}
 	payload, err := json.Marshal(selected)
@@ -62,28 +66,43 @@ func (s *ScheduledJobScheduler) dispatchRecurringRun(
 	return s.processRun(ctx, run, now)
 }
 
-func selectScheduleReport(ctx context.Context, resolver envelopetarget.DestinationResolver,
+func selectScheduleDestinations(ctx context.Context, resolver envelopetarget.DestinationResolver,
 	job *state.ScheduledJobRecord) (string, error) {
-	if job == nil || !job.ReportToEnabled {
+	if job == nil {
+		return "", nil
+	}
+	if job.ChannelType != "" {
+		target, err := restoreRecipient(ctx, resolver, job.IntegrationID, job.ChannelType, job.AddressKey, job.AddressJSON, job.SessionID)
+		if err != nil {
+			return "", err
+		}
+		job.IntegrationID, job.SessionID = target.IntegrationID, target.SessionID
+	}
+	if !job.ReportToEnabled {
 		return "", nil
 	}
 	var locator deliverycmd.Locator
-	if job.ReportToTargetKind != "" {
+	if job.ReportToTargetKind != "" && job.ReportToTargetKind != envelopetarget.TargetLocator {
 		selected, err := envelopetarget.Resolve(ctx, resolver, envelopetarget.Target{
 			Target: job.ReportToTargetKind, Key: job.ReportToTargetKey,
 		})
+		if errors.Is(err, envelopetarget.ErrDestinationUnavailable) &&
+			(job.ReportToTargetKind == envelopetarget.TargetManagedAlias || job.ReportToTargetKind == envelopetarget.TargetAlias) {
+			return "", errReportAliasUnavailable
+		}
 		if err != nil {
 			return "", err
 		}
 		locator = selected.Locator
 	} else {
 		var err error
-		locator, err = deliverycmd.NewLocator(job.ReportToChannelType,
+		locator, err = restoreRecipient(ctx, resolver, job.ReportToIntegrationID, job.ReportToChannelType,
 			job.ReportToAddressKey, job.ReportToAddressJSON, job.ReportToSessionID)
 		if err != nil {
 			return "", err
 		}
 	}
+	job.ReportToIntegrationID = locator.IntegrationID
 	job.ReportToSessionID = locator.SessionID
 	job.ReportToChannelType = locator.ChannelType
 	job.ReportToAddressKey = locator.AddressKey
@@ -156,8 +175,11 @@ func (s *ScheduledJobScheduler) processRun(ctx context.Context, run state.Schedu
 	}
 	var reportTo *deliverycmd.Locator
 	if job.ReportToEnabled {
-		locator, err := deliverycmd.NewLocator(job.ReportToChannelType,
+		locator, err := restoreRecipient(ctx, s.getResolver(), job.ReportToIntegrationID, job.ReportToChannelType,
 			job.ReportToAddressKey, job.ReportToAddressJSON, job.ReportToSessionID)
+		if errors.Is(err, envelopetarget.ErrDestinationUnavailable) || errors.Is(err, envelopetarget.ErrResolutionUnavailable) {
+			return s.failRun(ctx, run, now, "destination_unavailable", true)
+		}
 		if err != nil {
 			return s.failRun(ctx, run, now, "invalid_snapshot", false)
 		}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/destinationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorref"
 )
@@ -48,8 +49,53 @@ type SessionDestinationResolver interface {
 	ResolveSession(ctx context.Context, sessionID string) (Resolved, error)
 }
 
+// ConnectionResolver selects the integration and the session bound to an address.
+type ConnectionResolver interface {
+	ResolveConnection(ctx context.Context, loc deliverycmd.Locator, saved bool) (deliverycmd.Locator, error)
+}
+
+// Restore checks a frozen recipient without looking up aliases again.
+func Restore(ctx context.Context, resolver DestinationResolver, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
+	resolved, err := bind(ctx, resolver, loc, true)
+	if err != nil {
+		return deliverycmd.Locator{}, err
+	}
+	if loc.IntegrationID != "" && (resolved.IntegrationID != loc.IntegrationID || resolved.SessionID != loc.SessionID) {
+		return deliverycmd.Locator{}, ErrDestinationUnavailable
+	}
+	return resolved, nil
+}
+
+func bind(ctx context.Context, resolver DestinationResolver, loc deliverycmd.Locator, saved bool) (deliverycmd.Locator, error) {
+	if connections, ok := resolver.(ConnectionResolver); ok {
+		return connections.ResolveConnection(ctx, loc, saved)
+	}
+	if loc.IntegrationID != "" {
+		return deliverycmd.Locator{}, ErrResolutionUnavailable
+	}
+	return loc, nil
+}
+
 // Resolve resolves an envelope target into a canonical delivery locator and principal.
-func Resolve(
+func Resolve(ctx context.Context, resolver DestinationResolver, target Target) (Resolved, error) {
+	resolved, err := resolveReference(ctx, resolver, target)
+	if err != nil {
+		return Resolved{}, err
+	}
+	direct := strings.EqualFold(strings.TrimSpace(target.Target), TargetLocator)
+	if direct {
+		resolved.Locator.IntegrationID = target.IntegrationID
+	} else if target.IntegrationID != "" && target.IntegrationID != resolved.Locator.IntegrationID {
+		return Resolved{}, ErrDestinationUnavailable
+	}
+	resolved.Locator, err = bind(ctx, resolver, resolved.Locator, !direct)
+	if err != nil {
+		return Resolved{}, err
+	}
+	return resolved, nil
+}
+
+func resolveReference(
 	ctx context.Context,
 	resolver DestinationResolver,
 	target Target,

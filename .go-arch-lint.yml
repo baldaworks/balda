@@ -1036,6 +1036,7 @@ deps:
 
   alias_policy:
     mayDependOn:
+      - integration_contracts
       - alias_contracts
       - contracts
       - user_contracts

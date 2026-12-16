@@ -30,22 +30,25 @@ type Authority struct {
 
 // Record maps one managed name to one canonical public locator reference.
 type Record struct {
-	Name       string
-	LocatorRef string
-	Version    uint64
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	IntegrationID string
+	Name          string
+	LocatorRef    string
+	Version       uint64
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // Create requests a new mapping.
 type Create struct {
-	Name       string
-	LocatorRef string
-	Authority  Authority
+	IntegrationID string
+	Name          string
+	LocatorRef    string
+	Authority     Authority
 }
 
 // Retarget replaces a mapping when its version is current.
 type Retarget struct {
+	IntegrationID   string
 	Name            string
 	LocatorRef      string
 	ExpectedVersion uint64

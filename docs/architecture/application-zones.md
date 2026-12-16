@@ -133,6 +133,12 @@ This zone owns operator-facing control semantics and access state:
 Managed destination names belong to `aliases`, not the control/access zone.
 `auth` supplies existing role destination resolution and authority through
 narrow ports; `aliasfx` composes those ports with managed alias lookup.
+The public locator contains only the channel type and address. For a new
+destination, aliases require an explicit integration when several match.
+A saved unscoped destination requires its import mapping once the registry
+is in use. The resolver binds the selected integration to a session.
+Schedule runs and webhook receipts retain that binding for retries. A disabled
+or deleted integration cannot transfer a pending delivery to another account.
 
 Do not mix feature behavior into this zone. It should express "who may do what"
 and "how operator actions settle", not product actor workflows.

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 )
 
 func TestManagedAliasValidationAndResolution(t *testing.T) {
@@ -63,4 +64,50 @@ func (s *memoryStore) Save(_ context.Context, m aliascmd.Mutation) error {
 		delete(s.records, m.Record.Name)
 	}
 	return nil
+}
+
+type testConnections struct{ set integrationcmd.DestinationSet }
+
+func (c *testConnections) Destinations(context.Context, string) (integrationcmd.DestinationSet, error) {
+	return c.set, nil
+}
+
+func TestAliasRequiresStableConnection(t *testing.T) {
+	ctx := t.Context()
+	store := &memoryStore{records: map[string]aliascmd.Record{}}
+	connections := &testConnections{set: integrationcmd.DestinationSet{
+		Imported: true, OriginID: "a",
+		Connections: []integrationcmd.Destination{{ID: "a", Enabled: true}, {ID: "b", Enabled: true}},
+	}}
+	svc := NewWithConnections(store, connections)
+	req := aliascmd.Create{Name: "office", LocatorRef: "telegram:7:9"}
+	if _, err := svc.Create(ctx, req); !errors.Is(err, aliascmd.ErrInvalid) {
+		t.Fatalf("ambiguous destination: %v", err)
+	}
+	req.IntegrationID = "a"
+	if _, err := svc.Create(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	store.records["imported"] = aliascmd.Record{Name: "imported", LocatorRef: req.LocatorRef}
+	for _, name := range []string{"imported", "office"} {
+		if got, err := svc.Resolve(ctx, name); err != nil || got.IntegrationID != "a" || got.AddressKey != "7:9" {
+			t.Fatalf("resolve %s: %+v, %v", name, got, err)
+		}
+	}
+	connections.set.Connections[0].Enabled = false
+	if _, err := svc.Resolve(ctx, "office"); !errors.Is(err, aliascmd.ErrInvalid) {
+		t.Fatalf("disabled recipient: %v", err)
+	}
+	connections.set.Connections = connections.set.Connections[1:]
+	for _, name := range []string{"imported", "office"} {
+		if _, err := svc.Resolve(ctx, name); !errors.Is(err, aliascmd.ErrInvalid) {
+			t.Fatalf("deleted recipient %s: %v", name, err)
+		}
+	}
+	if _, err := svc.Retarget(ctx, aliascmd.Retarget{Name: "office", LocatorRef: req.LocatorRef, IntegrationID: "b", ExpectedVersion: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := svc.Resolve(ctx, "office"); err != nil || got.IntegrationID != "b" {
+		t.Fatalf("explicit retarget: %v, %v", got, err)
+	}
 }

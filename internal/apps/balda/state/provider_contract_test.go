@@ -289,7 +289,7 @@ func checkProvider_ManagedAliasAuthorityAndVersion(t *testing.T, open contractOp
 	audit := usercmd.AuditEvent{ID: "alias-create", Action: usercmd.AuditActionAliasCreated,
 		Outcome: usercmd.AuditOutcomeSucceeded, ActorUserID: a.UserID, ActorSessionID: a.SessionID,
 		TargetType: usercmd.AuditTargetAlias, TargetID: "main_chat", Source: "provider-contract", OccurredAt: a.At}
-	m := aliascmd.Mutation{Kind: aliascmd.MutationCreate, Record: aliascmd.Record{Name: "main_chat", LocatorRef: "telegram:-1003953132277:0", Version: 1}, Authority: a, Audit: audit}
+	m := aliascmd.Mutation{Kind: aliascmd.MutationCreate, Record: aliascmd.Record{Name: "main_chat", IntegrationID: "a", LocatorRef: "telegram:-1003953132277:0", Version: 1}, Authority: a, Audit: audit}
 	if err := p.Aliases().Save(t.Context(), m); err != nil {
 		t.Fatal(err)
 	}
@@ -303,6 +303,7 @@ func checkProvider_ManagedAliasAuthorityAndVersion(t *testing.T, open contractOp
 	}
 	m.Kind, m.ExpectedVersion, m.Record.Version, m.Record.LocatorRef, m.Audit.ID = aliascmd.MutationRetarget, 1, 2, "telegram:-1003953132278:0", "alias-retarget"
 	m.Audit.Action = usercmd.AuditActionAliasRetargeted
+	m.Record.IntegrationID = "b"
 	stale := m
 	stale.Authority.UserVersion++
 	if err := p.Aliases().Save(t.Context(), stale); !errors.Is(err, aliascmd.ErrConflict) {
@@ -315,7 +316,7 @@ func checkProvider_ManagedAliasAuthorityAndVersion(t *testing.T, open contractOp
 		t.Fatalf("stale alias version = %v, want conflict", err)
 	}
 	record, found, err := p.Aliases().Get(t.Context(), "main_chat")
-	if err != nil || !found || record.LocatorRef != "telegram:-1003953132278:0" || record.Version != 2 {
+	if err != nil || !found || record.IntegrationID != "b" || record.LocatorRef != "telegram:-1003953132278:0" || record.Version != 2 {
 		t.Fatalf("retargeted alias = %+v, %v, %v", record, found, err)
 	}
 	m.Kind, m.ExpectedVersion, m.Record.Version, m.Audit.ID = aliascmd.MutationDelete, 2, 3, "alias-delete"
@@ -375,7 +376,7 @@ func checkProvider_ScheduleManagementAuthorityAndVersion(t *testing.T, open cont
 		CredentialVersion: base.Authority.CredentialVersion, MFAVersion: base.Authority.MFAVersion,
 		SessionID: base.Authority.SessionID, SessionVersion: base.Authority.SessionVersion, At: base.Authority.At}
 	next := a.At.Add(time.Hour)
-	r := ScheduledJobRecord{JobID: "managed-daily", Source: ScheduledJobSourceManaged,
+	r := ScheduledJobRecord{JobID: "managed-daily", Source: ScheduledJobSourceManaged, IntegrationID: "target-a",
 		Enabled: true, DefinitionVersion: 1, SessionID: "tg-1-0", ChannelType: ChannelTypeTelegram,
 		AddressKey: "1:0", AddressJSON: `{}`, Content: "review", ScheduleSpec: "0 9 * * *",
 		Status: ScheduledJobStatusActive, TargetKind: "locator", TargetKey: "telegram:1:0", NextRunAt: next}
@@ -390,11 +391,12 @@ func checkProvider_ScheduleManagementAuthorityAndVersion(t *testing.T, open cont
 		t.Fatalf("duplicate create = %v, want conflict", err)
 	}
 	current, found, err := p.ScheduledJobs().GetByID(t.Context(), r.JobID)
-	if err != nil || !found || current.Source != ScheduledJobSourceManaged || current.DefinitionVersion != 1 {
+	if err != nil || !found || current.IntegrationID != "target-a" || current.Source != ScheduledJobSourceManaged || current.DefinitionVersion != 1 {
 		t.Fatalf("created = %+v, %v, %v", current, found, err)
 	}
 	m.Kind, m.ExpectedVersion, m.Record.DefinitionVersion, m.Audit.ID = ScheduleEdit, 1, 2, "schedule-edit"
 	m.Record.Content = "updated"
+	m.Record.IntegrationID = "target-b"
 	stale := m
 	stale.Authority.UserVersion++
 	if err := p.ScheduleManagement().Save(t.Context(), stale); !errors.Is(err, schedulecmd.ErrConflict) {
@@ -404,7 +406,7 @@ func checkProvider_ScheduleManagementAuthorityAndVersion(t *testing.T, open cont
 		t.Fatal(err)
 	}
 	current, _, err = p.ScheduledJobs().GetByID(t.Context(), r.JobID)
-	if err != nil || current.Content != "updated" || current.DefinitionVersion != 2 {
+	if err != nil || current.Content != "updated" || current.IntegrationID != "target-b" || current.DefinitionVersion != 2 {
 		t.Fatalf("edited = %+v, %v", current, err)
 	}
 	if err := p.ScheduleManagement().Save(t.Context(), m); !errors.Is(err, schedulecmd.ErrConflict) {
@@ -1490,6 +1492,7 @@ func checkProvider_ScheduledJobStoreRoundTrip(t *testing.T, open contractOpener)
 	const scheduledJobID = "task-1"
 
 	record := ScheduledJobRecord{
+		IntegrationID: "target", ReportToIntegrationID: "report",
 		JobID:               scheduledJobID,
 		SessionID:           "tg-1-2",
 		ChannelType:         ChannelTypeTelegram,
@@ -1524,6 +1527,9 @@ func checkProvider_ScheduledJobStoreRoundTrip(t *testing.T, open contractOpener)
 	}
 	if !ok {
 		t.Fatal("GetByID() found = false, want true")
+	}
+	if got.IntegrationID != "target" || got.ReportToIntegrationID != "report" {
+		t.Fatalf("lost target/report connections: %q/%q", got.IntegrationID, got.ReportToIntegrationID)
 	}
 	if got.Content != record.Content {
 		t.Fatalf("content = %q, want %q", got.Content, record.Content)

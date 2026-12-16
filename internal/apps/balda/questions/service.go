@@ -151,17 +151,18 @@ func (s *Service) Ask(ctx context.Context, interaction questioncmd.InteractionCo
 			return baldastate.QuestionRecord{}, err
 		}
 		if err := s.scheduled.Upsert(ctx, baldastate.ScheduledJobRecord{
-			JobID:        "question-timeout-" + questionID,
-			SessionID:    strings.TrimSpace(interaction.Locator.SessionID),
-			ChannelType:  strings.TrimSpace(interaction.Locator.ChannelType),
-			AddressKey:   strings.TrimSpace(interaction.Locator.AddressKey),
-			AddressJSON:  strings.TrimSpace(interaction.Locator.AddressJSON),
-			Content:      content,
-			ScheduleSpec: "@once",
-			Timezone:     "UTC",
-			Status:       baldastate.ScheduledJobStatusActive,
-			MaxRetries:   0,
-			NextRunAt:    record.ExpiresAt.UTC(),
+			IntegrationID: interaction.Locator.IntegrationID,
+			JobID:         "question-timeout-" + questionID,
+			SessionID:     strings.TrimSpace(interaction.Locator.SessionID),
+			ChannelType:   strings.TrimSpace(interaction.Locator.ChannelType),
+			AddressKey:    strings.TrimSpace(interaction.Locator.AddressKey),
+			AddressJSON:   strings.TrimSpace(interaction.Locator.AddressJSON),
+			Content:       content,
+			ScheduleSpec:  "@once",
+			Timezone:      "UTC",
+			Status:        baldastate.ScheduledJobStatusActive,
+			MaxRetries:    0,
+			NextRunAt:     record.ExpiresAt.UTC(),
 		}); err != nil {
 			return baldastate.QuestionRecord{}, err
 		}

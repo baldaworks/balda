@@ -69,6 +69,10 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 		t.Fatal(err)
 	}
 	duplicate := record
+	inventory, err := store.Destinations(ctx, record.ChannelType)
+	if err != nil || inventory.Imported || inventory.OriginID != "" || len(inventory.Connections) != 1 || inventory.Connections[0].ID != first || inventory.Connections[0].Enabled {
+		t.Fatalf("disabled destination inventory: %+v, err=%v", inventory, err)
+	}
 	duplicate.ID = second
 	if err := store.Create(ctx, duplicate, nil); !errors.Is(err, integrationcmd.ErrConflict) {
 		t.Fatalf("duplicate disabled account: %v", err)

@@ -90,8 +90,8 @@ func (m *Management) RunNow(ctx context.Context, request schedulecmd.RunNow) (sc
 		return schedulecmd.RunItem{}, schedulecmd.ErrConflict
 	}
 	selected := job
-	reportRef, resolutionErr := selectScheduleReport(ctx, m.resolver, &selected)
-	if resolutionErr != nil && !errors.Is(resolutionErr, envelopetarget.ErrDestinationUnavailable) {
+	reportRef, resolutionErr := selectScheduleDestinations(ctx, m.resolver, &selected)
+	if resolutionErr != nil && !errors.Is(resolutionErr, errReportAliasUnavailable) {
 		return schedulecmd.RunItem{}, schedulecmd.ErrUnavailable
 	}
 	payload, err := json.Marshal(selected)
@@ -322,7 +322,7 @@ func (m *Management) Create(ctx context.Context, request schedulecmd.Create) (sc
 	if err := m.store.CheckAuthority(ctx, request.Authority); err != nil {
 		return schedulecmd.Item{}, err
 	}
-	record, err := m.build(request.Definition)
+	record, err := m.build(ctx, request.Definition)
 	if err != nil {
 		return schedulecmd.Item{}, err
 	}
@@ -371,7 +371,7 @@ func (m *Management) Update(ctx context.Context, request schedulecmd.Update) (sc
 	if request.Definition.ID != request.ID {
 		return schedulecmd.Item{}, schedulecmd.ErrInvalid
 	}
-	record, err := m.build(request.Definition)
+	record, err := m.build(ctx, request.Definition)
 	if err != nil {
 		return schedulecmd.Item{}, err
 	}
@@ -487,13 +487,13 @@ func (m *Management) get(ctx context.Context, id string) (state.ScheduledJobReco
 	return record, nil
 }
 
-func (m *Management) build(definition schedulecmd.Definition) (state.ScheduledJobRecord, error) {
+func (m *Management) build(ctx context.Context, definition schedulecmd.Definition) (state.ScheduledJobRecord, error) {
 	id := strings.TrimSpace(definition.ID)
 	cron := strings.TrimSpace(definition.Cron)
 	content := strings.TrimSpace(definition.Content)
 	if !managedScheduleID.MatchString(id) || len(strings.Fields(cron)) != 5 || len(cron) > 128 ||
 		content == "" || len(content) > 16384 || len(definition.Locator) > 512 ||
-		(definition.Alias != "" && definition.Locator != "") {
+		(definition.Alias != "" && definition.Locator != "") || (definition.IntegrationID != "" && strings.TrimSpace(definition.Locator) == "") {
 		return state.ScheduledJobRecord{}, schedulecmd.ErrInvalid
 	}
 	next, err := nextRunAtFromSpec(cron, m.now().UTC())
@@ -516,12 +516,20 @@ func (m *Management) build(definition schedulecmd.Definition) (state.ScheduledJo
 	if strings.TrimSpace(definition.Locator) == "" {
 		return r, nil
 	}
-	target, err := locatorref.Parse(definition.Locator)
+	selected, err := envelopetarget.Resolve(ctx, m.resolver, envelopetarget.Target{
+		Target: envelopetarget.TargetLocator, Key: definition.Locator, IntegrationID: definition.IntegrationID,
+	})
+	if errors.Is(err, envelopetarget.ErrResolutionUnavailable) {
+		return state.ScheduledJobRecord{}, schedulecmd.ErrUnavailable
+	}
+	target := selected.Locator
 	if err != nil {
 		return state.ScheduledJobRecord{}, schedulecmd.ErrInvalid
 	}
 	canonical := locatorref.Format(target)
 	r.TargetKind = envelopetarget.TargetLocator
+	r.IntegrationID = target.IntegrationID
+	r.ReportToIntegrationID = target.IntegrationID
 	r.TargetKey = canonical
 	r.SessionID = target.SessionID
 	r.ChannelType = target.ChannelType
@@ -550,7 +558,7 @@ func scheduleItem(r state.ScheduledJobRecord) schedulecmd.Item {
 		locator = r.ReportToChannelType + ":" + r.ReportToAddressKey
 	}
 	d := schedulecmd.Definition{ID: r.JobID, Cron: r.ScheduleSpec, Content: r.Content,
-		Locator: locator, Alias: alias, KeepSession: r.KeepSession}
+		IntegrationID: r.ReportToIntegrationID, Locator: locator, Alias: alias, KeepSession: r.KeepSession}
 	return schedulecmd.Item{Definition: d, Source: r.Source, Enabled: r.Enabled, Deleted: r.Deleted,
 		Version: r.DefinitionVersion, Status: r.Status, NextRunAt: r.NextRunAt, LastRunAt: r.LastRunAt}
 }

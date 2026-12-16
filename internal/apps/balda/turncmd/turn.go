@@ -412,6 +412,13 @@ func PrivateScheduledTurn(payload SessionTurnPayload) (SessionTurnPayload, error
 		if err != nil {
 			return SessionTurnPayload{}, fmt.Errorf("scheduled report locator: %w", err)
 		}
+		if payload.ReportTo.IntegrationID != "" {
+			if strings.TrimSpace(payload.ReportTo.SessionID) == "" {
+				return SessionTurnPayload{}, fmt.Errorf("scheduled report session is required")
+			}
+			canonical.IntegrationID = payload.ReportTo.IntegrationID
+			canonical.SessionID = payload.ReportTo.SessionID
+		}
 		report = &canonical
 	}
 	sessionID := ScheduledExecutionSessionID(payload.JobID)

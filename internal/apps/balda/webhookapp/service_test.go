@@ -140,9 +140,21 @@ func TestAcceptFreezesHistoryInputAndSource(t *testing.T) {
 	}
 }
 
+type retryResolver struct {
+	*testResolver
+	disabled string
+}
+
+func (r *retryResolver) RestoreTarget(_ context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
+	if loc.IntegrationID == r.disabled {
+		return deliverycmd.Locator{}, envelopetarget.ErrDestinationUnavailable
+	}
+	return loc, nil
+}
+
 func TestAcceptFreezesReportLocatorAcrossRetargetAndRetry(t *testing.T) {
-	original := deliverycmd.Locator{ChannelType: "telegram", AddressKey: "chat:1", AddressJSON: `{}`, SessionID: "tg-1"}
-	resolver := &testResolver{locator: original}
+	original := deliverycmd.Locator{IntegrationID: "a", ChannelType: "telegram", AddressKey: "chat:1", AddressJSON: `{}`, SessionID: "tg-1"}
+	resolver := &retryResolver{testResolver: &testResolver{locator: original}}
 	store, pub := &admissionMemory{}, &testPublisher{failNext: errors.New("temporary dispatch failure")}
 	svc := NewService(resolver, store, pub)
 	req := webhookRequest("webhook:events:stable")
@@ -155,8 +167,13 @@ func TestAcceptFreezesReportLocatorAcrossRetargetAndRetry(t *testing.T) {
 		t.Fatalf("stored admission = %+v, found = %t, err = %v", first, found, err)
 	}
 	resolver.mu.Lock()
-	resolver.locator = deliverycmd.Locator{ChannelType: "telegram", AddressKey: "chat:2", AddressJSON: `{}`, SessionID: "tg-2"}
+	resolver.locator = deliverycmd.Locator{IntegrationID: "b", ChannelType: "telegram", AddressKey: "chat:2", AddressJSON: `{}`, SessionID: "tg-2"}
 	resolver.mu.Unlock()
+	resolver.disabled = original.IntegrationID
+	if _, err := svc.Accept(t.Context(), req); !IsTargetNotFound(err) || len(pub.payloads) != 1 {
+		t.Fatalf("retry with disabled original: %v, publication count=%d", err, len(pub.payloads))
+	}
+	resolver.disabled = ""
 	got, err := svc.Accept(t.Context(), req)
 	if err != nil || !got.Duplicate || got.JobID != first.JobID || got.MessageID == "" {
 		t.Fatalf("retry = %+v, err = %v", got, err)

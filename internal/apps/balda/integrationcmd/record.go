@@ -26,3 +26,16 @@ type ProtectedCredential struct {
 	Purpose    string
 	Ciphertext []byte `json:"-"`
 }
+
+// DestinationSet is a single read of the import state and connections for one transport.
+type DestinationSet struct {
+	Imported    bool
+	OriginID    string
+	Connections []Destination
+}
+
+// Destination is the public subset needed to check a saved recipient.
+type Destination struct {
+	ID      string
+	Enabled bool
+}

@@ -3,23 +3,26 @@ package aliasfx
 
 import (
 	"context"
+	"errors"
 
+	"github.com/baldaworks/balda/internal/apps/balda/aliascmd"
 	"github.com/baldaworks/balda/internal/apps/balda/aliases"
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
+	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 )
 
 // NewService binds managed destination policy to the selected state provider.
 func NewService(provider state.Provider) *aliases.Service {
-	return aliases.New(provider.Aliases())
+	return aliases.NewWithConnections(provider.Aliases(), provider.Integrations())
 }
 
 // NewDestinationResolver composes role, active-session, and managed-name lookups.
 func NewDestinationResolver(destStore *auth.DestinationStore, provider state.Provider,
 	managed *aliases.Service) envelopetarget.DestinationResolver {
-	return auth.NewDestinationResolverWithManagedAliases(destStore, func(ctx context.Context, sessionID string) (envelopetarget.Resolved, bool, error) {
+	base := auth.NewDestinationResolverWithManagedAliases(destStore, func(ctx context.Context, sessionID string) (envelopetarget.Resolved, bool, error) {
 		record, found, err := provider.Sessions().GetBySessionID(ctx, sessionID)
 		if err != nil || !found {
 			return envelopetarget.Resolved{}, found, err
@@ -27,12 +30,32 @@ func NewDestinationResolver(destStore *auth.DestinationStore, provider state.Pro
 		if record.Status != "" && record.Status != state.SessionStatusActive {
 			return envelopetarget.Resolved{}, false, nil
 		}
-		locator, err := deliverycmd.NewLocator(record.ChannelType, record.AddressKey, record.AddressJSON, record.SessionID)
+		locator, err := session.LocatorFromRecord(record)
 		if err != nil {
 			return envelopetarget.Resolved{}, false, err
 		}
 		return envelopetarget.Resolved{Locator: locator, Principal: record.UserID}, true, nil
-	}, func(ctx context.Context, name string) (deliverycmd.Locator, error) {
-		return managed.Resolve(ctx, name)
-	})
+	}, managed.Resolve)
+	return &resolver{DestinationResolver: base, aliases: managed, sessions: provider.Sessions()}
+}
+
+type resolver struct {
+	*auth.DestinationResolver
+	aliases  *aliases.Service
+	sessions state.SessionStore
+}
+
+func (r *resolver) ResolveConnection(ctx context.Context, loc deliverycmd.Locator, saved bool) (deliverycmd.Locator, error) {
+	selected, err := r.aliases.SelectConnection(ctx, loc, saved)
+	if errors.Is(err, aliascmd.ErrInvalid) {
+		return deliverycmd.Locator{}, envelopetarget.ErrDestinationUnavailable
+	}
+	if err != nil {
+		return deliverycmd.Locator{}, envelopetarget.ErrResolutionUnavailable
+	}
+	resolved, err := session.ResolveLocator(ctx, r.sessions, selected)
+	if err != nil {
+		return deliverycmd.Locator{}, envelopetarget.ErrResolutionUnavailable
+	}
+	return resolved, nil
 }
