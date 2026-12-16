@@ -62,7 +62,7 @@ func (b backend) aliasList(r *web.Request) *web.Response {
 	})
 	if page, ok := res.(*coreapi.AliasPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
-			return inertia.Render("AliasEditor", nil)
+			return destinationEditor(r, client, "AliasEditor", inertia.Props{})
 		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: aliasesPath}, Number: filters.Page, Size: size,
@@ -94,9 +94,16 @@ func (b backend) aliasDetail(r *web.Request) *web.Response {
 		if filters.Page > 1 {
 			query.Set("page", strconv.Itoa(filters.Page))
 		}
-		return inertia.Render("AliasEditor", inertia.Props{"alias": alias, "list": (&url.URL{Path: aliasesPath, RawQuery: query.Encode()}).String()})
+		return destinationEditor(r, client, "AliasEditor", inertia.Props{"alias": alias, "list": (&url.URL{Path: aliasesPath, RawQuery: query.Encode()}).String()})
 	}
 	return aliasFailure(r, "", res, err)
+}
+
+type aliasInput struct {
+	Name            string               `json:"name"`
+	LocatorRef      string               `json:"locator_ref"`
+	ExpectedVersion coreapi.AliasVersion `json:"expected_version"`
+	IntegrationID   string               `json:"integration_id"`
 }
 
 func (b backend) aliasCreate(r *web.Request) *web.Response {
@@ -105,11 +112,11 @@ func (b backend) aliasCreate(r *web.Request) *web.Response {
 		return fail
 	}
 	location := aliasesPath + "?new=1"
-	var input coreapi.AliasCreateRequest
+	var input aliasInput
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
 	}
-	res, err := client.CreateAlias(r, &input)
+	res, err := client.CreateAlias(r, &coreapi.AliasCreateRequest{Name: input.Name, LocatorRef: input.LocatorRef, IntegrationID: optionalText(input.IntegrationID)})
 	if alias, ok := res.(*coreapi.Alias); ok && err == nil {
 		return web.Redirect(aliasesPath + "/" + url.PathEscape(alias.Name))
 	}
@@ -123,11 +130,11 @@ func (b backend) aliasRetarget(r *web.Request) *web.Response {
 	}
 	name := r.PathValue("name")
 	location := aliasesPath + "/" + url.PathEscape(name)
-	var input coreapi.AliasRetargetRequest
+	var input aliasInput
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
 	}
-	res, err := client.RetargetAlias(r, &input, coreapi.RetargetAliasParams{Name: name})
+	res, err := client.RetargetAlias(r, &coreapi.AliasRetargetRequest{ExpectedVersion: input.ExpectedVersion, LocatorRef: input.LocatorRef, IntegrationID: optionalText(input.IntegrationID)}, coreapi.RetargetAliasParams{Name: name})
 	if _, ok := res.(*coreapi.Alias); ok && err == nil {
 		return web.Redirect(location)
 	}
@@ -167,8 +174,10 @@ func aliasFailure(r *web.Request, location string, result any, err error) *web.R
 		return web.Abort(http.StatusNotFound)
 	case *coreapi.ListAliasesBadRequest, *coreapi.GetAliasBadRequest:
 		return web.Abort(http.StatusBadRequest)
+	case *coreapi.IntegrationProblem:
+		return web.Redirect(location).WithError("integration_id", "Choose an integration for this locator.")
 	case *coreapi.CreateAliasBadRequest, *coreapi.RetargetAliasBadRequest:
-		return web.Redirect(location).WithError("alias", "Use a lowercase name beginning with a letter and a valid public locator.")
+		return web.Redirect(location).WithError("alias", "Use a lowercase name beginning with a letter and a valid public locator with an enabled integration.")
 	case *coreapi.DeleteAliasBadRequest:
 		return web.Redirect(location).WithError("alias", "Confirm the deletion before trying again.")
 	case *coreapi.CreateAliasConflict:

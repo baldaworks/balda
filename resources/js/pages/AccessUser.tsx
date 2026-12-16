@@ -1,3 +1,4 @@
+import { IntegrationID } from '../Destination';
 import { Form, Link, usePage } from '@inertiajs/react';
 import AccessEditor, { type AccessUser as User } from '../AccessEditor';
 import BindingChannel, { type Channel } from '../BindingChannel';
@@ -46,7 +47,7 @@ export default function AccessUser({ user, own, channels, sessions, nextSession,
                     {!user.bindings.length && <p>Unbound</p>}
                     <div className="card-grid">
                         {user.bindings.map(binding => <div key={binding.id} className="session-card">
-                            <p><code>{binding.channel}:{binding.principal}</code> {binding.display_name}</p>
+                            <p><code>{binding.channel}:{binding.principal}</code> {binding.display_name}</p><IntegrationID id={binding.integration_id} />
                             {binding.channel === 'telegram' && <p>
                                 Telegram username {binding.provider_username ? '@' + binding.provider_username : '—'} · First name {binding.provider_first_name || '—'}
                             </p>}

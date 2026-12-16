@@ -16,12 +16,13 @@ import (
 const schedulesPath = "/v2/schedules"
 
 type scheduleInput struct {
-	ID          string                  `json:"id"`
-	Cron        string                  `json:"cron"`
-	ReportTo    string                  `json:"report_to"`
-	Content     string                  `json:"content"`
-	KeepSession bool                    `json:"keep_session"`
-	Version     coreapi.ScheduleVersion `json:"expected_version"`
+	IntegrationID string                  `json:"integration_id"`
+	ID            string                  `json:"id"`
+	Cron          string                  `json:"cron"`
+	ReportTo      string                  `json:"report_to"`
+	Content       string                  `json:"content"`
+	KeepSession   bool                    `json:"keep_session"`
+	Version       coreapi.ScheduleVersion `json:"expected_version"`
 }
 
 func (f *scheduleInput) Rules() validation.Rules {
@@ -86,7 +87,7 @@ func scheduleDetailPage(r *web.Request, client *coreapi.Client, s *coreapi.Sched
 		props["action"] = location
 		props["cancel"] = location
 		if edit {
-			return inertia.Render("ScheduleEditor", props)
+			return destinationEditor(r, client, "ScheduleEditor", props)
 		}
 		return inertia.Render("ScheduleDelete", props)
 	case r.URL.Query().Get("selection") == "1":
@@ -131,7 +132,7 @@ func (b backend) createSchedule(r *web.Request) *web.Response {
 	}
 	result, err := client.CreateSchedule(r, &coreapi.CreateScheduleRequest{
 		ID: input.ID, Cron: input.Cron, ReportTo: input.ReportTo,
-		Content: input.Content, KeepSession: input.KeepSession,
+		Content: input.Content, KeepSession: input.KeepSession, IntegrationID: optionalText(input.IntegrationID),
 	})
 	return scheduleWriteResponse(r, result, err, list, form)
 }
@@ -150,7 +151,7 @@ func (b backend) updateSchedule(r *web.Request) *web.Response {
 	}
 	result, err := client.UpdateSchedule(r, &coreapi.UpdateScheduleRequest{
 		ExpectedVersion: input.Version, Cron: input.Cron, ReportTo: input.ReportTo,
-		Content: input.Content, KeepSession: input.KeepSession,
+		Content: input.Content, KeepSession: input.KeepSession, IntegrationID: optionalText(input.IntegrationID),
 	}, coreapi.UpdateScheduleParams{ID: id})
 	return scheduleWriteResponse(r, result, err, list, form)
 }
@@ -199,6 +200,8 @@ func scheduleWriteResponse(r *web.Request, result any, err error, list, form str
 		return web.Redirect(location).WithStatus(http.StatusSeeOther)
 	case *coreapi.DeleteScheduleNoContent:
 		return web.Redirect(list).WithStatus(http.StatusSeeOther)
+	case *coreapi.IntegrationProblem:
+		return web.Redirect(form).WithError("integration_id", "Choose an integration for this locator.")
 	case *coreapi.CreateScheduleBadRequest, *coreapi.UpdateScheduleBadRequest:
 		return web.Redirect(form).WithError("schedule", "Check the schedule ID, five-field UTC cron, destination and content.")
 	case *coreapi.DeleteScheduleBadRequest:

@@ -1,7 +1,8 @@
+import { IntegrationID } from '../Destination';
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
-export type Alias = { name: string; locator_ref: string; version: string };
+export type Alias = { name: string; locator_ref: string; integration_id?: string; version: string };
 
 type Props = {
     rows: Alias[];
@@ -40,7 +41,7 @@ export default function Aliases({ rows, filters, total, query, previous, next }:
                         <tbody>
                             {rows.map(alias => <tr key={alias.name}>
                                 <td><Link href={'/v2/aliases/' + encodeURIComponent(alias.name) + (query ? '?' + query : '')}>{alias.name}</Link></td>
-                                <td className="text-break">{alias.locator_ref}</td>
+                                <td className="text-break">{alias.locator_ref}<IntegrationID id={alias.integration_id} /></td>
                             </tr>)}
                             {!rows.length && <tr><td colSpan={2} className="empty-table-message">{filters.q ? 'No aliases match the search.' : 'No aliases yet.'}</td></tr>}
                         </tbody>

@@ -58,6 +58,9 @@ BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=backoffice-v2 
 
 The suite checks all four forms, saved registration errors and retry, mode
 changes, independent switches, paging after deletion, and secret handling.
+It also creates two Telegram destinations, schedules a report, retargets the
+alias after admission, disables and re-enables one connection, checks the
+invitation cards, and reopens a historical chat by its original URL.
 Set `BACKOFFICE_QA_SHOTS=1` to capture the synthetic states under `/tmp`.
 
 ## Use the mf installation

@@ -1,8 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
+import { AliasDestination, type Destination } from '../Destination';
 import type { Alias } from './Aliases';
 
-export default function AliasEditor({ alias, list = '/v2/aliases' }: { alias?: Alias; list?: string }) {
+export default function AliasEditor({ alias, connections, list = '/v2/aliases' }: { alias?: Alias; connections: Destination[]; list?: string }) {
     const { alias: invalid, conflict } = usePage().props.errors;
     const message = conflict || invalid;
     const describedBy = message ? 'alias-form-error' : undefined;
@@ -28,13 +29,8 @@ export default function AliasEditor({ alias, list = '/v2/aliases' }: { alias?: A
                                         pattern={'[a-z][a-z0-9_\\-]*'} placeholder="main_chat" aria-describedby="alias-name-hint" />
                                     <p className="form-text" id="alias-name-hint">Start with a lowercase letter. Use lowercase letters, digits, underscores and hyphens. Names are fixed after creation.</p>
                                 </div>
-                                <div className="col-md-6">
-                                    <label className="form-label" htmlFor="alias-locator">Public locator</label>
-                                    <input id="alias-locator" name="locator_ref" className="form-control" defaultValue={alias?.locator_ref}
-                                        key={alias?.version} required maxLength={512} placeholder="telegram:-1003953132277:0"
-                                        aria-describedby={invalid ? 'alias-locator-hint alias-form-error' : 'alias-locator-hint'} />
-                                    <p className="form-text" id="alias-locator-hint">Use <code>&lt;channel_type&gt;:&lt;address_key&gt;</code>. The address can be created later.</p>
-                                </div>
+                                <AliasDestination key={alias?.version} initial={alias?.locator_ref ?? ''} id={alias?.integration_id ?? ''}
+                                    connections={connections} invalid={!!invalid} />
                             </div>
                             <button type="submit" className="btn btn-primary mt-3" disabled={processing || !!conflict}>
                                 {alias ? 'Save destination' : 'Create alias'}

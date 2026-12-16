@@ -1,8 +1,12 @@
+import { IntegrationID } from './Destination';
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 export type Channel = {
     channel: string;
+    channel_type?: string;
+    integration_name?: string;
+    integration_id?: string;
     bot_name: string;
     bot_username: string;
     endpoint: string;
@@ -77,8 +81,9 @@ export default function BindingChannel({ channel, base, version, csrf }: {
 
     return (
         <section className="card">
-            <header className="card-header"><h3 className="card-title">{channelName[channel.channel] ?? channel.channel}</h3></header>
+            <header className="card-header"><h3 className="card-title">{channelName[channel.channel_type ?? channel.channel] ?? channel.channel}{channel.integration_name && ' · ' + channel.integration_name}</h3></header>
             <div className="card-body">
+                <IntegrationID id={channel.integration_id} />
                 {channel.bot_name && <p>{channel.bot_name}{channel.bot_username && ' (@' + channel.bot_username + ')'}</p>}
                 {error && <p className="alert alert-danger" role="alert">{error}</p>}
                 {!channel.ready && <Form action={base + '/channels/' + key + '/refresh'} method="post">

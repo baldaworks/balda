@@ -1,3 +1,4 @@
+import { IntegrationID } from '../Destination';
 import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import ScheduleHistory, { type HistoryProps } from '../ScheduleHistory';
@@ -7,7 +8,7 @@ export type ScheduleDetail = Row & {
     definition?: {
         source: string;
         version: string;
-        report_to: string;
+        report_to: string; integration_id?: string;
         content: string;
         keep_session: boolean;
     };
@@ -44,7 +45,7 @@ export default function Schedule({ schedule, list, edit, remove, selection, runN
                             <dt>Source</dt>
                             <dd>{definition.source}{definition.source !== 'managed' && ' · Read-only'}</dd>
                             <dt>Report to</dt>
-                            <dd>{definition.report_to || 'None'}</dd>
+                            <dd>{definition.report_to || 'None'}<IntegrationID id={definition.integration_id} /></dd>
                             <dt>Keep session</dt>
                             <dd>{definition.keep_session ? 'Yes' : 'No'}</dd>
                         </>}

@@ -35,3 +35,21 @@ func TestIntegrationListAndEditor(t *testing.T) {
 		"display_name": "Demo", "channel_type": "telegram", "enabled": true, "token": "test-secret", "settings": map[string]any{"direct": false, "groups": false},
 	}).AssertRedirect("/v2/integrations/fixture")
 }
+
+func TestAliasEditorUsesAllEnabledOptionsAndKeepsHistoricalID(t *testing.T) {
+	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/aliases/demo", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.Alias{Name: "demo", Version: "1", LocatorRef: "telegram:9001:0", IntegrationID: coreapi.NewOptString("old")})
+	})
+	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, r *http.Request) {
+		page, id := 1, "old"
+		if r.URL.Query().Get("page") == "2" {
+			page, id = 2, "current"
+		}
+		coreJSON(t, w, &coreapi.IntegrationPage{Page: page, Total: 2, PerPage: 1, Items: []coreapi.Integration{
+			{ID: id, DisplayName: "Support", ChannelType: "telegram", Enabled: page == 2, Version: "1", Endpoints: []coreapi.IntegrationEndpoint{}},
+		}})
+	})
+	newCoreClient(t, core).Get("/v2/aliases/demo").AssertOK().AssertInertia("AliasEditor").
+		AssertProp("alias.integration_id", "old").AssertProp("connections.0.id", "current")
+}

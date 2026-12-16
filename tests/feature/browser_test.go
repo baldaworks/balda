@@ -79,6 +79,9 @@ func TestBackofficeListBrowser(t *testing.T) {
 func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 100})
+	})
 	core.HandleFunc("POST /api/core/v1/auth/login", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.SessionCredentials{
 			AccessToken: "synthetic", RefreshToken: "synthetic-refresh", CsrfToken: "synthetic-csrf",
