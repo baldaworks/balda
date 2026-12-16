@@ -18,6 +18,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchiveapp"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivebackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
@@ -40,6 +41,21 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 	const browserTelegram = "telegram"
 	channels := auth.NewBindingChannels(nil)
 	provider, cfg := newHTTPAppTestState(t)
+	// Archive links and ownership must survive the disappearance of the bot.
+	now := time.Now().UTC()
+	archived := chatarchivecmd.Session{
+		ID: "33c9805d-c079-4f04-a52b-77f0ce015d47", StableID: "qa-session", RuntimeID: "qa-session",
+		Persistence: "sqlite", BootID: "qa", StartedAt: now, ObservedAt: now,
+		Location: chatarchivecmd.Location{
+			IntegrationID: "25a60668-00fc-4411-903a-871953bc6635", Channel: browserTelegram,
+			AddressKey: "9001:0", Locator: "telegram:9001:0", Audience: "personal", Subdivision: "root",
+		},
+	}
+	archive := provider.ChatArchive()
+	intent, err := archive.Begin(ctx, chatarchivecmd.Intent{Token: "qa-create", Kind: chatarchivecmd.KindFresh, Session: archived, At: now})
+	require.NoError(t, err)
+	_, err = archive.Activate(ctx, intent.Token, nil)
+	require.NoError(t, err)
 	for _, role := range []usercmd.Role{usercmd.RoleAdministrator, usercmd.RoleOperator} {
 		u := bootstrapTestUser(string(role), usercmd.CredentialStateActive, role == usercmd.RoleAdministrator, time.Now().UTC())
 		u.Role = role
