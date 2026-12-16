@@ -16,6 +16,8 @@ import (
 var _ deliverycmd.Adapter = (*Adapter)(nil)
 
 type Adapter struct {
+	integrationID    string
+	teamID           string
 	client           MessageClient
 	uploads          MediaUploadClient
 	attachmentLimits attachment.Limits
@@ -56,12 +58,16 @@ type pendingFinalStatus struct {
 }
 
 type AdapterConfig struct {
+	IntegrationID    string
+	TeamID           string
 	EnableStreaming  bool
 	SuggestedPrompts bool
 }
 
 func NewAdapter(client MessageClient, uploads MediaUploadClient, limits attachment.Limits, logger zerolog.Logger, cfg AdapterConfig) *Adapter {
 	return &Adapter{
+		integrationID:    cfg.IntegrationID,
+		teamID:           cfg.TeamID,
 		client:           client,
 		uploads:          uploads,
 		attachmentLimits: limits,
@@ -73,6 +79,12 @@ func NewAdapter(client MessageClient, uploads MediaUploadClient, limits attachme
 }
 
 func (a *Adapter) Deliver(ctx context.Context, locator deliverycmd.Locator, operation deliverycmd.Operation) (deliverycmd.Result, error) {
+	if a.integrationID != "" {
+		address, ok, err := DecodeLocator(locator)
+		if err != nil || !ok || locator.IntegrationID != a.integrationID || address.TeamID != a.teamID {
+			return deliverycmd.Result{}, deliverycmd.PermanentError(fmt.Errorf("slackagent connection mismatch"))
+		}
+	}
 	var err error
 	result := deliverycmd.Result{}
 	switch operation.Kind {

@@ -29,10 +29,7 @@ var Module = fx.Module(
 		newInboundProcessor,
 		slackagent.NewCurrentFileIngestor,
 		slackagent.NewHistoricalContextHydrator,
-		fx.Annotate(
-			newTurnCanceller,
-			fx.As(new(slackagent.TurnCanceller)),
-		),
+		newTurnCanceller,
 		fx.Annotate(
 			newBoundaryObserver,
 			fx.As(new(baldasession.BoundaryObserver)),

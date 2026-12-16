@@ -67,6 +67,15 @@ URL and removes only the connection's own webhook, retaining pending updates.
 Direct and group filters apply before normalization of messages, commands,
 callbacks and topic events. Topic IDs and existing mention rules still apply.
 
+Slack Agent opens one adapter and one pair of signed handlers per UUID.
+Both handlers check the workspace verified by `auth.test` and resolve session
+identity before handing off commands, invitations, chat or cancellation.
+With private channels disabled, the adapter checks `conversations.info` for
+ambiguous channel IDs. Installations need `channels:read` for public channels
+and `groups:read` to classify private channels. Direct messages bypass this
+lookup. Unknown visibility prevents dispatch.
+
+
 ### Session runtime
 
 A managed address consists of the integration UUID, channel type and exact

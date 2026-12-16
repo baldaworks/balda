@@ -33,7 +33,7 @@ type turnCanceller struct {
 	lifecycle slackagent.SessionLifecycle
 }
 
-func newTurnCanceller(control *controlapp.Service, lifecycle slackagent.SessionLifecycle) *turnCanceller {
+func newTurnCanceller(control *controlapp.Service, lifecycle slackagent.SessionLifecycle) slackagent.TurnCanceller {
 	return &turnCanceller{control: control, lifecycle: lifecycle}
 }
 

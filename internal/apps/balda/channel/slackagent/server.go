@@ -46,6 +46,7 @@ type Config struct {
 	EventsPath    string
 	CommandsPath  string
 	SigningSecret string
+	Scope         *ConnectionScope
 }
 
 type Server struct {
@@ -212,6 +213,18 @@ func (h *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer release()
+	if !env.IgnoreEvent && h.config.Scope != nil {
+		if !h.config.Scope.admit(w, r.Context(), &env.Locator) {
+			return
+		}
+		env.Chat.Locator = env.Locator
+		if env.Chat.QuestionReply != nil {
+			env.Chat.QuestionReply.SessionID = env.Locator.SessionID
+		}
+		if env.Stopped != nil {
+			env.Stopped.Locator = env.Locator
+		}
+	}
 	settlement, err := h.processEvent(context.WithoutCancel(r.Context()), env)
 	if err != nil && settlement.Outcome == turncmd.InboundRetry {
 		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
@@ -243,12 +256,16 @@ func (h *Server) handleCommands(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer release()
+	deadline := time.Now().Add(commandProcessingTimeout)
+	checkCtx, cancelCheck := context.WithDeadline(r.Context(), deadline)
+	defer cancelCheck()
+	if h.config.Scope != nil && !h.config.Scope.admit(w, checkCtx, &request.Payload.Locator) {
+		return
+	}
 	if request.Payload.Name == "start" || authpayload.Contains(request.Payload.Args) {
-		ctx, cancel := context.WithTimeout(r.Context(), commandProcessingTimeout)
-		defer cancel()
 		response := "Open Backoffice Access to generate an account invitation for this Slack workspace."
 		if request.Payload.Name == "start" && authpayload.Contains(request.Payload.Args) {
-			response = h.consumeBinding(ctx, usercmd.BindingProof{Payload: request.Payload.Args, Principal: request.Payload.Principal, Direct: request.Payload.Conversation.Direct, Locator: request.Payload.Locator, Provenance: "slack-signed-command"})
+			response = h.consumeBinding(checkCtx, usercmd.BindingProof{Payload: request.Payload.Args, Principal: request.Payload.Principal, Direct: request.Payload.Conversation.Direct, Locator: request.Payload.Locator, Provenance: "slack-signed-command"})
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
@@ -259,7 +276,7 @@ func (h *Server) handleCommands(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), commandProcessingTimeout)
+	ctx, cancel := context.WithDeadline(context.WithoutCancel(r.Context()), deadline)
 	defer cancel()
 	request.InvocationID = slackCommandInvocationID(r.Header.Get("X-Slack-Request-Timestamp"), body)
 	if err := h.commandHandler.PublishCommand(ctx, request); err != nil {
