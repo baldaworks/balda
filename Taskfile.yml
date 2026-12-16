@@ -1,6 +1,10 @@
 version: "3"
 
 tasks:
+  qa:integration-browser:
+    desc: Serve a disposable loopback Core for the Backoffice integration browser suite
+    cmds:
+      - BALDA_LOCAL_QA=1 go test -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
   state-migration-create:
     desc: Create SQL migrations for both state backends
     requires:
