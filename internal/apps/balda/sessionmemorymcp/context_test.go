@@ -4,9 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/sessionmemoryapp"
 	"github.com/baldaworks/balda/sessionmemory"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -22,6 +24,7 @@ func TestHeaderSessionResolverRequiresActiveBrokerBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewLocator() error = %v", err)
 	}
+	locator.IntegrationID = "999263c9-9b22-410b-b02c-b66159780d50"
 	current := CurrentSession{
 		Locator:           locator,
 		Session:           sessionmemory.SessionRef{SessionID: locator.SessionID, AgentSessionID: "agent-101-77"},
@@ -42,8 +45,24 @@ func TestHeaderSessionResolverRequiresActiveBrokerBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve(bound) error = %v", err)
 	}
-	if got.Locator.AddressKey != locator.AddressKey || got.Session.AgentSessionID != current.Session.AgentSessionID || got.RuntimeSnapshotID != current.RuntimeSnapshotID {
+	if got.Locator != locator || got.Session.AgentSessionID != current.Session.AgentSessionID || got.RuntimeSnapshotID != current.RuntimeSnapshotID {
 		t.Fatalf("Resolve(bound) = %+v, want %+v", got, current)
+	}
+
+	scopes := sessionmemoryapp.NewScopeResolver(map[string]sessionmemoryapp.ScopeClassifier{
+		"telegram": func(deliverycmd.Locator) (deliverycmd.LocatorScopeKind, error) {
+			return deliverycmd.LocatorScopePersonal, nil
+		},
+	}).WithOrigins(func(context.Context, string) (string, bool, error) {
+		return "02c6074d-6a2e-4ade-afd1-52ce2d229ed0", true, nil
+	})
+	adapter := ScopeResolverAdapter{Session: resolver, Locator: scopes}
+	expected, err := scopes.Resolve(t.Context(), locator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scope, err := adapter.Resolve(t.Context(), request); err != nil || scope != expected || scope.Key == "telegram:101:77" {
+		t.Fatalf("authenticated scope = %+v, %v", scope, err)
 	}
 
 	for _, test := range []struct {
@@ -53,6 +72,7 @@ func TestHeaderSessionResolverRequiresActiveBrokerBinding(t *testing.T) {
 	}{
 		{name: "locator", header: HeaderSessionLocator, value: `{"channel_type":"telegram","address_key":"-100:77"}`},
 		{name: "session", header: HeaderSessionID, value: "attacker-session"},
+		{name: "integration", header: HeaderSessionLocator, value: strings.Replace(injected.Get(HeaderSessionLocator), locator.IntegrationID, "02c6074d-6a2e-4ade-afd1-52ce2d229ed0", 1)},
 		{name: "agent session", header: HeaderAgentSessionID, value: "attacker-agent"},
 		{name: "lineage", header: HeaderLineageID, value: "attacker-lineage"},
 		{name: "binding", header: HeaderSessionBinding, value: "attacker-binding"},

@@ -86,7 +86,7 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 	if _, err := store.SetEnabled(ctx, change); !errors.Is(err, integrationcmd.ErrConflict) {
 		t.Fatalf("stale change: %v", err)
 	}
-	checkOfflineTransportIdentity(t, store)
+	original, replacement := checkOfflineTransportIdentity(t, store)
 	checkSessionAddresses(t, provider)
 	if err := provider.Close(); err != nil {
 		t.Fatal(err)
@@ -97,6 +97,10 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 	}
 	t.Cleanup(func() { _ = next.Close() })
 	store = next.Integrations()
+	origins, err := store.Destinations(ctx, "slackagent")
+	if err != nil || origins.OriginID != original || len(origins.Connections) != 1 || origins.Connections[0].ID != replacement {
+		t.Fatalf("recreated channel inherited original scope: %+v, %v", origins, err)
+	}
 	checkRestoredAddresses(t, next)
 	if err := empty.ValidateCredentials(ctx, store); !errors.Is(err, secrets.ErrUnavailable) {
 		t.Fatalf("missing key on restart: %v", err)
@@ -114,7 +118,7 @@ func checkIntegrationStorage(t *testing.T, provider Provider, reopen func() (Pro
 
 // An imported connection must be addressable by its own UUID before an
 // adapter has ever contacted the service, including when disabled.
-func checkOfflineTransportIdentity(t *testing.T, store IntegrationStore) {
+func checkOfflineTransportIdentity(t *testing.T, store IntegrationStore) (string, string) {
 	t.Helper()
 	s, ok := store.(*sqlIntegrationStore)
 	if !ok {
@@ -147,6 +151,18 @@ func checkOfflineTransportIdentity(t *testing.T, store IntegrationStore) {
 	if err := s.insert(ctx, tx, record, nil); !errors.Is(err, integrationcmd.ErrConflict) {
 		t.Fatalf("second unconfirmed connection for one transport: %v", err)
 	}
+	// A replacement connection cannot take over the historical memory key.
+	if _, err := tx.ExecContext(ctx, s.users.bind(`UPDATE balda_integrations SET deleted = 1 WHERE integration_id = ?`), id); err != nil {
+		t.Fatal(err)
+	}
+	record.AccountKey = "replacement"
+	if err := s.insert(ctx, tx, record, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	return id, string(record.ID)
 }
 
 func checkSessionAddresses(t *testing.T, p Provider) {

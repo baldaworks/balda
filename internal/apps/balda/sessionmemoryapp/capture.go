@@ -2,12 +2,10 @@ package sessionmemoryapp
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
-	"github.com/baldaworks/balda/internal/apps/balda/locatorref"
 	"github.com/baldaworks/balda/internal/apps/balda/redaction"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemorycmd"
 	"github.com/baldaworks/balda/sessionmemory"
@@ -34,9 +32,10 @@ type ScopeClassifierContribution struct {
 }
 
 // ScopeResolver maps canonical locators to exact session-memory partitions.
-// The locator ref is the isolation key; the classified kind is metadata.
+// Audience classification is independent of the integration identity.
 type ScopeResolver struct {
 	classifiers map[string]ScopeClassifier
+	origin      OriginLookup
 }
 
 // NewScopeResolver creates a resolver with a defensive copy of classifiers.
@@ -60,54 +59,6 @@ func NewScopeResolverFromContributions(contributions []ScopeClassifierContributi
 		classifiers[contribution.ChannelType] = contribution.Classifier
 	}
 	return NewScopeResolver(classifiers)
-}
-
-// Resolve validates a canonical locator and classifies its exact scope.
-func (r ScopeResolver) Resolve(locator deliverycmd.Locator) (sessionmemory.Scope, error) {
-	channelType := strings.TrimSpace(locator.ChannelType)
-	addressKey := strings.TrimSpace(locator.AddressKey)
-	if channelType == "" || channelType != strings.ToLower(channelType) ||
-		addressKey == "" || strings.TrimSpace(locator.AddressJSON) == "" ||
-		strings.TrimSpace(locator.SessionID) == "" {
-		return sessionmemory.Scope{}, sessionmemory.PermanentError(
-			sessionmemory.CodeInvalidScope,
-			"locator must contain canonical channel, address, address payload, and session identity",
-			nil,
-		)
-	}
-	key := locatorref.Format(locator)
-	if key == "" || strings.ContainsAny(key, "\r\n\t") {
-		return sessionmemory.Scope{}, sessionmemory.PermanentError(
-			sessionmemory.CodeInvalidScope,
-			"locator does not have a canonical scope key",
-			nil,
-		)
-	}
-	classifier := r.classifiers[channelType]
-	if classifier == nil {
-		return sessionmemory.Scope{}, sessionmemory.PermanentError(
-			sessionmemory.CodeUnsupportedScope,
-			fmt.Sprintf("no session-memory classifier is registered for %q", channelType),
-			nil,
-		)
-	}
-	kind, err := classifier(locator)
-	if err != nil {
-		return sessionmemory.Scope{}, sessionmemory.PermanentError(
-			sessionmemory.CodeUnsupportedScope,
-			"locator scope classification failed closed",
-			err,
-		)
-	}
-	scopeKind, err := scopeKindFromLocatorKind(kind)
-	if err != nil {
-		return sessionmemory.Scope{}, err
-	}
-	scope := sessionmemory.Scope{Key: key, Kind: scopeKind}
-	if err := scope.Validate(); err != nil {
-		return sessionmemory.Scope{}, err
-	}
-	return scope, nil
 }
 
 func scopeKindFromLocatorKind(kind deliverycmd.LocatorScopeKind) (sessionmemory.ScopeKind, error) {
@@ -215,7 +166,7 @@ func (c *TurnCapture) Capture(ctx context.Context, req CaptureRequest) (CaptureR
 	if err := ctx.Err(); err != nil {
 		return CaptureResult{}, err
 	}
-	scope, err := c.resolver.Resolve(req.Locator)
+	scope, err := c.resolver.Resolve(ctx, req.Locator)
 	if err != nil {
 		return CaptureResult{}, err
 	}

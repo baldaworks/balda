@@ -175,7 +175,7 @@ func PreflightRuntime(
 				fx.ResultTags(`name:"balda_session_memory_enabled"`),
 			),
 			fx.Annotate(
-				sessionmemoryapp.NewScopeResolverFromContributions,
+				newSessionMemoryScopeResolver,
 				fx.ParamTags(`group:"balda_session_memory_scope_classifier"`),
 			),
 			func(manager *baldaagent.RuntimeManager) (*portableapp.Runtime, error) {

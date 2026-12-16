@@ -140,6 +140,16 @@ is in use. The resolver binds the selected integration to a session.
 Schedule runs and webhook receipts retain that binding for retries. A disabled
 or deleted integration cannot transfer a pending delivery to another account.
 
+### Session memory
+
+The Balda scope resolver uses the permanent import mapping for each transport.
+Only the original integration keeps the public address as its memory key.
+New integrations use a reserved versioned key with independently encoded
+channel, integration UUID and exact address. Capture and authenticated MCP
+resolve the same partition. Replay and forget operate on the frozen scope.
+Deleting an integration leaves the original mapping in place. The portable
+memory packages have no dependency on transport registration or Balda state.
+
 Do not mix feature behavior into this zone. It should express "who may do what"
 and "how operator actions settle", not product actor workflows.
 

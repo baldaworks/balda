@@ -117,5 +117,5 @@ func (a ScopeResolverAdapter) Resolve(ctx context.Context, req *mcp.CallToolRequ
 	if err != nil {
 		return sessionmemory.Scope{}, err
 	}
-	return a.Locator.Resolve(current.Locator)
+	return a.Locator.Resolve(ctx, current.Locator)
 }

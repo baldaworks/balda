@@ -135,11 +135,11 @@ type SessionKindResolverAdapter struct {
 
 // ResolveKind implements session.KindResolver.
 func (a SessionKindResolverAdapter) ResolveKind(locator baldasession.SessionLocator) (baldasession.Kind, error) {
-	scope, err := a.Resolver.Resolve(locator)
+	kind, err := a.Resolver.Classify(locator)
 	if err != nil {
 		return "", err
 	}
-	switch scope.Kind {
+	switch kind {
 	case sessionmemory.ScopeKindPersonal:
 		return baldasession.KindDM, nil
 	case sessionmemory.ScopeKindGroup:

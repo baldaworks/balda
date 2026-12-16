@@ -224,7 +224,7 @@ func TestScopeResolverRejectsUnknownAndNonCanonicalLocators(t *testing.T) {
 
 	resolver := NewScopeResolver(nil)
 	unknown := testCaptureLocator(t, "telegram", "123:0", "tg-123-0")
-	if _, err := resolver.Resolve(unknown); err == nil {
+	if _, err := resolver.Resolve(t.Context(), unknown); err == nil {
 		t.Fatal("Resolve(unknown) error = nil")
 	} else if code, _, ok := sessionmemory.ClassifyError(err); !ok || code != sessionmemory.CodeUnsupportedScope {
 		t.Fatalf("Resolve(unknown) error = %v, code = %q", err, code)
@@ -233,7 +233,7 @@ func TestScopeResolverRejectsUnknownAndNonCanonicalLocators(t *testing.T) {
 	invalid.ChannelType = "Telegram"
 	if _, err := NewScopeResolver(map[string]ScopeClassifier{"telegram": func(deliverycmd.Locator) (deliverycmd.LocatorScopeKind, error) {
 		return deliverycmd.LocatorScopePersonal, nil
-	}}).Resolve(invalid); err == nil {
+	}}).Resolve(t.Context(), invalid); err == nil {
 		t.Fatal("Resolve(non-canonical) error = nil")
 	} else if code, _, ok := sessionmemory.ClassifyError(err); !ok || code != sessionmemory.CodeInvalidScope {
 		t.Fatalf("Resolve(non-canonical) error = %v, code = %q", err, code)

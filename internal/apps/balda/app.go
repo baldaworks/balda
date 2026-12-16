@@ -387,7 +387,7 @@ func Module(
 				fx.ResultTags(`name:"balda_session_memory_enabled"`),
 			),
 			fx.Annotate(
-				sessionmemoryapp.NewScopeResolverFromContributions,
+				newSessionMemoryScopeResolver,
 				fx.ParamTags(`group:"balda_session_memory_scope_classifier"`),
 			),
 			func(manager *baldaagent.RuntimeManager) (*portableapp.Runtime, error) {
@@ -1370,4 +1370,11 @@ func validateWebhookRawConfig(cfg WebhooksConfig) error {
 		}
 	}
 	return nil
+}
+
+func newSessionMemoryScopeResolver(contributions []sessionmemoryapp.ScopeClassifierContribution, provider baldastate.Provider) sessionmemoryapp.ScopeResolver {
+	return sessionmemoryapp.NewScopeResolverFromContributions(contributions).WithOrigins(func(ctx context.Context, channel string) (string, bool, error) {
+		set, err := provider.Integrations().Destinations(ctx, channel)
+		return set.OriginID, set.Imported || len(set.Connections) > 0, err
+	})
 }
