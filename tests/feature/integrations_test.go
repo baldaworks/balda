@@ -1,0 +1,37 @@
+package feature
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+)
+
+func TestIntegrationListAndEditor(t *testing.T) {
+	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("q") == "blocked" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 10, WebhookAvailable: true})
+	})
+	core.HandleFunc("POST /api/core/v1/integrations", func(w http.ResponseWriter, r *http.Request) {
+		var input coreapi.IntegrationInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		if input.Settings.Direct.Or(true) || input.Settings.Groups.Or(true) || input.Token.Or("") != "test-secret" {
+			t.Error("lost credentials or explicit switches")
+		}
+		coreJSON(t, w, &coreapi.Integration{ID: "fixture", DisplayName: "Demo", ChannelType: "telegram", Status: "Connecting", Version: "1", Enabled: true, Endpoints: []coreapi.IntegrationEndpoint{}})
+	})
+	client := newCoreClient(t, core)
+	client.Get("/v2/integrations?q=blocked").AssertStatus(403)
+	client.Get("/v2/integrations/new").AssertOK().AssertInertia("IntegrationEditor").AssertProp("webhookAvailable", true)
+	client.Get("/v2/integrations?page=2&status=Connected").AssertRedirect("/v2/integrations?page=1&status=Connected").AssertOK().AssertInertia("Integrations").AssertProp("total", 0)
+	client.WithoutRedirects().PostJSON("/v2/integrations", map[string]any{
+		"display_name": "Demo", "channel_type": "telegram", "enabled": true, "token": "test-secret", "settings": map[string]any{"direct": false, "groups": false},
+	}).AssertRedirect("/v2/integrations/fixture")
+}

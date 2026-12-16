@@ -1,6 +1,26 @@
 version: "3"
 
 tasks:
+  browser:integrations:
+    desc: Check the wizard against a disposable Core with synthetic messengers
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/integrations.cjs
+  laravel:update:
+    desc: Update Laravel for Go and locate its upgrade guide
+    cmds:
+      - go list -m go.laravel.com
+      - go get go.laravel.com@latest
+      - go mod tidy
+      - go list -m go.laravel.com
+      - go list -m -f '{{"{{.Dir}}"}}/docs/upgrade.md' go.laravel.com
+  laravel:check:
+    desc: Check Go formatting, static analysis, and Laravel route registration
+    cmds:
+      - gofmt -l bootstrap routes tests main.go
+      - go vet ./...
+      - go run . route:list
   core-client-update:
     desc: Update the typed Core API client to the requested Balda revision
     requires:

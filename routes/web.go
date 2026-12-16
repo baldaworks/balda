@@ -148,6 +148,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.accountRoutes(router)
 	b.accessRoutes(router)
 	b.providerRoutes(router)
+	b.integrationRoutes(router)
 	b.aliasRoutes(router)
 	b.hookRoutes(router)
 	b.mcpRoutes(router)
