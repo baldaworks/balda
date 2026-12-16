@@ -442,8 +442,12 @@ var Module = fx.Module("balda_sessionapp",
 		baldasession.NewManager,
 		func(manager *baldasession.Manager) scheduledjobs.RunSessionCloser { return manager },
 		fx.Annotate(
-			NewTopicService,
-			fx.ParamTags(`optional:"true"`),
+			func(ch TelegramTopicChannel, m *baldasession.Manager) *TopicService {
+				topics := NewTopicService(ch)
+				topics.resolve = m.ResolveLocator
+				return topics
+			},
+			fx.ParamTags(`optional:"true"`, ``),
 		),
 		fx.Annotate(
 			NewBootstrapService,

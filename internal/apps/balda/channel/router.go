@@ -32,7 +32,7 @@ func NewRouterWithLive(adapters map[string]deliverycmd.Adapter, live LiveDeliver
 
 func (r *Router) adapterFor(locator deliverycmd.Locator) (deliverycmd.Adapter, error) {
 	if locator.IntegrationID != "" || r.live != nil && r.live.Managed() {
-		if r.live == nil || locator.IntegrationID == "" {
+		if r.live == nil {
 			return nil, deliverycmd.PermanentError(errors.New("missing integration route"))
 		}
 		return r.live, nil

@@ -326,7 +326,7 @@ func (e *printedSkillError) Error() string { return e.public.Error() }
 func (e *printedSkillError) ExitCode() int { return 1 }
 
 func prepareSkillCLIApplication(ctx context.Context, mutation bool) (skillCLI, func(), error) {
-	prepared, err := loadBaldaCommandConfig(false)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		return nil, nil, err
 	}

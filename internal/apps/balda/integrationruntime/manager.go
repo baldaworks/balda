@@ -17,6 +17,8 @@ import (
 // Records supplies only committed configurations. Factories receive their
 // own credential readers through composition.
 type Records interface {
+	OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error)
+	ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error
 	List(ctx context.Context) ([]integrationcmd.Record, error)
 	Get(ctx context.Context, id integrationcmd.ID) (integrationcmd.Record, error)
 }
@@ -24,14 +26,21 @@ type Records interface {
 // Factory is installed once per transport. Open uses the lifetime context,
 // not a management request. Event loops wait for ready before accepting work.
 type Factory struct {
-	ChannelType string
-	Gateway     string
-	Open        func(ctx context.Context, record integrationcmd.Record, ready <-chan struct{}) (Client, error)
+	// PreviousEndpoints maps a fixed legacy suffix to its current endpoint.
+	PreviousEndpoints map[string]string
+	ChannelType       string
+	Gateway           string
+	Open              func(ctx context.Context, record integrationcmd.Record, ready <-chan struct{}) (Client, error)
 }
 
 // Client owns one activation. Its callbacks are keyed by a single path
 // segment, or the empty string for a callback directly on the UUID.
 type Client struct {
+	OnStartup func(context.Context)
+	// These optional operations share the same admission and drain as delivery.
+	CreateTopic  func(context.Context, int64, string) (deliverycmd.Locator, error)
+	CloseTopic   func(context.Context, deliverycmd.Locator) error
+	CloseSession func(context.Context, deliverycmd.Locator) error
 	// Done closes if a long-lived event receiver exits unexpectedly.
 	Done      <-chan struct{}
 	Adapter   deliverycmd.Adapter
@@ -40,6 +49,7 @@ type Client struct {
 }
 
 type activation struct {
+	startup     bool
 	failureCode string
 	record      integrationcmd.Record
 	phase       integrationcmd.Phase
@@ -52,6 +62,8 @@ type activation struct {
 // Manager publishes one activation per UUID for both directions. The mutex
 // protects admission and revision changes only. No SDK call runs under it.
 type Manager struct {
+	origins   map[string]integrationcmd.ID
+	confirmed map[callbackKey]bool
 	records   Records
 	factories map[string]Factory
 	gateways  map[string]string
@@ -67,14 +79,31 @@ func New(records Records, factories []Factory) (*Manager, error) {
 		return nil, integrationcmd.ErrUnavailable
 	}
 	m := &Manager{records: records, factories: make(map[string]Factory), gateways: make(map[string]string)}
-	for _, f := range factories {
-		if f.Open == nil || f.ChannelType == "" || f.Gateway == "" || strings.ContainsAny(f.Gateway, "/\\?#%") || m.gateways[f.Gateway] != "" || m.factories[f.ChannelType].Open != nil {
-			return nil, errors.New("invalid or duplicate transport factory")
-		}
-		m.factories[f.ChannelType] = f
-		m.gateways[f.Gateway] = f.ChannelType
+	if err := m.Configure(factories); err != nil {
+		return nil, err
 	}
 	return m, nil
+}
+
+// Configure installs the composition root's factories before Prepare. This
+// allows their own delivery dependencies to use the same router.
+func (m *Manager) Configure(factories []Factory) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.entries != nil || len(m.factories) != 0 || m.stopped {
+		return integrationcmd.ErrConflict
+	}
+	byType := make(map[string]Factory)
+	gateways := make(map[string]string)
+	for _, f := range factories {
+		if f.Open == nil || f.ChannelType == "" || f.Gateway == "" || strings.ContainsAny(f.Gateway, "/\\?#%") || gateways[f.Gateway] != "" || byType[f.ChannelType].Open != nil {
+			return errors.New("invalid or duplicate transport factory")
+		}
+		byType[f.ChannelType] = f
+		gateways[f.Gateway] = f.ChannelType
+	}
+	m.factories, m.gateways = byType, gateways
+	return nil
 }
 
 func pending(r integrationcmd.Record) (*activation, error) {
@@ -104,12 +133,30 @@ func (m *Manager) Prepare(ctx context.Context) error {
 		}
 		entries[r.ID] = a
 	}
+	routes, err := m.records.OriginalRoutes(ctx)
+	if err != nil {
+		return err
+	}
+	origins := make(map[string]integrationcmd.ID)
+	confirmed := make(map[callbackKey]bool)
+	for _, route := range routes {
+		entry := entries[route.ID]
+		if entry == nil || entry.record.ChannelType != route.ChannelType || origins[route.ChannelType] != "" && origins[route.ChannelType] != route.ID {
+			return integrationcmd.ErrConflict
+		}
+		origins[route.ChannelType] = route.ID
+		if route.ConfirmedEndpoint != "" {
+			confirmed[callbackKey{route.ID, route.ConfirmedEndpoint}] = true
+		}
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.entries != nil || m.stopped {
 		return integrationcmd.ErrConflict
 	}
 	m.entries = entries
+	m.origins = origins
+	m.confirmed = confirmed
 	return nil
 }
 
@@ -135,6 +182,7 @@ func (m *Manager) Start(ctx context.Context) error {
 	}
 	m.started = true
 	for _, a := range m.entries {
+		a.startup = true
 		m.launch(a, nil)
 	}
 	return nil
@@ -270,6 +318,13 @@ func (m *Manager) run(ctx context.Context, a *activation) {
 	}
 	a.client, a.phase = client, integrationcmd.Connected
 	close(ready)
+	if a.startup && client.OnStartup != nil {
+		a.inflight.Add(1)
+		go func() {
+			defer a.inflight.Done()
+			client.OnStartup(ctx)
+		}()
+	}
 	m.mu.Unlock()
 	select {
 	case <-ctx.Done():

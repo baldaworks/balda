@@ -223,3 +223,32 @@ func (s *sqlIntegrationStore) ConfirmOrigin(ctx context.Context, rev integration
 	}
 	return nil
 }
+
+func (s *sqlIntegrationStore) OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error) {
+	rows, err := s.users.db.QueryContext(ctx, `SELECT o.channel_type,o.integration_id,COALESCE(c.endpoint,'')
+        FROM balda_integration_origins o LEFT JOIN balda_confirmed_callbacks c ON c.integration_id=o.integration_id`)
+	if err != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	defer func() { _ = rows.Close() }()
+	var routes []integrationcmd.OriginalRoute
+	for rows.Next() {
+		var r integrationcmd.OriginalRoute
+		if err := rows.Scan(&r.ChannelType, &r.ID, &r.ConfirmedEndpoint); err != nil {
+			return nil, integrationcmd.ErrUnavailable
+		}
+		routes = append(routes, r)
+	}
+	if rows.Err() != nil {
+		return nil, integrationcmd.ErrUnavailable
+	}
+	return routes, nil
+}
+
+func (s *sqlIntegrationStore) ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error {
+	if _, err := s.users.db.ExecContext(ctx, s.users.bind(`INSERT INTO balda_confirmed_callbacks(integration_id,endpoint)
+        VALUES(?,?) ON CONFLICT DO NOTHING`), id, endpoint); err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	return nil
+}

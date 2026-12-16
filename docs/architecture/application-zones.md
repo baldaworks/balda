@@ -71,8 +71,17 @@ The shared HTTP registry delegates the gateway prefix to a prepared handler.
 The handler selects by transport, UUID and endpoint. Protocol validation
 belongs to the selected adapter. The delivery router sends all managed
 operations through the same owner. Connecting deliveries use the existing
-outbox retry path. Unscoped legacy routing exists only until the composition
-root switches to managed factories.
+outbox retry path. At startup the CLI imports the four previous
+sections under the state lock before constructing the application. Recovery
+can route an unscoped delivery only to its recorded original UUID, even if
+a different connection is the sole active one. Topic operations and session
+close use the same admission and drain as ordinary delivery.
+
+The old gateway suffixes are available only for their imported connection.
+The first authenticated 2xx response on that connection's UUID route retires
+the old suffix in SQL. Slack events and commands are confirmed independently.
+A failed confirmation write leaves the previous path available for a retry.
+Neither an HTTP confirmation nor a restart changes the owner of queued work.
 
 Telegram verifies the account with `getMe` before registering any receiver.
 The gateway secret and the bot token stay outside the settings. Each UUID

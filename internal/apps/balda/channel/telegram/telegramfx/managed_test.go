@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"net/http"
 	"net/http/httptest"
 	"path"
@@ -132,8 +133,16 @@ func TestManagedTelegramReceiversAndModeChange(t *testing.T) {
 	ca, ra := a.setup(t, "02c6074d-6a2e-4ade-afd1-52ce2d229ed0")
 	cb, rb := b.setup(t, "999263c9-9b22-410b-b02c-b66159780d50")
 	rb.SettingsJSON = pollSettings
+	channels := auth.NewBindingChannels(nil)
+	ca.Channels, cb.Channels = channels, channels
 	first := openTestBot(t, ca, ra)
 	second := openTestBot(t, cb, rb)
+	require.Len(t, channels.List(), 2)
+	info, ok := channels.Get(string(ra.ID))
+	require.True(t, ok)
+	require.Equal(t, "11", info.Integration.Key)
+	_, ok = channels.Get("telegram")
+	require.False(t, ok)
 	require.Empty(t, second.Callbacks)
 	post := func(secret string) int {
 		w := httptest.NewRecorder()
@@ -159,6 +168,9 @@ func TestManagedTelegramReceiversAndModeChange(t *testing.T) {
 	require.Eventually(t, func() bool { return b.offset.Load() == 42 }, 5*time.Second, 10*time.Millisecond)
 	require.Zero(t, a.offset.Load())
 	first.Close()
+	_, ok = channels.Get(string(ra.ID))
+	require.False(t, ok)
+	require.Len(t, channels.List(), 1)
 	a.mu.Lock()
 	a.pending = true
 	a.mu.Unlock()

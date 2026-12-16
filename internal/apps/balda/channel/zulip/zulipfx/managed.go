@@ -22,6 +22,7 @@ type Settings struct {
 }
 
 type Connection struct {
+	OnStartup    func(context.Context)
 	APIKey       string `json:"-"`
 	WebhookToken string `json:"-"`
 	Processor    zulip.InboundProcessor
@@ -34,6 +35,7 @@ type Connection struct {
 // ManagedFactory creates the checked webhook and reply client together.
 func ManagedFactory(resolve func(context.Context, integrationcmd.Record) (Connection, error)) integrationruntime.Factory {
 	return integrationruntime.Factory{ChannelType: zulip.ChannelType, Gateway: "zulip",
+		PreviousEndpoints: map[string]string{"webhook": ""},
 		Open: func(ctx context.Context, r integrationcmd.Record, _ <-chan struct{}) (integrationruntime.Client, error) {
 			c, err := resolve(ctx, r)
 			if err != nil {
@@ -83,6 +85,7 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrat
 	adapter := zulip.NewManagedAdapter(id, client, c.Logger)
 	adapter.SetTypingThrottleInterval(4 * time.Second)
 	live.Adapter = adapter
+	live.OnStartup = c.OnStartup
 	live.Callbacks = map[string]http.Handler{"": httpfx.WithCallbackDeadlines(handler, zulip.HTTPCallbackReadTimeout, zulip.HTTPCallbackWriteTimeout)}
 	return live, nil
 }

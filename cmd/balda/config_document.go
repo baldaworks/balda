@@ -15,21 +15,6 @@ import (
 	"github.com/baldaworks/runtime/v2/appconfig"
 )
 
-// loadBaldaDocument preserves explicit empty overrides for the string settings
-// where empty selects a distinct behavior. The runtime loader handles nonempty
-// environment values, including overrides for null YAML leaves.
-func loadBaldaDocument(runtime appconfig.RuntimeLoadOptions, opts appconfig.AppLoadOptions, doc *baldaConfigDocument) (string, error) {
-	profile, previous, err := loadBaldaInfrastructure(runtime, opts, doc)
-	if err != nil {
-		return "", err
-	}
-	// Keep the existing startup path until all managed transports switch together.
-	if err := previous.decode(doc); err != nil {
-		return "", err
-	}
-	return profile, nil
-}
-
 // previousSections remains undecoded until the selected database reports
 // that it needs an import. Environment and profile precedence are already
 // resolved by the runtime loader, including overrides for YAML nulls.

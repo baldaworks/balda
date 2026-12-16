@@ -11,6 +11,9 @@ import (
 
 // IntegrationStore persists desired state and sealed credentials only.
 type IntegrationStore interface {
+	CredentialsFor(ctx context.Context, revision integrationcmd.Revision) ([]integrationcmd.ProtectedCredential, error)
+	OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error)
+	ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error
 	Imported(ctx context.Context) (bool, error)
 	ImportOrigins(ctx context.Context, origins []integrationcmd.Origin) (bool, error)
 	ConfirmOrigin(ctx context.Context, rev integrationcmd.Revision, key, scope string) error
@@ -104,6 +107,17 @@ func checkIntegrationWrite(result sql.Result, err error) error {
 func (s *sqlIntegrationStore) Credentials(ctx context.Context) ([]integrationcmd.ProtectedCredential, error) {
 	rows, err := s.users.db.QueryContext(ctx, `SELECT integration_id, purpose, ciphertext
 		FROM balda_integration_secrets ORDER BY integration_id, purpose`)
+	return scanCredentials(rows, err)
+}
+
+func (s *sqlIntegrationStore) CredentialsFor(ctx context.Context, rev integrationcmd.Revision) ([]integrationcmd.ProtectedCredential, error) {
+	rows, err := s.users.db.QueryContext(ctx, s.users.bind(`SELECT s.integration_id,s.purpose,s.ciphertext
+        FROM balda_integration_secrets s JOIN balda_integrations i ON i.integration_id=s.integration_id
+        WHERE s.integration_id=? AND i.version=? AND i.deleted=0`), rev.ID, rev.Version)
+	return scanCredentials(rows, err)
+}
+
+func scanCredentials(rows *sql.Rows, err error) ([]integrationcmd.ProtectedCredential, error) {
 	if err != nil {
 		return nil, integrationcmd.ErrUnavailable
 	}

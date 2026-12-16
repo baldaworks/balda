@@ -2,6 +2,7 @@ package balda
 
 import (
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -18,8 +19,10 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
+	"github.com/baldaworks/balda/internal/apps/balda/secrets"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/go-actorlayer"
+	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/fx"
@@ -48,9 +51,10 @@ func TestManagedTransportRecoveryAndLiveDispatch(t *testing.T) {
 	var router *channel.Router
 	var lifecycle *integrations.Lifecycle
 	app := fx.New(fx.NopLogger, managedTransportModule, deliveryfx.Module,
-		fx.Provide(func() state.Provider { return p }, fx.Annotate(func() integrationruntime.Factory { return factory }, fx.ResultTags(`group:"balda_integration_factories"`))),
+		fx.Provide(func() state.Provider { return p }),
 		fx.Populate(&live, &router, &lifecycle))
 	require.NoError(t, app.Err())
+	require.NoError(t, live.Configure(transportFactories{factory}))
 	stages := applicationLifecycleStages(applicationLifecycleParams{Managed: live}, &telegramLifecycle{})
 	var names []string
 	for _, s := range stages {
@@ -94,4 +98,59 @@ func TestManagedTransportRecoveryAndLiveDispatch(t *testing.T) {
 	require.Error(t, router.SendPlain(ctx, loc, "disabled"))
 	require.ErrorIs(t, lifecycle.Retry(ctx, integrationcmd.Retry{Expected: rec.Revision}), integrationcmd.ErrConflict)
 	require.EqualValues(t, 1, sink.calls.Load())
+}
+
+func TestManagedFactoriesUseOnlyActiveRevisionCredentials(t *testing.T) {
+	ctx := t.Context()
+	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "clients.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = provider.Close() })
+	root, err := secrets.NewRoot(base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	require.NoError(t, err)
+	protector, err := newIntegrationCredentials(root)
+	require.NoError(t, err)
+	p := transportParams{Provider: provider, Credentials: protector, HTTP: ResolvedHTTPConfig{BaseURL: "https://example.test", BasePath: "/base"}}
+	record := func(channel string, purposes ...string) integrationcmd.Record {
+		t.Helper()
+		r := integrationcmd.Record{Revision: integrationcmd.Revision{ID: integrationcmd.ID(uuid.NewString()), Version: 1}, Enabled: true,
+			ChannelType: channel, DisplayName: channel, AccountKey: "fixture", SettingsJSON: "{}"}
+		var frames []integrationcmd.ProtectedCredential
+		for _, purpose := range purposes {
+			frame, err := protector.Protect(r.ID, purpose, []byte(channel+"-"+purpose))
+			require.NoError(t, err)
+			frames = append(frames, frame)
+		}
+		require.NoError(t, provider.Integrations().Create(ctx, r, frames))
+		return r
+	}
+	tg := record("telegram", "token", "auth_token")
+	bot, err := p.telegram(ctx, tg)
+	require.NoError(t, err)
+	require.NotNil(t, bot.OnStartup)
+	require.Equal(t, "telegram-token", bot.Token)
+	require.Equal(t, "telegram-auth_token", bot.Secret)
+	require.Equal(t, "https://example.test/base/gateway/telegram/"+string(tg.ID), bot.CallbackURL)
+	app, err := p.slack(ctx, record("slackagent", "bot_token", "signing_secret"))
+	require.NoError(t, err)
+	require.NotNil(t, app.OnStartup)
+	require.Equal(t, "slackagent-signing_secret", app.SigningSecret)
+	mm := record("mattermost", "token", "commands_token")
+	socket, err := p.mattermost(ctx, mm)
+	require.NoError(t, err)
+	require.NotNil(t, socket.OnStartup)
+	require.Equal(t, "mattermost-token", socket.Token)
+	require.Equal(t, "mattermost-commands_token", socket.CommandsToken)
+	zu := record("zulip", "api_key", "webhook_token")
+	realm, err := p.zulip(ctx, zu)
+	require.NoError(t, err)
+	require.NotNil(t, realm.OnStartup)
+	require.Equal(t, "zulip-api_key", realm.APIKey)
+	require.Equal(t, "zulip-webhook_token", realm.WebhookToken)
+	for _, r := range []integrationcmd.Record{tg, mm, zu} {
+		_, err := provider.Integrations().SetEnabled(ctx, integrationcmd.SetEnabled{Expected: r.Revision})
+		require.NoError(t, err)
+		values, err := p.secrets(ctx, r)
+		require.ErrorIs(t, err, integrationcmd.ErrUnavailable)
+		require.Nil(t, values)
+	}
 }

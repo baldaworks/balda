@@ -1468,6 +1468,7 @@ deps:
 
   telegram_wiring:
     mayDependOn:
+      - user_contracts
       - integration_runtime
       - integration_contracts
       - http_composition
@@ -1637,6 +1638,7 @@ deps:
 
   composition_root:
     mayDependOn:
+      - integration_contracts
       - integration_runtime
       - integration_policy
       - plugin_policy

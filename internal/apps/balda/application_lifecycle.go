@@ -163,6 +163,7 @@ func (t *telegramLifecycle) Stop(ctx context.Context) error {
 
 type applicationLifecycleParams struct {
 	fx.In
+	Factories transportFactories
 
 	LC                   fx.Lifecycle
 	Shutdowner           fx.Shutdowner
@@ -203,7 +204,10 @@ type applicationLifecycleParams struct {
 	TelegramEnabled      bool `name:"balda_telegram_enabled"`
 }
 
-func registerApplicationLifecycle(p applicationLifecycleParams) {
+func registerApplicationLifecycle(p applicationLifecycleParams) error {
+	if err := p.Managed.Configure(p.Factories); err != nil {
+		return err
+	}
 	telegram := &telegramLifecycle{
 		enabled:    p.TelegramEnabled,
 		source:     p.TelegramSource,
@@ -216,6 +220,7 @@ func registerApplicationLifecycle(p applicationLifecycleParams) {
 	// is appended later, so Fx reverse shutdown joins every ordered worker before
 	// closing their shared storage.
 	p.LC.Append(fx.Hook{OnStart: coordinator.Start, OnStop: coordinator.Stop})
+	return nil
 }
 
 func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegramLifecycle) []lifecycleStage {
@@ -305,8 +310,8 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 			})
 		}
 		stages = append(stages, lifecycleStage{name: "telegram ingress", start: telegram.Start, stop: telegram.Stop})
+		stages = append(stages, lifecycleStage{name: "startup readiness notification", start: p.StartupNotifier.Notify})
 	}
-	stages = append(stages, lifecycleStage{name: "startup readiness notification", start: p.StartupNotifier.Notify})
 	return stages
 }
 

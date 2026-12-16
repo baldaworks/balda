@@ -27,6 +27,7 @@ type Settings struct {
 }
 
 type Connection struct {
+	OnStartup     func(context.Context)
 	Access        func(context.Context, deliverycmd.Locator, string) (auth.IntegrationAccess, error)
 	Client        *slackagent.Client
 	SigningSecret string `json:"-"`
@@ -46,6 +47,7 @@ type Connection struct {
 // ManagedFactory builds both signed endpoints from the same verified account.
 func ManagedFactory(resolve func(context.Context, integrationcmd.Record) (Connection, error)) integrationruntime.Factory {
 	return integrationruntime.Factory{ChannelType: slackagent.ChannelType, Gateway: "slack",
+		PreviousEndpoints: map[string]string{"events": "events", "commands": "commands"},
 		Open: func(ctx context.Context, r integrationcmd.Record, _ <-chan struct{}) (integrationruntime.Client, error) {
 			c, err := resolve(ctx, r)
 			if err != nil {
@@ -107,6 +109,8 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrat
 		}
 	}
 	live.Adapter = adapter
+	live.OnStartup = c.OnStartup
+	live.CloseSession = adapter.CloseSession
 	live.Callbacks = map[string]http.Handler{
 		"events":   httpfx.WithCallbackDeadlines(callbacks.Events, slackagent.HTTPCallbackReadTimeout, slackagent.HTTPCallbackWriteTimeout),
 		"commands": httpfx.WithCallbackDeadlines(callbacks.Commands, slackagent.HTTPCallbackReadTimeout, slackagent.HTTPCallbackWriteTimeout),

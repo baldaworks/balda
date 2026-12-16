@@ -7,17 +7,20 @@ import (
 	"net"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/require"
 )
 
 type lifecycleGrantStore struct{}
@@ -310,4 +313,32 @@ func TestApplicationLifecycleRollsBackStartedStages(t *testing.T) {
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("lifecycle calls = %v, want %v", calls, want)
 	}
+}
+
+func TestManagedLifecyclePreparesBeforeRecoveryAndSkipsSingletons(t *testing.T) {
+	p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: filepath.Join(t.TempDir(), "state.db")}})
+	require.NoError(t, err)
+	defer func() { _ = p.Close() }()
+	m, err := integrationruntime.New(p.Integrations(), newTransportFactories(transportParams{}))
+	require.NoError(t, err)
+	stages := applicationLifecycleStages(applicationLifecycleParams{
+		Managed: m, TransportStages: []appports.TransportLifecycleStage{{Name: "previous transport"}},
+	}, nil)
+	var names []string
+	for _, stage := range stages {
+		names = append(names, stage.name)
+	}
+	require.NotContains(t, names, "previous transport")
+	require.NotContains(t, names, "telegram ingress")
+	last := -1
+	for _, name := range []string{"integration credential readiness", "integration routing", "command ingress outbox", "scheduled jobs", sharedHTTPIngressStage, "managed transports"} {
+		i := slices.Index(names, name)
+		require.Greater(t, i, last, name)
+		last = i
+	}
+	ctx := t.Context()
+	require.NoError(t, stages[slices.Index(names, "integration routing")].start(ctx))
+	require.True(t, m.Managed())
+	require.NoError(t, stages[last].start(ctx))
+	require.NoError(t, stages[last].stop(ctx))
 }

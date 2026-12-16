@@ -27,14 +27,13 @@ var Module = fx.Module(
 		// Transport command advertisement. The list mirrors the shared command
 		// contract so every documented Balda command is reachable from MM.
 		fx.Annotate(
-			func(enabled bool) commandcmd.Advertisement {
+			func() commandcmd.Advertisement {
 				return commandcmd.Advertisement{
 					Transport: mattermost.ChannelType,
-					Enabled:   enabled,
+					Enabled:   true,
 					Names:     mattermost.SupportedCommands(),
 				}
 			},
-			fx.ParamTags(`name:"balda_mattermost_enabled"`),
 			fx.ResultTags(`group:"balda_command_advertisements"`),
 		),
 

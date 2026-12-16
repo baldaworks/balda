@@ -19,20 +19,8 @@ type botIdentity struct {
 	username string
 }
 
-func logBaldaStartup(ctx context.Context, botToken string) {
-	identity, err := loadBotIdentityFromToken(ctx, botToken)
-	if err != nil {
-		log.Warn().Err(err).Msg("failed to load bot identity for startup log")
-	}
-
-	event := log.Info()
-	if identity.name != "" {
-		event = event.Str("bot_name", identity.name)
-	}
-	if identity.username != "" {
-		event = event.Str("bot_username", identity.username)
-	}
-	event.Msg("Balda bot started. Press Ctrl+C to stop.")
+func logBaldaStartup() {
+	log.Info().Msg("Balda started. Press Ctrl+C to stop.")
 }
 
 func loadBotIdentityFromToken(ctx context.Context, botToken string) (botIdentity, error) {

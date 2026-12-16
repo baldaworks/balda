@@ -22,7 +22,7 @@ func TestLoadConfigDocumentAppliesApplicationSecurityKeyOverride(t *testing.T) {
 	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), "runtime:\n  providers:\n    balda_agent:\n      type: opencode_acp\n      opencode_acp:\n        model: opencode/big-pickle\nbalda:\n  provider: balda_agent\n"); err != nil {
 		t.Fatal(err)
 	}
-	prepared, err := loadBaldaCommandConfig(false)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestLoadConfigDocumentAppliesApplicationSecurityKeyFromYAML(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	prepared, err := loadBaldaCommandConfig(false)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,8 +21,8 @@ var Module = fx.Module(
 		),
 		func(adapter *slackagent.Adapter) slackagent.SessionLifecycle { return adapter },
 		fx.Annotate(
-			func(cfg slackagent.Config) commandcmd.Advertisement {
-				return commandcmd.Advertisement{Transport: slackagent.ChannelType, Enabled: cfg.Enabled, Names: slackagent.SupportedCommands()}
+			func() commandcmd.Advertisement {
+				return commandcmd.Advertisement{Transport: slackagent.ChannelType, Enabled: true, Names: slackagent.SupportedCommands()}
 			},
 			fx.ResultTags(`group:"balda_command_advertisements"`),
 		),

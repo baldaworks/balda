@@ -162,3 +162,10 @@ func TestManagedZulipRealms(t *testing.T) {
 	require.Error(t, err)
 	verify(second, "stream", 502)
 }
+
+func (zulipRecords) OriginalRoutes(context.Context) ([]integrationcmd.OriginalRoute, error) {
+	return nil, nil
+}
+func (zulipRecords) ConfirmCallback(context.Context, integrationcmd.ID, string) error {
+	return integrationcmd.ErrConflict
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
@@ -29,7 +30,7 @@ func (m *Manager) acquire(channel, id string) (*activation, error) {
 
 // Deliver performs selection on every attempt, including edits and retries.
 func (m *Manager) Deliver(ctx context.Context, loc deliverycmd.Locator, op deliverycmd.Operation) (deliverycmd.Result, error) {
-	a, err := m.acquire(loc.ChannelType, loc.IntegrationID)
+	a, err := m.acquireLocator(&loc)
 	if err == errPending {
 		return deliverycmd.Result{}, deliverycmd.RetryableError(err)
 	}
@@ -50,6 +51,26 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	previous := m.factories[channel].PreviousEndpoints
+	var confirm callbackKey
+	m.mu.Lock()
+	origin := m.origins[channel]
+	if mapped, old := previous[id]; old && !suffix {
+		if origin == "" || m.confirmed[callbackKey{origin, id}] {
+			m.mu.Unlock()
+			http.NotFound(w, r)
+			return
+		}
+		id, endpoint = string(origin), mapped
+	} else if origin != "" && string(origin) == id {
+		for old, current := range previous {
+			key := callbackKey{origin, old}
+			if current == endpoint && !m.confirmed[key] {
+				confirm = key
+			}
+		}
+	}
+	m.mu.Unlock()
 	a, err := m.acquire(channel, id)
 	if err == errPending {
 		http.Error(w, "integration unavailable", http.StatusServiceUnavailable)
@@ -65,5 +86,96 @@ func (m *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	handler.ServeHTTP(w, r)
+	if confirm.id == "" {
+		handler.ServeHTTP(w, r)
+		return
+	}
+	response := &observedResponse{ResponseWriter: w}
+	handler.ServeHTTP(response, r)
+	if r.Method != http.MethodPost || response.status < 200 || response.status >= 300 {
+		return
+	}
+	// The provider has reached its UUID with valid credentials. Persist
+	// each endpoint separately. Retry a failed write on the next success.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Second)
+	defer cancel()
+	if m.records.ConfirmCallback(ctx, confirm.id, confirm.endpoint) == nil {
+		m.mu.Lock()
+		m.confirmed[confirm] = true
+		m.mu.Unlock()
+	}
+}
+
+type callbackKey struct {
+	id       integrationcmd.ID
+	endpoint string
+}
+
+type observedResponse struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *observedResponse) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+func (w *observedResponse) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+func (w *observedResponse) Write(body []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return w.ResponseWriter.Write(body)
+}
+
+func (m *Manager) acquireLocator(loc *deliverycmd.Locator) (*activation, error) {
+	if loc.IntegrationID == "" {
+		m.mu.Lock()
+		loc.IntegrationID = string(m.origins[loc.ChannelType])
+		m.mu.Unlock()
+	}
+	return m.acquire(loc.ChannelType, loc.IntegrationID)
+}
+
+func (m *Manager) CreateTopicLocator(ctx context.Context, origin deliverycmd.Locator, chatID int64, name string) (deliverycmd.Locator, error) {
+	a, err := m.acquireLocator(&origin)
+	if err != nil {
+		return deliverycmd.Locator{}, err
+	}
+	defer a.inflight.Done()
+	if a.client.CreateTopic == nil {
+		return deliverycmd.Locator{}, errInactive
+	}
+	loc, err := a.client.CreateTopic(ctx, chatID, name)
+	if err != nil {
+		return deliverycmd.Locator{}, err
+	}
+	loc.IntegrationID = origin.IntegrationID
+	return loc, nil
+}
+
+func (m *Manager) CloseTopic(ctx context.Context, loc deliverycmd.Locator) error {
+	a, err := m.acquireLocator(&loc)
+	if err != nil {
+		return err
+	}
+	defer a.inflight.Done()
+	if a.client.CloseTopic == nil {
+		return errInactive
+	}
+	return a.client.CloseTopic(ctx, loc)
+}
+
+func (m *Manager) CloseSession(ctx context.Context, loc deliverycmd.Locator) error {
+	a, err := m.acquireLocator(&loc)
+	if err != nil {
+		return err
+	}
+	defer a.inflight.Done()
+	if a.client.CloseSession == nil {
+		return errInactive
+	}
+	return a.client.CloseSession(ctx, loc)
 }

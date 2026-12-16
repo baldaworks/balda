@@ -8,3 +8,11 @@ type Origin struct {
 	Credentials  []ProtectedCredential
 	SubjectScope string
 }
+
+// OriginalRoute maps queued work to its sole original owner. A nonempty
+// endpoint records that the old HTTP path has already been retired.
+type OriginalRoute struct {
+	ChannelType       string
+	ID                ID
+	ConfirmedEndpoint string
+}

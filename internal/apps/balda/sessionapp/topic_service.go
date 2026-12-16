@@ -12,12 +12,13 @@ import (
 
 // TelegramTopicChannel is the minimal port needed for Telegram forum topic management.
 type TelegramTopicChannel interface {
-	CreateTopicLocator(ctx context.Context, chatID int64, topicName string) (deliverycmd.Locator, error)
-	Close(ctx context.Context, locator deliverycmd.Locator) error
+	CreateTopicLocator(ctx context.Context, origin deliverycmd.Locator, chatID int64, topicName string) (deliverycmd.Locator, error)
+	CloseTopic(ctx context.Context, locator deliverycmd.Locator) error
 }
 
 // TopicService coordinates transport-specific topic locator creation and closing.
 type TopicService struct {
+	resolve  func(context.Context, deliverycmd.Locator) (deliverycmd.Locator, error)
 	telegram TelegramTopicChannel
 }
 
@@ -37,13 +38,22 @@ func (s *TopicService) CreateTopic(ctx context.Context, locator deliverycmd.Loca
 		if err != nil || !ok {
 			return deliverycmd.Locator{}, fmt.Errorf("invalid telegram locator: %w", err)
 		}
-		return s.telegram.CreateTopicLocator(ctx, address.ChatID, fmt.Sprintf("Balda: %s", strings.TrimSpace(topicName)))
+		created, err := s.telegram.CreateTopicLocator(ctx, locator, address.ChatID, fmt.Sprintf("Balda: %s", strings.TrimSpace(topicName)))
+		if err != nil {
+			return deliverycmd.Locator{}, err
+		}
+		return s.resolveTopic(ctx, created)
 	case string(deliverycmd.ChannelTypeZulip):
 		streamID, ok := locatorref.ZulipStreamID(locator)
 		if !ok {
 			return deliverycmd.Locator{}, fmt.Errorf("could not determine stream ID from current context")
 		}
-		return locatorref.NewZulipStreamLocator(streamID, strings.TrimSpace(topicName))
+		created, err := locatorref.NewZulipStreamLocator(streamID, strings.TrimSpace(topicName))
+		if err != nil {
+			return deliverycmd.Locator{}, err
+		}
+		created.IntegrationID = locator.IntegrationID
+		return s.resolveTopic(ctx, created)
 	default:
 		return deliverycmd.Locator{}, fmt.Errorf("topic creation is not supported for transport %q", locator.ChannelType)
 	}
@@ -56,7 +66,7 @@ func (s *TopicService) CloseTopic(ctx context.Context, locator deliverycmd.Locat
 		if s == nil || s.telegram == nil {
 			return nil
 		}
-		return s.telegram.Close(ctx, locator)
+		return s.telegram.CloseTopic(ctx, locator)
 	case string(deliverycmd.ChannelTypeZulip):
 		return nil
 	default:
@@ -76,4 +86,14 @@ func (s *TopicService) IsTopic(locator deliverycmd.Locator) bool {
 	default:
 		return false
 	}
+}
+
+func (s *TopicService) resolveTopic(ctx context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
+	if loc.IntegrationID == "" {
+		return loc, nil
+	}
+	if s == nil || s.resolve == nil {
+		return deliverycmd.Locator{}, fmt.Errorf("topic session resolver is required")
+	}
+	return s.resolve(ctx, loc)
 }

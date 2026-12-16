@@ -121,7 +121,7 @@ func TestLoadACPStartupTimeout(t *testing.T) {
 			oldProfile := viper.Get("profile")
 			viper.Set("profile", profile)
 			t.Cleanup(func() { viper.Set("profile", oldProfile) })
-			prepared, err := loadBaldaCommandConfig(false)
+			prepared, err := loadBaldaCommandConfig()
 			if tt.invalid {
 				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
 					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)
@@ -158,7 +158,7 @@ func TestLoadBaldaCommandACPStartupEnvWithNullFile(t *testing.T) {
 `); err != nil {
 				t.Fatal(err)
 			}
-			prepared, err := loadBaldaCommandConfig(false)
+			prepared, err := loadBaldaCommandConfig()
 			if tt.invalid {
 				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
 					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)

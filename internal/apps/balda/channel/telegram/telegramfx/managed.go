@@ -7,12 +7,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/channel/telegram"
 	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/tgbotkit"
+	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/rs/zerolog"
 	"github.com/tgbotkit/client"
 )
@@ -20,6 +22,8 @@ import (
 // Connection is private to a single activation. Callback URLs are supplied
 // by the host, never by a Telegram update or an administrative request.
 type Connection struct {
+	OnStartup   func(context.Context)
+	Channels    *auth.BindingChannels
 	API         client.ClientWithResponsesInterface
 	Token       string `json:"-"`
 	Secret      string `json:"-"`
@@ -38,6 +42,7 @@ type Connection struct {
 // The caller provides secrets and per-instance handlers at activation time.
 func ManagedFactory(resolve func(context.Context, integrationcmd.Record) (Connection, error)) integrationruntime.Factory {
 	return integrationruntime.Factory{ChannelType: telegram.ChannelType, Gateway: "telegram",
+		PreviousEndpoints: map[string]string{"webhook": ""},
 		Open: func(ctx context.Context, r integrationcmd.Record, ready <-chan struct{}) (integrationruntime.Client, error) {
 			c, err := resolve(ctx, r)
 			if err != nil {
@@ -103,7 +108,15 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record, ready <-c
 		callback, _ := webhook.HTTPCallback()
 		live.Callbacks = map[string]http.Handler{"": httpfx.WithCallbackDeadlines(callback, tgbotkit.HTTPCallbackReadTimeout, tgbotkit.HTTPCallbackWriteTimeout)}
 	}
+	binding := usercmd.BindingIntegration{IntegrationID: string(r.ID), ChannelType: telegram.ChannelType, Key: strconv.FormatInt(identity.ID, 10)}
+	if c.Channels != nil {
+		if err := c.Channels.Register(usercmd.BindingChannel{Integration: binding, Name: r.DisplayName, BotUsername: identity.Username}); err != nil {
+			return integrationruntime.Client{}, err
+		}
+	}
 	live.Adapter = adapter
+	live.OnStartup = c.OnStartup
+	live.CreateTopic, live.CloseTopic = adapter.CreateTopicLocator, adapter.Close
 	run, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	live.Done = done
@@ -120,6 +133,9 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record, ready <-c
 		}
 	}()
 	live.Close = func() {
+		if c.Channels != nil {
+			c.Channels.Unregister(binding)
+		}
 		cancel()
 		<-done
 		stop, finish := context.WithTimeout(context.Background(), 5*time.Second)

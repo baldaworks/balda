@@ -162,7 +162,7 @@ balda:
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = os.Chdir(originalWD) })
-			_, err = loadBaldaCommandConfig(false)
+			_, err = loadBaldaCommandConfig()
 			if err == nil || !strings.Contains(err.Error(), tt.field) {
 				t.Fatalf("loadBaldaCommandConfig() error = %v, want %s", err, tt.field)
 			}

@@ -76,6 +76,18 @@ func New(users UserReader, sender Sender, bindings []ResolverBinding, logger zer
 // Notify sends readiness messages best-effort. Resolution and delivery
 // failures never make the otherwise-ready application unavailable.
 func (s *Service) Notify(ctx context.Context) error {
+	return s.notify(ctx, "", ResolverBinding{})
+}
+
+// NotifyIntegration sends only to bindings of the client admitted at startup.
+func (s *Service) NotifyIntegration(ctx context.Context, id string, active ResolverBinding) error {
+	if id == "" || !active.Enabled || active.ChannelType == "" || active.Resolver == nil {
+		return fmt.Errorf("invalid startup notification route")
+	}
+	return s.notify(ctx, id, active)
+}
+
+func (s *Service) notify(ctx context.Context, id string, active ResolverBinding) error {
 	if s == nil {
 		return nil
 	}
@@ -89,11 +101,18 @@ func (s *Service) Notify(ctx context.Context) error {
 
 	bindings := orderedBindings(admin.Bindings)
 	for _, binding := range bindings {
+		if id != "" && (binding.IntegrationID != id || binding.ChannelType != active.ChannelType) {
+			continue
+		}
+
 		if binding.ChannelType == "" || binding.Principal == "" {
 			s.logResult(binding, "skipped", "invalid_binding")
 			continue
 		}
 		resolver := s.resolvers[binding.ChannelType]
+		if id != "" {
+			resolver = active.Resolver
+		}
 		if resolver == nil {
 			s.logResult(binding, "skipped", "integration_disabled")
 			continue
@@ -103,6 +122,7 @@ func (s *Service) Notify(ctx context.Context) error {
 			s.logResult(binding, "failed", "resolve_failed")
 			continue
 		}
+		locator.IntegrationID = binding.IntegrationID
 		if err := s.sender.SendPlain(ctx, locator, ReadyMessage); err != nil {
 			s.logResult(binding, "failed", "send_failed")
 			continue

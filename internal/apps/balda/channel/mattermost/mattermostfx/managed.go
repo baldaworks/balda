@@ -23,6 +23,7 @@ type Settings struct {
 }
 
 type Connection struct {
+	OnStartup     func(context.Context, *mattermost.Client)
 	Token         string `json:"-"`
 	CommandsToken string `json:"-"`
 	Processor     mattermost.InboundProcessor
@@ -35,6 +36,7 @@ type Connection struct {
 // ManagedFactory opens a separate authenticated event stream for every ID.
 func ManagedFactory(resolve func(context.Context, integrationcmd.Record) (Connection, error)) integrationruntime.Factory {
 	return integrationruntime.Factory{ChannelType: mattermost.ChannelType, Gateway: "mattermost",
+		PreviousEndpoints: map[string]string{"commands": "commands"},
 		Open: func(ctx context.Context, r integrationcmd.Record, ready <-chan struct{}) (integrationruntime.Client, error) {
 			c, err := resolve(ctx, r)
 			if err != nil {
@@ -109,5 +111,8 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record, ready <-c
 		}
 	}
 	live.Adapter = mattermost.NewManagedAdapter(id, client, c.Logger)
+	if c.OnStartup != nil {
+		live.OnStartup = func(ctx context.Context) { c.OnStartup(ctx, client) }
+	}
 	return live, nil
 }

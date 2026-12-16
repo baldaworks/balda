@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -33,6 +32,7 @@ type baldaConfigDocument struct {
 }
 
 type preparedBaldaCommand struct {
+	previous        previousSections
 	workingDir      string
 	stateDir        string
 	doc             baldaConfigDocument
@@ -55,7 +55,7 @@ func startCommand() *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			prepared, err := loadBaldaCommandConfig(true)
+			prepared, err := loadBaldaCommandConfig()
 			if err != nil {
 				return err
 			}
@@ -84,7 +84,7 @@ func startCommand() *cobra.Command {
 				return fmt.Errorf("starting Balda app: %w", err)
 			}
 
-			logBaldaStartup(ctx, prepared.baldaCfg.Balda.Telegram.Token)
+			logBaldaStartup()
 
 			var runtimeErr error
 			select {
@@ -118,7 +118,7 @@ func validateCommand() *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			prepared, err := loadBaldaCommandConfig(true)
+			prepared, err := loadBaldaCommandConfig()
 			if err != nil {
 				return err
 			}
@@ -185,7 +185,7 @@ func doctorCommand() *cobra.Command {
 }
 
 func prepareBaldaCommand(ctx context.Context, requireUserReady bool) (preparedBaldaCommand, error) {
-	prepared, err := loadBaldaCommandConfig(true)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		return preparedBaldaCommand{}, err
 	}
@@ -217,12 +217,16 @@ func prepareLoadedBaldaCommand(ctx context.Context, prepared preparedBaldaComman
 		if err := runtime.ValidateReady(ctx); err != nil {
 			return preparedBaldaCommand{}, fmt.Errorf("backoffice user readiness: %w; run balda backoffice bootstrap-admin", err)
 		}
+		if err := prepared.previous.importOnce(ctx, prepared.baldaCfg.Balda, provider.Integrations()); err != nil {
+			return preparedBaldaCommand{}, fmt.Errorf("import previous transport configuration: %w", err)
+		}
+		prepared.previous = previousSections{}
 	}
 	prepared.ownerToken = ownerToken
 	return prepared, nil
 }
 
-func loadBaldaCommandConfig(requireChannel bool) (preparedBaldaCommand, error) {
+func loadBaldaCommandConfig() (preparedBaldaCommand, error) {
 	workingDir, err := os.Getwd()
 	if err != nil {
 		return preparedBaldaCommand{}, fmt.Errorf("getting working directory: %w", err)
@@ -235,7 +239,7 @@ func loadBaldaCommandConfig(requireChannel bool) (preparedBaldaCommand, error) {
 	}
 
 	var doc baldaConfigDocument
-	selectedProfile, err := loadBaldaDocument(
+	selectedProfile, previous, err := loadBaldaInfrastructure(
 		runtimeLoadOpts,
 		appconfig.AppLoadOptions{
 			AppName:            "balda",
@@ -260,12 +264,6 @@ func loadBaldaCommandConfig(requireChannel bool) (preparedBaldaCommand, error) {
 		return preparedBaldaCommand{}, fmt.Errorf("configure balda logging: %w", err)
 	}
 
-	if requireChannel {
-		if err := validateBaldaChannelConfiguration(workingDir, baldaCfg); err != nil {
-			return preparedBaldaCommand{}, err
-		}
-	}
-
 	stateWorkingDir, err := paths.ResolveWorkingDir(baldaCfg.Balda.WorkingDir)
 	if err != nil {
 		return preparedBaldaCommand{}, err
@@ -285,6 +283,7 @@ func loadBaldaCommandConfig(requireChannel bool) (preparedBaldaCommand, error) {
 		return preparedBaldaCommand{}, err
 	}
 	return preparedBaldaCommand{
+		previous:        previous,
 		workingDir:      workingDir,
 		stateDir:        stateDir,
 		doc:             doc,
@@ -292,13 +291,6 @@ func loadBaldaCommandConfig(requireChannel bool) (preparedBaldaCommand, error) {
 		runtimeLoadOpts: runtimeLoadOpts,
 		database:        database,
 	}, nil
-}
-
-func validateBaldaChannelConfiguration(workingDir string, cfg balda.Config) error {
-	if cfg.Balda.Telegram.Token == "" && !cfg.Balda.Zulip.Webhook.Enabled && !cfg.Balda.Mattermost.Enabled && !cfg.Balda.Slack.Enabled && !cfg.Balda.Slack.Agent.Enabled {
-		return fmt.Errorf("at least one channel is required.\nFor Telegram:\n  - Environment: BALDA_TELEGRAM_TOKEN=<token>\n  - CWD .env: %s with BALDA_TELEGRAM_TOKEN=<token>\nFor Zulip: set balda.zulip.webhook.enabled=true (or BALDA_ZULIP_WEBHOOK_ENABLED=true)\nFor Mattermost: set balda.mattermost.enabled=true (or BALDA_MATTERMOST_ENABLED=true)\nFor Slack Agent: set balda.slack.agent.enabled=true (or BALDA_SLACK_AGENT_ENABLED=true)", filepath.Join(workingDir, ".env"))
-	}
-	return nil
 }
 
 func validateBaldaApplication(prepared preparedBaldaCommand) error {

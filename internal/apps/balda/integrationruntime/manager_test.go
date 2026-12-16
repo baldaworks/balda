@@ -278,3 +278,62 @@ func TestExitedReceiverClosesBothDirections(t *testing.T) {
 	_, err = m.Deliver(t.Context(), deliverycmd.Locator{ChannelType: first.ChannelType, IntegrationID: firstID}, deliverycmd.Operation{Kind: deliverycmd.OperationPlain})
 	require.Error(t, err)
 }
+
+func (records) OriginalRoutes(context.Context) ([]integrationcmd.OriginalRoute, error) {
+	return nil, nil
+}
+func (records) ConfirmCallback(context.Context, integrationcmd.ID, string) error {
+	return integrationcmd.ErrConflict
+}
+
+type routedRecords struct {
+	records
+	retired map[string]bool
+}
+
+func (r routedRecords) OriginalRoutes(context.Context) ([]integrationcmd.OriginalRoute, error) {
+	return []integrationcmd.OriginalRoute{{ChannelType: "slackagent", ID: firstID}}, nil
+}
+func (r routedRecords) ConfirmCallback(_ context.Context, id integrationcmd.ID, key string) error {
+	if id != firstID {
+		return integrationcmd.ErrConflict
+	}
+	r.retired[key] = true
+	return nil
+}
+
+func TestPreviousCallbacksRetireSeparatelyAndOnlyForOrigin(t *testing.T) {
+	ctx := t.Context()
+	db := routedRecords{records: records{firstID: record(firstID, "slackagent"), secondID: record(secondID, "slackagent")}, retired: map[string]bool{}}
+	startup := make(chan integrationcmd.ID, 4)
+	sessions := make(chan integrationcmd.ID, 1)
+	f := integrationruntime.Factory{ChannelType: "slackagent", Gateway: "slack", PreviousEndpoints: map[string]string{"commands": "commands", "events": "events"},
+		Open: func(_ context.Context, r integrationcmd.Record, _ <-chan struct{}) (integrationruntime.Client, error) {
+			h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(r.ID)) })
+			return integrationruntime.Client{Adapter: &sink{id: string(r.ID)}, Callbacks: map[string]http.Handler{"commands": h, "events": h},
+				OnStartup:    func(context.Context) { startup <- r.ID },
+				CloseSession: func(context.Context, deliverycmd.Locator) error { sessions <- r.ID; return nil },
+			}, nil
+		}}
+	m, err := integrationruntime.New(db, []integrationruntime.Factory{f})
+	require.NoError(t, err)
+	require.NoError(t, m.Prepare(ctx))
+	require.NoError(t, m.Start(ctx))
+	defer func() { _ = m.Stop(ctx) }()
+	phase(t, m, firstID, integrationcmd.Connected)
+	phase(t, m, secondID, integrationcmd.Connected)
+	require.Eventually(t, func() bool { return len(startup) == 2 }, time.Second, time.Millisecond)
+	require.NotEqual(t, <-startup, <-startup)
+	require.NoError(t, m.CloseSession(ctx, deliverycmd.Locator{ChannelType: "slackagent", IntegrationID: secondID}))
+	require.Equal(t, integrationcmd.ID(secondID), <-sessions)
+	h := gateway(t, m)
+	require.Equal(t, secondID, request(h, "slack/"+secondID+"/events").Body.String())
+	require.Equal(t, firstID, request(h, "slack/events").Body.String())
+	require.Empty(t, db.retired)
+	require.Equal(t, 200, request(h, "slack/"+firstID+"/events").Code)
+	require.Equal(t, 404, request(h, "slack/events").Code)
+	require.Equal(t, firstID, request(h, "slack/commands").Body.String())
+	require.Equal(t, 200, request(h, "slack/"+firstID+"/commands").Code)
+	require.Equal(t, 404, request(h, "slack/commands").Code)
+	require.Equal(t, map[string]bool{"events": true, "commands": true}, db.retired)
+}

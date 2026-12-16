@@ -22,10 +22,9 @@ var Module = fx.Module(
 			fx.ResultTags(`group:"balda_session_memory_scope_classifier"`),
 		),
 		fx.Annotate(
-			func(enabled bool) commandcmd.Advertisement {
-				return commandcmd.Advertisement{Transport: zulip.ChannelType, Enabled: enabled, Names: zulip.SupportedCommands()}
+			func() commandcmd.Advertisement {
+				return commandcmd.Advertisement{Transport: zulip.ChannelType, Enabled: true, Names: zulip.SupportedCommands()}
 			},
-			fx.ParamTags(`name:"balda_zulip_webhook_enabled"`),
 			fx.ResultTags(`group:"balda_command_advertisements"`),
 		),
 		zulip.NewServer,

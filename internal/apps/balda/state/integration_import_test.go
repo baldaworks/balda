@@ -2,8 +2,15 @@ package state
 
 import (
 	"bytes"
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"time"
+
 	"encoding/base64"
 	"encoding/json"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"sync"
 	"testing"
 
@@ -174,4 +181,90 @@ func checkTransportImport(t *testing.T, p Provider, reopen func() (Provider, err
 	require.NoError(t, err)
 	require.NotEmpty(t, disabled.OriginID)
 	require.Empty(t, disabled.Connections)
+	checkImportRouting(t, next.Integrations(), store, rev)
+}
+
+type importedReceiver string
+
+func (id importedReceiver) Deliver(_ context.Context, loc deliverycmd.Locator, _ deliverycmd.Operation) (deliverycmd.Result, error) {
+	if loc.IntegrationID != string(id) {
+		return deliverycmd.Result{}, integrationcmd.ErrConflict
+	}
+	return deliverycmd.Result{ProviderMessageID: string(id)}, nil
+}
+
+func checkImportRouting(t *testing.T, store, other IntegrationStore, origin integrationcmd.Revision) {
+	t.Helper()
+	ctx := t.Context()
+	frames, err := store.CredentialsFor(ctx, origin)
+	require.NoError(t, err)
+	require.Len(t, frames, 1)
+	require.Equal(t, origin.ID, frames[0].ID)
+	stale := origin
+	stale.Version++
+	frames, err = store.CredentialsFor(ctx, stale)
+	require.NoError(t, err)
+	require.Empty(t, frames)
+	const second integrationcmd.ID = "b563f35a-9ecc-4dce-a349-9ea0cbb38ef6"
+	require.NoError(t, store.Create(ctx, integrationcmd.Record{Revision: integrationcmd.Revision{ID: second, Version: 1}, ChannelType: "telegram", AccountKey: "43", DisplayName: "another", SettingsJSON: "{}", Enabled: true}, nil))
+	legacy := deliverycmd.Locator{ChannelType: "telegram"}
+	for round, db := range []IntegrationStore{store, other, store} {
+		factory := integrationruntime.Factory{ChannelType: "telegram", Gateway: "telegram", PreviousEndpoints: map[string]string{"webhook": ""},
+			Open: func(_ context.Context, r integrationcmd.Record, _ <-chan struct{}) (integrationruntime.Client, error) {
+				if r.ID == second && round == 1 {
+					return integrationruntime.Client{}, integrationcmd.ErrRegistration
+				}
+				h := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+					if req.Header.Get("Test-Auth") != string(r.ID) {
+						w.WriteHeader(http.StatusForbidden)
+						return
+					}
+					_, _ = w.Write([]byte(r.ID))
+				})
+				return integrationruntime.Client{Adapter: importedReceiver(r.ID), Callbacks: map[string]http.Handler{"": h}}, nil
+			}}
+		m, err := integrationruntime.New(db, []integrationruntime.Factory{factory})
+		require.NoError(t, err)
+		require.NoError(t, m.Prepare(ctx))
+		callback := func(path string, auth integrationcmd.ID, status int) {
+			t.Helper()
+			req := httptest.NewRequest(http.MethodPost, "/telegram/"+path, nil)
+			req.Header.Set("Test-Auth", string(auth))
+			w := httptest.NewRecorder()
+			m.ServeHTTP(w, req)
+			require.Equal(t, status, w.Code)
+			if status == http.StatusOK {
+				require.Equal(t, string(auth), w.Body.String())
+			}
+		}
+		_, err = m.Deliver(ctx, legacy, deliverycmd.Operation{})
+		kind, ok := deliverycmd.ClassifyError(err)
+		require.True(t, ok)
+		require.Equal(t, deliverycmd.ErrorKindRetryable, kind)
+		if round == 0 {
+			callback("webhook", origin.ID, 503)
+			require.NoError(t, m.Stop(ctx))
+			continue
+		}
+		require.NoError(t, m.Start(ctx))
+		require.Eventually(t, func() bool {
+			first, _ := m.Status(origin.ID)
+			next, _ := m.Status(second)
+			return first.Phase == integrationcmd.Connected && (round == 1 && next.Phase == integrationcmd.Failed || round == 2 && next.Phase == integrationcmd.Connected)
+		}, 5*time.Second, time.Millisecond)
+		if round == 1 {
+			callback("webhook", second, 403)
+			callback(string(origin.ID), second, 403)
+			callback("webhook", origin.ID, 200)
+			callback(string(origin.ID), origin.ID, 200)
+		} else {
+			callback(string(second), second, 200)
+		}
+		callback("webhook", origin.ID, 404)
+		callback(string(origin.ID), origin.ID, 200)
+		result, err := m.Deliver(ctx, legacy, deliverycmd.Operation{})
+		require.NoError(t, err)
+		require.Equal(t, string(origin.ID), result.ProviderMessageID)
+		require.NoError(t, m.Stop(ctx))
+	}
 }

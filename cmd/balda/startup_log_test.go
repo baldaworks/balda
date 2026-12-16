@@ -101,7 +101,7 @@ func TestLogBaldaStartup_DoesNotLogOwnerAuth(t *testing.T) {
 		log.Logger = prevLogger
 	})
 
-	logBaldaStartup(context.Background(), "")
+	logBaldaStartup()
 
 	output := buf.String()
 	if strings.Contains(output, "token123") {
@@ -110,7 +110,7 @@ func TestLogBaldaStartup_DoesNotLogOwnerAuth(t *testing.T) {
 	if strings.Contains(output, `"owner_token"`) {
 		t.Fatalf("startup log must not include owner_token field, output=%q", output)
 	}
-	if !strings.Contains(output, "Balda bot started. Press Ctrl+C to stop.") {
+	if !strings.Contains(output, "Balda started. Press Ctrl+C to stop.") {
 		t.Fatalf("startup log missing startup message, output=%q", output)
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"database/sql"
+	"encoding/base64"
 	"fmt"
 	"net"
 	"os"
@@ -367,6 +368,7 @@ balda:
 }
 
 func TestStartUpgradesUsersBeforeAdministratorReadiness(t *testing.T) {
+	t.Setenv("BALDA_SECURITY_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{43}, 32)))
 	fixture := readUserUpgradeFixture(t)
 	workingDir := t.TempDir()
 	t.Chdir(workingDir)
@@ -396,7 +398,19 @@ balda:
 		t.Fatal(err)
 	}
 	defer func() { _ = provider.Close() }()
-	owner, found, err := provider.Users().GetUserByBinding(t.Context(), "telegram", "101")
+	records, err := provider.Integrations().List(t.Context())
+	if err != nil || len(records) != 1 || records[0].ChannelType != "telegram" || records[0].AccountKey != "" {
+		t.Fatalf("expected one offline imported bot, count=%d err=%v", len(records), err)
+	}
+	rev := records[0].Revision
+	if _, found, err := provider.Users().GetUserByIntegration(t.Context(), string(rev.ID), "telegram", "101"); err != nil || found {
+		t.Fatalf("owner exposed before verification: found=%t err=%v", found, err)
+	}
+	if err := provider.Integrations().ConfirmOrigin(t.Context(), rev, "42", "global"); err != nil {
+		t.Fatal(err)
+	}
+	owner, found, err := provider.Users().GetUserByIntegration(t.Context(), string(rev.ID), "telegram", "101")
+
 	if err != nil || !found || !owner.Primary || owner.Credential.State != usercmd.CredentialStateTemporary {
 		t.Fatalf("owner after startup readiness check = %+v, found=%t, err=%v", owner, found, err)
 	}
