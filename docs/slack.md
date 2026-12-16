@@ -188,9 +188,11 @@ prevent readiness delivery to other integrations.
   fails only that media delivery. Diagnostics contain bounded stage, media
   kind, MIME class, byte count, settlement, and safe file-ID fields, never the
   local path, upload URL, token, caption, response body, or file bytes.
-- Slack workspace membership is the Slackagent access boundary: any workspace
-  user who can address the installed app may collaborate with it. Slackagent
-  does not apply Balda's owner/collaborator bootstrap gate.
+- The single configured Slack receiver uses workspace membership. Managed
+  receivers additionally require a Balda grant for the specific bot before
+  admitting a conversation, command or stop event. Use a direct invitation
+  to grant access. A grant to one app cannot authorize a second app in the
+  same workspace.
 - `/balda locator` runs the shared Balda `locator` command and posts its result
   through the normal Slack delivery path. It returns the conversation-level
   reference `slackagent:c:<team_id>:<conversation_id>` because Slack slash

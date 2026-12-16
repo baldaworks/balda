@@ -6,11 +6,13 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 )
 
 // ConnectionScope is installed only after auth.test has verified this workspace.
 type ConnectionScope struct {
+	Authorize              func(context.Context, deliverycmd.Locator, string) (commandcmd.Access, error)
 	IntegrationID          string
 	TeamID                 string
 	IncludePrivateChannels bool
@@ -67,4 +69,17 @@ func (c *Client) publicChannel(ctx context.Context, id string) (public, known bo
 		return false, false
 	}
 	return !*result.Channel.Private, true
+}
+
+func (s *ConnectionScope) access(w http.ResponseWriter, ctx context.Context, loc deliverycmd.Locator, principal string) (commandcmd.Access, bool) {
+	access, err := s.Authorize(ctx, loc, strings.TrimPrefix(principal, ChannelType+":"))
+	if err != nil {
+		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+		return commandcmd.Access{}, false
+	}
+	if !access.SessionCommands {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return commandcmd.Access{}, false
+	}
+	return access, true
 }

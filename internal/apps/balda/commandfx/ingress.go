@@ -26,10 +26,15 @@ type SkillCommandAdmission interface {
 // SetSkillAdmission installs the production skill input admission boundary.
 func (h *CommandIngress) SetSkillAdmission(admission SkillCommandAdmission) { h.skills = admission }
 
+// SessionResolver selects the saved identity before command publication.
+type SessionResolver interface {
+	ResolveLocator(ctx context.Context, locator deliverycmd.Locator) (deliverycmd.Locator, error)
+}
+
+func (h *CommandIngress) SetSessionResolver(resolver SessionResolver) { h.sessions = resolver }
+
 type CommandIngress struct {
-	sessions interface {
-		ResolveLocator(ctx context.Context, locator deliverycmd.Locator) (deliverycmd.Locator, error)
-	}
+	sessions   SessionResolver
 	skills     SkillCommandAdmission
 	dispatcher CommandDispatcher
 	snapshots  EffectiveSnapshotResolver

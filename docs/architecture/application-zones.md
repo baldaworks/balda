@@ -99,6 +99,11 @@ webhooks must match both its email and token. Each connection uses its own
 REST credentials for direct messages and stream topics, even if two servers
 use identical numeric IDs.
 
+For managed ingress the receiving UUID and the verified service principal
+select a grant in `auth` before publishing a command or a chat turn. Binding
+invitations are handled separately. The command ingress resolves its target
+through the same session lookup used for conversation admission.
+
 ### Session runtime
 
 A managed address consists of the integration UUID, channel type and exact

@@ -102,6 +102,9 @@ func TestManagedSlackApps(t *testing.T) {
 		return Connection{
 			Client: slackagent.NewClientWithBaseURL(api.URL, id), SigningSecret: "secret-" + id,
 			Chat: sink, Commands: sink, Channels: channels, Logger: zerolog.Nop(),
+			Access: func(_ context.Context, _ deliverycmd.Locator, principal string) (auth.IntegrationAccess, error) {
+				return auth.IntegrationAccess{Collaborator: principal == "T1:U1"}, nil
+			},
 			Resolve: func(_ context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
 				loc.SessionID = loc.IntegrationID + ":" + loc.AddressKey
 				return loc, nil
@@ -135,12 +138,16 @@ func TestManagedSlackApps(t *testing.T) {
 			h := app.Callbacks[name]
 			signedCallback(t, h, "secret-"+other, body, 401)
 			signedCallback(t, h, "secret-"+id, strings.Replace(body, "T1", "T2", 1), 403)
+			signedCallback(t, h, "secret-"+id, strings.Replace(body, "U1", "U2", 1), 403)
 			signedCallback(t, h, "secret-"+id, body, 200)
 		}
 		if len(sink.chats) != i+1 || len(sink.commands) != i+1 {
 			t.Fatal("callback crossed apps")
 		}
 		chat, cmd := sink.chats[i], sink.commands[i]
+		if !cmd.Payload.Access.Collaborator || cmd.Payload.Access.WorkspaceMember {
+			t.Fatal("workspace grant survived scoped admission")
+		}
 		if chat.Locator.IntegrationID != id || chat.QuestionReply == nil || chat.QuestionReply.SessionID != id+":t:T1:D1:10.1" || cmd.Payload.Locator.IntegrationID != id || cmd.Payload.Locator.SessionID != id+":c:T1:D1" {
 			t.Fatal("unscoped ingress")
 		}

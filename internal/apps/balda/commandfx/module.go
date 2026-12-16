@@ -367,7 +367,7 @@ var Module = fx.Module("balda_command",
 		fx.Annotate(
 			func(p commandIngressParams) *CommandIngress {
 				ingress := NewCommandIngress(p.Dispatcher, p.Snapshots)
-				ingress.sessions = p.Sessions
+				ingress.SetSessionResolver(p.Sessions)
 				ingress.SetSkillAdmission(p.Skills)
 				return ingress
 			},

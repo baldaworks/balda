@@ -13,10 +13,14 @@ func (h *mattermostInboundHandler) consumeBinding(ctx context.Context, proof use
 	}
 	response := "Account binding failed. Use the complete current invitation in this bot's direct conversation, or generate a new invitation in Backoffice Access."
 	if h.bindings != nil && h.bindingChannels != nil {
-		info, ok := h.bindingChannels.Get(mattermost.ChannelType)
+		selector := proof.Locator.IntegrationID
+		if selector == "" {
+			selector = mattermost.ChannelType
+		}
+		info, ok := h.bindingChannels.Get(selector)
 		if ok && info.Integration.Key == "" {
 			var err error
-			info, err = h.bindingChannels.Refresh(ctx, mattermost.ChannelType)
+			info, err = h.bindingChannels.Refresh(ctx, selector)
 			ok = err == nil
 		}
 		if ok && info.Integration.Key != "" {

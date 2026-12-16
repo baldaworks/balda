@@ -217,6 +217,11 @@ func (h *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		if !h.config.Scope.admit(w, r.Context(), &env.Locator) {
 			return
 		}
+		if env.Stopped != nil || !authpayload.Contains(env.Chat.Text) {
+			if _, allowed := h.config.Scope.access(w, r.Context(), env.Locator, env.Subject); !allowed {
+				return
+			}
+		}
 		env.Chat.Locator = env.Locator
 		if env.Chat.QuestionReply != nil {
 			env.Chat.QuestionReply.SessionID = env.Locator.SessionID
@@ -271,6 +276,13 @@ func (h *Server) handleCommands(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(response))
 		return
+	}
+	if h.config.Scope != nil {
+		access, allowed := h.config.Scope.access(w, checkCtx, request.Payload.Locator, request.Payload.Principal)
+		if !allowed {
+			return
+		}
+		request.Payload.Access = access
 	}
 	if h.commandHandler == nil {
 		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)

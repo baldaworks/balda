@@ -184,17 +184,20 @@ func (h *zulipInboundHandler) HandleCommand(ctx context.Context, cmd zulip.Inbou
 		}
 		return nil
 	}
-	if h.bindings != nil && cmd.Command == commandStart && strings.TrimSpace(cmd.Args) == "" && !h.canAccessCollaboratorScope(ctx, int64(cmd.SenderID)) {
-		return h.sendPlain(ctx, cmd.Locator, "Open Backoffice Access to generate an invitation for this Zulip bot.")
+	allowed, isOwner, err := h.zulipAccess(ctx, cmd.Locator, cmd.SenderID)
+	if err != nil {
+		return err
 	}
-	transportUserID := int64(cmd.SenderID)
-	if cmd.Command != commandStart && !h.canAccessCollaboratorScope(ctx, transportUserID) {
-		_ = h.sendPlain(ctx, cmd.Locator, zulipAccessDeniedText)
-		return nil
+	if !allowed {
+		if h.bindings != nil && cmd.Command == commandStart && strings.TrimSpace(cmd.Args) == "" {
+			return h.sendPlain(ctx, cmd.Locator, "Open Backoffice Access to generate an invitation for this Zulip bot.")
+		}
+		if cmd.Locator.IntegrationID != "" || cmd.Command != commandStart {
+			_ = h.sendPlain(ctx, cmd.Locator, zulipAccessDeniedText)
+			return nil
+		}
 	}
-	// The Zulip server routes unsupported names to HandleUnsupportedCommand.
 	if h.commandIngress != nil {
-		isOwner := (h.ownerStore != nil && h.ownerStore.IsOwnerSubject(auth.ZulipSubject(cmd.SenderID))) || (h.getOwnerID() != 0 && int64(cmd.SenderID) == h.getOwnerID())
 		return h.commandIngress.PublishCommand(ctx, commandcmd.Request{
 			InvocationID: fmt.Sprintf("zulip:command:%d", cmd.MessageID),
 			Payload: commandcmd.Payload{
@@ -244,7 +247,7 @@ func (h *zulipInboundHandler) ProcessInbound(ctx context.Context, msg zulip.Inbo
 		h.consumeBinding(ctx, msg.Locator, msg.SenderID, msg.SenderEmail, msg.BotEmail, msg.Text, msg.Direct)
 		return turncmd.InboundSettlement{Outcome: turncmd.InboundTerminal}, nil
 	}
-	if h.bindings == nil && h.getOwnerID() == 0 {
+	if msg.Locator.IntegrationID == "" && h.bindings == nil && h.getOwnerID() == 0 {
 		return turncmd.InboundSettlement{Outcome: turncmd.InboundTerminal}, nil
 	}
 	if strings.TrimSpace(msg.Text) == "" {
@@ -252,6 +255,10 @@ func (h *zulipInboundHandler) ProcessInbound(ctx context.Context, msg zulip.Inbo
 	}
 	if msg.Direct {
 		if token, ok := firstFieldToken(msg.Text); ok {
+			if msg.Locator.IntegrationID != "" {
+				// Legacy bootstrap credentials must not become a prompt.
+				return turncmd.InboundSettlement{Outcome: turncmd.InboundTerminal}, nil
+			}
 			if h.commandIngress != nil {
 				isOwner := h.ownerStore != nil && h.ownerStore.IsOwnerSubject(auth.ZulipSubject(msg.SenderID))
 				_ = h.commandIngress.PublishCommand(ctx, commandcmd.Request{
@@ -306,12 +313,12 @@ func (h *zulipInboundHandler) ProcessInbound(ctx context.Context, msg zulip.Inbo
 }
 
 func (h *zulipInboundHandler) authorizeZulipInbound(ctx context.Context, inbound ingressapp.InboundContext) (ingressapp.Authorization, error) {
-	userID, err := parseZulipUserID(inbound.UserID)
+	userID, err := zulip.ParseUserID(inbound.UserID)
 	if err != nil {
 		return ingressapp.Authorization{Reason: ingressapp.ReasonUnauthorized}, nil
 	}
-	allowed := h.canAccessCollaboratorScope(ctx, int64(userID))
-	return ingressapp.Authorization{Allowed: allowed, Reason: ingressapp.ReasonUnauthorized}, nil
+	allowed, _, err := h.zulipAccess(ctx, deliverycmd.Locator{ChannelType: inbound.ChannelType, IntegrationID: inbound.IntegrationID}, userID)
+	return ingressapp.Authorization{Allowed: allowed, Reason: ingressapp.ReasonUnauthorized}, err
 }
 
 func (h *zulipInboundHandler) handleAutoCommand(ctx context.Context, locator deliverycmd.Locator, args string) {
@@ -969,22 +976,6 @@ func zulipUserID(userID int) string {
 	return fmt.Sprintf("%s-%d", zulipSessionIDPrefix, userID)
 }
 
-func parseZulipUserID(value string) (int, error) {
-	prefix := zulipSessionIDPrefix + "-"
-	trimmed := strings.TrimSpace(value)
-	if !strings.HasPrefix(trimmed, prefix) {
-		return 0, fmt.Errorf("zulip user id %q must start with %q", value, prefix)
-	}
-	userID, err := strconv.Atoi(strings.TrimPrefix(trimmed, prefix))
-	if err != nil {
-		return 0, fmt.Errorf("parse zulip user id %q: %w", value, err)
-	}
-	if userID <= 0 {
-		return 0, fmt.Errorf("zulip user id %q must be positive", value)
-	}
-	return userID, nil
-}
-
 func normalizeGoalMaxIterations(v int) int {
 	if v <= 0 {
 		return defaultGoalMaxIterations
@@ -1127,4 +1118,13 @@ func dispatchAutoStateUpdate(
 	}
 	_, err = dispatcher.Dispatch(ctx, env)
 	return err
+}
+
+func (h *zulipInboundHandler) zulipAccess(ctx context.Context, loc deliverycmd.Locator, id int) (allowed, owner bool, err error) {
+	if loc.IntegrationID != "" {
+		grant, err := h.ownerStore.AccessForIntegration(ctx, loc, strconv.Itoa(id))
+		return grant.Owner || grant.Collaborator, grant.Owner, err
+	}
+	owner = (h.ownerStore != nil && h.ownerStore.IsOwnerSubject(auth.ZulipSubject(id))) || (h.getOwnerID() != 0 && int64(id) == h.getOwnerID())
+	return h.canAccessCollaboratorScope(ctx, int64(id)), owner, nil
 }

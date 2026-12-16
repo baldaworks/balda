@@ -95,6 +95,9 @@ For the full setup, including Docker Compose, see
 | Slack | Agent DMs and mentioned channel threads | [Slack guide](docs/slack.md) |
 | Mattermost | DMs and mentioned channel threads | [Mattermost guide](docs/mattermost.md) |
 
+For managed connections, grant access to each bot separately. The same Balda
+account can use several bots. See [command access](docs/reference/command-runtime.md#access-retries-and-identity).
+
 ## Make it fit your workflow
 
 Choose your agent, model, and integrations in `.config/balda/config.yaml`.

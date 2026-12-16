@@ -27,6 +27,7 @@ type Settings struct {
 }
 
 type Connection struct {
+	Access        func(context.Context, deliverycmd.Locator, string) (auth.IntegrationAccess, error)
 	Client        *slackagent.Client
 	SigningSecret string `json:"-"`
 	Logger        zerolog.Logger
@@ -57,7 +58,7 @@ func ManagedFactory(resolve func(context.Context, integrationcmd.Record) (Connec
 func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrationruntime.Client, error) {
 	var live integrationruntime.Client
 	var settings Settings
-	if r.ID == "" || r.ChannelType != slackagent.ChannelType || c.Client == nil || strings.TrimSpace(c.SigningSecret) == "" || c.Resolve == nil || c.Chat == nil || c.Commands == nil || json.Unmarshal([]byte(r.SettingsJSON), &settings) != nil {
+	if r.ID == "" || r.ChannelType != slackagent.ChannelType || c.Client == nil || strings.TrimSpace(c.SigningSecret) == "" || c.Access == nil || c.Resolve == nil || c.Chat == nil || c.Commands == nil || json.Unmarshal([]byte(r.SettingsJSON), &settings) != nil {
 		return live, integrationcmd.ErrRegistration
 	}
 	identity, err := c.Client.BindingIdentity(ctx)
@@ -84,6 +85,10 @@ func (c Connection) open(ctx context.Context, r integrationcmd.Record) (integrat
 		slackagent.NewCurrentFileIngestor(c.Client, c.Blobs, c.Limits, c.Logger),
 		slackagent.NewHistoricalContextHydrator(c.Client, c.Blobs, c.Limits, c.Logger))
 	cfg := slackagent.Config{Enabled: true, SigningSecret: c.SigningSecret, Scope: &slackagent.ConnectionScope{
+		Authorize: func(ctx context.Context, loc deliverycmd.Locator, principal string) (commandcmd.Access, error) {
+			grant, err := c.Access(ctx, loc, principal)
+			return commandcmd.Access{SessionCommands: grant.Owner || grant.Collaborator, Owner: grant.Owner, Collaborator: grant.Collaborator}, err
+		},
 		IntegrationID: string(r.ID), TeamID: identity.TeamID, IncludePrivateChannels: settings.IncludePrivateChannels,
 		Client: c.Client, Resolve: c.Resolve,
 	}}
