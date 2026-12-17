@@ -1,16 +1,18 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent } from 'react';
 import Layout from '../Layout';
+import { channelOf, DestinationSelect, type Destination } from '../Destination';
 import type { ScheduleDetail } from './Schedule';
 
-type Props = { schedule?: ScheduleDetail; action: string; cancel: string };
+type Props = { connections: Destination[]; schedule?: ScheduleDetail; action: string; cancel: string };
 
-function Editor({ schedule, action, cancel }: Props) {
+function Editor({ connections, schedule, action, cancel }: Props) {
     const definition = schedule?.definition;
     const { data, setData, post, put, errors, processing } = useForm({
         id: schedule?.id ?? '',
         cron: schedule?.cron ?? '',
         report_to: definition?.report_to ?? '',
+        integration_id: definition?.integration_id ?? '',
         content: definition?.content ?? '',
         keep_session: definition?.keep_session ?? false,
         expected_version: definition?.version ?? '',
@@ -48,9 +50,12 @@ function Editor({ schedule, action, cancel }: Props) {
                     <label className="form-label" htmlFor="schedule-report-to">Report to (optional)</label>
                     <input className="form-control" id="schedule-report-to" name="report_to" value={data.report_to}
                         maxLength={512} aria-invalid={!!errors.report_to} aria-describedby="schedule-report-to-hint"
-                        onChange={e => setData('report_to', e.target.value)} />
+                        onChange={e => setData({ ...data, report_to: e.target.value,
+                            integration_id: channelOf(e.target.value) === channelOf(data.report_to) ? data.integration_id : '' })} />
                     <div className="form-text" id="schedule-report-to-hint">{errors.report_to || 'Public locator or managed alias.'}</div>
                 </div>
+                <DestinationSelect connections={connections} locator={data.report_to} value={data.integration_id}
+                    onChange={id => setData('integration_id', id)} />
                 <div className="col-12">
                     <div className="form-check">
                         <input className="form-check-input" id="schedule-keep-session" name="keep_session"

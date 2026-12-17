@@ -48,6 +48,9 @@ func TestScheduleListRecoversAfterDisablingLastMatchOnSecondPage(t *testing.T) {
 	var count atomic.Int32
 	count.Store(11)
 	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 100})
+	})
 	core.HandleFunc("GET /api/core/v1/schedules", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		remaining := int(count.Load())

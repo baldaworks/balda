@@ -27,6 +27,42 @@ and checks login, schedule columns and list navigation after mutations at
 1280 px and 390 px. It starts Laravel and a synthetic Core on loopback
 listeners with temporary sessions and data.
 
+## Integration browser suite
+
+Use two separate worktrees with compatible Core and Backoffice revisions.
+This suite writes and deletes integrations. Point it at the disposable
+loopback fixture only. Its Core API, database and authorization are real.
+The four messenger adapters are synthetic and never call a provider.
+
+Run the Core fixture and keep it open. Copy its printed API URL into
+`BALDA_CORE_URL` in the terminal running the preview.
+
+```sh
+task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-browser
+```
+
+Build and start the preview with the fixture URL exported.
+
+```sh
+task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:test
+task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=preview
+```
+
+In a third terminal set `BACKOFFICE_QA_PASSWORD` to the synthetic
+`validPassword` from Core's `internal/apps/backoffice/password_fixture_test.go`.
+Run the wizard suite and then stop both servers.
+
+```sh
+BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:integrations
+```
+
+The suite checks all four forms, saved registration errors and retry, mode
+changes, independent switches, paging after deletion, and secret handling.
+It also creates two Telegram destinations, schedules a report, retargets the
+alias after admission, disables and re-enables one connection, checks the
+invitation cards, and reopens a historical chat by its original URL.
+Set `BACKOFFICE_QA_SHOTS=1` to capture the synthetic states under `/tmp`.
+
 ## Use the mf installation
 
 Open [Balda Backoffice](https://balda.metalagman.dev/v2/). Sign in with your Core account and its passkey when prompted. Backoffice uses the internal Core Service. External integrations use an administrator bearer credential with the [public Core API](https://balda.metalagman.dev/api/core/v1/schedules).

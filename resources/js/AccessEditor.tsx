@@ -11,7 +11,7 @@ export type AccessUser = {
     credential_state: string;
     primary: boolean;
     bindings: {
-        id: string; channel: string; principal: string; display_name: string;
+        id: string; channel: string; integration_id?: string; principal: string; display_name: string;
         provider_username: string; provider_first_name: string;
     }[];
 };

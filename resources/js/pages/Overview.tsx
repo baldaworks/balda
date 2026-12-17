@@ -12,20 +12,20 @@ type Integration = {
 
 export default function Overview({ integrations = [] }: { integrations?: Integration[] }) {
     return (
-        <Layout title="Overview" description="Integrations enabled in Balda configuration.">
+        <Layout title="Overview" description="Configured integrations and callbacks.">
             <div className="card-grid">
                 {integrations.map(integration => (
                     <article className="card" key={integration.id}>
                         <header className="card-header">
                             <h2 className="card-title">{integration.name}</h2>
-                            <span className="status-chip status-chip--info">Configured</span>
+                            <span className="status-chip status-chip--info">{integration.settings.find(setting => setting.label === 'Status')?.value ?? 'Configured'}</span>
                         </header>
                         <div className="card-body">
                             <dl className="fact-list">
                                 <dt>Mode</dt>
                                 <dd>{integration.mode}</dd>
                                 {integration.route_count > 0 && <><dt>Routes</dt><dd>{integration.route_count}</dd></>}
-                                {integration.settings.map(({ label, value }) => (
+                                {integration.settings.filter(setting => setting.label !== 'Status').map(({ label, value }) => (
                                     <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>
                                 ))}
                             </dl>
@@ -46,7 +46,7 @@ export default function Overview({ integrations = [] }: { integrations?: Integra
                     <i className="bi bi-plug" aria-hidden="true" />
                     <div>
                         <h2 className="h5">No integrations configured</h2>
-                        <p className="mb-0">Enable an integration in the Balda configuration and restart the service.</p>
+                        <p className="mb-0">An administrator can add a connection under Integrations.</p>
                     </div>
                 </div>}
             </div>

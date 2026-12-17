@@ -1,10 +1,11 @@
+import { IntegrationID } from '../Destination';
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
 const path = '/v2/chat-sessions';
 
 export type ChatSession = {
-    label: string; channel: string; locator: string; title: string; audience: string; subdivision: string;
+    label: string; channel: string; locator: string; integration_id?: string; title: string; audience: string; subdivision: string;
     subdivision_label: string; person: string; status: string; end_reason: string; started: string; activity: string;
     ended: string; coverage_start: string; detail_path: string; message_count: number; partial: boolean;
 };
@@ -57,7 +58,7 @@ export default function ChatArchive({ page, filters, error }: {
                             <div className="text-body-secondary small">{row.title}{row.subdivision_label && ' · ' + row.subdivision_label}</div>
                             <div className="small">{row.locator}</div>
                         </td>
-                        <td>{row.channel}<div className="small">{row.audience} · {row.subdivision}</div>
+                        <td>{row.channel}<IntegrationID id={row.integration_id} /><div className="small">{row.audience} · {row.subdivision}</div>
                             <div className="text-body-secondary small">{row.person}</div>
                         </td>
                         <td>{row.status}{row.end_reason && <div className="small text-body-secondary">{row.end_reason}</div>}

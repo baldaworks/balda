@@ -9,6 +9,7 @@ import (
 )
 
 var navigationRoutes = map[string]string{
+	"/integrations":  integrationsPath,
 	"/overview":      "/v2",
 	"/agent":         "/v2/agent",
 	"/schedules":     schedulesPath,
@@ -37,6 +38,9 @@ func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.
 	case *coreapi.Viewer:
 		groups := make([]coreapi.NavGroup, 0, len(viewer.Navigation))
 		for _, group := range viewer.Navigation {
+			if group.ID == "nav-administration" && viewer.Role == "administrator" {
+				group.Items = append([]coreapi.NavItem{{Label: "Integrations", Href: "/integrations", Icon: "bi-plug"}}, group.Items...)
+			}
 			items := make([]coreapi.NavItem, 0, len(group.Items))
 			for _, item := range group.Items {
 				href, published := navigationRoutes[item.Href]

@@ -1,0 +1,160 @@
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { type FormEvent, useRef, useState } from 'react';
+import Layout from '../Layout';
+import { type Connection, type Transport, transports } from '../IntegrationControls';
+
+type Props = { item?: Connection; action: string; list: string; webhookAvailable: boolean };
+const icons = { telegram: 'telegram', slackagent: 'slack', mattermost: 'chat-dots', zulip: 'chat-square-text' };
+const descriptions = { telegram: 'Webhook or long polling', slackagent: 'Assistant events and commands',
+    mattermost: 'WebSocket and optional slash commands', zulip: 'Outgoing webhook and REST replies' };
+
+export default function IntegrationEditor(props: Props) {
+    const [kind, choose] = useState<Transport | undefined>(props.item?.channel_type);
+    return <Layout title={props.item ? 'Edit integration' : 'Add integration'}
+        description="Configure a messaging transport and verify its connection."
+        action={<Link href={props.list} className="btn btn-outline-secondary">All integrations</Link>}>
+        {!props.item && <ol className="action-row integration-steps">
+            {['Transport', 'Settings', 'Connection'].map((name, index) => <li key={name} aria-current={index === (kind ? 1 : 0) ? 'step' : undefined}>
+                {index > 0 && <i className="bi bi-chevron-right me-2" aria-hidden="true" />}{index + 1}. {name}
+            </li>)}
+        </ol>}
+        {kind ? <Settings key={props.item?.id ?? kind} {...props} kind={kind} change={() => choose(undefined)} /> :
+            <section className="card form-card">
+                <header className="card-header"><h2 className="card-title">Choose a transport</h2></header>
+                <div className="card-body detail-grid">
+                    {(Object.keys(transports) as Transport[]).map(type =>
+                        <button type="button" key={type} className="integration-option" onClick={() => choose(type)}>
+                            <i className={'bi bi-' + icons[type]} aria-hidden="true" />
+                            <span><strong>{transports[type]}</strong><small className="d-block">{descriptions[type]}</small></span>
+                        </button>)}
+                </div>
+            </section>}
+    </Layout>;
+}
+
+function Settings({ item, list, action, kind, change, webhookAvailable }: Props & { kind: Transport; change: () => void }) {
+    const { processing, transform, post } = useForm({});
+    const errors = usePage().props.errors;
+    const [checked, setChecked] = useState(false);
+    const [mode, setMode] = useState(item?.settings.mode || (webhookAvailable ? 'webhook' : 'polling'));
+    const [commands, setCommands] = useState(item?.settings.commands_enabled ?? false);
+    const revision = useRef(item?.version);
+    const stale = item && revision.current !== item.version;
+    const options = item?.settings;
+    const summary = useRef<HTMLParagraphElement>(null);
+    const label = transports[kind];
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (stale || processing) return;
+        const form = event.currentTarget;
+        const check = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'check';
+        const data = new FormData(form);
+        const text = (key: string) => String(data.get(key) ?? '').trim();
+        const settings: Record<string, string | boolean> = {};
+        const secrets: Record<string, string> = {};
+        for (const [name, value] of data) {
+            if (name.startsWith('setting-')) settings[name.slice(8)] = String(value).trim();
+            if (name.startsWith('secret-') && text(name)) secrets[name.slice(7)] = text(name);
+        }
+        form.querySelectorAll<HTMLInputElement>('input[data-switch]').forEach(input => {
+            settings[input.name] = input.checked;
+        });
+        transform(() => ({ channel_type: kind, display_name: text('display_name'), enabled: data.has('enabled'),
+            ...(item && { expected_version: revision.current }), ...secrets, settings }));
+        setChecked(false);
+        post(action + (check ? (action.includes('?') ? '&' : '?') + 'check=1' : ''), {
+            preserveScroll: check ? true : 'errors',
+            onSuccess: () => setChecked(check),
+            onError: () => {
+                form.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(input => { input.value = ''; });
+                requestAnimationFrame(() => summary.current?.focus());
+            },
+        });
+    }
+    function field(name: string, title: string, value = '', type = 'text') {
+        const secret = type === 'password';
+        const key = secret ? 'secret-' + name : name === 'display_name' ? name : 'setting-' + name;
+        const error = errors[name];
+        return <div>
+            <label htmlFor={key} className="form-label">{title}</label>
+            <input type={type} name={key} id={key} className={'form-control' + (error ? ' is-invalid' : '')}
+                defaultValue={value} autoComplete={secret ? 'new-password' : 'off'}
+                maxLength={name === 'display_name' ? 120 : undefined} readOnly={!!item && name === 'server_url'}
+                required={!secret || !item} aria-invalid={!!error} aria-describedby={error ? key + '-error' : undefined} />
+            {error && <span id={key + '-error'} className="invalid-feedback">{error}</span>}
+            {secret && item && <div className="form-text">Leave blank to keep the saved value.</div>}
+        </div>;
+    }
+    function secret(name: string, title: string) { return field(name, title, '', 'password'); }
+    function toggle(name: string, title: string, initial = false) {
+        return <label className="form-check form-switch mb-0">
+            <input className="form-check-input" type="checkbox" name={name} data-switch="" defaultChecked={initial} />
+            {title}
+        </label>;
+    }
+    return <section className="card form-card">
+        <header className="card-header action-row justify-content-between">
+            <h2 className="card-title">{label} settings</h2>
+            {!item && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing}>Change transport</button>}
+        </header>
+        <form onSubmit={submit} onChange={() => setChecked(false)} autoComplete="off">
+            <fieldset disabled={processing} className="card-body d-grid gap-3">
+                {Object.values(errors)[0] && <p ref={summary} tabIndex={-1} className="alert alert-danger mb-0" role="alert">
+                    {Object.values(errors)[0]} {stale && <Link href={action.split('?')[0] + '/edit'}>Reload integration</Link>}
+                </p>}
+                {field('display_name', 'Name', item?.display_name)}
+                {kind === 'telegram' && <>
+                    {secret('token', 'Bot token')}
+                    <div className="form-text mt-0">Use the bot token issued by @BotFather.</div>
+                    <fieldset>
+                        <legend className="form-label fs-6">Delivery mode</legend>
+                        <div className="action-row">
+                            {['webhook', 'polling'].map(value => <label key={value} className="form-check mb-0">
+                                <input type="radio" className="form-check-input" name="setting-mode" value={value} checked={mode === value}
+                                    disabled={value === 'webhook' && !webhookAvailable} onChange={() => setMode(value)} />
+                                {value === 'webhook' ? 'Webhook' : 'Polling'}
+                            </label>)}
+                        </div>
+                        <div className="form-text">{webhookAvailable ? 'Balda registers the HTTPS webhook when enabled.' : 'Webhook requires a public HTTPS URL. You can use polling now.'}</div>
+                    </fieldset>
+                    <label>Formatting<select className="form-select mt-1" name="setting-formatting" defaultValue={options?.formatting || 'rich_markdown'}>
+                        <option value="rich_markdown">Markdown</option><option value="rich_html">HTML</option><option value="none">Plain text</option>
+                    </select></label>
+                    {toggle('direct', 'Direct messages', options?.direct ?? true)}
+                    {toggle('groups', 'Groups', options?.groups ?? true)}
+                    {toggle('plan_updates', 'Plan updates', options?.plan_updates ?? true)}
+                </>}
+                {kind === 'slackagent' && <>
+                    {secret('bot_token', 'Bot token')}{secret('signing_secret', 'Signing secret')}
+                    {toggle('include_private_channels', 'Include private channels', options?.include_private_channels)}
+                    {toggle('enable_streaming', 'Stream responses', options?.enable_streaming)}
+                    {toggle('suggested_prompts', 'Show suggested prompts', options?.suggested_prompts)}
+                    <small>To filter out private channels, grant channels:read and groups:read.</small>
+                </>}
+                {(kind === 'mattermost' || kind === 'zulip') && field('server_url', 'Server URL', options?.server_url, 'url')}
+                {kind === 'mattermost' && <>
+                    {field('bot_user_id', 'Bot user ID', options?.bot_user_id)}
+                    {field('bot_username', 'Bot username', options?.bot_username)}
+                    {secret('token', 'Access token')}
+                    <label className="form-check form-switch mb-0"><input className="form-check-input" type="checkbox"
+                        name="commands_enabled" data-switch="" checked={commands} onChange={e => setCommands(e.target.checked)} />Slash commands</label>
+                    {commands && secret('commands_token', 'Command token')}
+                </>}
+                {kind === 'zulip' && <>
+                    {field('bot_email', 'Bot email', options?.bot_email, 'email')}
+                    {secret('api_key', 'API key')}{secret('webhook_token', 'Webhook token')}
+                </>}
+                <label className="form-check form-switch border-top pt-3 mb-0">
+                    <input type="checkbox" name="enabled" className="form-check-input" defaultChecked={item?.enabled ?? true} />
+                    Enable integration
+                </label>
+                {checked && <div role="status" className="alert alert-success mb-0">Bot identity verified. Save to apply these settings.</div>}
+            </fieldset>
+            <footer className="card-footer action-row">
+                <button type="submit" value="check" className="btn btn-outline-secondary me-auto" disabled={processing || stale}>Check connection</button>
+                <Link className="btn btn-link" href={list}>Cancel</Link>
+                <button type="submit" value="save" className="btn btn-primary" disabled={processing || stale}>Save integration</button>
+            </footer>
+        </form>
+    </section>;
+}

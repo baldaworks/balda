@@ -1,3 +1,4 @@
+import { IntegrationID } from '../Destination';
 import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import type { ChatSession } from './ChatArchive';
@@ -27,7 +28,7 @@ export default function ChatTranscript({ transcript }: { transcript: {
             </div>
             <dl className="fact-list">
                 <dt>Location</dt><dd>{session.title}{session.subdivision_label && ' · ' + session.subdivision_label}</dd>
-                <dt>Locator</dt><dd>{session.locator}</dd><dt>People</dt><dd>{session.person}</dd>
+                <dt>Locator</dt><dd>{session.locator}<IntegrationID id={session.integration_id} /></dd><dt>People</dt><dd>{session.person}</dd>
                 <dt>Started</dt><dd>{session.started}</dd><dt>Latest activity</dt><dd>{session.activity}</dd>
                 <dt>Messages</dt><dd>{session.message_count}</dd>
                 {session.end_reason && <><dt>End reason</dt><dd>{session.end_reason} · {session.ended}</dd></>}

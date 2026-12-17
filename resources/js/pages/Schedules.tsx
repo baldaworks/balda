@@ -1,3 +1,4 @@
+import { IntegrationID } from '../Destination';
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 export type Row = {
@@ -6,7 +7,7 @@ export type Row = {
     state: string;
     archived: boolean;
     source: string;
-    report_to: string;
+    report_to: string; integration_id?: string;
     next_run_at: string;
     last_run_at: string;
 };
@@ -97,7 +98,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                                         </div>
                                     </th>
                                     <td>{row.source === 'config' ? 'Configuration' : 'Backoffice'}</td>
-                                    <td className="text-break">{row.report_to || 'None'}</td>
+                                    <td className="text-break">{row.report_to || 'None'}<IntegrationID id={row.integration_id} /></td>
                                     <td>
                                         <span
                                             className={

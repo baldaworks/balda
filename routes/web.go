@@ -148,6 +148,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.accountRoutes(router)
 	b.accessRoutes(router)
 	b.providerRoutes(router)
+	b.integrationRoutes(router)
 	b.aliasRoutes(router)
 	b.hookRoutes(router)
 	b.mcpRoutes(router)
@@ -187,7 +188,7 @@ func (b backend) list(r *web.Request) *web.Response {
 	case *coreapi.ListSchedulesOK:
 		if r.URL.Query().Get("new") == "1" {
 			location := scheduleListPath(r.URL.Query())
-			return inertia.Render("ScheduleEditor", inertia.Props{
+			return destinationEditor(r, client, "ScheduleEditor", inertia.Props{
 				"action": schedulePath("/v2/schedules", location), "cancel": location,
 			})
 		}
