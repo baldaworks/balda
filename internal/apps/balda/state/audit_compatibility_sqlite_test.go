@@ -18,5 +18,5 @@ func TestSQLiteEmbeddedAuditCompatibility(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkAuditCompatibility(t, db, p, 72, newSQLiteUserStore(db))
+	checkAuditCompatibility(t, db, p, 72, newSQLiteUserStore(db), migrate)
 }

@@ -17,7 +17,7 @@ tasks:
           sleep 1
         done
         export BALDA_TEST_POSTGRES_DSN="postgres://postgres:balda-test-only@$(docker port "$cid" 5432/tcp)/postgres?sslmode=disable"
-        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|ProviderContract)$' -count=1 -timeout=15m
+        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|EmbeddedAuditCompatibility|UserConversion|ProviderContract)$' -count=1 -timeout=15m
 
   qa:transport-images:
     desc: Build old and candidate Linux images for local transport rollback QA

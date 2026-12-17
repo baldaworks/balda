@@ -261,7 +261,11 @@ func (f conversionTestDatabase) snapshot(t *testing.T) map[string][]string {
 	for _, table := range []string{"balda_users", "balda_user_bindings", "balda_security_audit_events", "balda_user_migrations",
 		"balda_backoffice_sessions", "balda_backoffice_refresh_tokens", "goose_db_version"} {
 		projection := "*"
-		if table == "balda_backoffice_sessions" {
+		switch table {
+		case "balda_user_bindings":
+			// Keep the result shape stable across additive binding migrations, also for pgx prepared queries.
+			projection = "binding_id, user_id, channel_type, principal, display_name, provenance, created_at, updated_at"
+		case "balda_backoffice_sessions":
 			// Compare the session contract present before this additive schema upgrade.
 			projection = "session_id, user_id, assurance, credential_version, access_selector, access_verifier_digest, csrf_verifier_digest, created_at, last_seen_at, access_expires_at, refresh_expires_at, revoked_at, revocation_reason, version, device_label, connection_peer"
 		}
