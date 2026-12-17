@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/authpayload"
@@ -92,13 +94,21 @@ func (s *BindingInvitations) Consume(ctx context.Context, proof usercmd.BindingP
 	if err := validateBindingIntegration(proof.Integration); err != nil {
 		return "", err
 	}
+	if proof.Locator.IntegrationID != proof.Integration.IntegrationID {
+		return "", usercmd.ErrBindingInvitationScope
+	}
 	principal, err := users.NormalizeBindingPrincipal(proof.Integration.ChannelType, proof.Principal)
 	if err != nil {
 		return "", err
 	}
+	scope, err := verifiedSubjectScope(proof.Integration)
+	if err != nil || (proof.Integration.IntegrationID != "" && proof.Integration.ChannelType == ChannelSlack && !strings.HasPrefix(principal, scope+":")) {
+		return "", usercmd.ErrBindingInvitationScope
+	}
 	digest := sha256.Sum256([]byte(payload))
 	now := s.now().UTC()
 	binding := usercmd.Binding{
+		IntegrationID: proof.Integration.IntegrationID, SubjectScope: scope,
 		ID: uuid.NewString(), ChannelType: proof.Integration.ChannelType, Principal: principal,
 		DisplayName: proof.DisplayName, ProviderUsername: proof.ProviderUsername, ProviderFirstName: proof.ProviderFirstName,
 		Provenance: "backoffice-invitation", CreatedAt: now, UpdatedAt: now,
@@ -115,6 +125,14 @@ func validateBindingIntegration(integration usercmd.BindingIntegration) error {
 	if integration.Key == "" || len(integration.Key) > 512 {
 		return usercmd.ErrInvalid
 	}
+	if integration.IntegrationID != "" {
+		id, err := uuid.Parse(integration.IntegrationID)
+		if err != nil || id == uuid.Nil || id.String() != integration.IntegrationID {
+			return usercmd.ErrInvalid
+		}
+		_, err = verifiedSubjectScope(integration)
+		return err
+	}
 	switch integration.ChannelType {
 	case ChannelTelegram, ChannelSlack, ChannelZulip, ChannelMattermost:
 		return nil
@@ -128,4 +146,29 @@ func invitationAudit(action usercmd.AuditAction, target, actor string, now time.
 		ID: uuid.NewString(), Action: action, TargetType: usercmd.AuditTargetUser, TargetID: target,
 		ActorUserID: actor, Outcome: usercmd.AuditOutcomeSucceeded, Source: "binding-invitation", OccurredAt: now,
 	}
+}
+
+// The verified account key comes from the adapter, never from the invitation
+// form. Bot identity and user identity have different scopes.
+func verifiedSubjectScope(i usercmd.BindingIntegration) (string, error) {
+	if i.IntegrationID == "" {
+		return "", nil
+	}
+	switch i.ChannelType {
+	case ChannelTelegram:
+		return "global", nil
+	case ChannelSlack:
+		team, bot, ok := strings.Cut(i.Key, ":")
+		if ok && team != "" && bot != "" && !strings.Contains(bot, ":") {
+			return team, nil
+		}
+	case ChannelMattermost, ChannelZulip:
+		server, bot, ok := strings.Cut(i.Key, "#")
+		u, err := url.Parse(server)
+		if ok && bot != "" && err == nil && u.Hostname() != "" && u.User == nil && u.RawQuery == "" && (u.Scheme == "https" || u.Scheme == "http") {
+			u.Host = strings.ToLower(u.Host)
+			return strings.TrimRight(u.String(), "/"), nil
+		}
+	}
+	return "", usercmd.ErrBindingInvitationScope
 }

@@ -22,7 +22,7 @@ type ArchiveLifecycle interface {
 	Begin(ctx context.Context, intent chatarchivecmd.Intent) (chatarchivecmd.Intent, error)
 	Activate(ctx context.Context, token string, live *baldastate.SessionRecord) (chatarchivecmd.Session, error)
 	Complete(ctx context.Context, token, outcome string) error
-	Pending(ctx context.Context, channel, address string) (chatarchivecmd.Intent, error)
+	Pending(ctx context.Context, integrationID, channel, address string) (chatarchivecmd.Intent, error)
 	Get(ctx context.Context, id string) (chatarchivecmd.Session, error)
 }
 
@@ -30,7 +30,7 @@ func (m *Manager) beginArchiveActivation(ctx context.Context, loc SessionLocator
 	if m.archive == nil {
 		return nil, false, nil
 	}
-	pending, err := m.archive.Pending(ctx, loc.ChannelType, loc.AddressKey)
+	pending, err := m.archive.Pending(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
 	if err == nil {
 		return &pending, true, nil
 	}
@@ -38,7 +38,7 @@ func (m *Manager) beginArchiveActivation(ctx context.Context, loc SessionLocator
 		return nil, false, err
 	}
 	if persisted == nil {
-		saved, found, err := m.sessionStore.GetByAddress(ctx, loc.ChannelType, loc.AddressKey)
+		saved, found, err := m.sessionStore.GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
 		if err != nil {
 			return nil, false, err
 		}
@@ -62,13 +62,16 @@ func (m *Manager) beginArchiveActivation(ctx context.Context, loc SessionLocator
 	if m.sessionsPersistent {
 		persistence = chatarchivecmd.PersistenceDurable
 	}
-	rec := chatarchivecmd.Session{ID: uuid.NewString(), StableID: loc.SessionID, RuntimeID: runtimeID, Persistence: persistence, BootID: bootID, Label: label, StartedAt: now, ObservedAt: now, Location: chatarchivecmd.Location{Channel: loc.ChannelType, AddressKey: loc.AddressKey, Locator: loc.ChannelType + ":" + loc.AddressKey, Audience: "unknown", Subdivision: "unknown"}}
+	rec := chatarchivecmd.Session{ID: uuid.NewString(), StableID: loc.SessionID, RuntimeID: runtimeID, Persistence: persistence, BootID: bootID, Label: label, StartedAt: now, ObservedAt: now, Location: chatarchivecmd.Location{IntegrationID: loc.IntegrationID, Channel: loc.ChannelType, AddressKey: loc.AddressKey, Locator: loc.ChannelType + ":" + loc.AddressKey, Audience: "unknown", Subdivision: "unknown"}}
 	kind := chatarchivecmd.KindFresh
 	if persisted != nil {
 		if persisted.ArchiveID != "" {
 			rec, err = m.archive.Get(ctx, persisted.ArchiveID)
 			if err != nil {
 				return nil, false, err
+			}
+			if rec.Location.IntegrationID != loc.IntegrationID {
+				return nil, false, chatarchivecmd.ErrConflict
 			}
 			if rec.Status == chatarchivecmd.StatusEnded {
 				predecessor := rec.ID
@@ -141,7 +144,7 @@ func (m *Manager) recoverArchiveActivation(ctx context.Context, root *BuiltRunti
 		return nil, fmt.Errorf("archive activation readiness unproven: %w", chatarchivecmd.ErrConflict)
 	}
 	var live baldastate.SessionRecord
-	if json.Unmarshal([]byte(archiveStateString(current, chatarchivecmd.BindingStateKey)), &live) != nil || live.ArchiveID != intent.Session.ID || live.SessionID != intent.Session.StableID || live.UserID != userID || live.ChannelType != intent.Session.Location.Channel || live.AddressKey != intent.Session.Location.AddressKey {
+	if json.Unmarshal([]byte(archiveStateString(current, chatarchivecmd.BindingStateKey)), &live) != nil || live.ArchiveID != intent.Session.ID || live.SessionID != intent.Session.StableID || live.UserID != userID || live.IntegrationID != intent.Session.Location.IntegrationID || live.ChannelType != intent.Session.Location.Channel || live.AddressKey != intent.Session.Location.AddressKey {
 		return nil, fmt.Errorf("archive activation binding conflicts: %w", chatarchivecmd.ErrConflict)
 	}
 	loc, err := LocatorFromRecord(live)
@@ -208,7 +211,7 @@ func (m *Manager) beginArchiveDestruction(ctx context.Context, id string, reason
 	if err != nil {
 		return nil, err
 	}
-	pending, err := m.archive.Pending(ctx, rec.Location.Channel, rec.Location.AddressKey)
+	pending, err := m.archive.Pending(ctx, rec.Location.IntegrationID, rec.Location.Channel, rec.Location.AddressKey)
 	if err == nil {
 		if pending.Kind != chatarchivecmd.KindDestroy || pending.OldID != id {
 			return nil, chatarchivecmd.ErrConflict
@@ -253,7 +256,7 @@ func (m *Manager) reconcileArchiveDestruction(ctx context.Context, loc SessionLo
 	if m.archive == nil {
 		return nil
 	}
-	intent, err := m.archive.Pending(ctx, loc.ChannelType, loc.AddressKey)
+	intent, err := m.archive.Pending(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
 	if errors.Is(err, chatarchivecmd.ErrNotFound) {
 		return nil
 	}

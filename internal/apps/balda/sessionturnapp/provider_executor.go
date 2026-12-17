@@ -88,14 +88,9 @@ func (e *ProviderTurnExecutor) ExecuteSessionTurn(ctx context.Context, request s
 	}
 	providerRunner := request.Runtime.Runner()
 	runtimeState := leasedTurnRuntimeState{
-		runtime: request.Runtime,
-		writer:  execution.runtimeStateWriter,
-		locator: session.SessionLocator{
-			SessionID:   payload.Locator.SessionID,
-			ChannelType: payload.Locator.ChannelType,
-			AddressKey:  payload.Locator.AddressKey,
-			AddressJSON: payload.Locator.AddressJSON,
-		},
+		runtime:   request.Runtime,
+		writer:    execution.runtimeStateWriter,
+		locator:   payload.Locator,
 		archiveID: request.Runtime.ArchiveID(),
 	}
 	from := actorlayer.ActorAddress{Target: actorcmd.ActorTypeSession, Key: request.Session.GetSessionID()}
@@ -103,23 +98,13 @@ func (e *ProviderTurnExecutor) ExecuteSessionTurn(ctx context.Context, request s
 	privateRun := turncmd.IsPrivateRun(payload.Source, request.Session.GetSessionID())
 	executionLocator := request.DeliveryLocator
 	if privateRun {
-		executionLocator = sessionturn.SessionLocator{
-			SessionID:   payload.Locator.SessionID,
-			ChannelType: payload.Locator.ChannelType,
-			AddressKey:  payload.Locator.AddressKey,
-			AddressJSON: payload.Locator.AddressJSON,
-		}
+		executionLocator = payload.Locator
 	}
 	if payload.Deliver && !privateRun {
 		progressEmitter = NewSessionProgressDispatcher(
 			execution.dispatcher,
 			from,
-			session.SessionLocator{
-				SessionID:   request.DeliveryLocator.SessionID,
-				ChannelType: request.DeliveryLocator.ChannelType,
-				AddressKey:  request.DeliveryLocator.AddressKey,
-				AddressJSON: request.DeliveryLocator.AddressJSON,
-			},
+			request.DeliveryLocator,
 			payload.JobID,
 			payload.TopicID,
 			request.DeliveryOptions.ProgressPolicy,
@@ -143,30 +128,20 @@ func (e *ProviderTurnExecutor) ExecuteSessionTurn(ctx context.Context, request s
 		SessionID:        request.Session.GetSessionID(),
 		JobID:            payload.JobID,
 		AgentSessionID:   request.Runtime.SessionID(),
-		Locator: session.SessionLocator{
-			SessionID:   executionLocator.SessionID,
-			ChannelType: executionLocator.ChannelType,
-			AddressKey:  executionLocator.AddressKey,
-			AddressJSON: executionLocator.AddressJSON,
-		},
-		DeliveryLocator: session.SessionLocator{
-			SessionID:   request.DeliveryLocator.SessionID,
-			ChannelType: request.DeliveryLocator.ChannelType,
-			AddressKey:  request.DeliveryLocator.AddressKey,
-			AddressJSON: request.DeliveryLocator.AddressJSON,
-		},
-		Attachments:     attachment.NormalizeList(payload.Attachments),
-		MessageID:       payload.MessageID,
-		DeliveryOptions: request.DeliveryOptions,
-		Deliver:         payload.Deliver,
-		ProgressEmitter: progressEmitter,
-		OutboundFrom:    from,
-		RunOptions:      request.MemoryRunOptions,
-		MemoryRefresh:   request.MemoryRefresh,
-		SelectedSkill:   request.SelectedSkill,
-		TurnSource:      payload.Source,
-		DedupeKey:       payload.DedupeKey,
-		RuntimeState:    runtimeState,
+		Locator:          executionLocator,
+		DeliveryLocator:  request.DeliveryLocator,
+		Attachments:      attachment.NormalizeList(payload.Attachments),
+		MessageID:        payload.MessageID,
+		DeliveryOptions:  request.DeliveryOptions,
+		Deliver:          payload.Deliver,
+		ProgressEmitter:  progressEmitter,
+		OutboundFrom:     from,
+		RunOptions:       request.MemoryRunOptions,
+		MemoryRefresh:    request.MemoryRefresh,
+		SelectedSkill:    request.SelectedSkill,
+		TurnSource:       payload.Source,
+		DedupeKey:        payload.DedupeKey,
+		RuntimeState:     runtimeState,
 	})
 	if err == nil {
 		if observer, ok := request.Runtime.(interface{ RefreshModelObservation(ctx context.Context) }); ok {

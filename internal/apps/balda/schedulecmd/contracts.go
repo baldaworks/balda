@@ -7,6 +7,7 @@ import (
 )
 
 var (
+	ErrAmbiguous   = errors.New("select an integration for this address")
 	ErrInvalid     = errors.New("invalid schedule")
 	ErrForbidden   = errors.New("schedule management forbidden")
 	ErrNotFound    = errors.New("schedule not found")
@@ -37,12 +38,13 @@ type Authority struct {
 
 // Definition is the editable portion of a recurring schedule.
 type Definition struct {
-	ID          string
-	Cron        string
-	Locator     string
-	Alias       string
-	Content     string
-	KeepSession bool
+	IntegrationID string
+	ID            string
+	Cron          string
+	Locator       string
+	Alias         string
+	Content       string
+	KeepSession   bool
 }
 
 // Item is the safe management read model. Content is shown only on guarded detail.

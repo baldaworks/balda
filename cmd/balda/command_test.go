@@ -361,7 +361,7 @@ balda:
 			t.Fatal(err)
 		}
 		viper.Set("profile", profile)
-		prepared, err := loadBaldaCommandConfig(false)
+		prepared, err := loadBaldaCommandConfig()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -668,11 +668,18 @@ balda:
 	}
 	t.Cleanup(func() { _ = os.Chdir(originalWD) })
 
-	prepared, err := loadBaldaCommandConfig(true)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		t.Fatalf("loadBaldaCommandConfig: %v", err)
 	}
-	mm := prepared.baldaCfg.Balda.Mattermost
+	if mm := prepared.baldaCfg.Balda.Mattermost; mm.Enabled || mm.Token != "" {
+		t.Fatal("previous transport reached runtime config")
+	}
+	var legacy baldaConfigDocument
+	if err := prepared.previous.decode(&legacy); err != nil {
+		t.Fatal(err)
+	}
+	mm := legacy.Balda.Mattermost
 	if !mm.Enabled {
 		t.Fatal("mattermost transport not enabled in loaded config")
 	}
@@ -884,4 +891,16 @@ balda:
 			t.Fatalf("doctor output = %q, want marker %q", got, want)
 		}
 	}
+}
+
+// Decode legacy fixtures to check pre-upgrade profile and environment precedence.
+func loadBaldaDocument(runtime appconfig.RuntimeLoadOptions, opts appconfig.AppLoadOptions, doc *baldaConfigDocument) (string, error) {
+	profile, previous, err := loadBaldaInfrastructure(runtime, opts, doc)
+	if err != nil {
+		return "", err
+	}
+	if err := previous.decode(doc); err != nil {
+		return "", err
+	}
+	return profile, nil
 }

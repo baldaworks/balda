@@ -341,7 +341,7 @@ func (m *Manager) checkFreshLifetimePending(
 ) (FreshLifetimeResult, bool) {
 	checkCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 	defer cancel()
-	pending, err := m.archive.Pending(checkCtx, topic.locator.ChannelType, topic.locator.AddressKey)
+	pending, err := m.archive.Pending(checkCtx, topic.locator.IntegrationID, topic.locator.ChannelType, topic.locator.AddressKey)
 	switch {
 	case errors.Is(err, chatarchivecmd.ErrNotFound):
 		return FreshLifetimeResult{}, false
@@ -654,7 +654,7 @@ func sameFreshLifetimeRequest(operation baldastate.RuntimeOperationRecord, reque
 func (m *Manager) reserveFreshLifetimeArchive(ctx context.Context, topic *TopicSession, value runtimeSlotValue, operation baldastate.RuntimeOperationRecord) (chatarchivecmd.Intent, error) {
 	old, err := m.archive.Get(ctx, value.archiveID)
 	if err != nil || old.Status != chatarchivecmd.StatusActive || old.StableID != topic.sessionID ||
-		old.RuntimeID != value.sessionID || old.Location.Channel != topic.locator.ChannelType || old.Location.AddressKey != topic.locator.AddressKey {
+		old.RuntimeID != value.sessionID || old.Location.Channel != topic.locator.ChannelType || old.Location.IntegrationID != topic.locator.IntegrationID || old.Location.AddressKey != topic.locator.AddressKey {
 		return chatarchivecmd.Intent{}, chatarchivecmd.ErrConflict
 	}
 	return m.beginFreshLifetimeArchive(ctx, old, operation)
@@ -715,7 +715,7 @@ func (m *Manager) rollbackFreshLifetimeRecord(ctx context.Context, record baldas
 		result, resultErr := freshLifetimeRecoveryRequired()
 		return nil, result, resultErr
 	}
-	pending, err := m.archive.Pending(cleanupCtx, record.ChannelType, record.AddressKey)
+	pending, err := m.archive.Pending(cleanupCtx, record.IntegrationID, record.ChannelType, record.AddressKey)
 	switch {
 	case err == nil:
 		if pending.Token != deterministicFreshLifetimeArchiveToken(current.OperationID) ||

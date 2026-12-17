@@ -153,3 +153,35 @@ func TestSkillCommandAdmissionFailurePreventsCommandPublication(t *testing.T) {
 		t.Fatal("command published without archive")
 	}
 }
+
+type integrationResolver struct{}
+
+func (integrationResolver) ResolveLocator(_ context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
+	loc.SessionID = "saved-" + loc.IntegrationID
+	return loc, nil
+}
+
+func TestIntegrationCommandResolution(t *testing.T) {
+	dispatcher := &recordingDispatcher{receipt: &actortransport.DispatchReceipt{MsgID: "accepted"}}
+	snapshots := &fixedSnapshotResolver{id: "snapshot"}
+	ingress := NewCommandIngress(dispatcher, snapshots)
+	ingress.sessions = integrationResolver{}
+	for i, id := range []string{"first", "second"} {
+		loc := deliverycmd.Locator{IntegrationID: id, ChannelType: "telegram", AddressKey: "10:9", SessionID: "tg-10-9"}
+		req := commandcmd.Request{InvocationID: "same-id", Payload: commandcmd.Payload{
+			Name: "cancel", Transport: "telegram", Principal: "tg:101", Locator: loc,
+		}}
+		if err := ingress.PublishCommand(t.Context(), req); err != nil {
+			t.Fatal(err)
+		}
+		env := dispatcher.envelopes[i]
+		payload, err := commandcmd.Decode(env)
+		if err != nil || payload.Locator.IntegrationID != id || env.To.Key != "saved-"+id || snapshots.requests[i].SessionID != env.To.Key {
+			t.Fatalf("command %s: wrong snapshot or destination: %v, %v", id, env.To, err)
+		}
+	}
+	a, b := dispatcher.envelopes[0], dispatcher.envelopes[1]
+	if a.ID == b.ID || a.DedupeKey == b.DedupeKey {
+		t.Fatal("two connections share one invocation identity")
+	}
+}

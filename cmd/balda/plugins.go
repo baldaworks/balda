@@ -284,7 +284,7 @@ func prepareManagedPluginCLI(ctx context.Context, mutation bool) (*pluginapp.Ser
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	prepared, err := loadBaldaCommandConfig(false)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		return nil, nil, err
 	}

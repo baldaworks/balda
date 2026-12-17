@@ -25,6 +25,10 @@ type ChangeSkillRes interface {
 	changeSkillRes()
 }
 
+type CheckIntegrationRes interface {
+	checkIntegrationRes()
+}
+
 type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
@@ -35,6 +39,10 @@ type CreateAliasRes interface {
 
 type CreateHookRes interface {
 	createHookRes()
+}
+
+type CreateIntegrationRes interface {
+	createIntegrationRes()
 }
 
 type CreateMCPConnectionRes interface {
@@ -67,6 +75,10 @@ type DeleteAliasRes interface {
 
 type DeleteHookRes interface {
 	deleteHookRes()
+}
+
+type DeleteIntegrationRes interface {
+	deleteIntegrationRes()
 }
 
 type DeleteMCPConnectionRes interface {
@@ -135,6 +147,10 @@ type GetHookRes interface {
 
 type GetInstalledPluginRes interface {
 	getInstalledPluginRes()
+}
+
+type GetIntegrationRes interface {
+	getIntegrationRes()
 }
 
 type GetMCPConnectionRes interface {
@@ -217,6 +233,10 @@ type ListInstalledPluginsRes interface {
 	listInstalledPluginsRes()
 }
 
+type ListIntegrationsRes interface {
+	listIntegrationsRes()
+}
+
 type ListMCPConnectionsRes interface {
 	listMCPConnectionsRes()
 }
@@ -297,6 +317,10 @@ type RetargetAliasRes interface {
 	retargetAliasRes()
 }
 
+type RetryIntegrationRes interface {
+	retryIntegrationRes()
+}
+
 type RetryMCPAuthorizationRes interface {
 	retryMCPAuthorizationRes()
 }
@@ -341,6 +365,10 @@ type SelectWebhookRes interface {
 	selectWebhookRes()
 }
 
+type SetIntegrationEnabledRes interface {
+	setIntegrationEnabledRes()
+}
+
 type SetScheduleEnabledRes interface {
 	setScheduleEnabledRes()
 }
@@ -359,6 +387,10 @@ type UpdateAccessUserRes interface {
 
 type UpdateHookRes interface {
 	updateHookRes()
+}
+
+type UpdateIntegrationRes interface {
+	updateIntegrationRes()
 }
 
 type UpdateMCPConnectionRes interface {

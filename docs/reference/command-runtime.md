@@ -259,10 +259,12 @@ by Telegram.
 
 ## Access, retries, and identity
 
-Ingress records capabilities; product handlers enforce them. Telegram derives
-owner/collaborator access from Balda state, Slack derives workspace membership
-from a valid signed slash request, and Zulip combines its verified webhook with
-owner/collaborator lookup. Handler policy still decides whether a command is
+Ingress records capabilities that product handlers enforce. Managed transports
+look up the verified sender on the receiving integration before publishing a
+command. Each bot requires a separate grant. Signing a Slack request proves
+its origin. The managed receiver also verifies workspace and user access.
+The single configured Slack receiver retains its workspace membership rule
+until startup switches to managed connections. Handler policy still decides whether a command is
 owner-only, session-capable, direct-message-only, or stream-only. Plugin
 commands require `SessionCommands`; plugin metadata cannot grant access or
 weaken host policy.

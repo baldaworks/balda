@@ -220,6 +220,14 @@ func (s *ScheduledJobScheduler) reconcileConfiguredJobs(ctx context.Context) err
 			NextRunAt:           nextRunAt,
 		}
 		if previous, ok := currentByID[job.ID]; ok {
+			// Configuration contains public addresses only. Keep previously bound
+			// identities independently when the corresponding address did not change.
+			if previous.IntegrationID != "" && previous.ChannelType == record.ChannelType && previous.AddressKey == record.AddressKey {
+				record.IntegrationID, record.SessionID = previous.IntegrationID, previous.SessionID
+			}
+			if previous.ReportToIntegrationID != "" && previous.ReportToChannelType == record.ReportToChannelType && previous.ReportToAddressKey == record.ReportToAddressKey {
+				record.ReportToIntegrationID, record.ReportToSessionID = previous.ReportToIntegrationID, previous.ReportToSessionID
+			}
 			if previous.KeepSession && !record.KeepSession && s.finalizer != nil {
 				if _, err := cleanupRetainedSession(ctx, job.ID, s.finalizer.jobs, s.finalizer.sessions); err != nil {
 					return fmt.Errorf("clean retained scheduler session %q: %w", job.ID, err)
@@ -284,6 +292,7 @@ func (s *ScheduledJobScheduler) reconcileConfiguredJobs(ctx context.Context) err
 func sameConfiguredDefinition(a, b baldastate.ScheduledJobRecord) bool {
 	return a.Content == b.Content && a.ScheduleSpec == b.ScheduleSpec &&
 		a.KeepSession == b.KeepSession &&
+		a.IntegrationID == b.IntegrationID && a.ReportToIntegrationID == b.ReportToIntegrationID &&
 		a.TargetKind == b.TargetKind && a.TargetKey == b.TargetKey &&
 		a.ReportToTargetKind == b.ReportToTargetKind && a.ReportToTargetKey == b.ReportToTargetKey &&
 		a.SessionID == b.SessionID && a.ChannelType == b.ChannelType &&
@@ -386,6 +395,17 @@ func (s *ScheduledJobScheduler) getResolver() envelopetarget.DestinationResolver
 	return s.owner
 }
 
+// restoreRecipient validates the selected instance without resolving a mutable
+// alias again. An unavailable recipient must never fall back to a different bot.
+func restoreRecipient(ctx context.Context, resolver envelopetarget.DestinationResolver, id, channel, key, address, sessionID string) (deliverycmd.Locator, error) {
+	loc, err := deliverycmd.NewLocator(channel, key, address, sessionID)
+	if err != nil {
+		return deliverycmd.Locator{}, err
+	}
+	loc.IntegrationID = id
+	return envelopetarget.Restore(ctx, resolver, loc)
+}
+
 func (s *ScheduledJobScheduler) resolveScheduledJobTarget(ctx context.Context, job baldastate.ScheduledJobRecord) (envelopetarget.Resolved, error) {
 	if job.Source != baldastate.ScheduledJobSourceInternal && !isOneShotScheduleSpec(job.ScheduleSpec) &&
 		strings.TrimSpace(job.ChannelType) == "" {
@@ -393,10 +413,15 @@ func (s *ScheduledJobScheduler) resolveScheduledJobTarget(ctx context.Context, j
 	}
 	locator, err := deliverycmd.NewLocator(job.ChannelType, job.AddressKey, job.AddressJSON, job.SessionID)
 	if err != nil {
-		if job.Source == baldastate.ScheduledJobSourceInternal {
+		if job.Source == baldastate.ScheduledJobSourceInternal && job.IntegrationID == "" && job.ChannelType == "" && job.AddressKey == "" {
 			return envelopetarget.Resolve(ctx, s.getResolver(), envelopetarget.Target{Target: envelopetarget.TargetAlias, Key: envelopetarget.AliasOwner})
 		}
 		return envelopetarget.Resolved{}, fmt.Errorf("scheduled job %q has invalid locator: %w", job.JobID, err)
+	}
+	locator.IntegrationID = job.IntegrationID
+	locator, err = envelopetarget.Restore(ctx, s.getResolver(), locator)
+	if err != nil {
+		return envelopetarget.Resolved{}, err
 	}
 	target := envelopetarget.Resolved{Locator: locator}
 	if s.owner != nil {
@@ -416,7 +441,7 @@ func (s *ScheduledJobScheduler) dispatchScheduledJob(
 ) error {
 	var reportTo *deliverycmd.Locator
 	if job.ReportToEnabled {
-		locator, err := deliverycmd.NewLocator(job.ReportToChannelType, job.ReportToAddressKey, job.ReportToAddressJSON, job.ReportToSessionID)
+		locator, err := restoreRecipient(ctx, s.getResolver(), job.ReportToIntegrationID, job.ReportToChannelType, job.ReportToAddressKey, job.ReportToAddressJSON, job.ReportToSessionID)
 		if err != nil {
 			return s.markFailureForJob(ctx, job, fmt.Errorf("resolve report_to locator: %w", err))
 		}

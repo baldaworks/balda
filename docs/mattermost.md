@@ -54,51 +54,10 @@ Mattermost server outbound, which makes it usable from a private network.
 
 ## Balda Configuration
 
-Environment:
-
-```env
-BALDA_MATTERMOST_ENABLED=true
-BALDA_MATTERMOST_SERVER_URL=http://mattermost:8065
-BALDA_MATTERMOST_TOKEN=***
-BALDA_MATTERMOST_BOT_USER_ID=***
-BALDA_MATTERMOST_BOT_USERNAME=balda
-BALDA_MATTERMOST_COMMANDS_ENABLED=true
-BALDA_MATTERMOST_COMMANDS_LISTEN_ADDR=:8093
-BALDA_MATTERMOST_COMMANDS_PATH=/mattermost/commands
-BALDA_MATTERMOST_COMMANDS_TOKEN=***
-```
-
-Equivalent YAML:
-
-```yaml
-balda:
-  mattermost:
-    enabled: true
-    server_url: "http://mattermost:8065"
-    token: "${BALDA_MATTERMOST_TOKEN}"
-    bot_user_id: "${BALDA_MATTERMOST_BOT_USER_ID}"
-    bot_username: "balda"
-    commands_enabled: true
-    commands_listen_addr: ":8093"
-    commands_path: "/mattermost/commands"
-    commands_token: "${BALDA_MATTERMOST_COMMANDS_TOKEN}"
-```
-
-| Key | Required | Purpose |
-| --- | --- | --- |
-| `enabled` | no (default `false`) | Enables the Mattermost transport. Enabling it satisfies the "at least one channel" startup requirement on its own. |
-| `server_url` | yes when enabled | Absolute `http://` or `https://` base URL of the Mattermost server. When Balda runs in the same Docker network as Mattermost, use the service name (`http://mattermost:8065`) rather than the public hostname. |
-| `token` | yes when enabled | Bot account personal access token. |
-| `bot_user_id` | yes when enabled | Bot account user id. The ingress refuses to start without it, because it cannot otherwise distinguish its own posts from a user's. |
-| `bot_username` | yes when enabled | Bot username used to detect `@mention` activation in channels. Startup fails when it is empty so an enabled channel transport cannot silently ignore every channel message. |
-| `commands_enabled` | no (default `false`) | Enables the HTTP slash-command receiver. Mattermost delivers slash commands as HTTP requests, never as posts, so this must be on for any slash command to work. It requires `enabled: true`, because command authorization, channel resolution, and result delivery use the Mattermost transport. |
-| `commands_listen_addr` | no (default `:8093`) | Local address the slash-command receiver listens on. |
-| `commands_path` | no (default `/mattermost/commands`) | Local HTTP path Mattermost posts slash commands to. It must start with `/`. Point each Mattermost slash command's Request URL at this path. |
-| `commands_token` | yes when `commands_enabled` | Slash-command token Mattermost generates for the integration. Mattermost sends it in the request body and Balda compares it exactly; the receiver refuses to start without it and rejects every request when the token does not match. |
-
-Environment variables are applied only to keys that already exist in the loaded
-YAML, so keep the `balda.mattermost` block present in your config file even when
-you configure it exclusively through the environment.
+Open **Administration → Integrations → Add integration → Mattermost**.
+Enter the server URL, bot user ID, username and personal access token.
+Check the connection and save. Each instance has an independent socket.
+The [upgrade guide](reference/integrations.md) covers existing YAML connections.
 
 `server_url` must be reachable from the Balda process and must speak the v4 REST
 API. Pointing it at an external hostname routes traffic through whatever
@@ -164,16 +123,13 @@ Mattermost executes a slash command **without posting a message**, so the
 websocket event stream never carries one. Slash commands reach Balda only over
 HTTP, which needs a Request URL per command:
 
-1. Enable the receiver (`commands_enabled: true`, a `commands_token`, and a
-   `commands_listen_addr` reachable from the Mattermost server).
-2. In Mattermost, open **Integrations > Slash Commands > Add Slash Command**.
-3. Set the **Request URL** to `http(s)://<balda-host>:8093/mattermost/commands`,
-   method `POST`.
-4. Copy the **token** Mattermost shows and set it as `commands_token`.
-5. Register one root command (`/balda`) and select the action with its first
-   word, for example `/balda locator` or `/balda model <model-id>`. This keeps
-   the receiver bound to the single integration token configured as
-   `commands_token`.
+1. Copy the integration ID and the base URL of the Core gateway.
+2. In Mattermost, open **Integrations → Slash Commands → Add Slash Command**.
+3. Register `/balda` with method `POST` at
+   `<base_path>/gateway/mattermost/{id}/commands` on this gateway.
+4. Edit that connection in Backoffice. Enable **Slash commands** and enter
+   the token supplied by Mattermost. Save and compare the resulting URL.
+5. Try `/balda locator`. Use one root command with the action as its first word.
 
 `/model` reports the requested preference and valid active observation, and `/model <model-id>` queues a
 same-provider change while preserving the current session context. An

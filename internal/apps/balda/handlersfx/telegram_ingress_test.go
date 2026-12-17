@@ -176,7 +176,7 @@ func (f *fakeSessionStore) Upsert(_ context.Context, record baldastate.SessionRe
 	return nil
 }
 
-func (f *fakeSessionStore) GetByAddress(_ context.Context, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
+func (f *fakeSessionStore) GetByAddress(_ context.Context, _ string, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.getByAddressErr != nil {
@@ -669,7 +669,7 @@ func TestTelegramInboundHandler_OnBotStarted_RestoresPersistedOwner(t *testing.T
 func TestTelegramInboundHandler_ActivateOwner(t *testing.T) {
 	h := newTestHarness(t)
 
-	if err := h.handler.ActivateOwner(context.Background(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(context.Background(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatalf("ActivateOwner() error = %v", err)
 	}
 
@@ -694,10 +694,10 @@ func TestTelegramInboundHandler_ActivateOwner(t *testing.T) {
 
 func TestTelegramInboundHandler_ActivateOwnerActiveReuseDoesNotRepeatWelcome(t *testing.T) {
 	h := newTestHarness(t)
-	if err := h.handler.ActivateOwner(t.Context(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(t.Context(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.handler.ActivateOwner(t.Context(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(t.Context(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if got := len(telegramDispatchedPayloads(t, h.dispatcher)); got != 1 {
@@ -714,7 +714,7 @@ func TestTelegramInboundHandler_ActivateOwnerRestoredSendsWelcome(t *testing.T) 
 		AgentName: ownerSessionLabel, Status: baldastate.SessionStatusActive,
 	}
 	h.sessionStore.foundByAddress = true
-	if err := h.handler.ActivateOwner(t.Context(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(t.Context(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatal(err)
 	}
 	payloads := telegramDispatchedPayloads(t, h.dispatcher)
@@ -742,7 +742,7 @@ func TestTelegramOwnerBootstrapSendsWorkspaceWarningAfterWelcome(t *testing.T) {
 	h.sessions = sessions
 	h.handler.sessionManager = sessions
 	h.handler.sessionPreparer = chatfx.NewIngressSessionAdapter(sessions)
-	if err := h.handler.ActivateOwner(t.Context(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(t.Context(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatal(err)
 	}
 	payloads := telegramDispatchedPayloads(t, h.dispatcher)
@@ -762,11 +762,11 @@ func TestTelegramInboundHandler_ActivateOwnerContinuesAfterRestoreFallback(t *te
 	}
 	h.sessionStore.foundByAddress = true
 	h.agentBuilder.openErr = errors.New("saved MCP attachment unavailable")
-	if _, found, err := h.sessionStore.GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey); err != nil || !found {
+	if _, found, err := h.sessionStore.GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey); err != nil || !found {
 		t.Fatalf("persisted owner fixture unavailable: found=%t err=%v", found, err)
 	}
 
-	if err := h.handler.ActivateOwner(context.Background(), 101, 9001); err != nil {
+	if err := h.handler.ActivateOwner(context.Background(), 101, baldatelegram.NewLocator(9001, 0)); err != nil {
 		t.Fatalf("ActivateOwner() error = %v", err)
 	}
 	if h.agentBuilder.openCalls != 1 || h.agentBuilder.freshCalls != 1 {

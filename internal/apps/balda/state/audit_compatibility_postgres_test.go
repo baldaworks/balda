@@ -21,5 +21,5 @@ func TestPostgresEmbeddedAuditCompatibility(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkAuditCompatibility(t, db, p, 37, newPostgresUserStore(db))
+	checkAuditCompatibility(t, db, p, 37, newPostgresUserStore(db), migratePostgres)
 }

@@ -59,6 +59,8 @@ type TelegramMessenger interface {
 
 // Adapter maps Telegram runtime events and operations to balda session locators.
 type Adapter struct {
+	integrationID      string
+	filters            ChatFilters
 	messenger          TelegramMessenger
 	tgClient           client.ClientWithResponsesInterface
 	logger             zerolog.Logger
@@ -202,6 +204,9 @@ func (a *Adapter) SetTypingThrottleInterval(interval time.Duration) {
 
 // Deliver executes one semantic Telegram delivery operation.
 func (a *Adapter) Deliver(ctx context.Context, locator deliverycmd.Locator, operation deliverycmd.Operation) (deliverycmd.Result, error) {
+	if a.integrationID != "" && (locator.ChannelType != ChannelType || locator.IntegrationID != a.integrationID) {
+		return deliverycmd.Result{}, deliverycmd.PermanentError(ErrIdentity)
+	}
 	var err error
 	result := deliverycmd.Result{}
 	switch operation.Kind {
@@ -295,7 +300,7 @@ func (a *Adapter) progressDraftID(locator deliverycmd.Locator) int {
 
 // MessageContextFromEvent converts a Telegram message event into balda channel context.
 func (a *Adapter) MessageContextFromEvent(event *events.MessageEvent) (MessageContext, bool) {
-	if event == nil || event.Message == nil || event.Message.From == nil {
+	if event == nil || event.Message == nil || event.Message.From == nil || !a.accepts(event.Message.Chat.Type) {
 		return MessageContext{}, false
 	}
 	topicID := a.topicIDFromMessage(event.Message)
@@ -337,7 +342,7 @@ func (a *Adapter) MessageContextFromEvent(event *events.MessageEvent) (MessageCo
 	}
 
 	return MessageContext{
-		Locator:          NewLocator(event.Message.Chat.Id, topicID),
+		Locator:          a.locator(event.Message.Chat.Id, topicID),
 		ChatType:         event.Message.Chat.Type,
 		ChatTitle:        telegramChatTitle(event.Message.Chat.Title),
 		ChatID:           event.Message.Chat.Id,
@@ -724,7 +729,7 @@ func nonEmptyRichParts(parts []string) []string {
 
 // CommandContextFromEvent converts a Telegram command event into balda channel context.
 func (a *Adapter) CommandContextFromEvent(event *events.CommandEvent) (CommandContext, bool) {
-	if event == nil || event.Message == nil || event.Message.From == nil {
+	if event == nil || event.Message == nil || event.Message.From == nil || !a.accepts(event.Message.Chat.Type) {
 		return CommandContext{}, false
 	}
 	if !commandSupported(event.Command) && (a.commands == nil || !a.commands.Supports(ChannelType, event.Command)) {
@@ -739,7 +744,7 @@ func (a *Adapter) CommandContextFromEvent(event *events.CommandEvent) (CommandCo
 	}
 	return CommandContext{
 		OriginalInput: original,
-		Locator:       NewLocator(event.Message.Chat.Id, topicID),
+		Locator:       a.locator(event.Message.Chat.Id, topicID),
 		DeliveryOptions: deliveryfmt.Options{
 			DeliveryFormat: deliveryfmt.DeliveryFormat(a.telegramFormattingMode()),
 			ProgressPolicy: deliveryfmt.ProgressPolicy{
@@ -769,7 +774,7 @@ func telegramUsername(username *string) string {
 
 // TopicLifecycleFromEvent converts a Telegram topic lifecycle event into balda channel context.
 func (a *Adapter) TopicLifecycleFromEvent(event *events.MessageEvent) (TopicLifecycleContext, bool) {
-	if event == nil || event.Message == nil || event.Message.MessageThreadId == nil {
+	if event == nil || event.Message == nil || event.Message.MessageThreadId == nil || !a.accepts(event.Message.Chat.Type) {
 		return TopicLifecycleContext{}, false
 	}
 	topicID := telegramTopicID(event.Message.Chat.Type, event.Message.MessageThreadId, event.Message.IsTopicMessage)
@@ -787,7 +792,7 @@ func (a *Adapter) TopicLifecycleFromEvent(event *events.MessageEvent) (TopicLife
 	}
 
 	return TopicLifecycleContext{
-		Locator:   NewLocator(event.Message.Chat.Id, topicID),
+		Locator:   a.locator(event.Message.Chat.Id, topicID),
 		ChatID:    event.Message.Chat.Id,
 		TopicID:   topicID,
 		MessageID: event.Message.MessageId,
@@ -1281,6 +1286,12 @@ func (a *Adapter) topicIDFromMessage(msg *client.Message) int {
 			Msg("ignoring message_thread_id for non-topic message")
 	}
 	return topicID
+}
+
+// CommandLocator preserves the same private and group topic rules as messages.
+func CommandLocator(event *events.CommandEvent) deliverycmd.Locator {
+	msg := event.Message
+	return NewLocator(msg.Chat.Id, telegramTopicID(msg.Chat.Type, msg.MessageThreadId, msg.IsTopicMessage))
 }
 
 func telegramTopicID(chatType string, messageThreadID *int, topicMessage *bool) int {

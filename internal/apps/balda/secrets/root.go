@@ -14,6 +14,8 @@ const (
 	ScopeMCPRevision      Scope = "balda/mcp/revision/v1"
 	ScopeMCPGrant         Scope = "balda/mcp/grant/v1"
 	ScopeProviderRevision Scope = "balda/provider/revision/v1"
+	// ScopeIntegrationCredential protects managed transport credentials.
+	ScopeIntegrationCredential Scope = "balda/integration/credential/v1"
 )
 
 const derivationSalt = "balda/application-encryption/v1"
@@ -22,6 +24,7 @@ var registeredScopes = [...]Scope{
 	ScopeMCPRevision,
 	ScopeMCPGrant,
 	ScopeProviderRevision,
+	ScopeIntegrationCredential,
 }
 
 // Root owns the sole application encryption root and its registered scoped

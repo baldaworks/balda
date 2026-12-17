@@ -395,6 +395,10 @@ func (h *Handler) sendMarketplace(ctx context.Context, opID string, p commandcmd
 }
 
 func (h *Handler) isOwner(p commandcmd.Payload) bool {
+	// Scoped commands carry the capability established for this connection.
+	if p.Locator.IntegrationID != "" {
+		return p.Access.Owner && p.Locator.ChannelType == p.Transport
+	}
 	if p.Access.Owner {
 		return true
 	}

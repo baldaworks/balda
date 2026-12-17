@@ -50,6 +50,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/hooknativeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/hooks"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
+	"github.com/baldaworks/balda/internal/apps/balda/integrationbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/jobexec"
 	baldajobs "github.com/baldaworks/balda/internal/apps/balda/jobs"
@@ -387,7 +388,7 @@ func Module(
 				fx.ResultTags(`name:"balda_session_memory_enabled"`),
 			),
 			fx.Annotate(
-				sessionmemoryapp.NewScopeResolverFromContributions,
+				newSessionMemoryScopeResolver,
 				fx.ParamTags(`group:"balda_session_memory_scope_classifier"`),
 			),
 			func(manager *baldaagent.RuntimeManager) (*portableapp.Runtime, error) {
@@ -459,13 +460,14 @@ func Module(
 				})
 				return provider, nil
 			},
+			newIntegrationCredentials,
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},
 			func(provider baldastate.Provider, protector *secrets.Protector) *providers.Service {
 				return providers.New(normaCfg.Providers, provider.ProviderManagement(), protector)
 			},
-			func(provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
+			func(provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, connections *integrationbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
 				runtime, err := backoffice.NewRuntime(backofficeConfig, provider)
 				if err != nil {
 					return nil, err
@@ -483,6 +485,9 @@ func Module(
 					return nil, err
 				}
 				if err := runtime.ConfigureWebhooksOperations(webhooks); err != nil {
+					return nil, err
+				}
+				if err := runtime.ConfigureIntegrations(connections); err != nil {
 					return nil, err
 				}
 				if err := runtime.ConfigureAliasesOperations(aliases); err != nil {
@@ -982,6 +987,7 @@ func Module(
 		sessionturnapp.Module,
 		hookfx.Module,
 		controlapp.Module,
+		managedTransportModule,
 		deliveryfx.Module,
 		startupnotifyapp.Module,
 		startupnotifyfx.Module,
@@ -1369,4 +1375,11 @@ func validateWebhookRawConfig(cfg WebhooksConfig) error {
 		}
 	}
 	return nil
+}
+
+func newSessionMemoryScopeResolver(contributions []sessionmemoryapp.ScopeClassifierContribution, provider baldastate.Provider) sessionmemoryapp.ScopeResolver {
+	return sessionmemoryapp.NewScopeResolverFromContributions(contributions).WithOrigins(func(ctx context.Context, channel string) (string, bool, error) {
+		set, err := provider.Integrations().Destinations(ctx, channel)
+		return set.OriginID, set.Imported || len(set.Connections) > 0, err
+	})
 }

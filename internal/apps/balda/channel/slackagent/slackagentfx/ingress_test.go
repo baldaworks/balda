@@ -454,7 +454,7 @@ func setPrivateField[T any](t *testing.T, target any, name string, value T) {
 type restoreStoreStub struct{}
 
 func (restoreStoreStub) Upsert(context.Context, state.SessionRecord) error { return nil }
-func (restoreStoreStub) GetByAddress(context.Context, string, string) (state.SessionRecord, bool, error) {
+func (restoreStoreStub) GetByAddress(context.Context, string, string, string) (state.SessionRecord, bool, error) {
 	return state.SessionRecord{}, false, nil
 }
 func (restoreStoreStub) GetBySessionID(context.Context, string) (state.SessionRecord, bool, error) {

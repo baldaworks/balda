@@ -139,6 +139,9 @@ func (s *Server) HandleQuestionCallback(ctx context.Context, event *events.Callb
 		return nil
 	}
 	callback, ok := s.channel.CallbackContextFromEvent(event)
+	if callback.filtered {
+		return nil
+	}
 	if !ok {
 		if event != nil && event.CallbackQuery != nil {
 			_ = s.channel.AnswerQuestionCallback(ctx, event.CallbackQuery.Id, "This choice is no longer available.", true)
@@ -172,40 +175,11 @@ func (s *Server) GetBotIdentity() (int64, string) {
 }
 
 func (s *Server) initializeBotUsername(ctx context.Context) error {
-	if s.tgClient == nil {
-		return fmt.Errorf("telegram client is required")
-	}
-
-	meResp, err := s.tgClient.GetMeWithResponse(ctx)
+	me, err := VerifyBot(ctx, s.tgClient)
 	if err != nil {
-		return fmt.Errorf("getMe: %w", safeTelegramError(err))
+		return err
 	}
-	if meResp == nil {
-		return fmt.Errorf("getMe response is nil")
-	}
-	if meResp.JSON200 == nil {
-		if meResp.JSON401 != nil {
-			return fmt.Errorf("getMe unauthorized: %s", redaction.Secrets(meResp.JSON401.Description))
-		}
-		if meResp.JSON400 != nil {
-			return fmt.Errorf("getMe bad request: %s", redaction.Secrets(meResp.JSON400.Description))
-		}
-		return fmt.Errorf("getMe response missing result (status %s)", redaction.Secrets(meResp.Status()))
-	}
-
-	botUserID := meResp.JSON200.Result.Id
-	if botUserID == 0 {
-		return fmt.Errorf("getMe returned empty bot id")
-	}
-
-	username := ""
-	if meResp.JSON200.Result.Username != nil {
-		username = strings.TrimSpace(*meResp.JSON200.Result.Username)
-	}
-	if username == "" {
-		return fmt.Errorf("getMe returned empty username for bot id %d", botUserID)
-	}
-
+	botUserID, username := me.ID, me.Username
 	s.mu.Lock()
 	s.botUserID = botUserID
 	s.botUsername = username
@@ -216,3 +190,48 @@ func (s *Server) initializeBotUsername(ctx context.Context) error {
 }
 
 var _ Handler = (*Server)(nil)
+
+// BotIdentity contains the stable account ID and the current public name.
+type BotIdentity struct {
+	ID       int64
+	Username string
+}
+
+// VerifyBot is a read-only getMe check. It never registers a receiver.
+func VerifyBot(ctx context.Context, api client.ClientWithResponsesInterface) (BotIdentity, error) {
+	if api == nil {
+		return BotIdentity{}, fmt.Errorf("telegram client is required")
+	}
+
+	meResp, err := api.GetMeWithResponse(ctx)
+	if err != nil {
+		return BotIdentity{}, fmt.Errorf("getMe: %w", safeTelegramError(err))
+	}
+	if meResp == nil {
+		return BotIdentity{}, fmt.Errorf("getMe response is nil")
+	}
+	if meResp.JSON200 == nil || !bool(meResp.JSON200.Ok) {
+		if meResp.JSON401 != nil {
+			return BotIdentity{}, fmt.Errorf("getMe unauthorized: %s", redaction.Secrets(meResp.JSON401.Description))
+		}
+		if meResp.JSON400 != nil {
+			return BotIdentity{}, fmt.Errorf("getMe bad request: %s", redaction.Secrets(meResp.JSON400.Description))
+		}
+		return BotIdentity{}, fmt.Errorf("getMe response missing result (status %s)", redaction.Secrets(meResp.Status()))
+	}
+
+	botUserID := meResp.JSON200.Result.Id
+	if botUserID <= 0 {
+		return BotIdentity{}, fmt.Errorf("getMe returned empty bot id")
+	}
+
+	username := ""
+	if meResp.JSON200.Result.Username != nil {
+		username = strings.TrimSpace(*meResp.JSON200.Result.Username)
+	}
+	if username == "" {
+		return BotIdentity{}, fmt.Errorf("getMe returned empty username for bot id %d", botUserID)
+	}
+
+	return BotIdentity{ID: botUserID, Username: username}, nil
+}

@@ -128,9 +128,11 @@ type Provider interface {
 	SessionMemoryIngressOutbox() SessionMemoryIngressOutboxStore
 	Jobs() JobStore
 	PollingOffsetStore() PollingOffsetStore
+	IntegrationPollingOffsetStore(id string) PollingOffsetStore
 	Collaborators() CollaboratorStore
 	Plugins() PluginStore
 	MCP() MCPStore
+	Integrations() IntegrationStore
 	ProviderManagement() providers.Store
 	Users() usercmd.Store
 	Close() error
@@ -282,6 +284,7 @@ type CollaboratorStore interface {
 
 // SessionRecord persists balda session metadata for lazy restore.
 type SessionRecord struct {
+	IntegrationID string `json:",omitempty"`
 	// ArchiveID pins this live runtime to its historical lifetime.
 	ArchiveID    string
 	SessionID    string
@@ -415,7 +418,7 @@ type RuntimeOperationStore interface {
 // SessionStore persists balda session metadata.
 type SessionStore interface {
 	Upsert(ctx context.Context, record SessionRecord) error
-	GetByAddress(ctx context.Context, channelType, addressKey string) (SessionRecord, bool, error)
+	GetByAddress(ctx context.Context, integrationID, channelType, addressKey string) (SessionRecord, bool, error)
 	GetBySessionID(ctx context.Context, sessionID string) (SessionRecord, bool, error)
 	DeleteBySessionID(ctx context.Context, sessionID string) error
 	List(ctx context.Context) ([]SessionRecord, error)
@@ -423,37 +426,39 @@ type SessionStore interface {
 
 // ScheduledJobRecord persists recurring job metadata and optional report targeting.
 type ScheduledJobRecord struct {
-	JobID               string
-	Source              string
-	Enabled             bool
-	Deleted             bool
-	KeepSession         bool
-	DefinitionVersion   uint64
-	TargetKind          string
-	TargetKey           string
-	ReportToTargetKind  string
-	ReportToTargetKey   string
-	SessionID           string
-	ChannelType         string
-	AddressKey          string
-	AddressJSON         string
-	ReportToEnabled     bool
-	ReportToSessionID   string
-	ReportToChannelType string
-	ReportToAddressKey  string
-	ReportToAddressJSON string
-	Content             string
-	ScheduleSpec        string
-	Timezone            string
-	Status              string
-	MaxRetries          int
-	RetryCount          int
-	LastDispatchKey     string
-	NextRunAt           time.Time
-	LastRunAt           time.Time
-	LastError           string
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	IntegrationID         string `json:",omitempty"`
+	ReportToIntegrationID string `json:",omitempty"`
+	JobID                 string
+	Source                string
+	Enabled               bool
+	Deleted               bool
+	KeepSession           bool
+	DefinitionVersion     uint64
+	TargetKind            string
+	TargetKey             string
+	ReportToTargetKind    string
+	ReportToTargetKey     string
+	SessionID             string
+	ChannelType           string
+	AddressKey            string
+	AddressJSON           string
+	ReportToEnabled       bool
+	ReportToSessionID     string
+	ReportToChannelType   string
+	ReportToAddressKey    string
+	ReportToAddressJSON   string
+	Content               string
+	ScheduleSpec          string
+	Timezone              string
+	Status                string
+	MaxRetries            int
+	RetryCount            int
+	LastDispatchKey       string
+	NextRunAt             time.Time
+	LastRunAt             time.Time
+	LastError             string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
 }
 
 // ScheduledJobStore persists scheduler jobs bound to canonical locators.
@@ -748,7 +753,7 @@ type ChatArchiveStore interface {
 	Begin(ctx context.Context, intent chatarchivecmd.Intent) (chatarchivecmd.Intent, error)
 	Activate(ctx context.Context, token string, live *SessionRecord) (chatarchivecmd.Session, error)
 	Complete(ctx context.Context, token, outcome string) error
-	Pending(ctx context.Context, channel, address string) (chatarchivecmd.Intent, error)
+	Pending(ctx context.Context, integrationID, channel, address string) (chatarchivecmd.Intent, error)
 	Get(ctx context.Context, id string) (chatarchivecmd.Session, error)
 	List(ctx context.Context, filter chatarchivecmd.Filter) ([]chatarchivecmd.Session, error)
 	Record(ctx context.Context, message chatarchivecmd.Message) (chatarchivecmd.Message, error)

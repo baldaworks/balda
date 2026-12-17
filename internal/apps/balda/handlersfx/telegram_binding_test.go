@@ -107,7 +107,7 @@ func TestTelegramBackofficeInvitations(t *testing.T) {
 				if len(commands.requests) != 0 || strings.Contains(fmt.Sprintf("%+v", delivery.commands), i.Payload) {
 					t.Fatal("raw invitation crossed durable command/delivery boundary")
 				}
-				if allowed, err := inbound.accessCollaboratorScope(t.Context(), 101); err != nil || !allowed {
+				if allowed, err := inbound.accessCollaboratorScope(t.Context(), 101, telegramref.NewLocator(101, 0)); err != nil || !allowed {
 					t.Fatalf("bound account authorization = %t, %v", allowed, err)
 				}
 			})

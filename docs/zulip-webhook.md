@@ -9,7 +9,7 @@ endpoint, and Balda replies via the Zulip REST API.
 ```
 User → Zulip stream/topic or DM
            ↓  outgoing webhook POST
-       Shared Balda HTTP endpoint (<base_path>/gateway/zulip/webhook)
+       Shared Balda HTTP endpoint (<base_path>/gateway/zulip/{id})
            ↓  process message
        Zulip REST API (POST /api/v1/messages)
            ↓
@@ -32,8 +32,8 @@ Open **Settings → Bots** and click **Add a new bot**. Choose:
 - **Bot type**: Outgoing webhook
 - **Full name**: any name (e.g. `Balda`)
 - **Bot email**: becomes the bot's email address
-- **Endpoint URL**: `<balda.http.base_url><balda.http.base_path>/gateway/zulip/webhook`
-  (for example, `https://assistant.example.com/balda/gateway/zulip/webhook`)
+- **Endpoint URL**: `<balda.http.base_url><balda.http.base_path>/gateway/zulip/{id}`
+  (for example, `https://assistant.example.com/balda/gateway/zulip/{id}`)
 
 After creation, copy two values:
 - **API key** — used by Balda to send messages back via the Zulip REST API
@@ -42,48 +42,16 @@ After creation, copy two values:
 
 ### 2. Configure Balda
 
-In your `.env` (recommended) or `config.yaml`:
+Open **Administration → Integrations → Add integration → Zulip**. Enter
+the server URL, bot email, API key and webhook token. Save and set the
+outgoing webhook URL in Zulip to the exact callback from the detail page.
+`{id}` is assigned at creation. If the bot setup needs a URL first, reserve
+a temporary path on your own gateway until the final URL is available.
 
-```env
-BALDA_ZULIP_BOT_EMAIL=my-bot@zulip.example.com
-BALDA_ZULIP_API_KEY=<api-key from step 1>
-BALDA_ZULIP_SERVER_URL=https://zulip.example.com
-BALDA_ZULIP_WEBHOOK_TOKEN=<token from step 1>
-BALDA_ZULIP_WEBHOOK_ENABLED=true
-```
+### 3. Connect a user
 
-`BALDA_ZULIP_SERVER_URL` must be an absolute `http://` or `https://` URL.
-
-Or in `config.yaml`:
-
-```yaml
-balda:
-  http:
-    listen_addr: "127.0.0.1:8095"
-    base_url: "https://assistant.example.com"
-    base_path: "/balda"
-  zulip:
-    bot_email: "my-bot@zulip.example.com"
-    api_key: "<api-key>"
-    server_url: "https://zulip.example.com"
-    webhook_token: "<token>"
-    webhook:
-      enabled: true
-```
-
-### 3. Authenticate as owner
-
-Send a direct message to the bot in Zulip:
-
-```
-/start owner=<owner_token>
-```
-
-The `owner_token` is printed by `balda init` or logged at startup.
-
-To connect Zulip to an owner that was already registered in another channel,
-send the generated `balda_...` channel token in a DM, or send
-`/start <balda_token>`.
+In **Access**, open the user's page, generate an invitation for this
+Zulip instance and follow the displayed instructions in its direct chat.
 
 On later process starts, an enabled Zulip integration sends the readiness
 message to the confirmed `superuser` Zulip DM together with readiness messages
@@ -135,12 +103,12 @@ be deleted.
 ## Network Access
 
 Balda uses one shared HTTP listener at `balda.http.listen_addr` for Zulip,
-other enabled callbacks, generic webhooks, and Backoffice. Its default bind is
+other enabled callbacks, generic webhooks and the Core API. Its default bind is
 `127.0.0.1:8095`. Make the public callback URL reachable from Zulip, for
 example by forwarding it through a TLS-terminating reverse proxy to the shared
 listener. The callback path is always
-`<balda.http.base_path>/gateway/zulip/webhook`; with an empty base path it is
-`/gateway/zulip/webhook`. The old `balda.zulip.webhook.listen_addr` and
+`<balda.http.base_path>/gateway/zulip/{id}`; with an empty base path it is
+`/gateway/zulip/{id}`. The old `balda.zulip.webhook.listen_addr` and
 `balda.zulip.webhook.path` settings do not change the shared bind or route.
 
 ## Differences from Telegram
@@ -156,15 +124,13 @@ listener. The callback path is always
 
 ## Troubleshooting
 
-- **`zulip webhook disabled; skipping server start`**: set
-  `balda.zulip.webhook.enabled=true` or `BALDA_ZULIP_WEBHOOK_ENABLED=true`.
-- **Webhook token mismatch**: verify `balda.zulip.webhook_token` matches the
-  token shown in the Zulip bot's outgoing webhook settings.
+- **Disabled**. Enable this connection in Backoffice.
+- **Webhook token mismatch**. Update the webhook token on this connection
+  to match the bot's settings in Zulip.
 - **Webhook returns 405 Method Not Allowed**: Zulip must send `POST` requests
   to the canonical callback path. Balda replies with `Allow: POST` for other
   methods so proxies and probes can diagnose the mismatch.
-- **401 Unauthorized from Zulip API**: check `balda.zulip.bot_email` and
-  `balda.zulip.api_key`.
+- **401 Unauthorized from Zulip API**: check the bot email and API key in Backoffice.
 - **Bot not responding**: ensure Zulip can reach the public callback URL and
   that its proxy forwards to `balda.http.listen_addr`; check firewall and NAT
   rules.

@@ -70,20 +70,3 @@ func appendEndpoint(endpoints []projection.CapabilityEndpoint, label, value stri
 	}
 	return append(endpoints, projection.CapabilityEndpoint{Label: label, URL: value})
 }
-
-func configuredBindingChannels(cfg BaldaConfig) []string {
-	var channels []string
-	if cfg.Telegram.Enabled {
-		channels = append(channels, "telegram")
-	}
-	if cfg.Slack.Agent.Enabled {
-		channels = append(channels, "slackagent")
-	}
-	if cfg.Zulip.Webhook.Enabled {
-		channels = append(channels, "zulip")
-	}
-	if cfg.Mattermost.Enabled {
-		channels = append(channels, "mattermost")
-	}
-	return channels
-}

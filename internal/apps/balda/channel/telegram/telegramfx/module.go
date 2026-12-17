@@ -26,10 +26,9 @@ var Module = fx.Module(
 			fx.ResultTags(`group:"balda_session_memory_scope_classifier"`),
 		),
 		fx.Annotate(
-			func(enabled bool) commandcmd.Advertisement {
-				return commandcmd.Advertisement{Transport: telegram.ChannelType, Enabled: enabled, Names: telegram.SupportedCommands()}
+			func() commandcmd.Advertisement {
+				return commandcmd.Advertisement{Transport: telegram.ChannelType, Enabled: true, Names: telegram.SupportedCommands()}
 			},
-			fx.ParamTags(`name:"balda_telegram_enabled"`),
 			fx.ResultTags(`group:"balda_command_advertisements"`),
 		),
 		telegram.NewServer,

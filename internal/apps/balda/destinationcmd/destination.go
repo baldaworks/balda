@@ -13,8 +13,9 @@ const (
 
 // Target names a destination without resolving it.
 type Target struct {
-	Target string
-	Key    string
+	IntegrationID string `json:",omitempty"`
+	Target        string
+	Key           string
 }
 
 // Resolved is the selected concrete locator and optional principal.

@@ -156,3 +156,13 @@ func provenanceInt64(provenance, key string) (int64, bool, error) {
 	}
 	return 0, false, nil
 }
+
+// Resolvers are bound to the verified account for this activation only.
+func Telegram() startupnotifyapp.ResolverBinding { return newTelegramResolverBinding(true) }
+func Zulip() startupnotifyapp.ResolverBinding    { return newZulipResolverBinding(true) }
+func Slack(c *slackagent.Client) startupnotifyapp.ResolverBinding {
+	return newSlackResolverBinding(slackagent.Config{Enabled: true}, c)
+}
+func Mattermost(c *mattermost.Client) startupnotifyapp.ResolverBinding {
+	return newMattermostResolverBinding(c, true, c.UserID())
+}

@@ -436,6 +436,17 @@ func TestCoreAccessAdministration(t *testing.T) {
 	require.NoError(t, json.Unmarshal(body, &details))
 	require.Len(t, details.Channels, 1)
 	require.Len(t, details.Channels[0].Pending, 1)
+	// Instance discovery must reflect live changes after CoreHandler is built.
+	live := usercmd.BindingIntegration{ChannelType: "telegram", IntegrationID: "999263c9-9b22-410b-b02c-b66159780d50", Key: "999"}
+	require.NoError(t, channels.Register(usercmd.BindingChannel{Integration: live, BotUsername: "added_bot"}))
+	var refreshed coreapi.AccessUserDetails
+	require.NoError(t, json.Unmarshal(request(http.MethodGet, path, admin, nil, http.StatusOK), &refreshed))
+	require.Len(t, refreshed.Channels, 2)
+	require.Equal(t, live.IntegrationID, refreshed.Channels[1].Channel)
+	require.Empty(t, refreshed.Channels[1].Pending)
+	request(http.MethodPost, invitePath, admin, req, http.StatusNotFound)
+	channels.Unregister(live)
+
 	pending := details.Channels[0].Pending[0]
 	cancel := coreapi.CancelAccessInvitationRequest{Version: pending.Version, Confirm: true}
 	request(http.MethodDelete, invitePath+"/"+pending.ID, client, cancel, http.StatusNoContent)

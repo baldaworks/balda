@@ -3,6 +3,7 @@
 package state
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"io/fs"
@@ -48,7 +49,7 @@ func auditCompatibilityMigrations(t *testing.T, base fs.FS, version int64) fs.FS
 	return files
 }
 
-func checkAuditCompatibility(t *testing.T, db *sql.DB, migrations *goose.Provider, floor int64, store *sqlUserStore) {
+func checkAuditCompatibility(t *testing.T, db *sql.DB, migrations *goose.Provider, floor int64, store *sqlUserStore, upgrade func(context.Context, *sql.DB) error) {
 	t.Helper()
 	if _, err := migrations.UpTo(t.Context(), floor); err != nil {
 		t.Fatal(err)
@@ -127,9 +128,11 @@ func checkAuditCompatibility(t *testing.T, db *sql.DB, migrations *goose.Provide
 	if err != nil || !found || bcrypt.CompareHashAndPassword([]byte(secret.PasswordHash), password) != nil {
 		t.Fatal("credential unusable after Down")
 	}
-	access, found, err := store.GetSessionByAccessSelector(t.Context(), family.Access.Selector)
-	if err != nil || !found || access.Family.ID != family.ID || access.Family.MFAFactorID != "factor" {
-		t.Fatalf("retained browser authority=%v,%t,%v", access, found, err)
+	// At the historical floor the user bindings predate integration IDs.
+	// Check the family here and the full joined user after normal startup migrations.
+	retained, found, err := store.loadSessionFamily(t.Context(), db, "access_selector = ?", family.Access.Selector)
+	if err != nil || !found || retained.ID != family.ID || retained.MFAFactorID != "factor" {
+		t.Fatalf("browser family at compatibility floor: found=%t err=%v", found, err)
 	}
 	audit, err := store.ListAuditEvents(t.Context(), usercmd.PageRequest{Limit: 20})
 	if err != nil || len(audit.Events) != 3 {
@@ -164,6 +167,13 @@ func checkAuditCompatibility(t *testing.T, db *sql.DB, migrations *goose.Provide
 	}
 	if _, err := migrations.Down(t.Context()); err != nil {
 		t.Fatal(err)
+	}
+	if err := upgrade(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	access, found, err := store.GetSessionByAccessSelector(t.Context(), family.Access.Selector)
+	if err != nil || !found || access.Family.ID != family.ID || access.Family.MFAFactorID != "factor" {
+		t.Fatalf("retained browser authority after upgrade: found=%t err=%v", found, err)
 	}
 	t.Logf("audit compatibility %d -> %d -> %d preserved %d populated security/product tables", floor+1, floor, floor+1, len(tables))
 }

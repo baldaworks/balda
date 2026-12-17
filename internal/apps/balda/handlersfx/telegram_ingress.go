@@ -142,15 +142,16 @@ func (h *telegramInboundHandler) OnBotStarted(ctx context.Context, botUserID int
 	return nil
 }
 
-func (h *telegramInboundHandler) ActivateOwner(ctx context.Context, ownerID, chatID int64) error {
+func (h *telegramInboundHandler) ActivateOwner(ctx context.Context, ownerID int64, locator deliverycmd.Locator) error {
 	if ownerID == 0 {
 		return fmt.Errorf("telegram owner id is required")
 	}
-	if chatID == 0 {
+	address, ok, err := telegramref.DecodeLocator(locator)
+	if err != nil || !ok || address.ChatID == 0 {
 		return fmt.Errorf("telegram owner chat id is required")
 	}
-	h.setOwner(ownerID, chatID)
-	_, err := h.bootstrapOwnerSession(ctx, ownerID, chatID)
+	h.setOwner(ownerID, address.ChatID)
+	_, err = h.bootstrapOwnerSession(ctx, ownerID, locator)
 	return err
 }
 
@@ -158,7 +159,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 	if authpayload.Contains(messageCtx.Text) {
 		if h.bindings != nil && h.bindingChannels != nil && messageCtx.IsDM {
 			payload, exact := authpayload.Parse(messageCtx.Text)
-			info, available := h.bindingChannels.Get("telegram")
+			info, available := h.bindingChannels.Get(telegramBindingSelector(messageCtx.Locator))
 			if exact && available && info.Integration.Key != "" {
 				_, err := h.bindings.Consume(ctx, usercmd.BindingProof{Payload: payload, Integration: info.Integration, Principal: strconv.FormatInt(messageCtx.UserID, 10), Direct: messageCtx.IsDM, Locator: messageCtx.Locator, DisplayName: messageCtx.FirstName, ProviderUsername: messageCtx.Username, ProviderFirstName: messageCtx.FirstName, Provenance: "chat_id=" + strconv.FormatInt(messageCtx.ChatID, 10)})
 				reply := "Account connected. Refresh bindings in Backoffice."
@@ -166,7 +167,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 					reply = "Could not connect this account. Check or replace the invitation in Backoffice."
 				}
 				if err == nil {
-					h.activateBoundPrimary(ctx, messageCtx.UserID, messageCtx.ChatID)
+					h.activateBoundPrimary(ctx, messageCtx.UserID, messageCtx.Locator)
 				}
 				return sendPlain(ctx, h.actorDispatcher, serverActorAddress, messageCtx.Locator, reply)
 			}
@@ -181,7 +182,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 			Msg("ignored inbound telegram message")
 		return nil
 	}
-	allowed, err := h.accessCollaboratorScope(ctx, messageCtx.UserID)
+	allowed, err := h.accessCollaboratorScope(ctx, messageCtx.UserID, messageCtx.Locator)
 	if err != nil {
 		return err
 	}
@@ -189,7 +190,7 @@ func (h *telegramInboundHandler) HandleMessage(ctx context.Context, messageCtx b
 		return nil
 	}
 	if h.bindings != nil && messageCtx.IsDM && messageCtx.TopicID == 0 && ownerID == 0 {
-		h.activateBoundPrimary(ctx, messageCtx.UserID, messageCtx.ChatID)
+		h.activateBoundPrimary(ctx, messageCtx.UserID, messageCtx.Locator)
 	}
 	if err := h.telegramProfiles.Refresh(ctx, messageCtx.UserID, messageCtx.Username, messageCtx.FirstName); err != nil {
 		h.logger.Warn().Err(err).Int64("user_id", messageCtx.UserID).Msg("failed to refresh telegram binding profile")
@@ -263,17 +264,21 @@ func (h *telegramInboundHandler) HandleCallback(ctx context.Context, callback ba
 	if h.questionService == nil || h.ownerStore == nil || h.collaboratorStore == nil {
 		return h.channel.AnswerQuestionCallback(ctx, callback.CallbackQueryID, "This request is unavailable.", true)
 	}
-	if !h.canAccessCollaboratorScope(ctx, callback.UserID) {
+	if !h.canAccessCollaboratorScope(ctx, callback.UserID, callback.Locator) {
 		return h.channel.AnswerQuestionCallback(ctx, callback.CallbackQueryID, "You cannot answer this request.", true)
 	}
 	receivedAt := time.Now()
 	if h.now != nil {
 		receivedAt = h.now()
 	}
+	locator, err := h.sessionManager.ResolveLocator(ctx, callback.Locator)
+	if err != nil {
+		return err
+	}
 	result, err := h.questionService.ResolveSelectionDetailed(ctx, questioncmd.InboundSelection{
 		Provider:          string(deliverycmd.ChannelTypeTelegram),
-		SessionID:         callback.Locator.SessionID,
-		ConversationKey:   callback.Locator.AddressKey,
+		SessionID:         locator.SessionID,
+		ConversationKey:   locator.ScopedKey(locator.AddressKey),
 		QuestionID:        callback.QuestionID,
 		ProviderMessageID: callback.ProviderMessageID,
 		User:              questioncmd.UserRef{UserID: telegramref.UserID(callback.UserID)},
@@ -352,11 +357,15 @@ func (h *telegramInboundHandler) handleQuestionReply(ctx context.Context, messag
 	if h.now != nil {
 		receivedAt = h.now()
 	}
+	input := baldatelegram.NormalizeInbound(messageCtx, messageCtx.Text, receivedAt).OriginalInput
+	if input != nil {
+		input.Location.IntegrationID = messageCtx.Locator.IntegrationID
+	}
 	result, err := h.questionService.ResolveReplyDetailed(ctx, questioncmd.InboundReply{
-		OriginalInput:    baldatelegram.NormalizeInbound(messageCtx, messageCtx.Text, receivedAt).OriginalInput,
+		OriginalInput:    input,
 		Provider:         "telegram",
 		SessionID:        messageCtx.Locator.SessionID,
-		ConversationKey:  messageCtx.Locator.AddressKey,
+		ConversationKey:  messageCtx.Locator.ScopedKey(messageCtx.Locator.AddressKey),
 		ReplyToMessageID: strconv.Itoa(messageCtx.ReplyToMessageID),
 		MessageID:        strconv.Itoa(messageCtx.MessageID),
 		User:             questioncmd.UserRef{UserID: telegramref.UserID(messageCtx.UserID)},
@@ -379,12 +388,16 @@ func (h *telegramInboundHandler) handleQuestionReply(ctx context.Context, messag
 	return true, nil
 }
 
-func (h *telegramInboundHandler) canAccessCollaboratorScope(ctx context.Context, userID int64) bool {
-	allowed, err := h.accessCollaboratorScope(ctx, userID)
+func (h *telegramInboundHandler) canAccessCollaboratorScope(ctx context.Context, userID int64, locator deliverycmd.Locator) bool {
+	allowed, err := h.accessCollaboratorScope(ctx, userID, locator)
 	return err == nil && allowed
 }
 
-func (h *telegramInboundHandler) accessCollaboratorScope(ctx context.Context, userID int64) (bool, error) {
+func (h *telegramInboundHandler) accessCollaboratorScope(ctx context.Context, userID int64, locator deliverycmd.Locator) (bool, error) {
+	if locator.IntegrationID != "" {
+		access, err := h.ownerStore.AccessForIntegration(ctx, locator, strconv.FormatInt(userID, 10))
+		return access.Owner || access.Collaborator, err
+	}
 	if h.ownerStore != nil && h.ownerStore.IsOwner(userID) {
 		return true, nil
 	}
@@ -420,7 +433,7 @@ func (h *telegramInboundHandler) authorizeTelegramInbound(ctx context.Context, i
 	if err != nil {
 		return ingressapp.Authorization{Reason: ingressapp.ReasonUnauthorized}, nil
 	}
-	allowed, err := h.accessCollaboratorScope(ctx, userID)
+	allowed, err := h.accessCollaboratorScope(ctx, userID, deliverycmd.Locator{IntegrationID: inbound.IntegrationID, ChannelType: inbound.ChannelType})
 	if err != nil {
 		return ingressapp.Authorization{}, err
 	}
@@ -441,15 +454,18 @@ func (h *telegramInboundHandler) dispatchTelegramInbound(ctx context.Context, en
 	return receipt, err
 }
 
-func (h *telegramInboundHandler) bootstrapOwnerSession(ctx context.Context, ownerID, chatID int64) (telegramOwnerBootstrap, error) {
-	if ownerID == 0 || chatID == 0 {
+func (h *telegramInboundHandler) bootstrapOwnerSession(ctx context.Context, ownerID int64, locator deliverycmd.Locator) (telegramOwnerBootstrap, error) {
+	if ownerID == 0 || locator.AddressKey == "" {
 		return telegramOwnerBootstrap{}, fmt.Errorf("telegram owner binding is required")
 	}
 	h.bootstrapMu.Lock()
 	defer h.bootstrapMu.Unlock()
-	locator := baldatelegram.NewLocator(chatID, 0)
 	if h.sessionManager == nil {
 		return telegramOwnerBootstrap{}, actorlayer.TransientError(fmt.Errorf("session manager is unavailable"))
+	}
+	locator, err := h.sessionManager.ResolveLocator(ctx, locator)
+	if err != nil {
+		return telegramOwnerBootstrap{}, err
 	}
 	existing, _ := h.sessionManager.GetSession(locator)
 	topic, err := h.sessionManager.EnsureSession(ctx, baldasession.SessionContext{

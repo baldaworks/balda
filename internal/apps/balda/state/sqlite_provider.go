@@ -187,7 +187,7 @@ func NewSQLiteProvider(ctx context.Context, path string) (Provider, error) {
 		turnStatus:     &sqlTurnStatusStore{db: db, bind: func(query string) string { return query }},
 		runtime:        &sqliteJobStore{db: db},
 		ingress:        &sqliteSessionMemoryIngressOutboxStore{db: db},
-		offset:         &sqliteOffsetStore{db: db},
+		offset:         &sqliteOffsetStore{db: db, key: defaultBaldaBotOffsetKey},
 		plugins:        &sqlitePluginStore{db: db},
 		users:          newSQLiteUserStore(db),
 		mcp:            &sqlMCPStore{users: newSQLiteUserStore(db)},
@@ -265,11 +265,20 @@ func (p *sqliteProvider) PollingOffsetStore() PollingOffsetStore {
 	return p.offset
 }
 
+// IntegrationPollingOffsetStore retains an independent cursor across mode changes.
+func (p *sqliteProvider) IntegrationPollingOffsetStore(id string) PollingOffsetStore {
+	return &sqliteOffsetStore{db: p.offset.db, key: "integration:" + id}
+}
+
 func (p *sqliteProvider) Collaborators() CollaboratorStore {
 	return p
 }
 
 func (p *sqliteProvider) Plugins() PluginStore { return p.plugins }
+
+func (p *sqliteProvider) Integrations() IntegrationStore {
+	return &sqlIntegrationStore{users: newSQLiteUserStore(p.db)}
+}
 
 func (p *sqliteProvider) ProviderManagement() providers.Store { return p.providers }
 

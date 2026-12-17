@@ -18,7 +18,7 @@ func backofficeCommand() *cobra.Command {
 }
 
 func openBackofficeMaintenance(command *cobra.Command) (*backoffice.Runtime, error) {
-	prepared, err := loadBaldaCommandConfig(false)
+	prepared, err := loadBaldaCommandConfig()
 	if err != nil {
 		return nil, err
 	}

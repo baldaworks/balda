@@ -130,7 +130,7 @@ func ValidateUser(user usercmd.User) error {
 			return fmt.Errorf("%w: binding owner does not match user", usercmd.ErrInvalid)
 		}
 	}
-	seen := make(map[string]bool, len(user.Bindings))
+	seen := make(map[[3]string]bool, len(user.Bindings))
 	for _, binding := range user.Bindings {
 		if err := validateBinding(binding); err != nil {
 			return err
@@ -138,7 +138,7 @@ func ValidateUser(user usercmd.User) error {
 		if binding.UserID != user.ID {
 			return fmt.Errorf("%w: binding owner does not match user", usercmd.ErrInvalid)
 		}
-		key := binding.ChannelType + ":" + binding.Principal
+		key := [3]string{binding.IntegrationID, binding.ChannelType, binding.Principal}
 		if seen[key] {
 			return fmt.Errorf("%w: duplicate binding", usercmd.ErrInvalid)
 		}

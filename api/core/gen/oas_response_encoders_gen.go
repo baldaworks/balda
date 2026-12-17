@@ -319,6 +319,68 @@ func encodeChangeSkillResponse(response ChangeSkillRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeCheckIntegrationResponse(response CheckIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CheckIntegrationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *CheckIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CheckIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CheckIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CheckIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CheckIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckIntegrationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *AccessUser:
@@ -408,6 +470,18 @@ func encodeCreateAliasResponse(response CreateAliasRes, w http.ResponseWriter, s
 
 		return nil
 
+	case *IntegrationProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
 	case *CreateAliasServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
@@ -457,6 +531,75 @@ func encodeCreateHookResponse(response CreateHookRes, w http.ResponseWriter, spa
 		return nil
 
 	case *CreateHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeCreateIntegrationResponse(response CreateIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Integration:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CreateIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateIntegrationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -723,6 +866,18 @@ func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWri
 
 		return nil
 
+	case *IntegrationProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
 	case *CreateScheduleServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
@@ -860,6 +1015,68 @@ func encodeDeleteHookResponse(response DeleteHookRes, w http.ResponseWriter, spa
 		return nil
 
 	case *DeleteHookServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteIntegrationResponse(response DeleteIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteIntegrationNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DeleteIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DeleteIntegrationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -1690,6 +1907,75 @@ func encodeGetInstalledPluginResponse(response GetInstalledPluginRes, w http.Res
 		return nil
 
 	case *GetInstalledPluginServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetIntegrationResponse(response GetIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Integration:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetIntegrationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -2677,6 +2963,75 @@ func encodeListInstalledPluginsResponse(response ListInstalledPluginsRes, w http
 	}
 }
 
+func encodeListIntegrationsResponse(response ListIntegrationsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *IntegrationPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListIntegrationsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListIntegrationsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListIntegrationsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListIntegrationsNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ListIntegrationsConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListIntegrationsUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListIntegrationsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListMCPConnectionsResponse(response ListMCPConnectionsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPConnectionPage:
@@ -3603,7 +3958,88 @@ func encodeRetargetAliasResponse(response RetargetAliasRes, w http.ResponseWrite
 
 		return nil
 
+	case *IntegrationProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
 	case *RetargetAliasServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeRetryIntegrationResponse(response RetryIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Integration:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RetryIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *RetryIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *RetryIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *RetryIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *RetryIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RetryIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *RetryIntegrationServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -4144,6 +4580,75 @@ func encodeSelectWebhookResponse(response SelectWebhookRes, w http.ResponseWrite
 	}
 }
 
+func encodeSetIntegrationEnabledResponse(response SetIntegrationEnabledRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Integration:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SetIntegrationEnabledBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SetIntegrationEnabledUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SetIntegrationEnabledForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SetIntegrationEnabledNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SetIntegrationEnabledConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SetIntegrationEnabledUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SetIntegrationEnabledServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeSetScheduleEnabledResponse(response SetScheduleEnabledRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -4392,6 +4897,75 @@ func encodeUpdateHookResponse(response UpdateHookRes, w http.ResponseWriter, spa
 	}
 }
 
+func encodeUpdateIntegrationResponse(response UpdateIntegrationRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *Integration:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateIntegrationBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateIntegrationUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateIntegrationForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateIntegrationNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateIntegrationConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateIntegrationUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateIntegrationServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeUpdateMCPConnectionResponse(response UpdateMCPConnectionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPConnectionResult:
@@ -4545,6 +5119,18 @@ func encodeUpdateScheduleResponse(response UpdateScheduleRes, w http.ResponseWri
 
 	case *UpdateScheduleConflict:
 		w.WriteHeader(409)
+
+		return nil
+
+	case *IntegrationProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
 
 		return nil
 

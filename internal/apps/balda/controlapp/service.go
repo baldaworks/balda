@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
 	"github.com/baldaworks/balda/internal/apps/balda/controlcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
@@ -14,6 +13,7 @@ import (
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
+	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 )
 
@@ -204,17 +204,18 @@ func (s *Service) ScheduleWait(ctx context.Context, payload controlcmd.Payload) 
 	}
 	now := time.Now().UTC()
 	record := baldastate.ScheduledJobRecord{
-		JobID:        waitID,
-		SessionID:    strings.TrimSpace(payload.Locator.SessionID),
-		ChannelType:  strings.TrimSpace(payload.Locator.ChannelType),
-		AddressKey:   strings.TrimSpace(payload.Locator.AddressKey),
-		AddressJSON:  strings.TrimSpace(payload.Locator.AddressJSON),
-		Content:      content,
-		ScheduleSpec: "@once",
-		Timezone:     "UTC",
-		Status:       baldastate.ScheduledJobStatusActive,
-		MaxRetries:   0,
-		NextRunAt:    now.Add(time.Duration(delaySeconds) * time.Second),
+		IntegrationID: payload.Locator.IntegrationID,
+		JobID:         waitID,
+		SessionID:     strings.TrimSpace(payload.Locator.SessionID),
+		ChannelType:   strings.TrimSpace(payload.Locator.ChannelType),
+		AddressKey:    strings.TrimSpace(payload.Locator.AddressKey),
+		AddressJSON:   strings.TrimSpace(payload.Locator.AddressJSON),
+		Content:       content,
+		ScheduleSpec:  "@once",
+		Timezone:      "UTC",
+		Status:        baldastate.ScheduledJobStatusActive,
+		MaxRetries:    0,
+		NextRunAt:     now.Add(time.Duration(delaySeconds) * time.Second),
 	}
 	if payload.Wait.ReportToSelf {
 		record.ReportToEnabled = true

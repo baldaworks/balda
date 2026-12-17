@@ -49,7 +49,7 @@ func (s *DestinationStore) RegisterDestination(_ context.Context, dest deliveryc
 
 	dest.ChannelType = strings.ToLower(strings.TrimSpace(dest.ChannelType))
 	dest.Roles = deliverycmd.NormalizeRoles(dest.Roles)
-	locatorRef := dest.LocatorRef()
+	locatorRef := dest.Locator.ScopedKey(dest.LocatorRef())
 	if locatorRef == "" {
 		return fmt.Errorf("destination locator ref is required")
 	}
@@ -113,7 +113,7 @@ func (s *DestinationStore) ListDestinations(_ context.Context) ([]deliverycmd.De
 		out = append(out, cloneDestination(dest))
 	}
 	sort.Slice(out, func(i, j int) bool {
-		return out[i].LocatorRef() < out[j].LocatorRef()
+		return out[i].Locator.ScopedKey(out[i].LocatorRef()) < out[j].Locator.ScopedKey(out[j].LocatorRef())
 	})
 	return out, nil
 }
@@ -135,7 +135,7 @@ func (s *DestinationStore) GetDestinationsByRole(_ context.Context, role string)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
-		return out[i].LocatorRef() < out[j].LocatorRef()
+		return out[i].Locator.ScopedKey(out[i].LocatorRef()) < out[j].Locator.ScopedKey(out[j].LocatorRef())
 	})
 	return out, nil
 }
@@ -239,7 +239,7 @@ func (s *DestinationStore) load() error {
 	for _, dest := range stored {
 		dest.Roles = deliverycmd.NormalizeRoles(dest.Roles)
 		dest.ChannelType = strings.ToLower(strings.TrimSpace(dest.ChannelType))
-		ref := dest.LocatorRef()
+		ref := dest.Locator.ScopedKey(dest.LocatorRef())
 		if ref != "" {
 			s.items[ref] = dest
 		}
@@ -253,7 +253,7 @@ func (s *DestinationStore) saveLocked() error {
 		list = append(list, dest)
 	}
 	sort.Slice(list, func(i, j int) bool {
-		return list[i].LocatorRef() < list[j].LocatorRef()
+		return list[i].Locator.ScopedKey(list[i].LocatorRef()) < list[j].Locator.ScopedKey(list[j].LocatorRef())
 	})
 	if err := s.store.SetJSON(context.Background(), destinationKVKey, list); err != nil {
 		return fmt.Errorf("set destinations state: %w", err)

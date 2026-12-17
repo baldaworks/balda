@@ -10,7 +10,8 @@ import (
 const defaultBaldaBotOffsetKey = "balda-default"
 
 type sqliteOffsetStore struct {
-	db *sql.DB
+	key string
+	db  *sql.DB
 }
 
 var _ PollingOffsetStore = (*sqliteOffsetStore)(nil)
@@ -21,7 +22,7 @@ func (s *sqliteOffsetStore) Load(ctx context.Context) (int, error) {
 		SELECT offset
 		FROM balda_telegram_offsets
 		WHERE bot_key = ?`,
-		defaultBaldaBotOffsetKey,
+		s.key,
 	).Scan(&offset)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -39,7 +40,7 @@ func (s *sqliteOffsetStore) Save(ctx context.Context, offset int) error {
 		ON CONFLICT(bot_key) DO UPDATE SET
 			offset = excluded.offset,
 			updated_at = excluded.updated_at`,
-		defaultBaldaBotOffsetKey,
+		s.key,
 		offset,
 		time.Now().UTC().Format(time.RFC3339),
 	); err != nil {

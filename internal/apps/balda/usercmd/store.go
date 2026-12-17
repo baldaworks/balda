@@ -108,6 +108,7 @@ type Store interface {
 	GetUser(ctx context.Context, userID string) (User, bool, error)
 	GetUserByNormalizedUsername(ctx context.Context, normalizedUsername string) (User, bool, error)
 	GetUserByBinding(ctx context.Context, channelType, principal string) (User, bool, error)
+	GetUserByIntegration(ctx context.Context, integrationID, channelType, principal string) (User, bool, error)
 	GetCredentialSecret(ctx context.Context, userID string) (CredentialSecret, bool, error)
 	ListUsers(ctx context.Context, page PageRequest) (UserPage, error)
 

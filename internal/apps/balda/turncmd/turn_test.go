@@ -373,3 +373,11 @@ func TestNormalizedInboundCarriesOneOrderedAttachmentSetThroughDurableTurn(t *te
 		t.Fatalf("durable attachments = %+v, want original order", durable.Attachments)
 	}
 }
+
+func TestPrivateScheduledTurnPreservesReportIntegration(t *testing.T) {
+	report := deliverycmd.Locator{IntegrationID: "report-bot", ChannelType: "telegram", AddressKey: "70:9", SessionID: "imported-id"}
+	got, err := PrivateScheduledTurn(SessionTurnPayload{JobID: "job", ScheduledJobID: "daily", ReportTo: &report})
+	if err != nil || got.ReportTo == nil || got.ReportTo.IntegrationID != report.IntegrationID || got.ReportTo.SessionID != report.SessionID || got.Locator.IntegrationID != "" {
+		t.Fatalf("private execution and report destination: %+v, err=%v", got, err)
+	}
+}

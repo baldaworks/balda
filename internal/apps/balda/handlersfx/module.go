@@ -13,6 +13,7 @@ import (
 // Module wires ingress-owned ports to concrete provider runtimes.
 var Module = fx.Module("balda_handlersfx",
 	fx.Provide(
+		newTelegramRegistration,
 		func(s *auth.BindingInvitations) bindingInvitationAdmitter { return s },
 		func(s *auth.BindingChannels) bindingChannelRegistry { return s },
 		newTelegramInboundHandler,
@@ -44,16 +45,6 @@ var Module = fx.Module("balda_handlersfx",
 		fx.Annotate(
 			newMattermostInboundHandler,
 			fx.As(new(baldamattermost.InboundProcessor)),
-		),
-		fx.Annotate(
-			func(ch *baldatelegram.Adapter) sessionapp.TelegramTopicChannel {
-				if ch == nil {
-					return nil
-				}
-				return ch
-			},
-			fx.ParamTags(`optional:"true"`),
-			fx.As(new(sessionapp.TelegramTopicChannel)),
 		),
 		fx.Annotate(
 			func(h *telegramInboundHandler) sessionapp.TelegramOwnerActivator {

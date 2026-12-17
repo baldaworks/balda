@@ -31,7 +31,11 @@ func (s *Service) RecordInput(ctx context.Context, archiveID string, input chata
 	for _, a := range input.Attachments {
 		attachments = append(attachments, chatarchivecmd.AttachmentLabel(a.Name, a.Kind))
 	}
-	m := chatarchivecmd.Message{SessionID: archiveID, Source: "input:" + input.Source, Role: "user", Text: input.Text, Speaker: input.Speaker, Attachments: attachments, ObservedAt: input.ReceivedAt.UTC()}
+	source := input.Source
+	if input.Location.IntegrationID != "" {
+		source = "integration/" + input.Location.IntegrationID + "/" + source
+	}
+	m := chatarchivecmd.Message{SessionID: archiveID, Source: "input:" + source, Role: "user", Text: input.Text, Speaker: input.Speaker, Attachments: attachments, ObservedAt: input.ReceivedAt.UTC()}
 	return s.store.RecordInput(ctx, m, input.Location)
 }
 

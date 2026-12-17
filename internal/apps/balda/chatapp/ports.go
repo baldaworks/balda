@@ -31,15 +31,16 @@ type Authorization struct {
 // InboundContext is the minimum safe identity exposed to access and session
 // precondition ports. Message text and attachments remain inside the use case.
 type InboundContext struct {
-	InboundID   turncmd.InboundID
-	SessionID   string
-	ChannelType string
-	AddressKey  string
-	AddressJSON string
-	UserID      string
-	TopicID     int
-	Direct      bool
-	Source      string
+	IntegrationID string
+	InboundID     turncmd.InboundID
+	SessionID     string
+	ChannelType   string
+	AddressKey    string
+	AddressJSON   string
+	UserID        string
+	TopicID       int
+	Direct        bool
+	Source        string
 }
 
 // Authorizer checks whether one normalized inbound item may enter a session.

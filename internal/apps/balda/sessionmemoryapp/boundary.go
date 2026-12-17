@@ -53,7 +53,7 @@ func (c *BoundaryCapture) Capture(ctx context.Context, req BoundaryCaptureReques
 	if err := ctx.Err(); err != nil {
 		return CaptureResult{}, err
 	}
-	scope, err := c.resolver.Resolve(req.Locator)
+	scope, err := c.resolver.Resolve(ctx, req.Locator)
 	if err != nil {
 		return CaptureResult{}, err
 	}

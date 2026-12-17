@@ -419,3 +419,20 @@ func TestHandler_Remove(t *testing.T) {
 		}
 	})
 }
+
+func TestScopedCommandNeverPromotesGlobalOwner(t *testing.T) {
+	handler := &Handler{ownerStore: &fakeOwnerStore{ownerID: 100}}
+	_, p := newPayload(transportTelegram, "100", "add", false)
+	p.Locator.IntegrationID = "02c6074d-6a2e-4ade-afd1-52ce2d229ed0"
+	if handler.isOwner(p) {
+		t.Fatal("global owner granted a scoped command")
+	}
+	p.Access.Owner = true
+	if !handler.isOwner(p) {
+		t.Fatal("bound owner rejected")
+	}
+	p.Locator.ChannelType = "zulip"
+	if handler.isOwner(p) {
+		t.Fatal("foreign transport accepted")
+	}
+}

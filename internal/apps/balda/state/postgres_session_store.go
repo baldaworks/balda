@@ -40,11 +40,11 @@ func (s *postgresSessionStore) Upsert(ctx context.Context, record SessionRecord)
 
 	chatID, topicID := telegramAddressColumns(record)
 
-	if _, err := s.db.ExecContext(ctx, postgresBind(`
+	result, err := s.db.ExecContext(ctx, postgresBind(`
 		INSERT INTO balda_session_metadata (
-			session_id, user_id, chat_id, topic_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, provider_binding_json, archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status, updated_at
+			session_id, user_id, chat_id, topic_id, integration_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, provider_binding_json, archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status, updated_at
 		)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(session_id) DO UPDATE SET
 			user_id = excluded.user_id,
 			chat_id = excluded.chat_id,
@@ -56,10 +56,12 @@ func (s *postgresSessionStore) Upsert(ctx context.Context, record SessionRecord)
 			workspace_dir = excluded.workspace_dir,
 			branch_name = excluded.branch_name,
 			status = excluded.status,
-			updated_at = excluded.updated_at`), sessionID,
+			updated_at = excluded.updated_at
+		WHERE balda_session_metadata.integration_id = excluded.integration_id`), sessionID,
 		strings.TrimSpace(record.UserID),
 		chatID,
 		topicID,
+		record.IntegrationID,
 		channelType,
 		addressKey,
 		addressJSON,
@@ -75,24 +77,26 @@ func (s *postgresSessionStore) Upsert(ctx context.Context, record SessionRecord)
 		record.RuntimeOutcome,
 		record.Status,
 		time.Now().UTC().Format(time.RFC3339),
-	); err != nil {
+	)
+	if err != nil {
 		return postgresErrorf("upsert balda session %q: %w", sessionID, err)
 	}
 
-	return nil
+	return checkSessionOwner(result)
 }
 
-func (s *postgresSessionStore) GetByAddress(ctx context.Context, channelType, addressKey string) (SessionRecord, bool, error) {
+func (s *postgresSessionStore) GetByAddress(ctx context.Context, integrationID, channelType, addressKey string) (SessionRecord, bool, error) {
 	row := s.db.QueryRowContext(ctx, postgresBind(`
-		SELECT session_id, user_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
+		SELECT session_id, user_id, integration_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
 		FROM balda_session_metadata
-		WHERE channel_type = ? AND address_key = ?`), strings.TrimSpace(channelType), strings.TrimSpace(addressKey),
+		WHERE integration_id = ? AND channel_type = ? AND address_key = ?`), integrationID, strings.TrimSpace(channelType), strings.TrimSpace(addressKey),
 	)
 
 	var record SessionRecord
 	if err := row.Scan(
 		&record.SessionID,
 		&record.UserID,
+		&record.IntegrationID,
 		&record.ChannelType,
 		&record.AddressKey,
 		&record.AddressJSON,
@@ -119,7 +123,7 @@ func (s *postgresSessionStore) GetByAddress(ctx context.Context, channelType, ad
 
 func (s *postgresSessionStore) GetBySessionID(ctx context.Context, sessionID string) (SessionRecord, bool, error) {
 	row := s.db.QueryRowContext(ctx, postgresBind(`
-		SELECT session_id, user_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
+		SELECT session_id, user_id, integration_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
 		FROM balda_session_metadata
 		WHERE session_id = ?`), strings.TrimSpace(sessionID),
 	)
@@ -128,6 +132,7 @@ func (s *postgresSessionStore) GetBySessionID(ctx context.Context, sessionID str
 	if err := row.Scan(
 		&record.SessionID,
 		&record.UserID,
+		&record.IntegrationID,
 		&record.ChannelType,
 		&record.AddressKey,
 		&record.AddressJSON,
@@ -169,7 +174,7 @@ func (s *postgresSessionStore) DeleteBySessionID(ctx context.Context, sessionID 
 
 func (s *postgresSessionStore) List(ctx context.Context) ([]SessionRecord, error) {
 	rows, err := s.db.QueryContext(ctx, postgresBind(`
-		SELECT session_id, user_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
+		SELECT session_id, user_id, integration_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, COALESCE(provider_binding_json,''), archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status
 		FROM balda_session_metadata
 		ORDER BY updated_at DESC`))
 	if err != nil {
@@ -183,6 +188,7 @@ func (s *postgresSessionStore) List(ctx context.Context) ([]SessionRecord, error
 		if err := rows.Scan(
 			&record.SessionID,
 			&record.UserID,
+			&record.IntegrationID,
 			&record.ChannelType,
 			&record.AddressKey,
 			&record.AddressJSON,

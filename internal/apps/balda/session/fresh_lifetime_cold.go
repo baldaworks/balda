@@ -73,10 +73,10 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	}
 	old, err := m.archive.Get(ctx, record.ArchiveID)
 	if err != nil || old.Status != chatarchivecmd.StatusActive || old.StableID != record.SessionID || old.RuntimeID == "" ||
-		old.Location.Channel != record.ChannelType || old.Location.AddressKey != record.AddressKey {
+		old.Location.Channel != record.ChannelType || old.Location.IntegrationID != record.IntegrationID || old.Location.AddressKey != record.AddressKey {
 		return nil, freshLifetimeUnavailable(), err
 	}
-	if _, err := m.archive.Pending(ctx, record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := m.archive.Pending(ctx, record.IntegrationID, record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		return nil, FreshLifetimeResult{Status: FreshLifetimeConflict, Reason: baldastate.RuntimeOperationReasonInvalid}, err
 	}
 	localBuilder, ok := m.agentBuilder.(runtimeSessionServiceProvider)
@@ -169,7 +169,7 @@ func (m *Manager) coldFreshLifetimeGuard(ctx context.Context, predecessor baldas
 	record, found, err := m.sessionStore.GetBySessionID(ctx, operation.SessionID)
 	return err == nil && found && freshLifetimeIncumbentRecordMatches(record, operation) &&
 		record.Status == baldastate.SessionStatusActive && record.UserID == predecessor.UserID &&
-		record.ChannelType == predecessor.ChannelType && record.AddressKey == predecessor.AddressKey && record.AddressJSON == predecessor.AddressJSON &&
+		record.IntegrationID == predecessor.IntegrationID && record.ChannelType == predecessor.ChannelType && record.AddressKey == predecessor.AddressKey && record.AddressJSON == predecessor.AddressJSON &&
 		record.AgentName == predecessor.AgentName && record.WorkspaceDir == predecessor.WorkspaceDir && record.BranchName == predecessor.BranchName &&
 		record.RuntimeSnapshotID == predecessor.RuntimeSnapshotID
 }

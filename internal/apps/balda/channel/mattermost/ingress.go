@@ -47,12 +47,13 @@ const (
 // websocket API is the correct ingress for a bot that must see all message
 // kinds (including edits and deletes).
 type Ingress struct {
-	processor    InboundProcessor
-	client       *Client
-	threadLookup func(context.Context, string) (PostThread, error)
-	commands     commandSupport
-	enabled      bool
-	logger       zerolog.Logger
+	integrationID string
+	processor     InboundProcessor
+	client        *Client
+	threadLookup  func(context.Context, string) (PostThread, error)
+	commands      commandSupport
+	enabled       bool
+	logger        zerolog.Logger
 
 	botUserID   string
 	botUsername string
@@ -88,26 +89,28 @@ type commandSupport = IngressCommandSupport
 
 // IngressParams configures the Mattermost websocket ingress.
 type IngressParams struct {
-	Processor   InboundProcessor
-	Client      *Client
-	Commands    commandSupport
-	Enabled     bool
-	BotUserID   string
-	BotUsername string
-	Logger      zerolog.Logger
+	IntegrationID string
+	Processor     InboundProcessor
+	Client        *Client
+	Commands      commandSupport
+	Enabled       bool
+	BotUserID     string
+	BotUsername   string
+	Logger        zerolog.Logger
 }
 
 // NewIngress creates a Mattermost websocket ingress carrier.
 func NewIngress(params IngressParams) *Ingress {
 	return &Ingress{
-		processor:   params.Processor,
-		client:      params.Client,
-		commands:    params.Commands,
-		enabled:     params.Enabled,
-		botUserID:   strings.TrimSpace(params.BotUserID),
-		botUsername: strings.TrimSpace(params.BotUsername),
-		logger:      params.Logger.With().Str("component", "balda.channel.mattermost.ingress").Logger(),
-		processSem:  make(chan struct{}, websocketMaxConcurrentTasks),
+		integrationID: params.IntegrationID,
+		processor:     params.Processor,
+		client:        params.Client,
+		commands:      params.Commands,
+		enabled:       params.Enabled,
+		botUserID:     strings.TrimSpace(params.BotUserID),
+		botUsername:   strings.TrimSpace(params.BotUsername),
+		logger:        params.Logger.With().Str("component", "balda.channel.mattermost.ingress").Logger(),
+		processSem:    make(chan struct{}, websocketMaxConcurrentTasks),
 	}
 }
 
@@ -157,7 +160,7 @@ func (s *Ingress) onStart(ctx context.Context) error {
 
 	go func() {
 		defer close(done)
-		s.run(runCtx, processCtx)
+		s.run(runCtx, processCtx, nil)
 	}()
 	return nil
 }
@@ -219,13 +222,43 @@ func (s *Ingress) waitForProcessing(ctx context.Context) error {
 	}
 }
 
+// OpenReceiver establishes the first socket before reporting readiness.
+// Cancellation stops reads and reconnects. Accepted posts drain before done.
+func (s *Ingress) OpenReceiver(ctx context.Context, ready <-chan struct{}) (<-chan struct{}, error) {
+	conn, err := s.dial(ctx)
+	if err != nil {
+		return nil, err
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		select {
+		case <-ctx.Done():
+			_ = conn.Close()
+			return
+		case <-ready:
+		}
+		s.run(ctx, context.WithoutCancel(ctx), conn)
+		s.processWG.Wait()
+	}()
+	return done, nil
+}
+
 // run keeps a websocket connection alive across drops until the context ends.
-func (s *Ingress) run(ctx, processCtx context.Context) {
+func (s *Ingress) run(ctx, processCtx context.Context, conn *websocket.Conn) {
 	for {
+		var err error
+		if conn == nil && ctx.Err() == nil {
+			conn, err = s.dial(ctx)
+		}
+		if conn != nil {
+			err = s.stream(ctx, processCtx, conn)
+			conn = nil
+		}
 		if ctx.Err() != nil {
 			return
 		}
-		if err := s.streamOnce(ctx, processCtx); err != nil && ctx.Err() == nil {
+		if err != nil {
 			s.logger.Warn().Err(err).Msg("mattermost websocket stream ended; reconnecting")
 		}
 		select {
@@ -236,10 +269,10 @@ func (s *Ingress) run(ctx, processCtx context.Context) {
 	}
 }
 
-func (s *Ingress) streamOnce(ctx, processCtx context.Context) error {
+func (s *Ingress) dial(ctx context.Context) (*websocket.Conn, error) {
 	endpoint, err := s.client.WebSocketURL()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	dialer := &websocket.Dialer{HandshakeTimeout: websocketHandshakeTimeout}
 	header := http.Header{}
@@ -257,17 +290,27 @@ func (s *Ingress) streamOnce(ctx, processCtx context.Context) error {
 			Str("url", endpoint).
 			Int("http_status", status).
 			Msg("dial mattermost websocket failed")
-		return fmt.Errorf("dial mattermost websocket: %w", err)
+		return nil, fmt.Errorf("dial mattermost websocket: %w", err)
 	}
-	defer func() { _ = conn.Close() }()
 	conn.SetReadLimit(websocketReadLimit)
+	s.logger.Info().Str("url", endpoint).Msg("mattermost websocket connected")
+	return conn, nil
+}
+
+func (s *Ingress) stream(ctx, processCtx context.Context, conn *websocket.Conn) error {
+	defer func() { _ = conn.Close() }()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 
 	s.mu.Lock()
 	s.conn = conn
 	s.seq = 0
 	s.mu.Unlock()
-
-	s.logger.Info().Str("url", endpoint).Msg("mattermost websocket connected")
 
 	// Authentication happens via the Authorization: Bearer header on the dial.
 	// Sending an authentication_challenge frame on an already-authenticated
@@ -358,6 +401,9 @@ func (s *Ingress) handleFrame(ctx context.Context, payload []byte) {
 }
 
 func (s *Ingress) handleFrameForProcessing(ctx, processCtx context.Context, payload []byte) {
+	if ctx.Err() != nil {
+		return
+	}
 	var event WebSocketEvent
 	if err := json.Unmarshal(payload, &event); err != nil {
 		s.logger.Debug().Err(err).Msg("ignoring undecodable mattermost websocket frame")
@@ -449,6 +495,7 @@ func (s *Ingress) processPosted(ctx context.Context, data PostedData, post Post)
 		TeamID: strings.TrimSpace(data.TeamID),
 	}
 	locator := LocatorForPost(channel, post)
+	locator.IntegrationID = s.integrationID
 	direct := IsDirectChannelType(channel.Type)
 	text := strings.TrimSpace(post.Message)
 	if !direct {
@@ -630,7 +677,7 @@ func (s *Ingress) notifyInboundFailure(ctx context.Context, postID string, messa
 	if root == "" {
 		root = postID
 	}
-	digest := sha256.Sum256([]byte("balda-ingress-failure/" + postID))
+	digest := sha256.Sum256([]byte("balda-ingress-failure/" + message.Locator.ScopedKey(postID)))
 	callCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	_, err = s.client.createPost(callCtx, address.ChannelID, root, "Command receipt could not be confirmed. Check the task status before submitting another request.", hex.EncodeToString(digest[:13]))
@@ -660,6 +707,10 @@ func (s *Ingress) acquireSlotForDispatch(ctx context.Context) (func(), bool) {
 	}
 	select {
 	case s.processSem <- struct{}{}:
+		if ctx.Err() != nil {
+			<-s.processSem
+			return nil, false
+		}
 		return func() { <-s.processSem }, true
 	case <-ctx.Done():
 		return nil, false

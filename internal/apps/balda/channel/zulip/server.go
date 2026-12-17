@@ -37,13 +37,15 @@ const HTTPCallbackWriteTimeout = zulipWebhookWriteTimeout
 
 // Server handles inbound Zulip webhook HTTP requests.
 type Server struct {
-	processor    InboundProcessor
-	webhookToken string
-	listenAddr   string
-	webhookPath  string
-	enabled      bool
-	logger       zerolog.Logger
-	commands     *commandcmd.Registry
+	integrationID string
+	botEmail      string
+	processor     InboundProcessor
+	webhookToken  string
+	listenAddr    string
+	webhookPath   string
+	enabled       bool
+	logger        zerolog.Logger
+	commands      *commandcmd.Registry
 
 	server     *http.Server
 	ln         net.Listener
@@ -75,6 +77,14 @@ func NewServer(params ServerParams) *Server {
 		commands:     params.Commands,
 		processSem:   make(chan struct{}, zulipWebhookMaxConcurrentTasks),
 	}
+}
+
+// NewManagedServer pins the webhook to a verified bot and its connection.
+func NewManagedServer(params ServerParams, id, email string) *Server {
+	server := NewServer(params)
+	server.integrationID = id
+	server.botEmail = email
+	return server
 }
 
 // Start begins accepting configured Zulip webhook requests.
@@ -212,8 +222,8 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	if !VerifyWebhookToken(payload, s.webhookToken) {
-		s.logger.Warn().Str("sender", payload.Message.SenderEmail).Msg("zulip webhook token mismatch")
+	if !VerifyWebhookToken(payload, s.webhookToken) || (s.integrationID != "" && !strings.EqualFold(strings.TrimSpace(payload.BotEmail), s.botEmail)) {
+		s.logger.Warn().Msg("zulip webhook authentication failed")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -221,6 +231,9 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		s.logger.Warn().Err(err).Msg("invalid zulip webhook payload")
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
+	}
+	if s.integrationID != "" {
+		payload.BotEmail = s.botEmail
 	}
 	if IsBotEcho(payload) {
 		s.logger.Debug().Str("sender", payload.Message.SenderEmail).Msg("ignoring zulip bot echo")
@@ -281,6 +294,7 @@ func (s *Server) acquireWebhookProcessSlot() (func(), bool) {
 
 func (s *Server) processMessage(ctx context.Context, payload WebhookPayload) (turncmd.InboundSettlement, error) {
 	locator := LocatorFromWebhookPayload(payload)
+	locator.IntegrationID = s.integrationID
 	senderID := payload.Message.SenderID
 	text := NormalizeMessageText(payload)
 	isDM := payload.Message.Type == messageTypePrivate

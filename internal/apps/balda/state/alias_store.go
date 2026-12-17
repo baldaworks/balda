@@ -37,7 +37,7 @@ func (s *sqlAliasStore) CheckAuthority(ctx context.Context, a aliascmd.Authority
 }
 
 func (s *sqlAliasStore) Get(ctx context.Context, name string) (aliascmd.Record, bool, error) {
-	record, err := scanAlias(s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT name, locator_ref, version, created_at, updated_at
+	record, err := scanAlias(s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT name, locator_ref, integration_id, version, created_at, updated_at
 		FROM balda_managed_aliases WHERE name = ? AND deleted = 0`), name))
 	if errors.Is(err, sql.ErrNoRows) {
 		return aliascmd.Record{}, false, nil
@@ -49,7 +49,7 @@ func (s *sqlAliasStore) Get(ctx context.Context, name string) (aliascmd.Record, 
 }
 
 func (s *sqlAliasStore) List(ctx context.Context) ([]aliascmd.Record, error) {
-	rows, err := s.users.db.QueryContext(ctx, `SELECT name, locator_ref, version, created_at, updated_at
+	rows, err := s.users.db.QueryContext(ctx, `SELECT name, locator_ref, integration_id, version, created_at, updated_at
 		FROM balda_managed_aliases WHERE deleted = 0 ORDER BY name`)
 	if err != nil {
 		return nil, aliascmd.ErrUnavailable
@@ -72,7 +72,7 @@ func (s *sqlAliasStore) List(ctx context.Context) ([]aliascmd.Record, error) {
 func scanAlias(row interface{ Scan(dest ...any) error }) (aliascmd.Record, error) {
 	var record aliascmd.Record
 	var created, updated string
-	if err := row.Scan(&record.Name, &record.LocatorRef, &record.Version, &created, &updated); err != nil {
+	if err := row.Scan(&record.Name, &record.LocatorRef, &record.IntegrationID, &record.Version, &created, &updated); err != nil {
 		return aliascmd.Record{}, err
 	}
 	var err error
@@ -105,19 +105,20 @@ func (s *sqlAliasStore) Save(ctx context.Context, m aliascmd.Mutation) error {
 	switch m.Kind {
 	case aliascmd.MutationCreate:
 		result, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_managed_aliases
-			(name, locator_ref, version, deleted, created_at, updated_at)
-			VALUES (?, ?, 1, 0, ?, ?)
+			(name, locator_ref, integration_id, version, deleted, created_at, updated_at)
+			VALUES (?, ?, ?, 1, 0, ?, ?)
 			ON CONFLICT(name) DO UPDATE SET
 				locator_ref = excluded.locator_ref,
+				integration_id = excluded.integration_id,
 				version = balda_managed_aliases.version + 1,
 				deleted = 0,
 				created_at = excluded.created_at,
 				updated_at = excluded.updated_at
-			WHERE balda_managed_aliases.deleted = 1`), m.Record.Name, m.Record.LocatorRef, now, now)
+			WHERE balda_managed_aliases.deleted = 1`), m.Record.Name, m.Record.LocatorRef, m.Record.IntegrationID, now, now)
 	case aliascmd.MutationRetarget:
 		result, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_managed_aliases
-			SET locator_ref = ?, version = version + 1, updated_at = ?
-			WHERE name = ? AND version = ? AND deleted = 0`), m.Record.LocatorRef, now, m.Record.Name, m.ExpectedVersion)
+			SET locator_ref = ?, integration_id = ?, version = version + 1, updated_at = ?
+			WHERE name = ? AND version = ? AND deleted = 0`), m.Record.LocatorRef, m.Record.IntegrationID, now, m.Record.Name, m.ExpectedVersion)
 	case aliascmd.MutationDelete:
 		result, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_managed_aliases
 			SET deleted = 1, version = version + 1, updated_at = ?

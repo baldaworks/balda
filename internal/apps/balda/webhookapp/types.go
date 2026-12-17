@@ -3,6 +3,7 @@ package webhookapp
 import (
 	"context"
 
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
@@ -35,9 +36,19 @@ func (f TargetResolverFunc) ResolveTarget(ctx context.Context, target envelopeta
 }
 
 func NewDestinationTargetResolver(resolver envelopetarget.DestinationResolver) TargetResolver {
-	return TargetResolverFunc(func(ctx context.Context, target envelopetarget.Target) (envelopetarget.Resolved, error) {
-		return envelopetarget.Resolve(ctx, resolver, target)
-	})
+	return destinationResolver{resolver}
+}
+
+type destinationResolver struct {
+	resolver envelopetarget.DestinationResolver
+}
+
+func (r destinationResolver) ResolveTarget(ctx context.Context, target envelopetarget.Target) (envelopetarget.Resolved, error) {
+	return envelopetarget.Resolve(ctx, r.resolver, target)
+}
+
+func (r destinationResolver) RestoreTarget(ctx context.Context, loc deliverycmd.Locator) (deliverycmd.Locator, error) {
+	return envelopetarget.Restore(ctx, r.resolver, loc)
 }
 
 // JobPublisher is the durable JobActor publication port.

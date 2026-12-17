@@ -1,0 +1,22 @@
+runtime:
+  providers:
+    balda_agent:
+      type: opencode_acp
+      opencode_acp:
+        model: opencode/big-pickle
+balda:
+  http:
+    base_url: https://bots.example.test
+    base_path: /balda
+  telegram:
+    token: fixture-file-value
+    webhook:
+      enabled: true
+      auth_token: fixture_callback
+      url: https://bots.example.test/balda/gateway/telegram/webhook
+  slack:
+    enabled: false
+    bot_token: fixture-disabled
+    signing_secret: fixture-signature
+    agent:
+      enabled: false

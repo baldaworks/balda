@@ -32,6 +32,10 @@ type Handler interface {
 	//
 	// POST /skills/managed/{id}/selection
 	ChangeSkill(ctx context.Context, req *SkillChangeRequest, params ChangeSkillParams) (ChangeSkillRes, error)
+	// CheckIntegration implements checkIntegration operation.
+	//
+	// POST /integrations/check
+	CheckIntegration(ctx context.Context, req *IntegrationInput, params CheckIntegrationParams) (CheckIntegrationRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -44,6 +48,10 @@ type Handler interface {
 	//
 	// POST /hooks
 	CreateHook(ctx context.Context, req *HookForm) (CreateHookRes, error)
+	// CreateIntegration implements createIntegration operation.
+	//
+	// POST /integrations
+	CreateIntegration(ctx context.Context, req *IntegrationInput) (CreateIntegrationRes, error)
 	// CreateMCPConnection implements createMCPConnection operation.
 	//
 	// POST /mcp/connections
@@ -76,6 +84,10 @@ type Handler interface {
 	//
 	// DELETE /hooks/{name}
 	DeleteHook(ctx context.Context, req *HookDeleteRequest, params DeleteHookParams) (DeleteHookRes, error)
+	// DeleteIntegration implements deleteIntegration operation.
+	//
+	// DELETE /integrations/{id}
+	DeleteIntegration(ctx context.Context, req *IntegrationDelete, params DeleteIntegrationParams) (DeleteIntegrationRes, error)
 	// DeleteMCPConnection implements deleteMCPConnection operation.
 	//
 	// DELETE /mcp/connections/{id}
@@ -144,6 +156,10 @@ type Handler interface {
 	//
 	// GET /plugins/installed/{name}
 	GetInstalledPlugin(ctx context.Context, params GetInstalledPluginParams) (GetInstalledPluginRes, error)
+	// GetIntegration implements getIntegration operation.
+	//
+	// GET /integrations/{id}
+	GetIntegration(ctx context.Context, params GetIntegrationParams) (GetIntegrationRes, error)
 	// GetMCPConnection implements getMCPConnection operation.
 	//
 	// GET /mcp/connections/{id}
@@ -224,6 +240,10 @@ type Handler interface {
 	//
 	// GET /plugins
 	ListInstalledPlugins(ctx context.Context, params ListInstalledPluginsParams) (ListInstalledPluginsRes, error)
+	// ListIntegrations implements listIntegrations operation.
+	//
+	// GET /integrations
+	ListIntegrations(ctx context.Context, params ListIntegrationsParams) (ListIntegrationsRes, error)
 	// ListMCPConnections implements listMCPConnections operation.
 	//
 	// GET /mcp/connections
@@ -310,6 +330,10 @@ type Handler interface {
 	//
 	// PUT /aliases/{name}
 	RetargetAlias(ctx context.Context, req *AliasRetargetRequest, params RetargetAliasParams) (RetargetAliasRes, error)
+	// RetryIntegration implements retryIntegration operation.
+	//
+	// POST /integrations/{id}/retry
+	RetryIntegration(ctx context.Context, req *IntegrationRetry, params RetryIntegrationParams) (RetryIntegrationRes, error)
 	// RetryMCPAuthorization implements retryMCPAuthorization operation.
 	//
 	// POST /mcp/connections/{id}/oauth/retry
@@ -354,6 +378,10 @@ type Handler interface {
 	//
 	// PUT /webhooks/{name}/selection
 	SelectWebhook(ctx context.Context, req *WebhookChange, params SelectWebhookParams) (SelectWebhookRes, error)
+	// SetIntegrationEnabled implements setIntegrationEnabled operation.
+	//
+	// PUT /integrations/{id}/selection
+	SetIntegrationEnabled(ctx context.Context, req *IntegrationSelection, params SetIntegrationEnabledParams) (SetIntegrationEnabledRes, error)
 	// SetScheduleEnabled implements setScheduleEnabled operation.
 	//
 	// PUT /schedules/{id}/selection
@@ -374,6 +402,10 @@ type Handler interface {
 	//
 	// PUT /hooks/{name}
 	UpdateHook(ctx context.Context, req *HookForm, params UpdateHookParams) (UpdateHookRes, error)
+	// UpdateIntegration implements updateIntegration operation.
+	//
+	// PUT /integrations/{id}
+	UpdateIntegration(ctx context.Context, req *IntegrationInput, params UpdateIntegrationParams) (UpdateIntegrationRes, error)
 	// UpdateMCPConnection implements updateMCPConnection operation.
 	//
 	// PUT /mcp/connections/{id}

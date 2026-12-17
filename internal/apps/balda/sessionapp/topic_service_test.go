@@ -15,13 +15,13 @@ type fakeTelegramTopicChannel struct {
 	closedLocators   []deliverycmd.Locator
 }
 
-func (f *fakeTelegramTopicChannel) CreateTopicLocator(_ context.Context, chatID int64, topicName string) (deliverycmd.Locator, error) {
+func (f *fakeTelegramTopicChannel) CreateTopicLocator(_ context.Context, _ deliverycmd.Locator, chatID int64, topicName string) (deliverycmd.Locator, error) {
 	f.createdChatID = chatID
 	f.createdTopicName = topicName
 	return telegramref.NewLocator(chatID, 42), nil
 }
 
-func (f *fakeTelegramTopicChannel) Close(_ context.Context, locator deliverycmd.Locator) error {
+func (f *fakeTelegramTopicChannel) CloseTopic(_ context.Context, locator deliverycmd.Locator) error {
 	f.closedLocators = append(f.closedLocators, locator)
 	return nil
 }

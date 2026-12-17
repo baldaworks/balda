@@ -36,15 +36,16 @@ type Authorization struct {
 // InboundContext is the minimum safe identity exposed to access and session
 // precondition ports. Message text and attachments remain inside the use case.
 type InboundContext struct {
-	InboundID   turncmd.InboundID
-	SessionID   string
-	ChannelType string
-	AddressKey  string
-	AddressJSON string
-	UserID      string
-	TopicID     int
-	Direct      bool
-	Source      string
+	IntegrationID string
+	InboundID     turncmd.InboundID
+	SessionID     string
+	ChannelType   string
+	AddressKey    string
+	AddressJSON   string
+	UserID        string
+	TopicID       int
+	Direct        bool
+	Source        string
 }
 
 // Authorizer checks whether one normalized inbound item may enter a session.
@@ -188,7 +189,7 @@ func (s *Service) Process(ctx context.Context, inbound turncmd.NormalizedInbound
 	stableID := strings.TrimSpace(string(inbound.ID))
 	result := Result{
 		InboundID: turncmd.InboundID(stableID),
-		DedupeKey: stableID,
+		DedupeKey: inbound.Locator.ScopedKey(stableID),
 	}
 	payload, err := inbound.SessionTurn()
 	if err != nil {
@@ -228,7 +229,7 @@ func (s *Service) Process(ctx context.Context, inbound turncmd.NormalizedInbound
 	if payload.Activation != nil {
 		preparedSessionID := strings.TrimSpace(preparation.SessionID)
 		if validationErr := payload.Activation.Validate(); validationErr != nil || preparedSessionID == "" ||
-			payload.Activation.SessionID != preparedSessionID || payload.Activation.SessionID != strings.TrimSpace(payload.Locator.SessionID) {
+			payload.Activation.IntegrationID != payload.Locator.IntegrationID || payload.Activation.SessionID != preparedSessionID || payload.Activation.SessionID != strings.TrimSpace(payload.Locator.SessionID) {
 			err = actorlayer.PolicyError(fmt.Errorf("prepared session activation does not match session locator"))
 			settled, resultErr := errorResult(result, ReasonSessionRejected, err)
 			return s.finish(logContext, settled, ReasonSessionRejected, resultErr)
@@ -253,7 +254,9 @@ func (s *Service) Process(ctx context.Context, inbound turncmd.NormalizedInbound
 		if inbound.OriginalInput == nil {
 			return s.finish(logContext, terminalResult(result, ReasonInvalidInbound), ReasonInvalidInbound, actorlayer.DecodeError(chatarchivecmd.ErrInvalid))
 		}
-		recorded, archiveErr := s.archive.RecordInput(ctx, preparation.ArchiveID, *inbound.OriginalInput)
+		input := *inbound.OriginalInput
+		input.Location.IntegrationID = inbound.Locator.IntegrationID
+		recorded, archiveErr := s.archive.RecordInput(ctx, preparation.ArchiveID, input)
 		if archiveErr != nil {
 			if archiveErr == chatarchivecmd.ErrInvalid || archiveErr == chatarchivecmd.ErrConflict {
 				archiveErr = actorlayer.PolicyError(archiveErr)
@@ -296,7 +299,7 @@ func (s *Service) Process(ctx context.Context, inbound turncmd.NormalizedInbound
 }
 
 func (s *Service) sendProviderUnavailable(ctx context.Context, inbound turncmd.NormalizedInbound, cause error) {
-	env, err := agentcmd.ProviderUnavailableEnvelope(string(inbound.ID), inbound.Locator)
+	env, err := agentcmd.ProviderUnavailableEnvelope(inbound.Locator.ScopedKey(string(inbound.ID)), inbound.Locator)
 	if err != nil {
 		s.logger.Error().Err(err).Msg("failed to build provider unavailable delivery")
 		return
@@ -339,15 +342,16 @@ func (s *Service) finish(inbound InboundContext, result Result, stage string, re
 
 func inboundContext(inbound turncmd.NormalizedInbound) InboundContext {
 	return InboundContext{
-		InboundID:   inbound.ID,
-		SessionID:   strings.TrimSpace(inbound.Locator.SessionID),
-		ChannelType: strings.TrimSpace(inbound.Locator.ChannelType),
-		AddressKey:  strings.TrimSpace(inbound.Locator.AddressKey),
-		AddressJSON: strings.TrimSpace(inbound.Locator.AddressJSON),
-		UserID:      strings.TrimSpace(inbound.UserID),
-		TopicID:     inbound.TopicID,
-		Direct:      inbound.Direct,
-		Source:      strings.TrimSpace(inbound.Source),
+		InboundID:     inbound.ID,
+		IntegrationID: inbound.Locator.IntegrationID,
+		SessionID:     strings.TrimSpace(inbound.Locator.SessionID),
+		ChannelType:   strings.TrimSpace(inbound.Locator.ChannelType),
+		AddressKey:    strings.TrimSpace(inbound.Locator.AddressKey),
+		AddressJSON:   strings.TrimSpace(inbound.Locator.AddressJSON),
+		UserID:        strings.TrimSpace(inbound.UserID),
+		TopicID:       inbound.TopicID,
+		Direct:        inbound.Direct,
+		Source:        strings.TrimSpace(inbound.Source),
 	}
 }
 

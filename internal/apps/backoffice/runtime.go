@@ -11,6 +11,7 @@ import (
 
 // Runtime composes Backoffice operations over the selected Balda database only.
 type Runtime struct {
+	integrations      IntegrationOperations
 	config            ResolvedConfig
 	provider          state.Provider
 	state             *StateService

@@ -85,7 +85,7 @@ func TestFreshLifetimeColdRejectsInvalidBindingBeforeSnapshotOrJournal(t *testin
 	if _, found, err := f.provider.RuntimeOperations().Get(t.Context(), request.OperationID); err != nil || found {
 		t.Fatalf("runtime operation found=%t err=%v", found, err)
 	}
-	if _, err := f.provider.ChatArchive().Pending(t.Context(), record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := f.provider.ChatArchive().Pending(t.Context(), record.IntegrationID, record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("pending archive error = %v, want not found", err)
 	}
 }
@@ -158,7 +158,7 @@ func TestFreshLifetimeColdRejectsInvalidWorkspaceBeforeSnapshotOrJournal(t *test
 			if _, found, err := f.provider.RuntimeOperations().Get(t.Context(), request.OperationID); err != nil || found {
 				t.Fatalf("runtime operation found=%t err=%v", found, err)
 			}
-			if _, err := f.provider.ChatArchive().Pending(t.Context(), record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+			if _, err := f.provider.ChatArchive().Pending(t.Context(), record.IntegrationID, record.ChannelType, record.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 				t.Fatalf("pending archive error = %v, want not found", err)
 			}
 		})
@@ -282,7 +282,7 @@ func TestFreshLifetimeReplacesColdPersistedSession(t *testing.T) {
 	if next, err := restarted.EnsureSession(t.Context(), archiveInput(), "saved"); err == nil || next != nil {
 		t.Fatalf("missing successor history = %v, %v; want bounded restore failure", next, err)
 	}
-	if _, err := f.provider.ChatArchive().Pending(t.Context(), saved.ChannelType, saved.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := f.provider.ChatArchive().Pending(t.Context(), saved.IntegrationID, saved.ChannelType, saved.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("failed exact restore pending archive = %v, want not found", err)
 	}
 	if _, err := f.builder.CreateFreshLocalSession(t.Context(), defaultSessionLabel, saved.UserID, saved.ArchiveID, saved.WorkspaceDir,
@@ -613,6 +613,13 @@ func TestFreshLifetimePublishesIndependentPreferenceAwareCandidate(t *testing.T)
 	incumbent.Release()
 	current.Release()
 	if err := topic.DrainRuntime(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// DrainRuntime waits for the published slot. The retired slot closes
+	// independently after release of the last incumbent lease.
+	drain, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := incumbent.slot.waitDrain(drain); err != nil {
 		t.Fatal(err)
 	}
 	if closeCalls.Load() != 1 {
@@ -1201,7 +1208,7 @@ func TestFreshLifetimePreparationFailureRollsBackAuthoritatively(t *testing.T) {
 				t.Fatalf("incumbent fenced after definitive preparation failure: %v", err)
 			}
 			lease.Release()
-			if _, err := f.provider.ChatArchive().Pending(t.Context(), topic.locator.ChannelType, topic.locator.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+			if _, err := f.provider.ChatArchive().Pending(t.Context(), topic.locator.IntegrationID, topic.locator.ChannelType, topic.locator.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 				t.Fatalf("pending archive after rollback = %v", err)
 			}
 		})
@@ -1753,7 +1760,7 @@ func TestFreshLifetimeSelectionFailureLeavesPredecessorAndNoOperation(t *testing
 	if topic.GetArchiveID() != before || len(runtimeManager.unpublishedRequests) != 0 {
 		t.Fatalf("archive=%q builds=%d", topic.GetArchiveID(), len(runtimeManager.unpublishedRequests))
 	}
-	if _, err := manager.archive.Pending(t.Context(), topic.locator.ChannelType, topic.locator.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
+	if _, err := manager.archive.Pending(t.Context(), topic.locator.IntegrationID, topic.locator.ChannelType, topic.locator.AddressKey); !errors.Is(err, chatarchivecmd.ErrNotFound) {
 		t.Fatalf("pending archive=%v", err)
 	}
 }

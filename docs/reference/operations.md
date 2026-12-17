@@ -1,5 +1,10 @@
 # Operations and verification
 
+For a chat integration upgrade, follow the [migration and rollback
+procedure](integrations.md#upgrade-an-existing-installation) before opening
+the database with new binaries. Restore SQL, session memory, JetStream and
+the original security key together.
+
 ## Troubleshooting
 
 - Startup fails while initializing built-in runtime streams: keep the default `balda.nats` settings unless you have a specific local runtime need, ensure `${balda.state_dir}/nats` is writable, and verify local disk limits.

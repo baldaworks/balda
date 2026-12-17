@@ -9,6 +9,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/chatapp"
 	"github.com/baldaworks/balda/internal/apps/balda/controlapp"
 	"github.com/baldaworks/balda/internal/apps/balda/controlcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/go-actorlayer"
 	"go.uber.org/fx"
@@ -33,7 +34,7 @@ type turnCanceller struct {
 	lifecycle slackagent.SessionLifecycle
 }
 
-func newTurnCanceller(control *controlapp.Service, lifecycle slackagent.SessionLifecycle) *turnCanceller {
+func newTurnCanceller(control *controlapp.Service, lifecycle slackagent.SessionLifecycle) slackagent.TurnCanceller {
 	return &turnCanceller{control: control, lifecycle: lifecycle}
 }
 
@@ -57,11 +58,14 @@ func (c *turnCanceller) CancelTurn(ctx context.Context, stopped slackagent.Sessi
 	return c.lifecycle.HandleSessionStopped(ctx, stopped.Locator)
 }
 
+type SessionCloser interface {
+	CloseSession(ctx context.Context, locator deliverycmd.Locator) error
+}
 type boundaryObserver struct {
-	lifecycle slackagent.SessionLifecycle
+	lifecycle SessionCloser
 }
 
-func newBoundaryObserver(lifecycle slackagent.SessionLifecycle) *boundaryObserver {
+func newBoundaryObserver(lifecycle SessionCloser) *boundaryObserver {
 	return &boundaryObserver{lifecycle: lifecycle}
 }
 

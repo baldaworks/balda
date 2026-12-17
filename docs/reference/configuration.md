@@ -2,6 +2,11 @@
 
 ## Configuration
 
+**Chat connections** use the [Integrations inventory](integrations.md) after
+the first startup import. The loader order below governs infrastructure and
+the initial import. Later edits to transport YAML and `BALDA_*` credentials
+do not change saved connections. Keep `balda.security.key` unchanged.
+
 Balda config is loaded from one selected file (priority order):
 
 1. Embedded defaults (`cmd/balda/balda.yaml`)
@@ -21,7 +26,7 @@ BALDA_HTTP_BASE_URL=https://example.com
 BALDA_HTTP_BASE_PATH=/balda
 ```
 
-Balda binds one local HTTP listener for Backoffice, generic webhooks, and
+Core binds one local HTTP listener for its API, generic webhooks and
 enabled HTTP transport callbacks. Public HTTPS Request URLs, certificates,
 reverse proxies, ingress, and tunnels are deployment infrastructure outside
 Balda. Forward requests to the shared listener with the original path and raw
@@ -195,11 +200,9 @@ values fail configuration validation before the listener binds. Environment
 overrides are `BALDA_HTTP_LISTEN_ADDR`, `BALDA_HTTP_BASE_URL`, and
 `BALDA_HTTP_BASE_PATH`.
 
-The three sibling areas are `<base_path>/backoffice/` for the browser,
-`<base_path>/webhooks/<name>` for every config and managed generic webhook, and
-`<base_path>/gateway/<transport>/...` for chat transport callbacks. The
-Backoffice Webhooks management page is under `/backoffice/webhooks`; it is
-separate from the inbound `/webhooks` area. For example:
+Core serves `<base_path>/api/core/v1`, `<base_path>/webhooks/<name>`
+and `<base_path>/gateway/<transport>/...`. Route `/v2` separately to
+Backoffice. The browser manages generic webhooks at `/v2/webhooks`.
 
 ```yaml
 balda:
@@ -211,14 +214,14 @@ balda:
 
 | Area | Public URL |
 | --- | --- |
-| Backoffice | `https://balda.example.com/balda/backoffice/` |
-| Webhook management | `https://balda.example.com/balda/backoffice/webhooks` |
+| Backoffice | `https://balda.example.com/v2/` |
+| Webhook management | `https://balda.example.com/v2/webhooks` |
 | Config or managed webhook `orders` | `https://balda.example.com/balda/webhooks/orders` |
-| Slack Events | `https://balda.example.com/balda/gateway/slack/events` |
-| Slack Commands | `https://balda.example.com/balda/gateway/slack/commands` |
+| Slack Events | `https://balda.example.com/balda/gateway/slack/{id}/events` |
+| Slack Commands | `https://balda.example.com/balda/gateway/slack/{id}/commands` |
 
 The local `listen_addr` does not appear in those public URLs. With an empty
-`base_path`, the same area paths start at `/backoffice`, `/webhooks`, and
+`base_path`, the same area paths start at `/api/core/v1`, `/webhooks`, and
 `/gateway`. If a shared field is omitted, it falls back to the corresponding
 `balda.backoffice.listen_addr`, `public_url`, or `base_path` value, then the
 default. Set `balda.http.*` explicitly in new configurations. Old per-area
@@ -404,15 +407,11 @@ The published image is released from Git tags through `release.yml` and is
 currently tagged only as `latest`. OCI labels still record the release tag,
 commit SHA, source repository, and build timestamp.
 
-Polling mode is the default. The bundled Compose file publishes no HTTP port.
-With `balda.telegram.webhook.enabled=true`, an omitted
-`balda.telegram.webhook.url` is composed from `balda.http.base_url` and
-`balda.http.base_path` at `<base_path>/gateway/telegram/webhook`. Telegram
-callbacks enter the shared `balda.http.listen_addr` listener; the old Telegram
-bind setting is ignored. The shared bind defaults to loopback
-`127.0.0.1:8095`, which is local to the container in Compose. Any container
-port exposure, public routing, and TLS termination belong to the deployment,
-outside this Story's unchanged ingress and Compose configuration.
+The bundled Compose file publishes no HTTP port. Polling needs no inbound
+Telegram route. For webhook mode, configure a public HTTPS origin and route
+`<base_path>/gateway/telegram/{id}` to the shared listener. Its loopback
+default is local to the container. Configure a reachable listener and TLS
+termination at the proxy. Use the URL in Backoffice for the selected bot.
 
 ### MCP Server Configuration
 
@@ -766,9 +765,15 @@ balda:
     timeout: 2m
 ```
 
-### Telegram settings
+### Chat settings consumed during initial import
 
-- `balda.telegram.token`: bot token (required)
+These fields describe the previous file format. For a new connection use
+[Integrations](integrations.md). Old callback paths below belong only to
+their imported origins until the corresponding UUID endpoint succeeds.
+
+#### Telegram settings
+
+- `balda.telegram.token` supplies the bot token for a Telegram import
   - `balda init` validates token via Telegram API and can store it either in:
     - CWD `.env` as `BALDA_TELEGRAM_TOKEN` (default)
     - balda config file key `balda.telegram.token`

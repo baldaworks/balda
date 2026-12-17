@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
@@ -59,12 +60,8 @@ type Executor interface {
 	ExecuteSessionTurn(ctx context.Context, request Request) error
 }
 
-type SessionLocator struct {
-	SessionID   string
-	ChannelType string
-	AddressKey  string
-	AddressJSON string
-}
+// SessionLocator is the same transport-neutral value used for admission and delivery.
+type SessionLocator = deliverycmd.Locator
 
 type SessionContext struct {
 	Locator             SessionLocator
@@ -201,7 +198,7 @@ func (r *Runner) RunSessionTurnPayload(ctx context.Context, payload turncmd.Sess
 			return fmt.Errorf("prepare scheduled turn: %w", err)
 		}
 	}
-	locator := sessionLocatorFromPayload(payload)
+	locator := payload.Locator
 	if payload.Source == turncmd.SourceWebhook && !turncmd.IsPrivateRun(payload.Source, locator.SessionID) {
 		return fmt.Errorf("private webhook execution session id is required")
 	}
@@ -297,15 +294,10 @@ func (r *Runner) RunSessionTurnPayload(ctx context.Context, payload turncmd.Sess
 	}
 	providerStarted = true
 	return r.executor.ExecuteSessionTurn(ctx, Request{
-		Payload: payload,
-		Session: topicSession,
-		Runtime: lease,
-		DeliveryLocator: SessionLocator{
-			SessionID:   deliveryLocator.SessionID,
-			ChannelType: deliveryLocator.ChannelType,
-			AddressKey:  deliveryLocator.AddressKey,
-			AddressJSON: deliveryLocator.AddressJSON,
-		},
+		Payload:          payload,
+		Session:          topicSession,
+		Runtime:          lease,
+		DeliveryLocator:  deliveryLocator,
 		DeliveryOptions:  turncmd.NormalizeSessionDeliveryOptions(payload),
 		MemoryRefresh:    preparedMemory.refresh,
 		MemoryRunOptions: preparedMemory.runOptions,
@@ -403,13 +395,4 @@ func parseMemoryTimestamp(field, value string) (time.Time, error) {
 
 func versionStateValue(version int64) string {
 	return fmt.Sprintf("%d", version)
-}
-
-func sessionLocatorFromPayload(payload turncmd.SessionTurnPayload) SessionLocator {
-	return SessionLocator{
-		SessionID:   payload.Locator.SessionID,
-		ChannelType: payload.Locator.ChannelType,
-		AddressKey:  payload.Locator.AddressKey,
-		AddressJSON: payload.Locator.AddressJSON,
-	}
 }

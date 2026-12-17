@@ -24,8 +24,9 @@ var (
 
 // Adapter implements channel.ChannelAdapter for the Zulip transport.
 type Adapter struct {
-	client *Client
-	logger zerolog.Logger
+	integrationID string
+	client        *Client
+	logger        zerolog.Logger
 
 	typingMu               sync.Mutex
 	typingThrottleInterval time.Duration
@@ -43,8 +44,18 @@ func NewAdapter(client *Client, logger zerolog.Logger) *Adapter {
 	}
 }
 
+// NewManagedAdapter limits this REST client to one connection.
+func NewManagedAdapter(id string, client *Client, logger zerolog.Logger) *Adapter {
+	adapter := NewAdapter(client, logger)
+	adapter.integrationID = id
+	return adapter
+}
+
 // Deliver executes one semantic Zulip delivery operation.
 func (a *Adapter) Deliver(ctx context.Context, locator deliverycmd.Locator, operation deliverycmd.Operation) (deliverycmd.Result, error) {
+	if a.integrationID != "" && (locator.IntegrationID != a.integrationID || locator.ChannelType != ChannelType) {
+		return deliverycmd.Result{}, deliverycmd.PermanentError(fmt.Errorf("zulip connection mismatch"))
+	}
 	var err error
 	result := deliverycmd.Result{}
 	switch operation.Kind {

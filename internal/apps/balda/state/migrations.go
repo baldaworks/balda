@@ -15,6 +15,10 @@ var baldaMigrationsFS embed.FS
 
 var requiredBaldaStateTables = []string{
 	"balda_app_kv",
+	"balda_integrations",
+	"balda_integration_secrets",
+	"balda_integration_origins",
+	"balda_integration_imports",
 	"balda_session_metadata",
 	"balda_turn_status",
 	"balda_telegram_offsets",
@@ -41,6 +45,7 @@ var requiredBaldaStateTables = []string{
 	"balda_users",
 	"balda_core_service_accounts",
 	"balda_user_bindings",
+	"balda_binding_subjects",
 	"balda_user_binding_claims",
 	"balda_backoffice_sessions",
 	"balda_backoffice_refresh_tokens",

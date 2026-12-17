@@ -47,6 +47,7 @@ func (r *fakeResolver) ResolveDM(_ context.Context, binding usercmd.Binding) (de
 }
 
 type fakeSender struct {
+	ids     []string
 	errors  map[string]error
 	targets []string
 	texts   []string
@@ -54,6 +55,7 @@ type fakeSender struct {
 
 func (s *fakeSender) SendPlain(_ context.Context, locator deliverycmd.Locator, text string) error {
 	target := locator.ChannelType + ":" + locator.AddressKey
+	s.ids = append(s.ids, locator.IntegrationID)
 	s.targets = append(s.targets, target)
 	s.texts = append(s.texts, text)
 	return s.errors[target]
@@ -227,4 +229,26 @@ func primaryReader(bindings []usercmd.Binding) *fakeUserReader {
 	return &fakeUserReader{pages: map[string]usercmd.UserPage{"": {Users: []usercmd.User{{
 		ID: "admin", Primary: true, Role: usercmd.RoleAdministrator, Status: usercmd.StatusActive, Bindings: bindings,
 	}}}}}
+}
+
+func TestNotifyIntegrationFiltersBeforeResolvingDM(t *testing.T) {
+	receiver := usercmd.User{ID: "admin", Primary: true, Role: usercmd.RoleAdministrator, Status: usercmd.StatusActive,
+		Bindings: []usercmd.Binding{
+			{IntegrationID: "first", ChannelType: "telegram", Principal: "1"},
+			{IntegrationID: "second", ChannelType: "telegram", Principal: "2"},
+			{ChannelType: "telegram", Principal: "3"},
+		}}
+	reader := &fakeUserReader{pages: map[string]usercmd.UserPage{"": {Users: []usercmd.User{receiver}}}}
+	sender := &fakeSender{}
+	svc, err := New(reader, sender, nil, zerolog.Nop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolve := &fakeResolver{channelType: "telegram"}
+	if err := svc.NotifyIntegration(t.Context(), "second", ResolverBinding{ChannelType: "telegram", Enabled: true, Resolver: resolve}); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(resolve.principals, []string{"2"}) || !reflect.DeepEqual(sender.ids, []string{"second"}) {
+		t.Fatalf("resolved %v, delivered via %v", resolve.principals, sender.ids)
+	}
 }

@@ -2847,7 +2847,7 @@ func sessionAddressKey(channelType, addressKey string) string {
 	return channelType + "|" + addressKey
 }
 
-func (f *fakeSessionStore) GetByAddress(_ context.Context, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
+func (f *fakeSessionStore) GetByAddress(_ context.Context, _ string, channelType, addressKey string) (baldastate.SessionRecord, bool, error) {
 	if f.getByAddressErr != nil {
 		return baldastate.SessionRecord{}, false, f.getByAddressErr
 	}

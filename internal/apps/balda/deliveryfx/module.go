@@ -40,7 +40,7 @@ var Module = fx.Module("balda_deliveryfx",
 			for _, binding := range params.Bindings {
 				adapters[binding.ChannelType] = binding.Adapter
 			}
-			return baldachannel.NewRouter(adapters)
+			return baldachannel.NewRouterWithLive(adapters, params.Live)
 		},
 		NewChannelDispatcher,
 		fx.Annotate(

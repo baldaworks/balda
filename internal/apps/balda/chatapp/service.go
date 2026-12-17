@@ -75,7 +75,11 @@ func NewService(params ServiceParams) (*Service, error) {
 func (s *Service) HandleChat(ctx context.Context, request Request) (Result, error) {
 	if request.QuestionReply != nil && s.questions != nil {
 		reply := *request.QuestionReply
+		reply.ConversationKey = request.Locator.ScopedKey(reply.ConversationKey)
 		reply.OriginalInput = request.OriginalInput.Clone()
+		if reply.OriginalInput != nil {
+			reply.OriginalInput.Location.IntegrationID = request.Locator.IntegrationID
+		}
 		request.QuestionReply = &reply
 		handled, activated, err := s.handleQuestionReply(ctx, request)
 		if err != nil {
@@ -126,7 +130,7 @@ func (s *Service) HandleChat(ctx context.Context, request Request) (Result, erro
 	if payload.Activation != nil {
 		preparedSessionID := strings.TrimSpace(prep.SessionID)
 		if validationErr := payload.Activation.Validate(); validationErr != nil || preparedSessionID == "" ||
-			payload.Activation.SessionID != preparedSessionID || payload.Activation.SessionID != strings.TrimSpace(payload.Locator.SessionID) {
+			payload.Activation.IntegrationID != payload.Locator.IntegrationID || payload.Activation.SessionID != preparedSessionID || payload.Activation.SessionID != strings.TrimSpace(payload.Locator.SessionID) {
 			err = actorlayer.PolicyError(fmt.Errorf("prepared session activation does not match session locator"))
 			settled, resultErr := errorResult(ReasonSessionRejected, err)
 			return s.finish(logContext, settled, ReasonSessionRejected, resultErr)
@@ -152,7 +156,9 @@ func (s *Service) HandleChat(ctx context.Context, request Request) (Result, erro
 		if inbound.OriginalInput == nil {
 			return s.finish(logContext, terminalResult(ReasonInvalidInbound), ReasonInvalidInbound, actorlayer.DecodeError(chatarchivecmd.ErrInvalid))
 		}
-		recorded, archiveErr := s.archive.RecordInput(ctx, prep.ArchiveID, *inbound.OriginalInput)
+		input := *inbound.OriginalInput
+		input.Location.IntegrationID = inbound.Locator.IntegrationID
+		recorded, archiveErr := s.archive.RecordInput(ctx, prep.ArchiveID, input)
 		if archiveErr != nil {
 			if archiveErr == chatarchivecmd.ErrInvalid || archiveErr == chatarchivecmd.ErrConflict {
 				archiveErr = actorlayer.PolicyError(archiveErr)
@@ -204,7 +210,7 @@ func (s *Service) HandleChat(ctx context.Context, request Request) (Result, erro
 }
 
 func (s *Service) sendProviderUnavailable(ctx context.Context, request Request, cause error) {
-	env, err := agentcmd.ProviderUnavailableEnvelope(string(request.ID), request.Locator)
+	env, err := agentcmd.ProviderUnavailableEnvelope(request.Locator.ScopedKey(string(request.ID)), request.Locator)
 	if err != nil {
 		s.logger.Error().Err(err).Msg("failed to build provider unavailable delivery")
 		return
@@ -279,15 +285,16 @@ func (s *Service) finish(inbound InboundContext, result Result, stage string, re
 
 func inboundContextFromInbound(inbound turncmd.NormalizedInbound) InboundContext {
 	return InboundContext{
-		InboundID:   inbound.ID,
-		SessionID:   strings.TrimSpace(inbound.Locator.SessionID),
-		ChannelType: strings.TrimSpace(inbound.Locator.ChannelType),
-		AddressKey:  strings.TrimSpace(inbound.Locator.AddressKey),
-		AddressJSON: strings.TrimSpace(inbound.Locator.AddressJSON),
-		UserID:      strings.TrimSpace(inbound.UserID),
-		TopicID:     inbound.TopicID,
-		Direct:      inbound.Direct,
-		Source:      strings.TrimSpace(inbound.Source),
+		InboundID:     inbound.ID,
+		IntegrationID: inbound.Locator.IntegrationID,
+		SessionID:     strings.TrimSpace(inbound.Locator.SessionID),
+		ChannelType:   strings.TrimSpace(inbound.Locator.ChannelType),
+		AddressKey:    strings.TrimSpace(inbound.Locator.AddressKey),
+		AddressJSON:   strings.TrimSpace(inbound.Locator.AddressJSON),
+		UserID:        strings.TrimSpace(inbound.UserID),
+		TopicID:       inbound.TopicID,
+		Direct:        inbound.Direct,
+		Source:        strings.TrimSpace(inbound.Source),
 	}
 }
 

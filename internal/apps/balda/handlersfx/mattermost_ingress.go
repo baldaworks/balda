@@ -90,7 +90,7 @@ func (h *mattermostInboundHandler) ProcessInbound(ctx context.Context, msg matte
 	if receivedAt.IsZero() {
 		receivedAt = nowFn()
 	}
-	allowed, err := h.authorizeMattermostUser(ctx, msg.SenderID)
+	allowed, _, err := h.mattermostAccess(ctx, msg.Locator, msg.SenderID)
 	if err != nil {
 		return turncmd.InboundSettlement{Outcome: turncmd.InboundRetry, Reason: chatapp.ReasonUnauthorized}, err
 	}
@@ -170,21 +170,15 @@ func (h *mattermostInboundHandler) HandleCommand(ctx context.Context, cmd matter
 		}
 		return nil
 	}
-	if h.bindings != nil && cmd.Command == commandStart && strings.TrimSpace(cmd.Args) == "" {
-		allowed, err := h.authorizeMattermostUser(ctx, cmd.SenderID)
-		if err != nil {
-			return err
-		}
-		if !allowed {
+	allowed, isOwner, err := h.mattermostAccess(ctx, cmd.Locator, cmd.SenderID)
+	if err != nil {
+		return actorlayer.TransientError(fmt.Errorf("authorize mattermost command: %w", err))
+	}
+	if !allowed {
+		if cmd.Command == commandStart && h.bindings != nil && strings.TrimSpace(cmd.Args) == "" {
 			return h.sendPlain(ctx, cmd.Locator, "Open Backoffice Access to generate an invitation for this Mattermost bot.")
 		}
-	}
-	if cmd.Command != commandStart {
-		allowed, err := h.authorizeMattermostUser(ctx, cmd.SenderID)
-		if err != nil {
-			return actorlayer.TransientError(fmt.Errorf("authorize mattermost command: %w", err))
-		}
-		if !allowed {
+		if cmd.Locator.IntegrationID != "" || cmd.Command != commandStart {
 			return h.sendPlain(ctx, cmd.Locator, mattermostAccessDeniedText)
 		}
 	}
@@ -199,7 +193,6 @@ func (h *mattermostInboundHandler) HandleCommand(ctx context.Context, cmd matter
 		}
 		invocationID = fmt.Sprintf("mattermost:command:%s", postID)
 	}
-	isOwner := h.isOwner(cmd.SenderID)
 	return h.commandIngress.PublishCommand(ctx, commandcmd.Request{
 		InvocationID: invocationID,
 		Payload: commandcmd.Payload{
@@ -270,4 +263,13 @@ func (h *mattermostInboundHandler) isOwner(userID string) bool {
 
 func (h *mattermostInboundHandler) sendPlain(ctx context.Context, locator deliverycmd.Locator, text string) error {
 	return sendPlain(ctx, h.actorDispatcher, serverActorAddress, locator, text)
+}
+
+func (h *mattermostInboundHandler) mattermostAccess(ctx context.Context, loc deliverycmd.Locator, principal string) (allowed, owner bool, err error) {
+	if loc.IntegrationID != "" {
+		grant, err := h.ownerStore.AccessForIntegration(ctx, loc, principal)
+		return grant.Owner || grant.Collaborator, grant.Owner, err
+	}
+	allowed, err = h.authorizeMattermostUser(ctx, principal)
+	return allowed, h.isOwner(principal), err
 }

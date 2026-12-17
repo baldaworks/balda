@@ -36,13 +36,7 @@ func newBindingServer(p bindingServerParams) (*slackagent.Server, error) {
 		if err != nil {
 			return usercmd.BindingChannel{}, err
 		}
-		return usercmd.BindingChannel{
-			Integration:     usercmd.BindingIntegration{ChannelType: slackagent.ChannelType, Key: identity.TeamID + ":" + identity.UserID},
-			Name:            identity.Team,
-			BotUsername:     identity.User,
-			Endpoint:        "slack://user?" + url.Values{"team": {identity.TeamID}, "id": {identity.UserID}}.Encode(),
-			CommandsEnabled: true,
-		}, nil
+		return bindingChannel("", identity), nil
 	}); err != nil {
 		return nil, err
 	}
@@ -56,13 +50,17 @@ type bindingAdmitter struct {
 }
 
 func (a *bindingAdmitter) Consume(ctx context.Context, proof usercmd.BindingProof) (string, error) {
-	info, ok := a.channels.Get(slackagent.ChannelType)
+	selector := proof.Locator.IntegrationID
+	if selector == "" {
+		selector = slackagent.ChannelType
+	}
+	info, ok := a.channels.Get(selector)
 	if !ok {
 		return "", usercmd.ErrBindingInvitationUnavailable
 	}
 	if info.Integration.Key == "" {
 		var err error
-		info, err = a.channels.Refresh(ctx, slackagent.ChannelType)
+		info, err = a.channels.Refresh(ctx, selector)
 		if err != nil {
 			return "", err
 		}
@@ -83,4 +81,14 @@ func (a *bindingAdmitter) Consume(ctx context.Context, proof usercmd.BindingProo
 		proof.DisplayName = subject[2]
 	}
 	return a.invitations.Consume(ctx, proof)
+}
+
+func bindingChannel(id string, identity slackagent.BindingIdentity) usercmd.BindingChannel {
+	return usercmd.BindingChannel{
+		Integration:     usercmd.BindingIntegration{IntegrationID: id, ChannelType: slackagent.ChannelType, Key: identity.TeamID + ":" + identity.UserID},
+		Name:            identity.Team,
+		BotUsername:     identity.User,
+		Endpoint:        "slack://user?" + url.Values{"team": {identity.TeamID}, "id": {identity.UserID}}.Encode(),
+		CommandsEnabled: true,
+	}
 }

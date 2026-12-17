@@ -1,5 +1,10 @@
 # User onboarding reference
 
+For a chat integration upgrade, follow the [migration and rollback
+procedure](integrations.md#upgrade-an-existing-installation) before opening
+the database with new binaries. Restore SQL, session memory, JetStream and
+the original security key together.
+
 ## Primary onboarding path
 
 The primary onboarding path runs Balda as a single app with its built-in

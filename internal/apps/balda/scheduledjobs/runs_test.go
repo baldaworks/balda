@@ -17,9 +17,17 @@ import (
 )
 
 type mutableScheduleAliasResolver struct {
-	locator deliverycmd.Locator
-	calls   int
-	err     error
+	unavailable string
+	locator     deliverycmd.Locator
+	calls       int
+	err         error
+}
+
+func (r *mutableScheduleAliasResolver) ResolveConnection(_ context.Context, loc deliverycmd.Locator, _ bool) (deliverycmd.Locator, error) {
+	if loc.IntegrationID != "" && loc.IntegrationID == r.unavailable {
+		return deliverycmd.Locator{}, envelopetarget.ErrDestinationUnavailable
+	}
+	return loc, nil
 }
 
 func (r *mutableScheduleAliasResolver) ResolveAlias(context.Context, string) (envelopetarget.Resolved, error) {
@@ -90,7 +98,9 @@ func TestCronReportAliasFreezesBeforePublicationRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := baldatelegram.NewLocator(9001, 0)
+	first.IntegrationID, first.SessionID = "a", "original"
 	second := baldatelegram.NewLocator(9002, 0)
+	second.IntegrationID = "b"
 	resolver := &mutableScheduleAliasResolver{locator: first}
 	bus := &recordingHandlerCommandBus{commandErrs: []error{errors.New("broker unavailable")}}
 	scheduler := newSchedulerForTest(t, provider.ScheduledJobs(), bus, now)
@@ -106,7 +116,15 @@ func TestCronReportAliasFreezesBeforePublicationRetry(t *testing.T) {
 		t.Fatalf("frozen retry run = %+v, found=%t err=%v", run, found, err)
 	}
 	resolver.locator = second
+	resolver.unavailable = first.IntegrationID
 	if err := scheduler.processPendingRuns(t.Context(), now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if resolver.calls != 1 || len(bus.commands) != 0 {
+		t.Fatalf("published to unavailable connection or resolved alias again: %d/%d", len(bus.commands), resolver.calls)
+	}
+	resolver.unavailable = ""
+	if err := scheduler.processPendingRuns(t.Context(), now.Add(4*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	if resolver.calls != 1 || len(bus.commands) != 1 {
@@ -120,7 +138,7 @@ func TestCronReportAliasFreezesBeforePublicationRetry(t *testing.T) {
 	if err := json.Unmarshal(bus.commands[0].Payload.Data, &published); err != nil {
 		t.Fatal(err)
 	}
-	if published.ScheduledJob.ReportTo == nil || published.ScheduledJob.ReportTo.AddressKey != first.AddressKey {
+	if published.ScheduledJob.ReportTo == nil || *published.ScheduledJob.ReportTo != first {
 		t.Fatalf("retried report = %+v, want first address", published.ScheduledJob.ReportTo)
 	}
 }

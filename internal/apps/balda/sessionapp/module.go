@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
-	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
@@ -136,11 +135,11 @@ type SessionKindResolverAdapter struct {
 
 // ResolveKind implements session.KindResolver.
 func (a SessionKindResolverAdapter) ResolveKind(locator baldasession.SessionLocator) (baldasession.Kind, error) {
-	scope, err := a.Resolver.Resolve(locator)
+	kind, err := a.Resolver.Classify(locator)
 	if err != nil {
 		return "", err
 	}
-	switch scope.Kind {
+	switch kind {
 	case sessionmemory.ScopeKindPersonal:
 		return baldasession.KindDM, nil
 	case sessionmemory.ScopeKindGroup:
@@ -164,12 +163,7 @@ func (a SessionRuntimeManagerAdapter) ProviderID() string {
 
 func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, request baldasession.SessionRuntimeRequest) (*baldasession.BuiltRuntime, error) {
 	runtime, err := a.Manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{
-		Locator: deliverycmd.Locator{
-			ChannelType: request.Locator.ChannelType,
-			AddressKey:  request.Locator.AddressKey,
-			AddressJSON: request.Locator.AddressJSON,
-			SessionID:   request.Locator.SessionID,
-		},
+		Locator:             request.Locator,
 		UserID:              request.UserID,
 		AgentSessionID:      request.AgentSessionID,
 		LineageID:           request.LineageID,
@@ -204,7 +198,7 @@ func (a SessionRuntimeManagerAdapter) DescribeSessionConfiguration(ctx context.C
 
 func (a SessionRuntimeManagerAdapter) BuildUnpublishedSessionRuntime(ctx context.Context, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, error) {
 	candidate, err := a.Manager.BuildUnpublishedSessionRuntime(ctx, baldaagent.SessionRuntimeRequest{
-		Locator: deliverycmd.Locator{ChannelType: request.Locator.ChannelType, AddressKey: request.Locator.AddressKey, AddressJSON: request.Locator.AddressJSON, SessionID: request.Locator.SessionID},
+		Locator: request.Locator,
 		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
@@ -247,7 +241,7 @@ func (a SessionRuntimeManagerAdapter) CompleteSessionRuntimeRecovery(sessionID s
 
 func (a SessionRuntimeManagerAdapter) AdoptPromotedSessionRuntime(sessionID string, incumbentToken uint64, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, bool) {
 	candidate, ok := a.Manager.AdoptPromotedSessionRuntime(sessionID, incumbentToken, baldaagent.SessionRuntimeRequest{
-		Locator: deliverycmd.Locator{ChannelType: request.Locator.ChannelType, AddressKey: request.Locator.AddressKey, AddressJSON: request.Locator.AddressJSON, SessionID: request.Locator.SessionID},
+		Locator: request.Locator,
 		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
@@ -448,8 +442,12 @@ var Module = fx.Module("balda_sessionapp",
 		baldasession.NewManager,
 		func(manager *baldasession.Manager) scheduledjobs.RunSessionCloser { return manager },
 		fx.Annotate(
-			NewTopicService,
-			fx.ParamTags(`optional:"true"`),
+			func(ch TelegramTopicChannel, m *baldasession.Manager) *TopicService {
+				topics := NewTopicService(ch)
+				topics.resolve = m.ResolveLocator
+				return topics
+			},
+			fx.ParamTags(`optional:"true"`, ``),
 		),
 		fx.Annotate(
 			NewBootstrapService,

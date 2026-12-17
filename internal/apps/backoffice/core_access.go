@@ -51,7 +51,8 @@ func projectAccessUser(user usercmd.User) coreapi.AccessUser {
 	}
 	for _, binding := range u.Bindings {
 		view.Bindings = append(view.Bindings, coreapi.AccessBinding{
-			ID: binding.ID, Channel: binding.ChannelType, Principal: binding.Principal, DisplayName: binding.DisplayName,
+			IntegrationID: integrationString(binding.IntegrationID),
+			ID:            binding.ID, Channel: binding.ChannelType, Principal: binding.Principal, DisplayName: binding.DisplayName,
 			ProviderUsername: binding.ProviderUsername, ProviderFirstName: binding.ProviderFirstName,
 		})
 	}

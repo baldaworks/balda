@@ -23,21 +23,31 @@ func (a *coreApplication) accessBindingChannels(ctx context.Context, user usercm
 
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	result := make([]coreapi.AccessBindingChannel, 0, len(a.bindingChoices))
-	for _, channel := range a.bindingChoices {
-		info := usercmd.BindingChannel{Integration: usercmd.BindingIntegration{ChannelType: channel}}
-		if a.channels != nil {
-			if known, ok := a.channels.Get(channel); ok {
+	if a.channels == nil {
+		return []coreapi.AccessBindingChannel{}, nil
+	}
+	choices := a.channels.List()
+	names := map[string]string{}
+	if a.integrations != nil {
+		items, err := a.integrations.Inventory(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range items {
+			names[string(item.ID)] = item.DisplayName
+		}
+	}
+	result := make([]coreapi.AccessBindingChannel, 0, len(choices))
+	for _, info := range choices {
+		channel := info.Integration.Selector()
+		if info.Integration.Key == "" {
+			if known, err := a.channels.Refresh(ctx, channel); err == nil {
 				info = known
-			}
-			if info.Integration.Key == "" {
-				if known, err := a.channels.Refresh(ctx, channel); err == nil {
-					info = known
-				}
 			}
 		}
 		form := projection.ProjectBindingForm(info, user, "", pending, time.Now().UTC())
-		view := coreapi.AccessBindingChannel{Channel: channel, BotName: form.BotName, BotUsername: form.BotUsername,
+		view := coreapi.AccessBindingChannel{Channel: channel, ChannelType: integrationString(info.Integration.ChannelType),
+			IntegrationID: integrationString(info.Integration.IntegrationID), IntegrationName: integrationString(names[channel]), BotName: form.BotName, BotUsername: form.BotUsername,
 			Endpoint: string(form.Endpoint), Ready: form.Ready && a.invites != nil, Disabled: form.Disabled, Active: form.Active,
 			Pending: make([]coreapi.AccessInvitation, 0, len(form.Pending))}
 		for _, invitation := range form.Pending {
@@ -56,10 +66,10 @@ func (a *coreApplication) IssueAccessInvitation(ctx context.Context, request *co
 	if err != nil {
 		return nil, err
 	}
-	if !slices.Contains(a.bindingChoices, params.Channel) {
+	if a.channels == nil {
 		return nil, usercmd.ErrNotFound
 	}
-	if a.invites == nil || a.channels == nil {
+	if a.invites == nil {
 		return nil, coreAccessError(usercmd.ErrBindingInvitationUnavailable)
 	}
 	version, err := parseFormVersion(string(request.ExpectedVersion))
@@ -67,7 +77,10 @@ func (a *coreApplication) IssueAccessInvitation(ctx context.Context, request *co
 		return nil, usercmd.ErrInvalid
 	}
 	info, ok := a.channels.Get(params.Channel)
-	if !ok || info.Integration.Key == "" {
+	if !ok {
+		return nil, usercmd.ErrNotFound
+	}
+	if info.Integration.Key == "" {
 		return nil, coreAccessError(usercmd.ErrBindingInvitationUnavailable)
 	}
 	invitationActor := usercmd.InvitationActor{UserID: actor.User.ID, SessionID: actor.SessionID, ServiceAccountDigest: actor.ServiceAccountDigest}
@@ -88,7 +101,7 @@ func (a *coreApplication) CancelAccessInvitation(ctx context.Context, request *c
 	if err != nil {
 		return nil, err
 	}
-	if !slices.Contains(a.bindingChoices, params.Channel) || a.invites == nil {
+	if a.invites == nil {
 		return nil, usercmd.ErrNotFound
 	}
 	version, err := parseFormVersion(string(request.Version))
@@ -100,7 +113,7 @@ func (a *coreApplication) CancelAccessInvitation(ctx context.Context, request *c
 		return nil, coreAccessError(err)
 	}
 	if !slices.ContainsFunc(pending, func(i usercmd.BindingInvitation) bool {
-		return i.ID == params.InvitationID && i.Integration.ChannelType == params.Channel
+		return i.ID == params.InvitationID && i.Integration.Selector() == params.Channel
 	}) {
 		return nil, usercmd.ErrNotFound
 	}
@@ -114,9 +127,6 @@ func (a *coreApplication) CancelAccessInvitation(ctx context.Context, request *c
 func (a *coreApplication) RefreshAccessBindingChannel(ctx context.Context, params coreapi.RefreshAccessBindingChannelParams) (coreapi.RefreshAccessBindingChannelRes, error) {
 	if _, err := coreAccessActor(ctx); err != nil {
 		return nil, err
-	}
-	if !slices.Contains(a.bindingChoices, params.Channel) {
-		return nil, usercmd.ErrNotFound
 	}
 	if a.channels == nil {
 		return nil, coreAccessError(usercmd.ErrBindingInvitationUnavailable)

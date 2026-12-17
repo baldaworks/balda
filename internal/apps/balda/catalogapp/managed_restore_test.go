@@ -113,7 +113,7 @@ func TestManagedMCPRevisionRestoreIsLazy(t *testing.T) {
 	if oldEndpoint.authorized.Load() == 0 || oldEndpoint.rejected.Load() != 0 {
 		t.Fatalf("initial old endpoint requests: authorized=%d rejected=%d", oldEndpoint.authorized.Load(), oldEndpoint.rejected.Load())
 	}
-	record, found, err := store.GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey)
+	record, found, err := store.GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 	if err != nil || !found {
 		t.Fatalf("read initial session metadata: found=%v err=%v", found, err)
 	}
@@ -236,7 +236,7 @@ func TestManagedMCPRevisionRestoreIsLazy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	record, found, err = store.GetByAddress(t.Context(), locator.ChannelType, locator.AddressKey)
+	record, found, err = store.GetByAddress(t.Context(), locator.IntegrationID, locator.ChannelType, locator.AddressKey)
 	if err != nil || !found || record.RuntimeSnapshotID != string(oldSnapshot.ID) {
 		t.Fatalf("persisted snapshot after exact reopens = %q, found=%v err=%v", record.RuntimeSnapshotID, found, err)
 	}

@@ -398,6 +398,10 @@ func discoverProtectorOperationOwners(t *testing.T, root string) []string {
 		}
 		found := false
 		ast.Inspect(file, func(node ast.Node) bool {
+			// A later Open on an unrelated receiver cannot undo a match.
+			if found {
+				return false
+			}
 			call, ok := node.(*ast.CallExpr)
 			if !ok {
 				return true

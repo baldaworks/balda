@@ -2492,6 +2492,350 @@ paths:
           description: Hook conflict or version changed
         '503':
           description: Hook management unavailable
+  /integrations:
+    get:
+      operationId: listIntegrations
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 120}
+        - name: channel_type
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema: {type: string}
+        - name: sort
+          in: query
+          schema: {type: string}
+        - name: direction
+          in: query
+          schema: {type: string}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000000}
+        - name: per_page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100}
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationPage'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+    post:
+      operationId: createIntegration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationInput'
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+  /integrations/check:
+    post:
+      operationId: checkIntegration
+      parameters:
+        - name: id
+          in: query
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationInput'
+      responses:
+        '204':
+          description: Integration operation completed
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+  /integrations/{id}:
+    get:
+      operationId: getIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+    put:
+      operationId: updateIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationInput'
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+    delete:
+      operationId: deleteIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationDelete'
+      responses:
+        '204':
+          description: Integration operation completed
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+  /integrations/{id}/selection:
+    put:
+      operationId: setIntegrationEnabled
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationSelection'
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
+  /integrations/{id}/retry:
+    post:
+      operationId: retryIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationRetry'
+      responses:
+        '200':
+          description: Integration operation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Administrator access required
+        '404':
+          description: Integration not found
+        '409':
+          description: Revision or account conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '422':
+          description: Invalid configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
+        '503':
+          description: Integration service unavailable
   /aliases:
     get:
       operationId: listAliases
@@ -2564,6 +2908,12 @@ paths:
           description: No such alias
         '409':
           description: Alias conflict or version changed
+        '422':
+          description: Multiple connections match the requested destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
         '503':
           description: Alias management unavailable
   /aliases/{name}:
@@ -2627,6 +2977,12 @@ paths:
           description: No such alias
         '409':
           description: Alias conflict or version changed
+        '422':
+          description: Multiple connections match the requested destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
         '503':
           description: Alias management unavailable
     delete:
@@ -2946,6 +3302,12 @@ paths:
           description: Insufficient permissions or read-only schedule
         '409':
           description: Schedule ID or version conflict
+        '422':
+          description: Multiple connections match the requested destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
         '503':
           description: Schedule operations unavailable
   /schedules/{id}:
@@ -3012,6 +3374,12 @@ paths:
           description: Unknown schedule
         '409':
           description: Schedule ID or version conflict
+        '422':
+          description: Multiple connections match the requested destination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationProblem'
         '503':
           description: Schedule operations unavailable
     delete:
@@ -3197,6 +3565,148 @@ components:
       type: http
       scheme: bearer
   schemas:
+    IntegrationSettings:
+      type: object
+      properties:
+        mode:
+          type: string
+        formatting:
+          type: string
+        server_url:
+          type: string
+        bot_user_id:
+          type: string
+        bot_username:
+          type: string
+        bot_email:
+          type: string
+        direct:
+          type: boolean
+        groups:
+          type: boolean
+        plan_updates:
+          type: boolean
+        include_private_channels:
+          type: boolean
+        enable_streaming:
+          type: boolean
+        suggested_prompts:
+          type: boolean
+        commands_enabled:
+          type: boolean
+    IntegrationInput:
+      type: object
+      required: [channel_type, display_name, enabled, settings]
+      properties:
+        channel_type:
+          type: string
+        display_name:
+          type: string
+        enabled:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/IntegrationSettings'
+        expected_version:
+          type: string
+        token:
+          type: string
+          writeOnly: true
+        auth_token:
+          type: string
+          writeOnly: true
+        bot_token:
+          type: string
+          writeOnly: true
+        signing_secret:
+          type: string
+          writeOnly: true
+        commands_token:
+          type: string
+          writeOnly: true
+        api_key:
+          type: string
+          writeOnly: true
+        webhook_token:
+          type: string
+          writeOnly: true
+    IntegrationEndpoint:
+      type: object
+      required: [name, url]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+    Integration:
+      type: object
+      required: [id, version, channel_type, display_name, enabled, settings, status, failure_code, endpoints]
+      properties:
+        id:
+          type: string
+        version:
+          type: string
+        channel_type:
+          type: string
+        display_name:
+          type: string
+        enabled:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/IntegrationSettings'
+        status:
+          type: string
+        failure_code:
+          type: string
+        endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationEndpoint'
+    IntegrationPage:
+      type: object
+      required: [items, total, page, per_page, webhook_available]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Integration'
+        total:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        webhook_available:
+          type: boolean
+    IntegrationProblem:
+      type: object
+      required: [code, field]
+      properties:
+        code:
+          type: string
+        field:
+          type: string
+    IntegrationSelection:
+      type: object
+      required: [expected_version, enabled]
+      properties:
+        expected_version:
+          type: string
+        enabled:
+          type: boolean
+    IntegrationRetry:
+      type: object
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: string
+    IntegrationDelete:
+      type: object
+      required: [expected_version, confirm]
+      properties:
+        expected_version:
+          type: string
+        confirm:
+          type: boolean
     Viewer:
       type: object
       required: [username, role, navigation]
@@ -3479,6 +3989,8 @@ components:
       type: object
       required: [id, channel, principal, display_name, provider_username, provider_first_name]
       properties:
+        integration_id:
+          type: string
         id:
           type: string
         channel:
@@ -3524,6 +4036,12 @@ components:
       type: object
       required: [channel, bot_name, bot_username, endpoint, ready, disabled, active, pending]
       properties:
+        channel_type:
+          type: string
+        integration_name:
+          type: string
+        integration_id:
+          type: string
         channel:
           type: string
         bot_name:
@@ -3693,6 +4211,8 @@ components:
       type: object
       required: [label, channel, locator, title, audience, subdivision, subdivision_label, person, status, end_reason, started, activity, ended, coverage_start, detail_path, message_count, partial]
       properties:
+        integration_id:
+          type: string
         label: {type: string}
         channel: {type: string}
         locator: {type: string}
@@ -4647,6 +5167,8 @@ components:
       type: object
       required: [name, locator_ref, version]
       properties:
+        integration_id:
+          type: string
         name:
           type: string
         locator_ref:
@@ -4670,6 +5192,8 @@ components:
       type: object
       required: [name, locator_ref]
       properties:
+        integration_id:
+          type: string
         name:
           type: string
           minLength: 1
@@ -4682,6 +5206,8 @@ components:
       type: object
       required: [expected_version, locator_ref]
       properties:
+        integration_id:
+          type: string
         expected_version:
           $ref: '#/components/schemas/AliasVersion'
         locator_ref:
@@ -4886,6 +5412,8 @@ components:
       type: object
       required: [id, cron, state]
       properties:
+        integration_id:
+          type: string
         id:
           type: string
         cron:
@@ -4912,6 +5440,8 @@ components:
       type: object
       required: [source, version, report_to, content, keep_session]
       properties:
+        integration_id:
+          type: string
         source:
           type: string
         version:
@@ -4930,6 +5460,8 @@ components:
       type: object
       required: [id, cron, report_to, content, keep_session]
       properties:
+        integration_id:
+          type: string
         id:
           type: string
           minLength: 1
@@ -4951,6 +5483,8 @@ components:
       type: object
       required: [expected_version, cron, report_to, content, keep_session]
       properties:
+        integration_id:
+          type: string
         expected_version:
           $ref: '#/components/schemas/ScheduleVersion'
         cron:

@@ -12,7 +12,7 @@ import (
 
 // TelegramOwnerActivator is the minimal port needed to activate an owner on Telegram.
 type TelegramOwnerActivator interface {
-	ActivateOwner(ctx context.Context, ownerID, chatID int64) error
+	ActivateOwner(ctx context.Context, ownerID int64, locator deliverycmd.Locator) error
 }
 
 // ZulipOwnerActivator is the minimal port needed to activate an owner on Zulip.
@@ -38,7 +38,7 @@ func (s *BootstrapService) ActivateOwner(ctx context.Context, locator deliverycm
 		if s == nil || s.telegram == nil {
 			return nil
 		}
-		address, ok, err := telegramref.DecodeLocator(locator)
+		_, ok, err := telegramref.DecodeLocator(locator)
 		if err != nil || !ok {
 			return fmt.Errorf("invalid telegram locator: %w", err)
 		}
@@ -46,7 +46,7 @@ func (s *BootstrapService) ActivateOwner(ctx context.Context, locator deliverycm
 		if err != nil {
 			return fmt.Errorf("invalid telegram owner id %q: %w", principal, err)
 		}
-		return s.telegram.ActivateOwner(ctx, ownerID, address.ChatID)
+		return s.telegram.ActivateOwner(ctx, ownerID, locator)
 	case string(deliverycmd.ChannelTypeZulip):
 		if s == nil || s.zulip == nil {
 			return nil

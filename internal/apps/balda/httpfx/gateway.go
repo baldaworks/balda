@@ -28,7 +28,7 @@ func (r *Registry) AddGatewayCallbacks(callbacks []GatewayCallback) error {
 			return fmt.Errorf("invalid gateway callback for %q", callback.Owner)
 		}
 		canonical := r.gatewayPath + "/" + callback.Transport + "/" + callback.Endpoint
-		handler := callbackDeadlineHandler(callback.Handler, callback.ReadTimeout, callback.WriteTimeout)
+		handler := WithCallbackDeadlines(callback.Handler, callback.ReadTimeout, callback.WriteTimeout)
 		if err := r.AddGateway(callback.Owner, canonical, handler); err != nil {
 			return err
 		}
@@ -36,7 +36,8 @@ func (r *Registry) AddGatewayCallbacks(callbacks []GatewayCallback) error {
 	return nil
 }
 
-func callbackDeadlineHandler(handler http.Handler, readTimeout, writeTimeout time.Duration) http.Handler {
+// WithCallbackDeadlines preserves transport limits on the shared listener.
+func WithCallbackDeadlines(handler http.Handler, readTimeout, writeTimeout time.Duration) http.Handler {
 	if handler == nil || readTimeout == 0 && writeTimeout == 0 {
 		return handler
 	}

@@ -18,7 +18,8 @@ func projectScheduleDetail(item schedulecmd.Item) coreapi.Schedule {
 		reportTo = item.Definition.Alias
 	}
 	result.Definition.SetTo(coreapi.ScheduleDefinition{
-		Source: item.Source, Version: strconv.FormatUint(item.Version, 10),
+		IntegrationID: integrationString(item.Definition.IntegrationID),
+		Source:        item.Source, Version: strconv.FormatUint(item.Version, 10),
 		ReportTo: reportTo, Content: item.Definition.Content, KeepSession: item.Definition.KeepSession,
 	})
 	return result
@@ -35,9 +36,10 @@ func (a *coreApplication) scheduleMutationAuthority(ctx context.Context) (schedu
 	return authority, nil
 }
 
-func apiScheduleDefinition(id, cron, reportTo, content string, keepSession bool) schedulecmd.Definition {
+func apiScheduleDefinition(id, cron, reportTo, content string, keepSession bool, integrationID string) schedulecmd.Definition {
 	definition := schedulecmd.Definition{
-		ID: strings.TrimSpace(id), Cron: cron, Content: content, KeepSession: keepSession,
+		IntegrationID: integrationID,
+		ID:            strings.TrimSpace(id), Cron: cron, Content: content, KeepSession: keepSession,
 	}
 	reportTo = strings.TrimSpace(reportTo)
 	if strings.Contains(reportTo, ":") {
@@ -54,7 +56,7 @@ func (a *coreApplication) CreateSchedule(ctx context.Context, request *coreapi.C
 		return nil, err
 	}
 	item, err := a.schedules.Create(ctx, schedulecmd.Create{
-		Definition: apiScheduleDefinition(request.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession),
+		Definition: apiScheduleDefinition(request.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or("")),
 		Authority:  authority,
 	})
 	if err != nil {
@@ -75,7 +77,7 @@ func (a *coreApplication) UpdateSchedule(ctx context.Context, request *coreapi.U
 	}
 	item, err := a.schedules.Update(ctx, schedulecmd.Update{
 		ID: params.ID, ExpectedVersion: version, Authority: authority,
-		Definition: apiScheduleDefinition(params.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession),
+		Definition: apiScheduleDefinition(params.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or("")),
 	})
 	if err != nil {
 		return nil, err

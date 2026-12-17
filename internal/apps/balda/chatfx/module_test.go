@@ -28,7 +28,7 @@ func (f *fakeSessionStore) Upsert(_ context.Context, record baldastate.SessionRe
 	return nil
 }
 
-func (f *fakeSessionStore) GetByAddress(_ context.Context, _, _ string) (baldastate.SessionRecord, bool, error) {
+func (f *fakeSessionStore) GetByAddress(_ context.Context, _, _, _ string) (baldastate.SessionRecord, bool, error) {
 	if f.getErr != nil {
 		return baldastate.SessionRecord{}, false, f.getErr
 	}

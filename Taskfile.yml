@@ -1,6 +1,32 @@
 version: "3"
 
 tasks:
+  qa:integration-browser:
+    desc: Serve a disposable loopback Core for the Backoffice integration browser suite
+    cmds:
+      - BALDA_LOCAL_QA=1 go test -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
+  qa:transport-db:
+    desc: Check the previous schemas and integration contracts against SQLite and a disposable PostgreSQL
+    cmds:
+      - |
+        set -eu
+        cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=balda-test-only postgres:17.6)
+        trap 'docker stop "$cid" >/dev/null' EXIT
+        for i in $(seq 1 45); do
+          if docker exec "$cid" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
+          sleep 1
+        done
+        export BALDA_TEST_POSTGRES_DSN="postgres://postgres:balda-test-only@$(docker port "$cid" 5432/tcp)/postgres?sslmode=disable"
+        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|EmbeddedAuditCompatibility|UserConversion|ProviderContract)$' -count=1 -timeout=15m
+
+  qa:transport-images:
+    desc: Build old and candidate Linux images for local transport rollback QA
+    cmds:
+      - bash scripts/qa/transport-images.sh
+  qa:transport-rollback:
+    desc: Exercise transport upgrade, restart and full restore against isolated Docker services
+    cmds:
+      - bash scripts/qa/transport-rollback.sh
   state-migration-create:
     desc: Create SQL migrations for both state backends
     requires:

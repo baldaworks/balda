@@ -162,6 +162,7 @@ func (s RuntimeSummary) Validate() error {
 
 // Activation is the transport-neutral snapshot of one ordinary lifecycle outcome.
 type Activation struct {
+	IntegrationID string               `json:"integration_id,omitempty"`
 	Kind          ActivationKind       `json:"kind"`
 	SessionID     string               `json:"session_id"`
 	Label         string               `json:"label,omitempty"`
@@ -185,6 +186,7 @@ func (a *Activation) Clone() *Activation {
 // Validate checks closed lifecycle values, normalized identities, and warning uniqueness.
 func (a Activation) Validate() error {
 	if !a.Kind.Valid() ||
+		!validPublicText(a.IntegrationID, maxIdentityBytes, true) ||
 		!validPublicText(a.SessionID, maxIdentityBytes, false) ||
 		!validPublicText(a.Label, maxLabelBytes, true) ||
 		a.Runtime.Validate() != nil || a.Configuration.Validate() != nil || len(a.Warnings) > maxWarnings {

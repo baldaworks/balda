@@ -14,6 +14,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	"github.com/baldaworks/balda/internal/apps/balda/telegramref"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/users"
 )
 
 // Owner represents the authenticated admin user.
@@ -207,7 +208,9 @@ func (s *OwnerStore) OwnerSubjects() []string {
 		for _, user := range all {
 			if hasCanonicalCapability(user, usercmd.BotCapabilityOwner) {
 				for _, binding := range canonicalBindings(user) {
-					subjects = append(subjects, binding.ChannelType+":"+binding.Principal)
+					if binding.IntegrationID == "" {
+						subjects = append(subjects, binding.ChannelType+":"+binding.Principal)
+					}
 				}
 			}
 		}
@@ -352,6 +355,9 @@ func (s *OwnerStore) GetOwner() *Owner {
 			user := owners[0]
 			owner := &Owner{RegisteredAt: user.CreatedAt}
 			for _, binding := range canonicalBindings(user) {
+				if binding.IntegrationID != "" {
+					continue
+				}
 				subject := binding.ChannelType + ":" + binding.Principal
 				owner.Bindings = append(owner.Bindings, subject)
 				if owner.Subject == "" || binding.ChannelType == ChannelTelegram {
@@ -399,7 +405,16 @@ func (s *OwnerStore) IsPrimaryOwnerSubject(ctx context.Context, subject string) 
 // HasOwner returns true if an owner is registered.
 func (s *OwnerStore) HasOwner() bool {
 	if s.canonical != nil {
-		return len(s.OwnerSubjects()) != 0
+		all, err := canonicalUsers(context.Background(), s.canonical)
+		if err != nil {
+			return false
+		}
+		for _, user := range all {
+			if hasCanonicalCapability(user, usercmd.BotCapabilityOwner) && len(canonicalBindings(user)) > 0 {
+				return true
+			}
+		}
+		return false
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -510,4 +525,29 @@ func normalizeOwnerBindings(owner Owner) []string {
 		add(subject)
 	}
 	return out
+}
+
+// IntegrationAccess is resolved from a verified sender and the receiving
+// connection. It never falls back to the first owner or a global channel ID.
+type IntegrationAccess struct {
+	UserID       string
+	Owner        bool
+	Primary      bool
+	Collaborator bool
+}
+
+func (s *OwnerStore) AccessForIntegration(ctx context.Context, loc deliverycmd.Locator, principal string) (IntegrationAccess, error) {
+	if s == nil || s.canonical == nil || loc.IntegrationID == "" {
+		return IntegrationAccess{}, usercmd.ErrInvalid
+	}
+	principal, err := users.NormalizeBindingPrincipal(loc.ChannelType, principal)
+	if err != nil {
+		return IntegrationAccess{}, err
+	}
+	user, found, err := s.canonical.GetUserByIntegration(ctx, loc.IntegrationID, loc.ChannelType, principal)
+	if err != nil || !found || user.Status != usercmd.StatusActive {
+		return IntegrationAccess{}, err
+	}
+	owner := hasCanonicalCapability(user, usercmd.BotCapabilityOwner)
+	return IntegrationAccess{UserID: user.ID, Owner: owner, Primary: owner && user.Primary, Collaborator: hasCanonicalCapability(user, usercmd.BotCapabilityCollaborator)}, nil
 }

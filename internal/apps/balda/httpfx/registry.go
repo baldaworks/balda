@@ -27,6 +27,7 @@ type Registry struct {
 	backofficePath string
 	webhookPath    string
 	gatewayPath    string
+	gateway        route
 	backoffice     route
 	webhooks       route
 	lookup         WebhookLookup
@@ -94,6 +95,19 @@ func (r *Registry) AddGateway(owner, routePath string, handler http.Handler) err
 	return r.addExact(owner, routePath, handler)
 }
 
+// SetGateway mounts the prepared dynamic handler under the configured
+// gateway prefix. Existing exact callbacks retain their registered paths.
+func (r *Registry) SetGateway(owner string, handler http.Handler) error {
+	if err := validateContribution(owner, handler); err != nil {
+		return err
+	}
+	if r.gateway.handler != nil {
+		return routeConflict(r.gatewayPath, owner, r.gateway.owner)
+	}
+	r.gateway = route{owner: owner, handler: http.StripPrefix(r.gatewayPath, handler)}
+	return nil
+}
+
 // SetWebhookLookup routes currently active canonical webhook paths without
 // restart. Unknown paths never reach the supplied receiver.
 func (r *Registry) SetWebhookLookup(owner string, handler http.Handler, lookup WebhookLookup) error {
@@ -125,6 +139,7 @@ func (r *Registry) Handler() http.Handler {
 		exact[routePath] = contribution
 	}
 	core, corePath := r.core, r.corePath
+	gateway := r.gateway
 	backoffice, webhooks, lookup := r.backoffice, r.webhooks, r.lookup
 	backofficePath, gatewayPath, webhookPath := r.backofficePath, r.gatewayPath, r.webhookPath
 	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
@@ -150,6 +165,10 @@ func (r *Registry) Handler() http.Handler {
 			return
 		}
 		if within(path, gatewayPath) {
+			if gateway.handler != nil {
+				gateway.handler.ServeHTTP(w, request)
+				return
+			}
 			http.NotFound(w, request)
 			return
 		}

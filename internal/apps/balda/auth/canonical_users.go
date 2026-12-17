@@ -18,6 +18,7 @@ const bindingClaimLifetime = 5 * time.Minute
 type canonicalUserStore interface {
 	GetUser(ctx context.Context, userID string) (usercmd.User, bool, error)
 	GetUserByBinding(ctx context.Context, channelType, principal string) (usercmd.User, bool, error)
+	GetUserByIntegration(ctx context.Context, integrationID, channelType, principal string) (usercmd.User, bool, error)
 	ListUsers(ctx context.Context, page usercmd.PageRequest) (usercmd.UserPage, error)
 	CreateBindingClaim(ctx context.Context, claim usercmd.BindingClaim, createdAt time.Time, audit usercmd.AuditEvent) error
 	AttachBinding(ctx context.Context, claimID string, binding usercmd.Binding, consumedAt time.Time, audit usercmd.AuditEvent) error
