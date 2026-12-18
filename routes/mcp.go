@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const mcpPath = "/v2/mcp"
+const mcpPath = "/mcp"
 
 func mcpConnectionPath(id string) string {
 	return mcpPath + "/connections/" + url.PathEscape(id)

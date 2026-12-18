@@ -3,7 +3,7 @@ import { Tooltip } from 'bootstrap';
 import { useEffect, useState } from 'react';
 import { Confirm } from './Modal';
 
-export const root = '/v2/integrations';
+export const root = '/integrations';
 export const transports = { telegram: 'Telegram', slackagent: 'Slack Agent', mattermost: 'Mattermost', zulip: 'Zulip' };
 export const transportIcons = { telegram: 'telegram', slackagent: 'slack', mattermost: 'chat-dots', zulip: 'chat-square-text' };
 export type Transport = keyof typeof transports;

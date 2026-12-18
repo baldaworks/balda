@@ -2,7 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import { PluginTabs } from './Marketplaces';
 
-const path = '/v2/plugins';
+const path = '/plugins';
 
 export type InstalledPlugin = {
     name: string; version: string; marketplace: string; detail_path: string; description: string; revision: string;
@@ -44,7 +44,7 @@ export default function Plugins({ rows, total, filters, query, previous, next }:
                                 <td className="text-break">{row.name}{row.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
                                 <td>{row.version}</td><td className="text-break">{row.marketplace}</td>
                                 <td>{row.enabled ? 'Enabled' : 'Disabled'}{row.recovery_pending && ' · Recovery pending'}</td>
-                                <td><Link href={'/v2' + row.detail_path + (query ? '?' + query : '')}>Open<span className="visually-hidden"> {row.name}</span></Link></td>
+                                <td><Link href={row.detail_path + (query ? '?' + query : '')}>Open<span className="visually-hidden"> {row.name}</span></Link></td>
                             </tr>)}
                             {!rows.length && <tr><td colSpan={5} className="empty-table-message">
                                 {filters.q || filters.selection !== 'all' ? 'No plugins match these filters.' : 'No installed plugins.'}

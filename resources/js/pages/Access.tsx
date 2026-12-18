@@ -12,9 +12,9 @@ type Props = {
 
 export default function Access({ users, filters, total, previous, next }: Props) {
     return (
-        <Layout title="Access" action={<Link href="/v2/access/new" className="btn btn-primary">Add user</Link>}>
+        <Layout title="Access" action={<Link href="/access/new" className="btn btn-primary">Add user</Link>}>
             <section className="card">
-                <Form action="/v2/access" method="get" className="card-body action-row align-items-end border-bottom"
+                <Form action="/access" method="get" className="card-body action-row align-items-end border-bottom"
                     key={[filters.q, filters.role, filters.status, filters.sort].join(':')}>
                     <div>
                         <label className="form-label" htmlFor="user-search">Search users</label>
@@ -58,7 +58,7 @@ export default function Access({ users, filters, total, previous, next }: Props)
                         <tbody>
                             {users.map(user => (
                                 <tr key={user.id}>
-                                    <td><Link href={'/v2/access/users/' + encodeURIComponent(user.id)}>{user.display_name || user.username}</Link>
+                                    <td><Link href={'/access/users/' + encodeURIComponent(user.id)}>{user.display_name || user.username}</Link>
                                         {user.display_name && <div className="small text-body-secondary">{user.username}</div>}
                                     </td>
                                     <td>{user.role}{user.primary && ' · Primary'}</td>
@@ -70,7 +70,7 @@ export default function Access({ users, filters, total, previous, next }: Props)
                                 </tr>
                             ))}
                             {!users.length && <tr><td colSpan={5} className="empty-table-message">
-                                No users match these filters. <Link href="/v2/access">Clear filters</Link>
+                                No users match these filters. <Link href="/access">Clear filters</Link>
                             </td></tr>}
                         </tbody>
                     </table>

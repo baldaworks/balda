@@ -14,9 +14,9 @@ export default function ChatTranscript({ transcript }: { transcript: {
     const { session, messages, back_path, previous_path, next_path, older_path } = transcript;
     return <Layout title="Session chat">
         <nav className="mb-3 action-row" aria-label="Chat session navigation">
-            <Link href={'/v2' + back_path}>Back to Chat sessions</Link>
-            {previous_path && <Link href={'/v2' + previous_path}>Previous session</Link>}
-            {next_path && <Link href={'/v2' + next_path}>Next session</Link>}
+            <Link href={back_path}>Back to Chat sessions</Link>
+            {previous_path && <Link href={previous_path}>Previous session</Link>}
+            {next_path && <Link href={next_path}>Next session</Link>}
         </nav>
         <section className="card mb-4"><div className="card-body archive-metadata">
             <h2 className="h4">{session.label}</h2>
@@ -39,7 +39,7 @@ export default function ChatTranscript({ transcript }: { transcript: {
         </div></section>
         <section className="archive-transcript" aria-label="Session transcript">
             <h2 className="h4">Chat</h2>
-            {older_path && <Link className="btn btn-outline-secondary mb-3" href={'/v2' + older_path}>Older messages</Link>}
+            {older_path && <Link className="btn btn-outline-secondary mb-3" href={older_path}>Older messages</Link>}
             {messages.map((message, i) => <article className={'card archive-message archive-message-' + message.role + ' mb-3'} key={i}>
                 <div className="card-body">
                     <div className="d-flex flex-wrap justify-content-between gap-2 mb-2">

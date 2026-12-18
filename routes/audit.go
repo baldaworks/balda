@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const auditPath = "/v2/audit"
+const auditPath = "/audit"
 
 type auditQuery struct {
 	Action  string `json:"action"`

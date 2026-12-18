@@ -16,14 +16,14 @@ type Props = {
 
 export default function Hooks({ rows, metadata, filters, total, query, previous, next }: Props) {
     return (
-        <Layout title="Agent hooks" action={<Link href="/v2/hooks?new=1" className="btn btn-primary">Add hook</Link>}>
+        <Layout title="Agent hooks" action={<Link href="/hooks?new=1" className="btn btn-primary">Add hook</Link>}>
             {metadata.capabilities && <p className="alert alert-info">{metadata.capabilities}</p>}
             <section className="card">
                 <header className="card-header">
                     <h2 className="card-title" id="hook-inventory">Hook inventory</h2>
                     <span className="count-badge">{total}</span>
                 </header>
-                <Form action="/v2/hooks" method="get" className="card-body action-row align-items-end border-bottom"
+                <Form action="/hooks" method="get" className="card-body action-row align-items-end border-bottom"
                     key={JSON.stringify([filters.state, filters.q, filters.sort])}>
                     <div>
                         <label className="form-label" htmlFor="hook-search">Search hooks</label>
@@ -48,7 +48,7 @@ export default function Hooks({ rows, metadata, filters, total, query, previous,
                         <thead><tr><th scope="col">Name</th><th scope="col">Event</th><th scope="col">Provider</th><th scope="col">State</th></tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.name}>
-                                <td><Link href={'/v2/hooks/' + encodeURIComponent(row.name) + (query ? '?' + query : '')}>{row.name}</Link></td>
+                                <td><Link href={'/hooks/' + encodeURIComponent(row.name) + (query ? '?' + query : '')}>{row.name}</Link></td>
                                 <td>{row.event}</td><td>{row.provider || 'All providers'}</td><td>{row.enabled ? 'Enabled' : 'Disabled'}</td>
                             </tr>)}
                             {!rows.length && <tr><td colSpan={4} className="empty-table-message">No agent hooks match these filters.</td></tr>}

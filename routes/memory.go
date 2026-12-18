@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const memoryPath = "/v2/memory"
+const memoryPath = "/memory"
 
 type memoryFilters struct {
 	Search string `json:"q"`

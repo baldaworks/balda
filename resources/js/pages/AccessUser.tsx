@@ -8,10 +8,10 @@ import Layout from '../Layout';
 type Props = { user: User; own: boolean; channels: Channel[]; sessions: BrowserSession[]; nextSession?: string; csrf: string };
 
 export default function AccessUser({ user, own, channels, sessions, nextSession, csrf }: Props) {
-    const base = '/v2/access/users/' + encodeURIComponent(user.id);
+    const base = '/access/users/' + encodeURIComponent(user.id);
     const error = usePage().props.errors.access;
     return (
-        <Layout title={user.display_name || user.username} action={<Link href="/v2/access" className="btn btn-outline-secondary">All users</Link>}>
+        <Layout title={user.display_name || user.username} action={<Link href="/access" className="btn btn-outline-secondary">All users</Link>}>
             {error && <p className="alert alert-danger" role="alert">{error}</p>}
             <div className="detail-grid mb-4">
                 <section className="card">

@@ -16,7 +16,7 @@ export default function MCP({ rows, total, filters, query, newPath, previous, ne
                 <header className="card-header">
                     <h2 className="card-title" id="mcp-inventory">Connection inventory</h2><span className="count-badge">{total}</span>
                 </header>
-                <Form action="/v2/mcp" method="get" className="card-body action-row align-items-end border-bottom"
+                <Form action="/mcp" method="get" className="card-body action-row align-items-end border-bottom"
                     key={JSON.stringify([filters.lifecycle, filters.q, filters.sort])}>
                     <div><label className="form-label" htmlFor="mcp-lifecycle">Lifecycle</label>
                         <select id="mcp-lifecycle" name="lifecycle" className="form-select" defaultValue={filters.lifecycle}>
@@ -40,7 +40,7 @@ export default function MCP({ rows, total, filters, query, newPath, previous, ne
                     </tr></thead><tbody>
                         {rows.map(row => <tr key={row.id}>
                             <td>
-                                <Link href={'/v2/mcp/connections/' + encodeURIComponent(row.id) + (query ? '?' + query : '')}>{row.public_id}</Link>
+                                <Link href={'/mcp/connections/' + encodeURIComponent(row.id) + (query ? '?' + query : '')}>{row.public_id}</Link>
                                 <div className="small text-body-secondary text-break">{row.endpoint}</div>
                             </td>
                             <td>{row.source}<div className="small text-body-secondary">

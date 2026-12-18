@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
-export const marketplacesPath = '/v2/plugins/marketplaces';
+export const marketplacesPath = '/plugins/marketplaces';
 
 export type MarketplaceRow = {
     name: string; source: string; ref: string; sparse: string; detail_path: string; expected_state: string;
@@ -10,7 +10,7 @@ export type MarketplaceRow = {
 
 export function PluginTabs({ marketplaces }: { marketplaces: boolean }) {
     return <nav className="nav nav-tabs mb-4" aria-label="Plugins views">
-        <Link href="/v2/plugins" className={'nav-link' + (marketplaces ? '' : ' active')} aria-current={marketplaces ? undefined : 'page'}>Installed</Link>
+        <Link href="/plugins" className={'nav-link' + (marketplaces ? '' : ' active')} aria-current={marketplaces ? undefined : 'page'}>Installed</Link>
         <Link href={marketplacesPath} className={'nav-link' + (marketplaces ? ' active' : '')} aria-current={marketplaces ? 'page' : undefined}>Marketplaces</Link>
     </nav>;
 }
@@ -50,7 +50,7 @@ export default function Marketplaces({ rows, total, filters, previous, next, add
                         </tr></thead>
                         <tbody>
                             {rows.map(row => {
-                                const path = '/v2' + row.detail_path + (query ? '?' + query : '');
+                                const path = row.detail_path + (query ? '?' + query : '');
                                 return <tr key={row.name}>
                                     <td className="text-break"><Link href={path}>{row.name}</Link></td><td className="text-break">{row.source}</td>
                                     <td className="text-break">{row.ref || '—'}</td><td className="text-break preserve-lines">{row.sparse || '—'}</td>

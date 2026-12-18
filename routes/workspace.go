@@ -10,8 +10,8 @@ import (
 
 var navigationRoutes = map[string]string{
 	"/integrations":  integrationsPath,
-	"/overview":      "/v2",
-	"/agent":         "/v2/agent",
+	"/overview":      "/",
+	"/agent":         "/agent",
 	"/schedules":     schedulesPath,
 	"/access":        accessPath,
 	"/providers":     providersPath,

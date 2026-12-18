@@ -12,7 +12,7 @@ export default function Webhooks({ rows, total, filters, query, newPath, previou
         {missingPublicOrigin && <p className="alert alert-info">Webhook addresses are relative to the instance because no public origin is configured.</p>}
         <section className="card">
             <header className="card-header"><h2 className="card-title" id="webhook-inventory">Webhook routes</h2><span className="count-badge">{total}</span></header>
-            <Form action="/v2/webhooks" method="get" className="card-body action-row align-items-end border-bottom"
+            <Form action="/settings/webhooks" method="get" className="card-body action-row align-items-end border-bottom"
                 key={JSON.stringify([filters.lifecycle, filters.q, filters.sort])}>
                 <div><label className="form-label" htmlFor="webhook-lifecycle">Lifecycle</label>
                     <select id="webhook-lifecycle" name="lifecycle" className="form-select" defaultValue={filters.lifecycle}>
@@ -34,7 +34,7 @@ export default function Webhooks({ rows, total, filters, query, newPath, previou
                     <th scope="col">Route</th><th scope="col">Source</th><th scope="col">Report to</th><th scope="col">State</th>
                 </tr></thead><tbody>
                     {rows.map(row => <tr key={row.name}>
-                        <td><Link href={'/v2/webhooks/' + encodeURIComponent(row.name) + (query ? '?' + query : '')}>{row.name}</Link>
+                        <td><Link href={'/settings/webhooks/' + encodeURIComponent(row.name) + (query ? '?' + query : '')}>{row.name}</Link>
                             <div className="small text-body-secondary text-break"><code>{row.url}</code></div>
                         </td>
                         <td>{row.source}</td><td>{row.report_to}</td><td>{row.state}</td>

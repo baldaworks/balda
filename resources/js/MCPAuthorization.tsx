@@ -66,12 +66,12 @@ export function useMCPAuthorization(csrf: string) {
         setError('');
         setBusy(true);
         try {
-            const response = await fetch('/v2/mcp/oauth/attempts', {
+            const response = await fetch('/mcp/oauth/attempts', {
                 method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify(body),
             });
             if (response.redirected) {
-                router.visit('/v2/login');
+                router.visit('/login');
                 return;
             }
             const result = await response.json();
@@ -127,7 +127,7 @@ export default function MCPAuthorization({ settings, id, revision, csrf, conflic
     settings: AuthorizationSettings; id: string; revision: string; csrf: string; conflict: boolean;
 }) {
     const authorization = useMCPAuthorization(csrf);
-    const path = '/v2/mcp/connections/' + encodeURIComponent(id) + '/oauth';
+    const path = '/mcp/connections/' + encodeURIComponent(id) + '/oauth';
     const attempt = settings.attempt;
     const attemptID = attempt && encodeURIComponent(attempt.id);
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -140,8 +140,8 @@ export default function MCPAuthorization({ settings, id, revision, csrf, conflic
         <div className="card-body">
             {attempt ? <div className="alert alert-info">
                 <p>An authorization attempt is pending until <time dateTime={attempt.expires_at}>{new Date(attempt.expires_at).toLocaleString()}</time>.</p>
-                {attempt.device && <Link href={'/v2/mcp/oauth/device/' + attemptID}>View authorization status</Link>}
-                <Form action={'/v2/mcp/oauth/attempts/' + attemptID + '/cancel'} method="post" className="mt-2">
+                {attempt.device && <Link href={'/mcp/oauth/device/' + attemptID}>View authorization status</Link>}
+                <Form action={'/mcp/oauth/attempts/' + attemptID + '/cancel'} method="post" className="mt-2">
                     {({ processing }) => <button className="btn btn-outline-secondary" type="submit" disabled={processing}>Cancel authorization</button>}
                 </Form>
             </div> : <form onSubmit={submit} autoComplete="off">

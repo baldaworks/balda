@@ -37,7 +37,7 @@ function useSecretReveal(csrf: string) {
                 body: JSON.stringify(input),
             });
             if (response.redirected) {
-                router.visit('/v2/login');
+                router.visit('/login');
                 return;
             }
             const result = await response.json();

@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const accessPath = "/v2/access"
+const accessPath = "/access"
 const accessUsers = accessPath + "/users"
 
 type accessFilters struct {

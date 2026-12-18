@@ -3,6 +3,6 @@
 .env.*
 node_modules
 bin
-public/v2/build
+public/build
 public/hot
 storage

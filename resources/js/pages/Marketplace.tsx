@@ -21,7 +21,7 @@ export default function Marketplace({ detail, draft, list, formPath, refreshPath
             <PluginTabs marketplaces />
             {(plugin || conflict) && <div role="alert" className="alert alert-danger" id="marketplace-error">
                 <p className="mb-0">{conflict || plugin}</p>
-                {conflict && row && <a href={'/v2' + row.detail_path}>Reopen marketplace</a>}
+                {conflict && row && <a href={row.detail_path}>Reopen marketplace</a>}
             </div>}
             {!detail && <section className="card">
                 <header className="card-header"><h2 className="card-title">New marketplace</h2></header>
@@ -99,9 +99,9 @@ function MarketplaceDefinition({ detail, list, refreshPath, removePath, conflict
                             <td className="text-break">{candidate.name}{candidate.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
                             <td>{candidate.version}</td><td className="text-break">{candidate.description}</td><td className="text-break">{candidate.revision}</td>
                             <td>{candidate.installed
-                                ? <Link href={'/v2' + candidate.installed_path}>Open installed plugin</Link>
+                                ? <Link href={candidate.installed_path}>Open installed plugin</Link>
                                 : candidate.reviewable && !conflict
-                                    ? <Link href={'/v2/plugins/install?' + new URLSearchParams({ marketplace: row.name, plugin: candidate.name })}>Review install</Link>
+                                    ? <Link href={'/plugins/install?' + new URLSearchParams({ marketplace: row.name, plugin: candidate.name })}>Review install</Link>
                                     : candidate.review_label}
                                 {candidate.diagnostic && <div>{candidate.diagnostic}</div>}
                             </td>

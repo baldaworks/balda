@@ -27,7 +27,7 @@ function ConfirmProviderAction({ path, version, title, danger = false, enabled }
 export default function Provider({ provider, list }: { provider: ProviderData; list: string }) {
     const { row, driver, settings } = provider;
     const error = usePage().props.errors.provider;
-    const path = '/v2/providers/' + encodeURIComponent(row.id);
+    const path = '/providers/' + encodeURIComponent(row.id);
     return (
         <Layout title={row.id} action={<Link href={list} className="btn btn-outline-secondary">All providers</Link>}>
             {error && <p role="alert" className="alert alert-danger">{error}</p>}

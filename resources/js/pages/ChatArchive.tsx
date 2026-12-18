@@ -2,7 +2,7 @@ import { IntegrationID } from '../Destination';
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
-const path = '/v2/chat-sessions';
+const path = '/chat-sessions';
 
 export type ChatSession = {
     label: string; channel: string; locator: string; integration_id?: string; title: string; audience: string; subdivision: string;
@@ -54,7 +54,7 @@ export default function ChatArchive({ page, filters, error }: {
                     <thead><tr><th scope="col">Session / location</th><th scope="col">Channel / people</th><th scope="col">Status</th>
                         <th scope="col">Messages</th><th scope="col">Latest activity</th></tr></thead>
                     <tbody>{page.rows.map(row => <tr key={row.detail_path}>
-                        <td><Link href={'/v2' + row.detail_path}>{row.label}</Link>
+                        <td><Link href={row.detail_path}>{row.label}</Link>
                             <div className="text-body-secondary small">{row.title}{row.subdivision_label && ' · ' + row.subdivision_label}</div>
                             <div className="small">{row.locator}</div>
                         </td>
@@ -73,6 +73,6 @@ export default function ChatArchive({ page, filters, error }: {
             <h2 className="h5">No chat sessions</h2>
             <p className="mb-0 text-body-secondary">No captured sessions match these filters.</p>
         </div></section>}
-        {page?.older_path && <Link className="btn btn-outline-secondary mt-3" href={'/v2' + page.older_path}>Older sessions</Link>}
+        {page?.older_path && <Link className="btn btn-outline-secondary mt-3" href={page.older_path}>Older sessions</Link>}
     </Layout>;
 }

@@ -68,7 +68,7 @@ func TestSessionPersistence(t *testing.T) {
 	const origin = "https://test.example"
 	env := map[string]string{
 		"APP_ENV": "testing", "APP_URL": origin, "APP_KEY": "base64:" + base64.StdEncoding.EncodeToString(key[:]),
-		"SESSION_DRIVER": "database", "SESSION_PATH": "/v2", "DATABASE_URL": dsn, "CACHE_STORE": "memory", "QUEUE_CONNECTION": "sync",
+		"SESSION_DRIVER": "database", "SESSION_PATH": "/", "DATABASE_URL": dsn, "CACHE_STORE": "memory", "QUEUE_CONNECTION": "sync",
 	}
 	redisURL := os.Getenv("BACKOFFICE_TEST_REDIS_URL")
 	if redisURL != "" {
@@ -118,9 +118,9 @@ func TestSessionPersistence(t *testing.T) {
 		return resp
 	}
 	app := start()
-	request(app, "GET", "/v2/login", "")
-	login := request(app, "POST", "/v2/login", `{"username":"tester","password":"example"}`)
-	if login.Header.Get("Location") != "/v2" {
+	request(app, "GET", "/login", "")
+	login := request(app, "POST", "/login", `{"username":"tester","password":"example"}`)
+	if login.Header.Get("Location") != "/" {
 		t.Fatalf("login: %d %s", login.StatusCode, login.Header.Get("Location"))
 	}
 	ctx := app.Context(t.Context())
@@ -146,12 +146,12 @@ func TestSessionPersistence(t *testing.T) {
 			t.Fatalf("cache read after restart: found=%v, err=%v", ok, err)
 		}
 	}
-	if res := request(app, "GET", "/v2", ""); res.StatusCode != 200 {
+	if res := request(app, "GET", "/", ""); res.StatusCode != 200 {
 		t.Fatalf("lost login after restart: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
-	u, _ := url.Parse(origin + "/v2")
+	u, _ := url.Parse(origin + "/")
 	prior := jar.Cookies(u)
-	request(app, "POST", "/v2/logout", "{}")
+	request(app, "POST", "/logout", "{}")
 	if err := app.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestSessionPersistence(t *testing.T) {
 	defer app.Close()
 	jar, _ = cookiejar.New(nil)
 	jar.SetCookies(u, prior)
-	if res := request(app, "GET", "/v2", ""); res.Header.Get("Location") != "/v2/login" {
+	if res := request(app, "GET", "/", ""); res.Header.Get("Location") != "/login" {
 		t.Fatal("old cookie still valid after logout and restart")
 	}
 }

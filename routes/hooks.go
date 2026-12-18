@@ -16,7 +16,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const hooksPath = "/v2/hooks"
+const hooksPath = "/hooks"
 
 type hookFilters struct {
 	State  string `json:"state"`

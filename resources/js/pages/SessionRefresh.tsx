@@ -10,7 +10,7 @@ export default function SessionRefresh({ action, message }: { action: string; me
                 <Form action={action} method="post" className="action-row">
                     {({ processing }) => <>
                         <button className="btn btn-primary" type="submit" disabled={processing}>Restore session</button>
-                        <Link href="/v2/login" className="btn btn-outline-secondary">Sign in</Link>
+                        <Link href="/login" className="btn btn-outline-secondary">Sign in</Link>
                     </>}
                 </Form>
             </div>

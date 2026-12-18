@@ -18,9 +18,9 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
     if (filters.page > 1) current.set('page', String(filters.page));
     const query = current.size ? '?' + current.toString() : '';
     return (
-        <Layout title="Providers" action={<Link href="/v2/providers?new=1" className="btn btn-primary">Add provider</Link>}>
+        <Layout title="Providers" action={<Link href="/providers?new=1" className="btn btn-primary">Add provider</Link>}>
             <section className="card">
-                <Form action="/v2/providers" method="get" className="card-body action-row align-items-end border-bottom"
+                <Form action="/providers" method="get" className="card-body action-row align-items-end border-bottom"
                     key={[filters.lifecycle, filters.q, filters.sort].join(':')}>
                     <div>
                         <label className="form-label" htmlFor="provider-lifecycle">Lifecycle</label>
@@ -52,7 +52,7 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
                         </tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.id}>
-                                <td><Link href={'/v2/providers/' + encodeURIComponent(row.id) + query}>{row.id}</Link></td>
+                                <td><Link href={'/providers/' + encodeURIComponent(row.id) + query}>{row.id}</Link></td>
                                 <td>{row.source}</td>
                                 <td>{row.type}</td>
                                 <td>{row.model_or_mode || row.members || '—'}</td>

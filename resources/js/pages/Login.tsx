@@ -18,7 +18,7 @@ export default function Login({ message, options }: Props) {
             const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options.publicKey);
             const credential = await navigator.credentials.get({ publicKey });
             if (!(credential instanceof PublicKeyCredential)) throw new Error();
-            router.post('/v2/login/verify', { assertion: JSON.stringify(credential.toJSON()) }, {
+            router.post('/login/verify', { assertion: JSON.stringify(credential.toJSON()) }, {
                 onFinish: () => setBusy(false),
             });
         } catch {
@@ -36,7 +36,7 @@ export default function Login({ message, options }: Props) {
                 {options ? <>
                     <p>Use your passkey and confirm your identity on the authenticator.</p>
                     <button type="button" className="btn btn-primary" disabled={busy} onClick={verify}>Continue with passkey</button>
-                </> : <Form action="/v2/login" method="post" resetOnError={['password']}>
+                </> : <Form action="/login" method="post" resetOnError={['password']}>
                     {({ processing }) => <>
                         <div className="mb-3"><label className="form-label" htmlFor="username">Username</label>
                             <input className="form-control" id="username" name="username" autoComplete="username" required /></div>

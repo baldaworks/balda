@@ -30,7 +30,7 @@ function PluginAction({ action, expected, label, confirm, revision, danger, conf
 export default function Plugin({ detail, list }: { detail: Detail; list: string }) {
     const { row, expected_state: expected } = detail;
     const { conflict, plugin } = usePage().props.errors;
-    const path = '/v2' + row.detail_path;
+    const path = row.detail_path;
     const mutable = !detail.removed && !row.recovery_pending;
     return <Layout title={row.name} action={<Link href={list} className="btn btn-outline-secondary">All plugins</Link>}>
         <div data-plugins>

@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const schedulesPath = "/v2/schedules"
+const schedulesPath = "/schedules"
 
 type scheduleInput struct {
 	IntegrationID string                  `json:"integration_id"`

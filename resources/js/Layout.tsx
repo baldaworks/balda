@@ -14,7 +14,7 @@ export default function Layout({ title, description, action, children }: {
     title: string; description?: string; action?: ReactNode; children: ReactNode;
 }) {
     const { url, props: { viewer, serviceAccount } } = usePage<{ viewer?: Viewer; serviceAccount?: boolean }>();
-    const currentPath = url.split('?')[0].replace(/\/$/, '');
+    const currentPath = url.split('?')[0].replace(/\/$/, '') || '/';
     const desktop = '(min-width: 992px)';
     const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
     const [expanded, setExpanded] = useState(wide);
@@ -91,10 +91,10 @@ export default function Layout({ title, description, action, children }: {
                                     <strong>{viewer.username}</strong>
                                 </span>
                                 {!serviceAccount && <>
-                                    <Link href="/v2/account" className="btn btn-outline-secondary">
+                                    <Link href="/account" className="btn btn-outline-secondary">
                                         <i aria-hidden="true" className="bi bi-person me-1" />Account
                                     </Link>
-                                    <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">
+                                    <Link href="/logout" method="post" as="button" className="btn btn-outline-secondary">
                                         <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />Sign out
                                     </Link>
                                 </>}
@@ -105,8 +105,8 @@ export default function Layout({ title, description, action, children }: {
                 <aside id="primary-sidebar" ref={sidebar} className="app-sidebar shadow" inert={!expanded}
                     role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label="Navigation">
                     <div className="sidebar-brand">
-                        <Link href="/v2" ref={brand} className="brand-link" onClick={() => { if (drawerOpen) dismiss(); }}>
-                            <img className="brand-logo" src="/v2/theme/baldaworks-logo.png" alt="" />
+                        <Link href="/" ref={brand} className="brand-link" onClick={() => { if (drawerOpen) dismiss(); }}>
+                            <img className="brand-logo" src="/theme/baldaworks-logo.png" alt="" />
                             <span className="brand-text">Balda</span>
                         </Link>
                     </div>
@@ -122,7 +122,7 @@ export default function Layout({ title, description, action, children }: {
                                         <ul className="nav flex-column">
                                             {group.items.map(item => {
                                                 const active = currentPath === item.href ||
-                                                    (item.href !== '/v2' && currentPath.startsWith(item.href + '/'));
+                                                    (item.href !== '/' && currentPath.startsWith(item.href + '/'));
                                                 return (
                                                     <li className="nav-item" key={item.href}>
                                                         <Link href={item.href}

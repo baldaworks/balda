@@ -9,7 +9,7 @@ export default function Password() {
                 <header className="card-header"><h1 className="card-title">Change password</h1></header>
                 <PasswordForm required />
                 <div className="card-body">
-                    <Link href="/v2/logout" method="post" as="button" className="btn btn-outline-secondary">Sign out</Link>
+                    <Link href="/logout" method="post" as="button" className="btn btn-outline-secondary">Sign out</Link>
                 </div>
             </section>
         </main>

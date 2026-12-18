@@ -13,7 +13,7 @@ function InstallChoices({ selection, markets, candidates }: {
     selection: { marketplace: string; plugin: string }; markets: string[]; candidates: { name: string; version: string }[];
 }) {
     const [market, setMarket] = useState(selection.marketplace);
-    return <Form method="get" action="/v2/plugins/install">
+    return <Form method="get" action="/plugins/install">
         <label htmlFor="plugin-market" className="form-label">Marketplace</label>
         <select id="plugin-market" name="marketplace" className="form-select mb-3" value={market} onChange={e => setMarket(e.target.value)} required>
             <option value="">Choose marketplace</option>

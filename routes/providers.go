@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const providersPath = "/v2/providers"
+const providersPath = "/providers"
 
 type providerFilters struct {
 	Lifecycle string `json:"lifecycle"`

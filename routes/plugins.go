@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const pluginsPath = "/v2/plugins"
+const pluginsPath = "/plugins"
 
 func (b backend) pluginRoutes(router *routing.Router) {
 	router.Get("/plugins", b.pluginList)
@@ -143,7 +143,7 @@ func (b backend) pluginInstall(r *web.Request) *web.Response {
 	if !ok || err != nil {
 		return pluginReadError(r, res, err)
 	}
-	props["marketPath"] = "/v2" + market.Row.DetailPath
+	props["marketPath"] = market.Row.DetailPath
 	candidates := make([]coreapi.PluginMarketplaceCandidate, 0, len(market.Candidates))
 	for _, candidate := range market.Candidates {
 		if candidate.Reviewable {
@@ -160,7 +160,7 @@ func (b backend) pluginInstall(r *web.Request) *web.Response {
 	}
 	for _, candidate := range candidates {
 		if candidate.Name == f.Plugin && candidate.Installed {
-			props["existing"] = "/v2" + candidate.InstalledPath
+			props["existing"] = candidate.InstalledPath
 			return inertia.Render("PluginReview", props)
 		}
 	}
