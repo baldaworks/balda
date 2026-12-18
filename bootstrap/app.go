@@ -8,10 +8,14 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baldaworks/backoffice-v2/database/migrations"
 	"github.com/baldaworks/backoffice-v2/resources"
 	"github.com/baldaworks/backoffice-v2/routes"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/postgres"
+	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/vite"
@@ -20,6 +24,14 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver},
+		Migrations: migrations.All,
+		Configure: func(cfg *config.Config, _ *config.Env) {
+			// Browser sessions contain Core access and refresh credentials.
+			if cfg.Session.Driver == "database" {
+				cfg.Session.Encrypt = true
+			}
+		},
 		Services: func(_ *config.Env, app *laravel.App) any {
 			assets := vite.From(app.Context(context.Background()))
 			assets.BuildDir = "v2/build"
