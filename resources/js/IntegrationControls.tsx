@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 export const root = '/v2/integrations';
 export const transports = { telegram: 'Telegram', slackagent: 'Slack Agent', mattermost: 'Mattermost', zulip: 'Zulip' };
+export const transportIcons = { telegram: 'telegram', slackagent: 'slack', mattermost: 'chat-dots', zulip: 'chat-square-text' };
 export type Transport = keyof typeof transports;
 export type Connection = {
     id: string; channel_type: Transport; display_name: string; version: string; enabled: boolean;
@@ -42,16 +43,22 @@ export function Actions({ item, query, detail = false }: { item: Connection; que
     if (detail) params.set('detail', '1');
     const suffix = params.size ? '?' + params : '';
     const revision = { expected_version: item.version };
-    function mutation(endpoint: string, label: string, data = {}) {
+    function action(label: string, icon: string) {
+        return <>
+            <i className={'bi bi-' + icon} aria-hidden="true" />
+            <span className={detail ? '' : 'connection-tooltip'}>{label}</span>
+        </>;
+    }
+    function mutation(endpoint: string, label: string, icon: string, data = {}) {
         return <Form action={path + endpoint + suffix} method="post" transform={() => ({ ...revision, ...data })} options={{ preserveScroll: true }}>
-            {({ processing }) => <button className="btn btn-link p-0" disabled={processing}>{label}</button>}
+            {({ processing }) => <button className="btn connection-button" disabled={processing}>{action(label, icon)}</button>}
         </Form>;
     }
-    return <div className="action-row connection-actions">
-        <Link href={path + '/edit' + (query ? '?' + query : '')}>Edit</Link>
-        {item.status === 'Error' && mutation('/retry', 'Retry')}
-        {mutation('/selection', item.enabled ? 'Disable' : 'Enable', { enabled: !item.enabled })}
-        <button type="button" className="btn btn-link text-danger p-0" onClick={() => dialog.current?.showModal()}>Delete</button>
+    return <div className={'action-row connection-actions' + (detail ? ' connection-detail' : '')}>
+        <Link className="btn connection-button" href={path + '/edit' + (query ? '?' + query : '')}>{action('Edit', 'pencil')}</Link>
+        {item.status === 'Error' && mutation('/retry', 'Retry', 'arrow-clockwise')}
+        {mutation('/selection', item.enabled ? 'Disable' : 'Enable', item.enabled ? 'pause-fill' : 'play-fill', { enabled: !item.enabled })}
+        <button type="button" className="btn connection-button connection-delete" onClick={() => dialog.current?.showModal()}>{action('Delete', 'trash3')}</button>
         <dialog ref={dialog} className="connection-dialog" aria-labelledby={'delete-' + item.id}>
             <h2 className="h5" id={'delete-' + item.id}>Delete {item.display_name}?</h2>
             <p>Messages will stop. Existing schedules and aliases will keep their original destination.</p>
