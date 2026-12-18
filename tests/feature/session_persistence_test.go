@@ -19,6 +19,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/vite"
 )
 
 // Reuse only the cookie jar, APP_KEY and database across application instances.
@@ -88,6 +89,8 @@ func TestSessionPersistence(t *testing.T) {
 	request := func(app *laravel.App, method, path, body string) *http.Response {
 		t.Helper()
 		req := httptest.NewRequestWithContext(t.Context(), method, origin+path, strings.NewReader(body))
+		version, _ := vite.From(app.Context(t.Context())).ManifestHash()
+		req.Header.Set("X-Inertia-Version", version)
 		req.Header.Set("X-Inertia", "true")
 		req.Header.Set("Content-Type", "application/json")
 		for _, cookie := range jar.Cookies(req.URL) {
