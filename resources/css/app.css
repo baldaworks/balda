@@ -357,12 +357,6 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 }
 .connection-detail .connection-button { gap: .5rem; width: auto; padding: 0 .85rem; --bs-btn-bg: var(--surface); }
 .connection-button :is(.bi-pause-fill, .bi-play-fill) { font-size: 1.3rem; }
-.connection-tooltip {
-    position: absolute; bottom: calc(100% + .45rem); z-index: 1;
-    padding: .4rem .55rem; border-radius: .35rem; color: var(--surface); background: var(--ink);
-    font-size: .8125rem; pointer-events: none; opacity: 0;
-}
-.connection-button:is(:hover, :focus-visible) .connection-tooltip { opacity: 1; }
 .connection-dialog { color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; width: min(27rem, 90vw); }
 .connection-dialog::backdrop { background: rgb(13 31 61 / 48%); }
 .integrations-table td:first-child { max-width: 22rem; }

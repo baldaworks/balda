@@ -262,7 +262,23 @@ async function exercise(browser, width) {
         await page.locator('.integration-name').first().focus();
         await page.keyboard.press('Tab');
         assert(await edit.evaluate(el => el.matches(':focus-visible')));
-        assert(await edit.locator('.connection-tooltip').evaluate(el => getComputedStyle(el).opacity === '1'));
+        const tooltip = page.getByRole('tooltip');
+        await tooltip.getByText('Edit', { exact: true }).waitFor();
+        await page.keyboard.press('Shift+Tab');
+        await tooltip.waitFor({ state: 'hidden' });
+        for (const action of await actions.locator('.connection-button').all()) {
+            await action.hover();
+            const label = (await action.textContent()).trim();
+            await tooltip.getByText(label, { exact: true }).waitFor();
+            assert(await tooltip.locator('.tooltip-inner').evaluate(el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const box = el.getBoundingClientRect();
+                return range.getClientRects().length === 1 && box.left >= 0 && box.right <= innerWidth;
+            }), label + ' tooltip must fit on one line inside the viewport');
+        }
+        await page.mouse.move(0, 0);
+        await tooltip.waitFor({ state: 'hidden' });
         const buttons = await actions.locator('.connection-button').evaluateAll(items => items.map(item => {
             const { y, width, height } = item.getBoundingClientRect();
             return { y, width, height };
