@@ -11,7 +11,8 @@ const prefix = 'QA ' + Date.now().toString(36);
 const browserErrors = [];
 
 async function exercise(browser, width) {
-    const page = await browser.newPage({ viewport: { width, height: 920 } });
+    const context = await browser.newContext({ viewport: { width, height: 920 } });
+    const page = await context.newPage();
     page.setDefaultTimeout(6500);
     page.on('pageerror', e => browserErrors.push(e.message));
     const role = (type, name, scope = page) => scope.getByRole(type, { name, exact: true });
@@ -68,9 +69,17 @@ async function exercise(browser, width) {
         assert.equal(await page.getByRole('button', { name: 'Copy' }).count(), kind === 'Slack Agent' ? 2 : 1);
         if (kind !== 'Telegram') {
             const before = page.url();
+            await page.reload();
+            await title(name);
             await link('Edit');
             await title(kind + ' settings');
             for (const input of await page.locator('input[type=password]').all()) assert.equal(await input.inputValue(), '');
+            if (kind === 'Mattermost') {
+                assert(await field('Slash commands').isChecked());
+                assert.equal(await field('Bot username').inputValue(), 'fixture');
+            }
+            if (kind === 'Zulip') assert.equal(await field('Bot email').inputValue(), 'bot@example.test');
+            if (kind !== 'Slack Agent') assert(!(await field('Server URL').isEditable()));
             await field('Name').fill(name + ' changed');
             await button('Save integration');
             await title(name + ' changed');
@@ -110,6 +119,16 @@ async function exercise(browser, width) {
         assert.equal(await field('Name').inputValue(), name);
         assert.equal(await field('Bot token').inputValue(), '');
         await snapshot('error');
+        await button('Change transport');
+        await page.getByRole('button', { name: /^Slack Agent/ }).click();
+        await title('Slack Agent settings');
+        assert.equal(await page.getByRole('alert').count(), 0, 'Old error followed the new transport');
+        assert.equal(await field('Name').inputValue(), '');
+        await button('Change transport');
+        await page.getByRole('button', { name: /^Telegram/ }).click();
+        await title('Telegram settings');
+        await field('Name').fill(name);
+        await field('Groups').uncheck();
         await field('Bot token').fill(marker);
         await button('Check connection');
         await see('Bot identity verified. Save to apply these settings.');
@@ -118,10 +137,72 @@ async function exercise(browser, width) {
         await title(name);
         await see('Connected');
         const id = new URL(page.url()).pathname.split('/').pop();
+        // Concurrent changes must not overwrite the winning update or lose the list's query.
+        const filteredURL = origin + base + '?' + new URLSearchParams({ q: name, channel_type: 'telegram', per_page: '25', sort: 'status', direction: 'desc' });
+        await page.goto(filteredURL);
+        const row = page.getByRole('row').filter({ hasText: name });
+        await button('Delete', row);
+        await button('Cancel', page.getByRole('dialog'));
+        assert.equal(await page.getByRole('dialog').count(), 0);
+        await role('link', 'Edit', row).click();
+        await title('Edit integration');
+        const oldURL = page.url();
+        const otherTab = await page.context().newPage();
+        try {
+            await otherTab.goto(oldURL);
+            await otherTab.getByLabel('Name', { exact: true }).fill(name + ' winner');
+            await button('Save integration', otherTab);
+            await role('heading', name + ' winner', otherTab).waitFor();
+        } finally {
+            await otherTab.close();
+        }
+        await field('Name').fill(name + ' stale');
+        await button('Save integration');
+        await page.getByRole('alert').filter({ hasText: 'This integration changed' }).waitFor();
+        assert(await role('button', 'Save integration').isDisabled());
+        await link('Reload integration');
+        await page.waitForFunction(value => document.querySelector('#display_name')?.value === value, name + ' winner');
+        assert.equal(page.url(), oldURL, 'Reload lost filter parameters');
+        assert(await role('button', 'Save integration').isEnabled());
+        await field('Name').fill(name);
+        await button('Save integration');
+        await title(name);
+        await link('All integrations');
+        await title('Integrations');
+        assert.equal(await field('Search by name').inputValue(), name);
+        await link('Reset');
+        await page.waitForURL(origin + base);
+        await page.goto(origin + base + '/' + id);
+        await title(name);
+        // Simulate an existing webhook after the public gateway URL was removed.
+        const editURL = origin + base + '/' + id + '/edit';
+        await page.route(editURL, async route => {
+            const response = await route.fetch();
+            const data = await response.json();
+            data.props.webhookAvailable = false;
+            await route.fulfill({ response, json: data });
+        }, { times: 1 });
+        await link('Edit');
+        await title('Telegram settings');
+        assert(await field('Webhook').isChecked());
+        assert(await field('Webhook').isDisabled());
+        await see('Restore the public HTTPS URL or select Polling before saving.');
+        assert(await role('button', 'Check connection').isDisabled());
+        assert(await role('button', 'Save integration').isDisabled());
+        await field('Polling').check();
+        assert(await role('button', 'Save integration').isEnabled());
+        await link('Cancel');
+        await title('Integrations');
+        await page.goto(origin + base + '/' + id);
+        await title(name);
         assert((await field('webhook URL').inputValue()).endsWith('/telegram/' + id));
         await link('Edit');
         assert.equal(await field('Bot token').inputValue(), '');
         assert.equal(await field('Groups').isChecked(), false);
+        await field('Bot token').fill(marker + '-different');
+        await button('Save integration');
+        await see('These credentials belong to another bot. Add it as a new integration.');
+        assert.equal(await field('Bot token').inputValue(), '');
         await field('Direct messages').uncheck();
         await field('Polling').check();
         await field('Name').fill(name + ' edited');
@@ -303,7 +384,7 @@ async function exercise(browser, width) {
         console.error(new URL(page.url()).pathname, failures, browserErrors);
         await snapshot('failure');
         throw e;
-    } finally { await page.close(); }
+    } finally { await context.close(); }
 }
 
 (async () => {

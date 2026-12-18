@@ -32,19 +32,22 @@ export default function IntegrationEditor(props: Props) {
 }
 
 function Settings({ item, list, action, kind, change, webhookAvailable }: Props & { kind: Transport; change: () => void }) {
-    const { processing, transform, post } = useForm({});
-    const errors = usePage().props.errors;
+    const { processing, transform, post, errors } = useForm<Record<string, string>>({});
+    const { url } = usePage();
     const [checked, setChecked] = useState(false);
     const [mode, setMode] = useState(item?.settings.mode || (webhookAvailable ? 'webhook' : 'polling'));
     const [commands, setCommands] = useState(item?.settings.commands_enabled ?? false);
     const revision = useRef(item?.version);
     const stale = item && revision.current !== item.version;
+    // A disabled radio is omitted by FormData. Require an explicit mode change.
+    const webhookUnavailable = kind === 'telegram' && mode === 'webhook' && !webhookAvailable;
+    const blocked = processing || stale || webhookUnavailable;
     const options = item?.settings;
     const summary = useRef<HTMLParagraphElement>(null);
     const label = transports[kind];
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (stale || processing) return;
+        if (blocked) return;
         const form = event.currentTarget;
         const check = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'check';
         const data = new FormData(form);
@@ -99,7 +102,7 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
         <form onSubmit={submit} onChange={() => setChecked(false)} autoComplete="off">
             <fieldset disabled={processing} className="card-body d-grid gap-3">
                 {Object.values(errors)[0] && <p ref={summary} tabIndex={-1} className="alert alert-danger mb-0" role="alert">
-                    {Object.values(errors)[0]} {stale && <Link href={action.split('?')[0] + '/edit'}>Reload integration</Link>}
+                    {Object.values(errors)[0]} {stale && <Link href={url}>Reload integration</Link>}
                 </p>}
                 {field('display_name', 'Name', item?.display_name)}
                 {kind === 'telegram' && <>
@@ -114,7 +117,9 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
                                 {value === 'webhook' ? 'Webhook' : 'Polling'}
                             </label>)}
                         </div>
-                        <div className="form-text">{webhookAvailable ? 'Balda registers the HTTPS webhook when enabled.' : 'Webhook requires a public HTTPS URL. You can use polling now.'}</div>
+                        {webhookUnavailable
+                            ? <div role="alert" className="alert alert-warning mt-2 mb-0">Restore the public HTTPS URL or select Polling before saving.</div>
+                            : <div className="form-text">{webhookAvailable ? 'Balda registers the HTTPS webhook when enabled.' : 'Webhook requires a public HTTPS URL. You can use polling now.'}</div>}
                     </fieldset>
                     <label>Formatting<select className="form-select mt-1" name="setting-formatting" defaultValue={options?.formatting || 'rich_markdown'}>
                         <option value="rich_markdown">Markdown</option><option value="rich_html">HTML</option><option value="none">Plain text</option>
@@ -150,9 +155,9 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
                 {checked && <div role="status" className="alert alert-success mb-0">Bot identity verified. Save to apply these settings.</div>}
             </fieldset>
             <footer className="card-footer action-row">
-                <button type="submit" value="check" className="btn btn-outline-secondary me-auto" disabled={processing || stale}>Check connection</button>
+                <button type="submit" value="check" className="btn btn-outline-secondary me-auto" disabled={blocked}>Check connection</button>
                 <Link className="btn btn-link" href={list}>Cancel</Link>
-                <button type="submit" value="save" className="btn btn-primary" disabled={processing || stale}>Save integration</button>
+                <button type="submit" value="save" className="btn btn-primary" disabled={blocked}>Save integration</button>
             </footer>
         </form>
     </section>;
