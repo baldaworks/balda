@@ -51,8 +51,13 @@ These records are active architecture contracts.
   one integration per transport instance, with isolated routing and a one-time
   migration from YAML for Telegram, Slack Agent, Mattermost and Zulip.
   Approval: pending.
-- [ADR 0006. Standalone Balda Gateway and NATS JetStream](adr/0006-standalone-gateway.md) —
-  proposed process boundary, admission rules and cutover.
+- [ADR 0006: Standalone Balda Gateway and NATS JetStream](adr/0006-standalone-gateway.md) —
+  the proposal places all external transport adapters in a separate Gateway
+  container in every installation. Gateway communicates with Core only through
+  private NATS JetStream. Simple runs just Core, Backoffice and Gateway. Core
+  stores SQLite and embedded JetStream data on a persistent volume. Advanced
+  and MF use an external broker. Advanced uses PostgreSQL. MF can keep its
+  current SQL database. Approval: pending.
 
 ## Invariants
 
