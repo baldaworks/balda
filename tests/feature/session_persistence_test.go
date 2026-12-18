@@ -17,6 +17,7 @@ import (
 	"github.com/baldaworks/backoffice-v2/bootstrap"
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	laravel "go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/vite"
@@ -69,6 +70,13 @@ func TestSessionPersistence(t *testing.T) {
 		"APP_ENV": "testing", "APP_URL": origin, "APP_KEY": "base64:" + base64.StdEncoding.EncodeToString(key[:]),
 		"SESSION_DRIVER": "database", "SESSION_PATH": "/v2", "DATABASE_URL": dsn, "CACHE_STORE": "memory", "QUEUE_CONNECTION": "sync",
 	}
+	redisURL := os.Getenv("BACKOFFICE_TEST_REDIS_URL")
+	if redisURL != "" {
+		env["CACHE_STORE"] = "redis"
+		env["CACHE_PREFIX"] = "backoffice_cache_"
+		env["REDIS_URL"] = redisURL
+		env["REDIS_CACHE_DB"] = "1"
+	}
 	start := func() *laravel.App {
 		t.Helper()
 		options := bootstrap.Options()
@@ -116,6 +124,11 @@ func TestSessionPersistence(t *testing.T) {
 		t.Fatalf("login: %d %s", login.StatusCode, login.Header.Get("Location"))
 	}
 	ctx := app.Context(t.Context())
+	if redisURL != "" {
+		if err := cache.Put(ctx, "restart", "stored", time.Minute); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var payload string
 	if err := db.From(ctx).QueryRowContext(ctx, "SELECT payload FROM sessions").Scan(&payload); err != nil {
 		t.Fatal(err)
@@ -127,6 +140,12 @@ func TestSessionPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	app = start()
+	if redisURL != "" {
+		value, ok, err := cache.Get[string](app.Context(t.Context()), "restart")
+		if err != nil || !ok || value != "stored" {
+			t.Fatalf("cache read after restart: found=%v, err=%v", ok, err)
+		}
+	}
 	if res := request(app, "GET", "/v2", ""); res.StatusCode != 200 {
 		t.Fatalf("lost login after restart: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}

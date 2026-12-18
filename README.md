@@ -41,6 +41,16 @@ with SQLite. To repeat it against a disposable PostgreSQL instance, run
 task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test:postgres-sessions
 ```
 
+## Redis cache
+
+Set `CACHE_STORE=redis` and supply `REDIS_URL` without a database suffix.
+Laravel uses Redis database 1 for cache values and database 0 for locks.
+Use a dedicated cache database. Sessions stay encrypted in SQL and queues
+remain synchronous. The local default is the in-process memory cache.
+
+Run `task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test:redis`
+to test cache writes and reads across application instances with a disposable Redis.
+
 ## Run regression tests
 
 From the Baldaworks workspace, use the name of your Backoffice v2 worktree.
