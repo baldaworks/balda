@@ -141,9 +141,20 @@ async function exercise(browser, width) {
         const filteredURL = origin + base + '?' + new URLSearchParams({ q: name, channel_type: 'telegram', per_page: '25', sort: 'status', direction: 'desc' });
         await page.goto(filteredURL);
         const row = page.getByRole('row').filter({ hasText: name });
-        await button('Delete', row);
-        await button('Cancel', page.getByRole('dialog'));
-        assert.equal(await page.getByRole('dialog').count(), 0);
+        const trigger = role('button', 'Delete', row);
+        const dialog = role('dialog', 'Delete ' + name + '?');
+        for (const dismissal of ['Escape', 'Cancel', 'Close', 'backdrop']) {
+            await trigger.click();
+            await dialog.waitFor();
+            assert(await role('button', 'Cancel', dialog).evaluate(el => el === document.activeElement));
+            assert.equal(await page.locator('.modal-backdrop').count(), 1);
+            if (dismissal === 'Escape') await page.keyboard.press('Escape');
+            else if (dismissal === 'backdrop') await page.mouse.click(3, 3);
+            else await button(dismissal, dialog);
+            await dialog.waitFor({ state: 'detached' });
+            assert(await trigger.evaluate(el => el === document.activeElement));
+            assert.equal(await page.locator('.modal-backdrop, body.modal-open').count(), 0);
+        }
         await role('link', 'Edit', row).click();
         await title('Edit integration');
         const oldURL = page.url();
@@ -262,7 +273,23 @@ async function exercise(browser, width) {
         await page.locator('.integration-name').first().focus();
         await page.keyboard.press('Tab');
         assert(await edit.evaluate(el => el.matches(':focus-visible')));
-        assert(await edit.locator('.connection-tooltip').evaluate(el => getComputedStyle(el).opacity === '1'));
+        const tooltip = page.getByRole('tooltip');
+        await tooltip.getByText('Edit', { exact: true }).waitFor();
+        await page.keyboard.press('Shift+Tab');
+        await tooltip.waitFor({ state: 'hidden' });
+        for (const action of await actions.locator('.connection-button').all()) {
+            await action.hover();
+            const label = (await action.textContent()).trim();
+            await tooltip.getByText(label, { exact: true }).waitFor();
+            assert(await tooltip.locator('.tooltip-inner').evaluate(el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const box = el.getBoundingClientRect();
+                return range.getClientRects().length === 1 && box.left >= 0 && box.right <= innerWidth;
+            }), label + ' tooltip must fit on one line inside the viewport');
+        }
+        await page.mouse.move(0, 0);
+        await tooltip.waitFor({ state: 'hidden' });
         const buttons = await actions.locator('.connection-button').evaluateAll(items => items.map(item => {
             const { y, width, height } = item.getBoundingClientRect();
             return { y, width, height };
@@ -289,6 +316,7 @@ async function exercise(browser, width) {
         await button('Delete', last);
         await button('Delete integration', page.getByRole('dialog'));
         await page.waitForURL(url => url.searchParams.get('page') === '1');
+        assert.equal(await page.locator('.modal, .modal-backdrop, body.modal-open').count(), 0);
         const search = new URL(page.url()).searchParams;
         for (const [key, value] of Object.entries({ q: run + ' bot', status: 'Connected', channel_type: 'telegram', direction: 'desc' })) assert.equal(search.get(key), value);
         assert.equal(await page.locator('tbody tr').count(), 10);
