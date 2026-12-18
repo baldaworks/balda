@@ -1,10 +1,9 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useRef, useState } from 'react';
 import Layout from '../Layout';
-import { type Connection, type Transport, transports } from '../IntegrationControls';
+import { type Connection, type Transport, transportIcons, transports } from '../IntegrationControls';
 
 type Props = { item?: Connection; action: string; list: string; webhookAvailable: boolean };
-const icons = { telegram: 'telegram', slackagent: 'slack', mattermost: 'chat-dots', zulip: 'chat-square-text' };
 const descriptions = { telegram: 'Webhook or long polling', slackagent: 'Assistant events and commands',
     mattermost: 'WebSocket and optional slash commands', zulip: 'Outgoing webhook and REST replies' };
 
@@ -24,7 +23,7 @@ export default function IntegrationEditor(props: Props) {
                 <div className="card-body detail-grid">
                     {(Object.keys(transports) as Transport[]).map(type =>
                         <button type="button" key={type} className="integration-option" onClick={() => choose(type)}>
-                            <i className={'bi bi-' + icons[type]} aria-hidden="true" />
+                            <i className={'bi bi-' + transportIcons[type]} aria-hidden="true" />
                             <span><strong>{transports[type]}</strong><small className="d-block">{descriptions[type]}</small></span>
                         </button>)}
                 </div>

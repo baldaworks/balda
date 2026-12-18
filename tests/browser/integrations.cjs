@@ -171,6 +171,37 @@ async function exercise(browser, width) {
         await page.waitForURL(url => url.searchParams.get('direction') === 'desc');
         assert.equal(await page.locator('tbody tr:first-child td:first-child').innerText(), run + ' bot 10');
         await snapshot('filtered');
+        const card = page.locator('.integration-inventory');
+        assert(await card.evaluate(node => {
+            const style = getComputedStyle(node);
+            return parseFloat(style.borderTopLeftRadius) > 0 && style.overflow === 'hidden' && node.scrollWidth <= node.clientWidth;
+        }), 'Inventory must fit inside its rounded card');
+        const actions = page.locator('.connection-actions').first();
+        const edit = role('link', 'Edit', actions);
+        await page.locator('.integration-name').first().focus();
+        await page.keyboard.press('Tab');
+        assert(await edit.evaluate(el => el.matches(':focus-visible')));
+        assert(await edit.locator('.connection-tooltip').evaluate(el => getComputedStyle(el).opacity === '1'));
+        const buttons = await actions.locator('.connection-button').evaluateAll(items => items.map(item => {
+            const { y, width, height } = item.getBoundingClientRect();
+            return { y, width, height };
+        }));
+        assert.equal(buttons.length, 3);
+        assert(buttons.every(b => b.y === buttons[0].y && b.width === b.height && b.width >= (width < 820 ? 44 : 36)));
+        if (width === 1280) {
+            await page.setViewportSize({ width: 1024, height: 920 });
+            const heading = await role('heading', 'Integrations').boundingBox();
+            const add = await role('link', 'Add integration').boundingBox();
+            assert(Math.abs(heading.y - add.y) < 1, 'Add integration must stay beside the title');
+            await snapshot('tablet');
+            await page.setViewportSize({ width, height: 920 });
+        }
+        const size = role('combobox', 'Rows per page');
+        await size.selectOption('25');
+        await page.waitForURL(url => url.searchParams.get('per_page') === '25');
+        assert.equal(await page.locator('tbody tr').count(), 11);
+        await size.selectOption('10');
+        await page.waitForURL(url => url.searchParams.get('per_page') === '10');
         await link('Next page');
         await page.waitForURL(url => url.searchParams.get('page') === '2');
         const last = page.getByRole('row').filter({ hasText: run + ' bot 00' });
