@@ -1,6 +1,7 @@
 import { Form, Link, router, usePage } from '@inertiajs/react';
-import Tooltip from 'bootstrap/js/dist/tooltip';
-import { useEffect, useRef } from 'react';
+import { Tooltip } from 'bootstrap';
+import { useEffect, useState } from 'react';
+import { Confirm } from './Modal';
 
 export const root = '/v2/integrations';
 export const transports = { telegram: 'Telegram', slackagent: 'Slack Agent', mattermost: 'Mattermost', zulip: 'Zulip' };
@@ -54,7 +55,8 @@ function attachTooltip(button: HTMLElement | null) {
 
 export function Actions({ item, query, detail = false }: { item: Connection; query: string; detail?: boolean }) {
     const tooltip = detail ? undefined : attachTooltip;
-    const dialog = useRef<HTMLDialogElement>(null);
+    const [deleting, setDeleting] = useState<Connection | null>(null);
+    const [processingDelete, setProcessingDelete] = useState(false);
     const path = root + '/' + item.id;
     const params = new URLSearchParams(query);
     if (detail) params.set('detail', '1');
@@ -75,17 +77,19 @@ export function Actions({ item, query, detail = false }: { item: Connection; que
         <Link ref={tooltip} className="btn connection-button" href={path + '/edit' + (query ? '?' + query : '')}>{action('Edit', 'pencil')}</Link>
         {item.status === 'Error' && mutation('/retry', 'Retry', 'arrow-clockwise')}
         {mutation('/selection', item.enabled ? 'Disable' : 'Enable', item.enabled ? 'pause-fill' : 'play-fill', { enabled: !item.enabled })}
-        <button ref={tooltip} type="button" className="btn connection-button connection-delete" onClick={() => dialog.current?.showModal()}>{action('Delete', 'trash3')}</button>
-        <dialog ref={dialog} className="connection-dialog" aria-labelledby={'delete-' + item.id}>
-            <h2 className="h5" id={'delete-' + item.id}>Delete {item.display_name}?</h2>
-            <p>Messages will stop. Existing schedules and aliases will keep their original destination.</p>
-            <Form action={path + '/delete' + suffix} method="post" transform={() => ({ ...revision, confirm: true })}
-                onFinish={() => dialog.current?.close()} className="action-row justify-content-end">
-                {({ processing }) => <>
-                    <button type="button" className="btn btn-outline-secondary" onClick={() => dialog.current?.close()}>Cancel</button>
-                    <button disabled={processing} className="btn btn-danger">Delete integration</button>
-                </>}
-            </Form>
-        </dialog>
+        <button ref={tooltip} type="button" className="btn connection-button connection-delete" onClick={() => setDeleting(item)}>{action('Delete', 'trash3')}</button>
+        {deleting && <Confirm title={'Delete ' + deleting.display_name + '?'} confirmLabel="Delete integration" danger
+            busy={processingDelete} onClose={() => setDeleting(null)}
+            onConfirm={() => {
+                setProcessingDelete(true);
+                router.post(path + '/delete' + suffix, { expected_version: deleting.version, confirm: true }, {
+                    onFinish: () => {
+                        setProcessingDelete(false);
+                        setDeleting(null);
+                    },
+                });
+            }}>
+            Messages will stop. Existing schedules and aliases will keep their original destination.
+        </Confirm>}
     </div>;
 }
