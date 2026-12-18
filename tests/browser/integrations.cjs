@@ -191,7 +191,7 @@ async function exercise(browser, width) {
             const response = await route.fetch();
             const data = await response.json();
             data.props.webhookAvailable = false;
-            await route.fulfill({ response, json: data });
+            await route.fulfill({ status: response.status(), headers: { 'X-Inertia': 'true' }, json: data });
         }, { times: 1 });
         await link('Edit');
         await title('Telegram settings');
