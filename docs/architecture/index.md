@@ -51,6 +51,8 @@ These records are active architecture contracts.
   one integration per transport instance, with isolated routing and a one-time
   migration from YAML for Telegram, Slack Agent, Mattermost and Zulip.
   Approval: pending.
+- [ADR 0006. Standalone Balda Gateway and NATS JetStream](adr/0006-standalone-gateway.md) —
+  proposed process boundary, admission rules and cutover.
 
 ## Invariants
 
