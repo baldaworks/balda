@@ -13,6 +13,34 @@ BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=backo
 
 Open [the local inventory](http://127.0.0.1:8097/v2/schedules). Building requires Go 1.27 and a Node version supported by package.json. The application stores Core credentials in the server-side Laravel session.
 
+## Browser session storage
+
+The Backoffice database is independent from the Core state database. Never point
+`DATABASE_URL` at Core. Keep the same `APP_KEY` across deployments. The database
+driver encrypts session payloads, including Core tokens, using that key. Session
+expiry, token rotation and explicit sign-out still apply.
+
+- Simple deployments use `SESSION_DRIVER=database`, `SESSION_ENCRYPT=true` and
+  `DATABASE_URL=sqlite:///app/storage/backoffice.sqlite`. Mount a persistent
+  writable volume at `/app/storage` for UID/GID 65532. Local preview uses
+  `storage/backoffice.sqlite` and migrates it before serving.
+- Advanced deployments use the same session settings with a PostgreSQL URL in
+  `DATABASE_URL`. Provision a separate Backoffice database and role and supply
+  the connection string through a secret. The role must be able to run migrations.
+
+Run the compiled image with arguments `migrate --force` before starting the
+server. The MF chart runs that step in an init container. Use one active
+Backoffice process because refresh locking is local to each process. Moving
+from memory to a database requires signing in once. Changing the key or
+switching databases without transferring sessions also ends existing logins.
+
+The default Go test suite checks session restoration, token refresh and logout
+with SQLite. To repeat it against a disposable PostgreSQL instance, run
+
+```sh
+task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test:postgres-sessions
+```
+
 ## Run regression tests
 
 From the Baldaworks workspace, use the name of your Backoffice v2 worktree.

@@ -1,6 +1,35 @@
 version: "3"
 
 tasks:
+  test:postgres-sessions:
+    desc: Verify encrypted sessions across restarts against a disposable PostgreSQL database
+    cmds:
+      - |
+        set -eu
+        export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+        container=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=backoffice -p 127.0.0.1::5432 postgres:17-alpine)
+        trap 'docker stop "$container" >/dev/null' EXIT
+        port=$(docker port "$container" 5432/tcp | cut -d: -f2)
+        for attempt in $(seq 1 60); do
+          if docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres -d backoffice; then break; fi
+          sleep 1
+        done
+        export BACKOFFICE_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/backoffice?sslmode=disable"
+        go test -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
+  db:make-migration:
+    desc: Generate a Laravel migration and register it in the app
+    requires:
+      vars: [NAME]
+    cmds:
+      - go run . make:migration {{shellQuote .NAME}}
+  db:migrate:
+    desc: Apply pending Backoffice migrations to DATABASE_URL
+    cmds:
+      - mkdir -p storage
+      - go run . migrate
+  deps:tidy:
+    cmds:
+      - go mod tidy
   browser:integrations:
     desc: Check the wizard against a disposable Core with synthetic messengers
     requires:
@@ -18,7 +47,7 @@ tasks:
   laravel:check:
     desc: Check Go formatting, static analysis, and Laravel route registration
     cmds:
-      - gofmt -l bootstrap routes tests main.go
+      - gofmt -l bootstrap database routes tests main.go
       - go vet ./...
       - go run . route:list
   core-client-update:
@@ -55,7 +84,9 @@ tasks:
       - sh: test -x bin/backoffice-v2 && test -f public/v2/build/manifest.json
         msg: Build the application first.
     env:
-      SESSION_DRIVER: memory
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      DATABASE_URL: sqlite:storage/backoffice.sqlite
       CACHE_STORE: memory
       QUEUE_CONNECTION: sync
       APP_NAME: Balda Backoffice
@@ -66,4 +97,6 @@ tasks:
           cp .env.example .env
           bin/backoffice-v2 key:generate
         fi
+        mkdir -p storage
+        bin/backoffice-v2 migrate
         exec bin/backoffice-v2 serve --host 127.0.0.1 --port 8097
