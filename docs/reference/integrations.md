@@ -2,7 +2,7 @@
 
 ## Connect a bot
 
-Open **Administration → Integrations** at `/v2/integrations` in the standalone
+Open **Administration → Integrations** at `/integrations` in the standalone
 Backoffice. A running Core can have zero chat connections. The guided CLI
 setup still asks for Telegram. To start without it, supply the usual
 [host configuration](configuration.md), including a persistent state directory

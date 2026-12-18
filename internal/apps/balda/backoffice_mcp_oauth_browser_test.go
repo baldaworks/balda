@@ -587,7 +587,7 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 				started, browser := beginCoreBrowserOAuth(t, core, token, request)
 				callback := callCoreBrowserOAuthCallback(handler, approveFixtureOAuth(t, issuer, browser), browser)
 				location, err := url.Parse(callback.Header().Get("Location"))
-				if err != nil || callback.Code != http.StatusSeeOther || location.Path != "/v2/mcp/oauth/return" || location.Query().Get("result") != "authorized_pending" {
+				if err != nil || callback.Code != http.StatusSeeOther || location.Path != "/mcp/oauth/return" || location.Query().Get("result") != "authorized_pending" {
 					t.Fatalf("OAuth callback = %d %q", callback.Code, callback.Header().Get("Location"))
 				}
 				revision := oauthBrowserConnectionRevision(t, p, "managed-tools")

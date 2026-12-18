@@ -201,8 +201,8 @@ overrides are `BALDA_HTTP_LISTEN_ADDR`, `BALDA_HTTP_BASE_URL`, and
 `BALDA_HTTP_BASE_PATH`.
 
 Core serves `<base_path>/api/core/v1`, `<base_path>/webhooks/<name>`
-and `<base_path>/gateway/<transport>/...`. Route `/v2` separately to
-Backoffice. The browser manages generic webhooks at `/v2/webhooks`.
+and `<base_path>/gateway/<transport>/...`. Route `/` separately to
+Backoffice. The browser manages generic webhooks at `/settings/webhooks`.
 
 ```yaml
 balda:
@@ -214,8 +214,8 @@ balda:
 
 | Area | Public URL |
 | --- | --- |
-| Backoffice | `https://balda.example.com/v2/` |
-| Webhook management | `https://balda.example.com/v2/webhooks` |
+| Backoffice | `https://balda.example.com/` |
+| Webhook management | `https://balda.example.com/settings/webhooks` |
 | Config or managed webhook `orders` | `https://balda.example.com/balda/webhooks/orders` |
 | Slack Events | `https://balda.example.com/balda/gateway/slack/{id}/events` |
 | Slack Commands | `https://balda.example.com/balda/gateway/slack/{id}/commands` |

@@ -74,7 +74,7 @@ func TestBackofficeSharedHandlerContribution(t *testing.T) {
 		if response.Code != check.want {
 			t.Errorf("GET %s = %d, want %d", check.path, response.Code, check.want)
 		}
-		if check.want == http.StatusFound && response.Header().Get("Location") != "/v2/login" {
+		if check.want == http.StatusFound && response.Header().Get("Location") != "/login" {
 			t.Errorf("GET %s has wrong browser mount", check.path)
 		}
 	}
@@ -188,7 +188,7 @@ func TestSharedBackofficeMCPBrowserOAuthUsesSharedCallback(t *testing.T) {
 		t.Fatalf("issuer callback location = %q", callbackLocation.String())
 	}
 	callback := callCoreBrowserOAuthCallback(handler, callbackLocation, browser)
-	if callback.Code != http.StatusSeeOther || !strings.HasPrefix(callback.Header().Get("Location"), "/v2/mcp/oauth/return?") || !strings.Contains(callback.Header().Get("Location"), "result=authorized_pending") {
+	if callback.Code != http.StatusSeeOther || !strings.HasPrefix(callback.Header().Get("Location"), "/mcp/oauth/return?") || !strings.Contains(callback.Header().Get("Location"), "result=authorized_pending") {
 		t.Fatalf("shared OAuth callback = %d, Location %q", callback.Code, callback.Header().Get("Location"))
 	}
 }

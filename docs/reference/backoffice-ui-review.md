@@ -2,7 +2,7 @@
 
 The standalone [Balda Backoffice repository](https://github.com/baldaworks/backoffice-v2)
 contains the Laravel Go application, Inertia pages, AdminLTE assets, and browser
-tests. Review pages at `/v2` using the workspace `balda-backoffice` skill and
+tests. Review pages at `/` using the workspace `balda-backoffice` skill and
 the [Balda Backoffice Stitch project](https://stitch.withgoogle.com/projects/4792710364374043045).
 
 From the Baldaworks workspace, run these tasks with the Backoffice worktree
@@ -15,7 +15,7 @@ task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:test
 
 For a review against an existing Core instance, build the worktree and run its
 preview with the instance's Core API URL. Open the preview at
-[localhost](http://127.0.0.1:8097/v2/).
+[localhost](http://127.0.0.1:8097/).
 
 ```sh
 task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=build

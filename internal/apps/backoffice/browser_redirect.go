@@ -34,8 +34,11 @@ func (a *oauthCallback) handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		relative := strings.TrimSuffix(path.Clean("/"+suffix), "/")
-		target := url.URL{Path: "/v2" + relative, RawQuery: r.URL.RawQuery}
+		relative := path.Clean("/" + suffix)
+		if relative == "/webhooks" || strings.HasPrefix(relative, "/webhooks/") {
+			relative = "/settings" + relative
+		}
+		target := url.URL{Path: relative, RawQuery: r.URL.RawQuery}
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, target.String(), http.StatusFound)
 	})
@@ -80,5 +83,5 @@ func (a *oauthCallback) complete(w http.ResponseWriter, r *http.Request) {
 	if a.serveMCPBrowserHandoff(w, r, query, err) {
 		return
 	}
-	http.Redirect(w, r, "/v2/mcp/oauth/return?result="+mcpOAuthEnded, http.StatusSeeOther)
+	http.Redirect(w, r, "/mcp/oauth/return?result="+mcpOAuthEnded, http.StatusSeeOther)
 }

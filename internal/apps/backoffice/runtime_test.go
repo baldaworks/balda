@@ -15,7 +15,7 @@ import (
 
 const noReferrerPolicy = "no-referrer"
 
-func TestRuntimeRedirectsBrowserRequestsToV2(t *testing.T) {
+func TestRuntimeRedirectsBrowserRequestsToRoot(t *testing.T) {
 	provider, config := newHTTPAppTestState(t)
 	config.Server.BasePath = "/balda/backoffice"
 	admin := bootstrapTestUser("administrator", usercmd.CredentialStateActive, true, time.Now().UTC())
@@ -38,11 +38,12 @@ func TestRuntimeRedirectsBrowserRequestsToV2(t *testing.T) {
 		status       int
 		location     string
 	}{
-		{http.MethodGet, "/balda/backoffice", http.StatusFound, "/v2"},
-		{http.MethodGet, "/balda/backoffice/", http.StatusFound, "/v2"},
-		{http.MethodGet, "/balda/backoffice/login", http.StatusFound, "/v2/login"},
-		{http.MethodHead, "/balda/backoffice/schedules?q=night%20shift&page=2", http.StatusFound, "/v2/schedules?q=night%20shift&page=2"},
-		{http.MethodGet, "/balda/backoffice/%2e%2e/schedules", http.StatusFound, "/v2/schedules"},
+		{http.MethodGet, "/balda/backoffice", http.StatusFound, "/"},
+		{http.MethodGet, "/balda/backoffice/", http.StatusFound, "/"},
+		{http.MethodGet, "/balda/backoffice/login", http.StatusFound, "/login"},
+		{http.MethodGet, "/balda/backoffice/webhooks/orders?tab=info", http.StatusFound, "/settings/webhooks/orders?tab=info"},
+		{http.MethodHead, "/balda/backoffice/schedules?q=night%20shift&page=2", http.StatusFound, "/schedules?q=night%20shift&page=2"},
+		{http.MethodGet, "/balda/backoffice/%2e%2e/schedules", http.StatusFound, "/schedules"},
 		{http.MethodGet, "/balda/backoffice/healthz", http.StatusOK, ""},
 		{http.MethodPost, "/balda/backoffice/schedules", http.StatusMethodNotAllowed, ""},
 		{http.MethodGet, "/balda/backoffice-other", http.StatusNotFound, ""},
@@ -82,7 +83,7 @@ func TestRuntimeRedirectsBrowserRequestsToV2(t *testing.T) {
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, request)
 		location := w.Header().Get("Location")
-		if w.Code != http.StatusSeeOther || !strings.HasPrefix(location, "/v2/mcp/oauth/return?") || strings.Contains(location, "fixture-code") {
+		if w.Code != http.StatusSeeOther || !strings.HasPrefix(location, "/mcp/oauth/return?") || strings.Contains(location, "fixture-code") {
 			t.Fatalf("callback %s returned %d, Location %q", callback, w.Code, location)
 		}
 		if got := w.Header().Get("Referrer-Policy"); got != noReferrerPolicy {
