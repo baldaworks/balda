@@ -180,7 +180,20 @@ func validInventoryFilter(filter InventoryFilter) bool {
 }
 
 func configuredHasAPIKey(cfg agentconfig.Config) bool {
-	return cfg.OpenAI != nil && cfg.OpenAI.APIKey != "" || cfg.AIStudio != nil && cfg.AIStudio.APIKey != ""
+	for _, block := range hostedBlocks(cfg) {
+		if block != nil && block.APIKey != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func hostedBlocks(cfg agentconfig.Config) [3]*agentconfig.LocalAPIConfig {
+	var deepSeek *agentconfig.LocalAPIConfig
+	if cfg.DeepSeek != nil {
+		deepSeek = &cfg.DeepSeek.LocalAPIConfig
+	}
+	return [3]*agentconfig.LocalAPIConfig{cfg.OpenAI, cfg.AIStudio, deepSeek}
 }
 
 // Create validates and persists one immutable initial revision.
@@ -600,12 +613,7 @@ func containsPlaintext(cfg agentconfig.Config) bool {
 			return true
 		}
 	}
-	for _, block := range []*agentconfig.LocalAPIConfig{cfg.OpenAI, cfg.AIStudio} {
-		if block != nil && block.APIKey != "" {
-			return true
-		}
-	}
-	return false
+	return configuredHasAPIKey(cfg)
 }
 
 func validateProtectedValues(class agentconfig.DriverClass, values protectedValues) error {
@@ -680,7 +688,7 @@ func redact(cfg *agentconfig.Config) {
 			block.Env = nil
 		}
 	}
-	for _, block := range []*agentconfig.LocalAPIConfig{cfg.OpenAI, cfg.AIStudio} {
+	for _, block := range hostedBlocks(*cfg) {
 		if block != nil {
 			block.APIKey = ""
 		}
@@ -694,11 +702,10 @@ func reconstruct(public agentconfig.Config, values protectedValues) agentconfig.
 			block.Env = cloneStrings(values.Environment)
 		}
 	}
-	if cfg.OpenAI != nil {
-		cfg.OpenAI.APIKey = values.APIKey
-	}
-	if cfg.AIStudio != nil {
-		cfg.AIStudio.APIKey = values.APIKey
+	for _, block := range hostedBlocks(cfg) {
+		if block != nil {
+			block.APIKey = values.APIKey
+		}
 	}
 	return cfg
 }

@@ -67,6 +67,8 @@ type scriptedModel struct {
 	calls int
 }
 
+func (*scriptedModel) Capabilities() model.Capabilities { return model.Capabilities{} }
+
 func (*scriptedModel) Name() string { return "hook-adapter-test" }
 
 func (m *scriptedModel) GenerateContent(_ context.Context, _ *model.LLMRequest, _ bool) iter.Seq2[*model.LLMResponse, error] {

@@ -413,6 +413,34 @@ Telegram route. For webhook mode, configure a public HTTPS origin and route
 default is local to the container. Configure a reachable listener and TLS
 termination at the proxy. Use the URL in Backoffice for the selected bot.
 
+### DeepSeek and OpenAI hosted providers
+
+With runtime v2.10.0, select `deepseek` for DeepSeek Chat Completions.
+For an existing DeepSeek definition using `openai`, change both the type
+and its configuration block. Managed provider types are immutable, so
+create a new DeepSeek provider in Backoffice and select it for new sessions.
+
+```yaml
+runtime:
+  providers:
+    assistant:
+      type: deepseek
+      deepseek:
+        api_key: ${DEEPSEEK_API_KEY}
+        model: deepseek-v4-pro
+        reasoning_effort: none
+        timeout: 180s
+```
+
+The default endpoint is `https://api.deepseek.com`. For a proxy, set
+`deepseek.base_url` in the deployment configuration. The client appends
+`/chat/completions`. Managed definitions use the default endpoint.
+Use `reasoning_effort: none` with tools to disable DeepSeek thinking.
+The OpenAI driver uses `OPENAI_BASE_URL` and now sends the OpenAI
+`reasoning_effort` field for an explicit `none`. Previously saved OpenAI
+bindings use an older driver contract. Review these before upgrade because
+an incompatible binding can trigger [fresh session fallback](topic-sessions.md).
+
 ### MCP Server Configuration
 
 MCP servers are configured in `runtime.mcp_servers` and referenced by providers via `runtime.providers.<id>.mcp_servers`.

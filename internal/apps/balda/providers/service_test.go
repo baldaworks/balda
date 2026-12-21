@@ -618,3 +618,42 @@ func TestManagedReproducibilityTracksInheritedEnvironment(t *testing.T) {
 		t.Fatalf("isolated binding = %+v", compiled.Binding)
 	}
 }
+
+func TestDeepSeekCredentialsFollowProviderBinding(t *testing.T) {
+	ctx := t.Context()
+	store := &memoryStore{}
+	cfg := agentconfig.Config{Type: agentconfig.AgentTypeDeepSeek, DeepSeek: &agentconfig.DeepSeekConfig{
+		LocalAPIConfig: agentconfig.LocalAPIConfig{Model: "fixture", APIKey: "configured-secret", ReasoningEffort: "none"},
+		BaseURL:        "https://example.org/proxy",
+	}}
+	service := newTestService(t, map[string]agentconfig.Config{"configured": cfg}, store)
+	if _, err := service.Create(ctx, Change{ID: "managed", Config: cfg}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("plaintext secret accepted: %v", err)
+	}
+	managed := cloneConfig(cfg)
+	managed.DeepSeek.APIKey = ""
+	secret := "managed-secret"
+	if _, err := service.Create(ctx, Change{ID: "managed", Config: managed, Protected: ProtectedEdit{APIKey: &secret}}); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"configured": "configured-secret", "managed": secret} {
+		item, _, err := service.Get(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !item.Revision.Definition.HasAPIKey || item.Revision.Definition.Config.DeepSeek.APIKey != "" {
+			t.Fatalf("%s: expected key presence only", id)
+		}
+		compiled, err := service.CompileCurrent(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		restored, err := service.Restore(ctx, compiled.Binding)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := restored.Configs[id].DeepSeek; got.APIKey != want || got.BaseURL != cfg.DeepSeek.BaseURL || got.ReasoningEffort != "none" {
+			t.Fatalf("%s: restored provider does not match", id)
+		}
+	}
+}
