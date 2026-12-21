@@ -632,7 +632,7 @@ func TestDeepSeekCredentialsFollowProviderBinding(t *testing.T) {
 	}
 	managed := cloneConfig(cfg)
 	managed.DeepSeek.APIKey = ""
-	secret := "managed-secret"
+	secret := "deepseek-managed-key"
 	if _, err := service.Create(ctx, Change{ID: "managed", Config: managed, Protected: ProtectedEdit{APIKey: &secret}}); err != nil {
 		t.Fatal(err)
 	}
