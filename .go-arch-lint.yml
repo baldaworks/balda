@@ -68,6 +68,10 @@ vendors:
       - google.golang.org/adk/v2/platform
 
 components:
+  mcp_tool:
+    in:
+      - internal/mcptool
+
   rollback_probe:
     in:
       - scripts/qa/testdata
@@ -675,6 +679,9 @@ components:
       - cmd/balda
 
 deps:
+  mcp_tool:
+    anyVendorDeps: true
+
   rollback_probe:
     mayDependOn:
       - contracts
@@ -821,6 +828,7 @@ deps:
 
   session_memory_mcp:
     mayDependOn:
+      - mcp_tool
       - session_memory_core
       - session_memory_mcp
     anyVendorDeps: true
@@ -1033,6 +1041,7 @@ deps:
 
   memory_policy:
     mayDependOn:
+      - mcp_tool
       - memory_contracts
       - user_contracts
     # Concrete persistence is injected at composition, never imported here.

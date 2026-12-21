@@ -420,7 +420,7 @@ func TestSetGetJSON(t *testing.T) {
 	if !ok {
 		t.Fatalf("value type = %T, want map[string]any", payload["value"])
 	}
-	if config["timeout"] != float64(30) {
+	if config["timeout"] != json.Number("30") {
 		t.Fatalf("timeout = %v, want 30", config["timeout"])
 	}
 }
@@ -449,7 +449,7 @@ func TestMergeJSON(t *testing.T) {
 	})
 	payload := structuredResultMap(t, mergeResult)
 	merged := payload["merged"].(map[string]any)
-	if merged["count"] != float64(2) {
+	if merged["count"] != json.Number("2") {
 		t.Fatalf("count = %v, want 2", merged["count"])
 	}
 	if merged["name"] != "test" {

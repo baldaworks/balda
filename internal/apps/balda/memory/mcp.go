@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baldaworks/balda/internal/mcptool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -51,11 +52,11 @@ func RegisterTools(server *mcp.Server, store *Store) {
 		return
 	}
 	svc := &service{store: store}
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.memory.remember",
 		Description: "Append a durable fact to Balda memory. Use only when the user explicitly asks you to remember or save a fact. The new fact is available to active sessions on their next turn.",
 	}, svc.remember)
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.memory.read",
 		Description: "Read the current durable Balda memory facts.",
 	}, svc.read)

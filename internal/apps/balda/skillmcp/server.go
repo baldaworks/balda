@@ -8,6 +8,7 @@ import (
 
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
+	"github.com/baldaworks/balda/internal/mcptool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -49,7 +50,7 @@ func RegisterTools(server *mcp.Server, skills *baldaagent.SkillManager, snapshot
 	}
 	svc := &service{skills: skills, snapshot: snapshot}
 	destructive, openWorld := false, false
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        toolName,
 		Description: "Load one advertised Balda skill from this session's immutable capability snapshot. Use the qualified source_kind, source_name, and skill_name from the available-skills metadata. The snapshot and revision are bound by Balda and cannot be selected by this call.",
 		Annotations: &mcp.ToolAnnotations{

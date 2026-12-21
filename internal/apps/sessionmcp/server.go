@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baldaworks/balda/internal/mcptool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -35,28 +36,28 @@ type service struct {
 
 func (s *service) registerTools(server *mcp.Server) {
 	// Basic key-value operations
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.get", Description: "Read a raw string value from persistent balda state by exact key."}, s.getKey)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.set", Description: "Write a raw string value to persistent balda state under an exact key."}, s.setKey)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.delete", Description: "Delete one exact key from persistent balda state."}, s.deleteKey)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.list", Description: "List persistent balda-state keys, optionally restricted to a prefix."}, s.listKeys)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.clear", Description: "Delete all keys stored by balda.state. This is destructive and affects every session using this state store."}, s.clearState)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.get", Description: "Read a raw string value from persistent balda state by exact key."}, s.getKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.set", Description: "Write a raw string value to persistent balda state under an exact key."}, s.setKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.delete", Description: "Delete one exact key from persistent balda state."}, s.deleteKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.list", Description: "List persistent balda-state keys, optionally restricted to a prefix."}, s.listKeys)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.clear", Description: "Delete all keys stored by balda.state. This is destructive and affects every session using this state store."}, s.clearState)
 
 	// JSON operations
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.get_json", Description: "Read a key from persistent balda state and return its parsed JSON value."}, s.getJSON)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.set_json", Description: "Write a JSON value to persistent balda state under an exact key."}, s.setJSON)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.merge_json", Description: "Merge object fields into an existing JSON object stored at a key and return the merged object."}, s.mergeJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.get_json", Description: "Read a key from persistent balda state and return its parsed JSON value."}, s.getJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.set_json", Description: "Write a JSON value to persistent balda state under an exact key."}, s.setJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.merge_json", Description: "Merge object fields into an existing JSON object stored at a key and return the merged object."}, s.mergeJSON)
 
 	// Namespaced operations for agent/session isolation
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.ns_get", Description: "Read a raw string value from a namespace-scoped key. Use namespaces such as session IDs or agent names to avoid collisions."}, s.nsGet)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.ns_set", Description: "Write a raw string value to a namespace-scoped key for session or agent isolation."}, s.nsSet)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.ns_set_json", Description: "Write a JSON value to a namespace-scoped key for session or agent isolation."}, s.nsSetJSON)
-	mcp.AddTool(server, &mcp.Tool{Name: "balda.state.ns_list", Description: "List keys stored inside one namespace without returning keys from other namespaces."}, s.nsList)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_get", Description: "Read a raw string value from a namespace-scoped key. Use namespaces such as session IDs or agent names to avoid collisions."}, s.nsGet)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_set", Description: "Write a raw string value to a namespace-scoped key for session or agent isolation."}, s.nsSet)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_set_json", Description: "Write a JSON value to a namespace-scoped key for session or agent isolation."}, s.nsSetJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_list", Description: "List keys stored inside one namespace without returning keys from other namespaces."}, s.nsList)
 
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.session.wait",
 		Description: "Manage one-shot wake-ups for a specific Balda session. Use action=schedule, list, or cancel. This is a session-level action, not an instance-level control action.",
 	}, s.sessionWait)
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.session.progress",
 		Description: "Report visible progress for the authenticated current Balda session. Conversation progress is delivered to that session; schedule and webhook progress is recorded on the owning job.",
 		Annotations: &mcp.ToolAnnotations{
@@ -65,7 +66,7 @@ func (s *service) registerTools(server *mcp.Server) {
 			OpenWorldHint:   boolPointer(false),
 		},
 	}, s.sessionProgress)
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.session.question",
 		Description: "Start a generic interactive question in a specific Balda session and return immediately with its question_id. The settled answer resumes the session as a new turn. Supports transport-native buttons, optional default_option_id timeout fallback, and private requester-scoped questions.",
 		Annotations: &mcp.ToolAnnotations{
@@ -74,7 +75,7 @@ func (s *service) registerTools(server *mcp.Server) {
 			OpenWorldHint:   boolPointer(false),
 		},
 	}, s.sessionQuestion)
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.session.send_attachments",
 		Description: "Send one or more attachments into a specific Balda session. Supports kind=photo or kind=document with source.engine=local.",
 		Annotations: &mcp.ToolAnnotations{
