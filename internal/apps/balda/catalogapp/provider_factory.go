@@ -254,6 +254,10 @@ func cloneProviderConfig(config agentconfig.Config) agentconfig.Config {
 		cloned := *config.OpenAI
 		config.OpenAI = &cloned
 	}
+	if config.DeepSeek != nil {
+		cloned := *config.DeepSeek
+		config.DeepSeek = &cloned
+	}
 	if config.AIStudio != nil {
 		cloned := *config.AIStudio
 		config.AIStudio = &cloned

@@ -61,6 +61,9 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 	if cfg.OpenAI != nil {
 		editor.Model, editor.Timeout, editor.ReasoningEffort = cfg.OpenAI.Model, cfg.OpenAI.Timeout, cfg.OpenAI.ReasoningEffort
 	}
+	if cfg.DeepSeek != nil {
+		editor.Model, editor.Timeout, editor.ReasoningEffort = cfg.DeepSeek.Model, cfg.DeepSeek.Timeout, cfg.DeepSeek.ReasoningEffort
+	}
 	if cfg.AIStudio != nil {
 		editor.Model, editor.Timeout, editor.ReasoningEffort = cfg.AIStudio.Model, cfg.AIStudio.Timeout, cfg.AIStudio.ReasoningEffort
 	}
@@ -88,10 +91,10 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 	if descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(cfg.Type); ok {
 		editor.DriverClass = string(descriptor.Class)
 		editor.ShowAPIKey = descriptor.Class == agentconfig.DriverClassHosted
-		editor.RequireAPIKey = descriptor.Type == agentconfig.AgentTypeOpenAI && (create || !editor.HasAPIKey)
+		editor.RequireAPIKey = isChatCompletionsProvider(descriptor.Type) && (create || !editor.HasAPIKey)
 		editor.ShowEnvironment = descriptor.SupportsEnvironment
-		editor.ShowReasoning = descriptor.Class == agentconfig.DriverClassACP || descriptor.Type == agentconfig.AgentTypeOpenAI
-		editor.ShowTimeout = descriptor.Type == agentconfig.AgentTypeOpenAI
+		editor.ShowReasoning = descriptor.Class == agentconfig.DriverClassACP || isChatCompletionsProvider(descriptor.Type)
+		editor.ShowTimeout = isChatCompletionsProvider(descriptor.Type)
 		editor.ShowBridgeVersion = descriptor.Type == agentconfig.AgentTypeCodexACP || descriptor.Type == agentconfig.AgentTypeRegistryACP || descriptor.Type == agentconfig.AgentTypeAgyACP
 		editor.ShowRegistryID = descriptor.Type == agentconfig.AgentTypeRegistryACP
 	}

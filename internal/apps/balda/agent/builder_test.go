@@ -865,6 +865,8 @@ type historyCaptureModel struct {
 	requests []*model.LLMRequest
 }
 
+func (*historyCaptureModel) Capabilities() model.Capabilities { return model.Capabilities{} }
+
 func (*historyCaptureModel) Name() string {
 	return "history-capture"
 }

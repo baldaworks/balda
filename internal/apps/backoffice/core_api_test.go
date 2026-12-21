@@ -556,6 +556,24 @@ func TestCoreProvidersAdministration(t *testing.T) {
 	require.Contains(t, string(body), "FIXTURE_ENV")
 	require.NotContains(t, string(body), "fixture-protected-value")
 	req(http.MethodPut, "/configured", &input, http.StatusForbidden)
+
+	require.NoError(t, json.Unmarshal(req(http.MethodGet, "", nil, http.StatusOK), &list))
+	ds := coreapi.ProviderForm{ID: "ds", Type: agentconfig.AgentTypeDeepSeek, ExpectedVersion: list.Version,
+		Model: coreapi.NewOptString("deepseek-v4-pro"), Timeout: coreapi.NewOptString("180s"), ReasoningEffort: coreapi.NewOptString("none")}
+	req(http.MethodPost, "", &ds, http.StatusBadRequest)
+	ds.APIKey.SetTo("synthetic-deepseek-key")
+	ds.APIKeyAction.SetTo(coreapi.ProviderFormAPIKeyActionReplace)
+	req(http.MethodPost, "", &ds, http.StatusCreated)
+	var editor coreapi.ProviderEditor
+	body = req(http.MethodGet, "/ds", nil, http.StatusOK)
+	require.NotContains(t, string(body), "synthetic-deepseek-key")
+	require.NoError(t, json.Unmarshal(body, &editor))
+	require.True(t, editor.HasAPIKey)
+	require.True(t, editor.Driver.ShowTimeout)
+	require.True(t, editor.Driver.ShowReasoning)
+	require.Equal(t, "180s", editor.Settings.Timeout)
+	require.Equal(t, "none", editor.Settings.ReasoningEffort)
+	require.Equal(t, "deepseek-v4-pro", editor.Settings.Model)
 }
 
 func TestCoreAliasesAdministration(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/baldaworks/balda/internal/mcptool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -64,11 +65,11 @@ type service struct {
 }
 
 func (s *service) registerTools(server *mcp.Server) {
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.workspace.import",
 		Description: "Rebase the session workspace branch onto the configured base branch. Requires workspace mode and discards uncommitted workspace changes before rebasing.",
 	}, s.importTool)
-	mcp.AddTool(server, &mcp.Tool{
+	mcptool.Add(server, &mcp.Tool{
 		Name:        "balda.workspace.export",
 		Description: "Squash-merge the session workspace branch into the configured base branch and create a commit using the provided Conventional Commit message. Requires workspace mode.",
 	}, s.exportTool)

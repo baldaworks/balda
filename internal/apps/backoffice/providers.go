@@ -64,7 +64,7 @@ func providerChange(form url.Values, current *projection.ProviderEditor, audit u
 	if err != nil {
 		return providers.Change{ExpectedVersion: version, ID: id, Config: cfg, Audit: audit}, err
 	}
-	if cfg.Type == agentconfig.AgentTypeOpenAI {
+	if isChatCompletionsProvider(cfg.Type) {
 		hasAPIKey := current != nil && current.HasAPIKey
 		if protected.APIKey != nil {
 			hasAPIKey = *protected.APIKey != ""
@@ -74,6 +74,10 @@ func providerChange(form url.Values, current *projection.ProviderEditor, audit u
 		}
 	}
 	return providers.Change{ExpectedVersion: version, ID: id, Config: cfg, Protected: protected, Audit: audit}, nil
+}
+
+func isChatCompletionsProvider(name string) bool {
+	return name == agentconfig.AgentTypeOpenAI || name == agentconfig.AgentTypeDeepSeek
 }
 
 func providerConfig(form url.Values) (agentconfig.Config, error) {
@@ -87,14 +91,17 @@ func providerConfig(form url.Values) (agentconfig.Config, error) {
 	}
 	cfg := agentconfig.Config{Type: typeName, MCPServers: providerList(form.Get("mcp_servers")), SystemInstructions: strings.TrimSpace(form.Get("system_instructions"))}
 	switch typeName {
-	case agentconfig.AgentTypeOpenAI, agentconfig.AgentTypeAIStudio:
+	case agentconfig.AgentTypeOpenAI, agentconfig.AgentTypeDeepSeek, agentconfig.AgentTypeAIStudio:
 		block := &agentconfig.LocalAPIConfig{Model: strings.TrimSpace(form.Get("model")), Timeout: strings.TrimSpace(form.Get("timeout")), ReasoningEffort: strings.TrimSpace(form.Get("reasoning_effort"))}
 		if block.Model == "" {
 			return agentconfig.Config{}, providers.ErrInvalid
 		}
-		if typeName == agentconfig.AgentTypeOpenAI {
+		switch typeName {
+		case agentconfig.AgentTypeOpenAI:
 			cfg.OpenAI = block
-		} else {
+		case agentconfig.AgentTypeDeepSeek:
+			cfg.DeepSeek = &agentconfig.DeepSeekConfig{LocalAPIConfig: *block}
+		case agentconfig.AgentTypeAIStudio:
 			cfg.AIStudio = block
 		}
 	case agentconfig.AgentTypePool:
@@ -128,7 +135,7 @@ func rejectInapplicableProviderFields(form url.Values, descriptor agentconfig.Dr
 	switch descriptor.Class {
 	case agentconfig.DriverClassHosted:
 		allowed["model"] = true
-		if descriptor.Type == agentconfig.AgentTypeOpenAI {
+		if isChatCompletionsProvider(descriptor.Type) {
 			allowed["timeout"] = true
 			allowed["reasoning_effort"] = true
 		}
