@@ -227,10 +227,13 @@ func (s *sqlRuntimeOperationStore) Finalize(ctx context.Context, final RuntimeOp
 		if archiveID == record.ExpectedArchiveID && uint64(generation) == record.ExpectedGeneration {
 			updatePreference := record.Kind == string(RuntimeOperationKindModel) ||
 				record.Kind == string(RuntimeOperationKindModelPreference) ||
-				record.Kind == string(RuntimeOperationKindLifetimePreference)
+				record.Kind == string(RuntimeOperationKindLifetimePreference) ||
+				record.Kind == string(RuntimeOperationKindProvider)
 			if updatePreference {
 				targetPreference := record.TargetRequestedModel
-				if targetPreference == nil && record.Kind == string(RuntimeOperationKindModel) {
+				if record.Kind == string(RuntimeOperationKindProvider) {
+					targetPreference = nil
+				} else if targetPreference == nil && record.Kind == string(RuntimeOperationKindModel) {
 					targetModel := record.TargetModel
 					targetPreference = &targetModel
 				}
@@ -297,9 +300,11 @@ func (s *sqlRuntimeOperationStore) Finalize(ctx context.Context, final RuntimeOp
 			}
 			preferenceMatches := true
 			if record.Kind == string(RuntimeOperationKindModel) || record.Kind == string(RuntimeOperationKindModelPreference) ||
-				record.Kind == string(RuntimeOperationKindLifetimePreference) {
+				record.Kind == string(RuntimeOperationKindLifetimePreference) || record.Kind == string(RuntimeOperationKindProvider) {
 				targetPreference := record.TargetRequestedModel
-				if targetPreference == nil && record.Kind == string(RuntimeOperationKindModel) {
+				if record.Kind == string(RuntimeOperationKindProvider) {
+					targetPreference = nil
+				} else if targetPreference == nil && record.Kind == string(RuntimeOperationKindModel) {
 					targetModel := record.TargetModel
 					targetPreference = &targetModel
 				}

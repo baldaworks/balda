@@ -636,6 +636,54 @@ func checkRuntimeOperationStore(t *testing.T, provider Provider) {
 			t.Fatalf("Finalize timestamps = %v/%v, want %v", firstFinal.UpdatedAt, firstFinal.TerminalAt, wantFinalAt)
 		}
 	})
+
+	t.Run("provider operation finalization clears requested model", func(t *testing.T) {
+		sessionID := "session-provider-clear-pref"
+		override := "old-manual-model"
+		if err := provider.Sessions().Upsert(t.Context(), SessionRecord{
+			SessionID: sessionID, UserID: "user", ChannelType: ChannelTypeTelegram,
+			AddressKey: sessionID + ":0", AddressJSON: `{}`, AgentName: "agent",
+			RuntimeSnapshotID: "snapshot-keep", ProviderBindingJSON: testRuntimeBinding,
+			ArchiveID: "archive-one", RuntimeGeneration: 2, RequestedModel: &override,
+			EffectiveModel: "old-manual-model", RuntimeOutcome: "context_preserved", Status: SessionStatusActive,
+		}); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+		targetBinding := `{"RootProviderID":"provider-b","Entries":[{"ProviderID":"provider-b","Source":"managed","RevisionID":"rev-b"}],"Reproducible":true,"Warnings":null}`
+		intent := RuntimeOperationRecord{
+			OperationID: "operation-provider-clear-pref", SessionID: sessionID,
+			InputHash: strings.Repeat("c", 64), Kind: string(RuntimeOperationKindProvider),
+			State: RuntimeOperationPrepared, ExpectedArchiveID: "archive-one", ExpectedGeneration: 2,
+			TargetArchiveID: "archive-one", TargetSnapshotID: "snapshot-keep",
+			TargetProviderBindingJSON: targetBinding, TargetModel: "provider-b-default",
+			CreatedAt: baseTime.Add(3 * time.Hour), UpdatedAt: baseTime.Add(3 * time.Hour),
+		}
+		if _, err := store.Begin(t.Context(), intent); err != nil {
+			t.Fatalf("Begin: %v", err)
+		}
+		applying := markRuntimeOperationApplying(t, store, intent)
+		final := RuntimeOperationFinalization{
+			OperationID: intent.OperationID, InputHash: intent.InputHash,
+			Outcome: RuntimeOperationOutcomeContextPreserved, ReasonCode: RuntimeOperationReasonChangedReplacement,
+			At: applying.UpdatedAt.Add(runtimeOperationTestStep),
+		}
+		terminal, err := store.Finalize(t.Context(), final)
+		if err != nil || terminal.Outcome != string(RuntimeOperationOutcomeContextPreserved) {
+			t.Fatalf("Finalize = %+v, %v", terminal, err)
+		}
+		committed, found, err := provider.Sessions().GetBySessionID(t.Context(), sessionID)
+		if err != nil || !found {
+			t.Fatalf("GetBySessionID = %+v, %t, %v", committed, found, err)
+		}
+		if committed.RequestedModel != nil || committed.EffectiveModel != "provider-b-default" ||
+			committed.ProviderBindingJSON != targetBinding || committed.RuntimeGeneration != 3 {
+			t.Fatalf("committed session = %+v, want nil RequestedModel, effective=provider-b-default, gen=3", committed)
+		}
+		replayed, err := store.Finalize(t.Context(), final)
+		if err != nil || !reflect.DeepEqual(replayed, terminal) {
+			t.Fatalf("Finalize replay = %+v, %v", replayed, err)
+		}
+	})
 }
 
 func runtimeOperationTestSQL(provider Provider) (*sql.DB, func(string) string, bool) {

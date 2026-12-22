@@ -44,6 +44,10 @@ type SessionRuntimeRequest struct {
 	// ProviderBindingJSON requests the exact persisted provider graph.
 	// An empty value resolves the current committed graph.
 	ProviderBindingJSON string
+	// TargetProviderID requests compilation of one explicit target provider
+	// graph with an empty model override. Mutually exclusive with
+	// ProviderBindingJSON and ModelOverride.
+	TargetProviderID string
 	// ModelOverride optionally replaces only the exact recipe model used to
 	// construct this Product.
 	ModelOverride *string
@@ -786,6 +790,12 @@ func (m *RuntimeManager) buildSessionRuntime(ctx context.Context, request Sessio
 	providerID := m.providerID
 	builder := m.builder
 	m.mu.RUnlock()
+	if targetProviderID := strings.TrimSpace(request.TargetProviderID); targetProviderID != "" {
+		if strings.TrimSpace(request.ProviderBindingJSON) != "" || request.ModelOverride != nil {
+			return nil, fmt.Errorf("target provider switch requires empty provider binding and nil model override")
+		}
+		providerID = targetProviderID
+	}
 	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request.ProviderBindingJSON)
 	if err != nil {
 		return nil, providerUnavailableError(err)

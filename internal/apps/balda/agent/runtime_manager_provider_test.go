@@ -331,6 +331,83 @@ func TestRuntimeManagerReportsSessionProviderLaunchFailureAsUnavailable(t *testi
 	}
 }
 
+func TestRuntimeManagerBuildsTargetProviderPreservingSnapshotAndRejectingOverride(t *testing.T) {
+	now := time.Date(2026, 12, 23, 2, 0, 0, 0, time.UTC)
+	revA := providers.Revision{
+		ID: "rev-a", ProviderID: "provider-a", DriverType: agentconfig.AgentTypeCodexACP,
+		ContractVersion: 1, FormatVersion: providers.StorageFormatVersion, CreatedAt: now,
+		Definition: providers.Definition{Config: agentconfig.Config{
+			Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "model-a"},
+		}, Reproducible: true},
+	}
+	revB := providers.Revision{
+		ID: "rev-b", ProviderID: "provider-b", DriverType: agentconfig.AgentTypeCodexACP,
+		ContractVersion: 1, FormatVersion: providers.StorageFormatVersion, CreatedAt: now,
+		Definition: providers.Definition{Config: agentconfig.Config{
+			Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "model-b"},
+		}, Reproducible: true},
+	}
+	store := &providerStateFixture{state: providers.State{
+		Records: []providers.Record{
+			{ID: "provider-a", CurrentRevisionID: revA.ID, Enabled: true},
+			{ID: "provider-b", CurrentRevisionID: revB.ID, Enabled: true},
+		},
+		Revisions: []providers.Revision{revA, revB},
+	}}
+	service := providers.New(nil, store, nil)
+	capture := &providerGraphCapture{}
+	builder := &Builder{
+		factory:       &recordingRuntimeFactory{},
+		scopedFactory: &graphFactory{capture: capture},
+		normaCfg: runtimeconfig.RuntimeConfig{Providers: map[string]agentconfig.Config{
+			"provider-a": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "model-a"}},
+		}},
+	}
+	binder := &recordingCapabilityBinder{binding: SessionCapabilityBinding{
+		SnapshotID: "snapshot-keep",
+		Skills:     SkillMetadataProjection{Snapshot: "snapshot-keep"},
+	}}
+	manager := NewRuntimeManager(RuntimeManagerParams{
+		Builder: builder, BaldaProviderID: "provider-a", WorkingDir: t.TempDir(), StateDir: t.TempDir(),
+		CapabilityBinder: binder, MCPRegistry: mcpregistry.New(nil), ProviderService: service, Logger: zerolog.Nop(),
+	})
+
+	override := "carried-override"
+	if _, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
+		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
+		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		TargetProviderID: "provider-b", ModelOverride: &override,
+	}); err == nil {
+		t.Fatal("BuildUnpublishedSessionRuntime() with TargetProviderID and ModelOverride succeeded, want error")
+	}
+
+	if _, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
+		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
+		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		TargetProviderID: "provider-b", ProviderBindingJSON: `{"RootProviderID":"provider-a"}`,
+	}); err == nil {
+		t.Fatal("BuildUnpublishedSessionRuntime() with TargetProviderID and ProviderBindingJSON succeeded, want error")
+	}
+
+	candidate, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
+		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
+		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		TargetProviderID: "provider-b",
+	})
+	if err != nil {
+		t.Fatalf("BuildUnpublishedSessionRuntime(target=provider-b) error = %v", err)
+	}
+	defer func() { _ = candidate.Abort(t.Context()) }()
+	rt := candidate.Runtime()
+	if rt.ProviderID != "provider-b" || rt.RuntimeSnapshotID != "snapshot-keep" || rt.RecipeModel != "model-b" {
+		t.Fatalf("candidate runtime = provider %q snapshot %q recipe %q, want provider-b/snapshot-keep/model-b",
+			rt.ProviderID, rt.RuntimeSnapshotID, rt.RecipeModel)
+	}
+	if !strings.Contains(rt.ProviderBindingJSON, `"RootProviderID":"provider-b"`) {
+		t.Fatalf("candidate ProviderBindingJSON = %q, want provider-b binding", rt.ProviderBindingJSON)
+	}
+}
+
 func slicesEqualStrings(left, right []string) bool {
 	if len(left) != len(right) {
 		return false

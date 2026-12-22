@@ -170,6 +170,7 @@ func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, req
 		WorkspaceDir:        request.WorkspaceDir,
 		RuntimeSnapshotID:   request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON,
+		TargetProviderID:    request.TargetProviderID,
 		ModelOverride:       request.ModelOverride,
 	})
 	if err != nil {
@@ -201,7 +202,8 @@ func (a SessionRuntimeManagerAdapter) BuildUnpublishedSessionRuntime(ctx context
 		Locator: request.Locator,
 		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
-		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
+		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
+		ModelOverride:       request.ModelOverride,
 		ExpectedRecipeModel: request.ExpectedRecipeModel, RecoveryFence: request.RecoveryFence,
 	})
 	if err != nil {
@@ -244,7 +246,8 @@ func (a SessionRuntimeManagerAdapter) AdoptPromotedSessionRuntime(sessionID stri
 		Locator: request.Locator,
 		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
-		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
+		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
+		ModelOverride:       request.ModelOverride,
 		ExpectedRecipeModel: request.ExpectedRecipeModel, RecoveryFence: request.RecoveryFence,
 	})
 	if !ok {
