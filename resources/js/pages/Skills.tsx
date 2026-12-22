@@ -11,10 +11,10 @@ export default function Skills({ rows, total, filters, metadata, installPath, qu
     const { skill, conflict } = usePage().props.errors;
     return <Layout title="Skills" action={!metadata.pending && !conflict && <Link href={installPath} className="btn btn-primary">Install skill</Link>}>
         {(skill || conflict) && <div className="alert alert-danger" role="alert">
-            <p className="mb-0">{conflict || skill}</p>{conflict && <a href="/v2/skills">Reopen Skills</a>}
+            <p className="mb-0">{conflict || skill}</p>{conflict && <a href="/skills">Reopen Skills</a>}
         </div>}
         <SkillCatalogStatus metadata={metadata} />
-        {!metadata.pending && !conflict && <Form action="/v2/skills/refresh" method="post" className="mb-4">
+        {!metadata.pending && !conflict && <Form action="/skills/refresh" method="post" className="mb-4">
             {({ processing }) => <>
                 <input type="hidden" name="expected_state" value={metadata.expected_state} />
                 <button type="submit" className="btn btn-outline-secondary" disabled={processing}>Refresh sources</button>
@@ -22,7 +22,7 @@ export default function Skills({ rows, total, filters, metadata, installPath, qu
         </Form>}
         <section className="card">
             <header className="card-header"><h2 className="card-title" id="skill-inventory">Skill inventory</h2><span className="count-badge">{total}</span></header>
-            <Form action="/v2/skills" method="get" className="card-body action-row align-items-end border-bottom"
+            <Form action="/skills" method="get" className="card-body action-row align-items-end border-bottom"
                 key={JSON.stringify([filters.q, filters.ownership, filters.sort])}>
                 <div><label className="form-label" htmlFor="skill-search">Search skills</label>
                     <input id="skill-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
@@ -44,12 +44,12 @@ export default function Skills({ rows, total, filters, metadata, installPath, qu
                 <table className="table table-hover access-table mb-0">
                     <thead><tr><th scope="col">Name</th><th scope="col">Source</th><th scope="col">State</th></tr></thead>
                     <tbody>{rows.map(row => <tr key={row.qualified_id}>
-                        <td><Link href={'/v2' + row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>
+                        <td><Link href={row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>
                             <div className="small text-body-secondary text-break"><code>{row.qualified_id}</code></div>
                         </td>
                         <td>{row.source_label}
                             <div className="small text-body-secondary">{row.ownership}</div>
-                            {row.plugin_path && <Link href={'/v2' + row.plugin_path}>Owning plugin</Link>}
+                            {row.plugin_path && <Link href={row.plugin_path}>Owning plugin</Link>}
                         </td>
                         <td>{row.pending ? 'Recovery pending' : row.enabled ? 'Enabled' : 'Disabled'}</td>
                     </tr>)}

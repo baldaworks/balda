@@ -19,7 +19,7 @@ export type AccessUser = {
 export default function AccessEditor({ user }: { user?: AccessUser }) {
     const error = usePage().props.errors.access;
     return (
-        <Form action={user ? '/v2/access/users/' + encodeURIComponent(user.id) : '/v2/access/users'}
+        <Form action={user ? '/access/users/' + encodeURIComponent(user.id) : '/access/users'}
             method="post" resetOnError={['temporary_password']} resetOnSuccess={['temporary_password']}>
             {({ processing }) => <>
                 <div className="card-body row g-3">
@@ -60,7 +60,7 @@ export default function AccessEditor({ user }: { user?: AccessUser }) {
                     </div>}
                 </div>
                 <footer className="card-footer action-row justify-content-end">
-                    <Link href="/v2/access" className="btn btn-outline-secondary">Cancel</Link>
+                    <Link href="/access" className="btn btn-outline-secondary">Cancel</Link>
                     <button className="btn btn-primary" type="submit" disabled={processing}>
                         {user ? 'Save user' : 'Create user'}
                     </button>

@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const integrationsPath = "/v2/integrations"
+const integrationsPath = "/integrations"
 
 func (b backend) integrationRoutes(router *routing.Router) {
 	router.Get("/integrations", b.integrationList)

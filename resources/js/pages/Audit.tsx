@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
-const path = '/v2/audit';
+const path = '/audit';
 const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC', hourCycle: 'h23' });
 

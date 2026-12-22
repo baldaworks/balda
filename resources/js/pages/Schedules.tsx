@@ -29,14 +29,14 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
 
     return (
         <Layout title="Schedules" action={
-            <Link className="btn btn-primary" href={'/v2/schedules?' + query.toString()}>
+            <Link className="btn btn-primary" href={'/schedules?' + query.toString()}>
                 Add schedule
             </Link>
         }>
             <section className="card">
                 <Form
                     className="card-body action-row align-items-end border-bottom"
-                    action="/v2/schedules"
+                    action="/schedules"
                     method="get"
                     key={filters.lifecycle + filters.state + filters.sort}
                 >
@@ -91,7 +91,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                             {rows.map((row) => (
                                 <tr key={row.id}>
                                     <th scope="row" className="fw-normal">
-                                        <Link href={'/v2/schedules/' + encodeURIComponent(row.id) + detailsQuery}>{row.id}</Link>
+                                        <Link href={'/schedules/' + encodeURIComponent(row.id) + detailsQuery}>{row.id}</Link>
                                         <div className="small text-body-secondary text-break">
                                             <span className="visually-hidden">Cron (UTC): </span>
                                             {row.cron}

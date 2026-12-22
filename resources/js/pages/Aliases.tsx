@@ -15,13 +15,13 @@ type Props = {
 
 export default function Aliases({ rows, filters, total, query, previous, next }: Props) {
     return (
-        <Layout title="Aliases" action={<Link href="/v2/aliases?new=1" className="btn btn-primary">Add alias</Link>}>
+        <Layout title="Aliases" action={<Link href="/aliases?new=1" className="btn btn-primary">Add alias</Link>}>
             <section className="card">
                 <header className="card-header">
                     <h2 className="card-title" id="alias-inventory">Managed destinations</h2>
                     <span className="count-badge">{total}</span>
                 </header>
-                <Form action="/v2/aliases" method="get" className="card-body action-row align-items-end border-bottom"
+                <Form action="/aliases" method="get" className="card-body action-row align-items-end border-bottom"
                     key={JSON.stringify([filters.q, filters.sort])}>
                     <div>
                         <label className="form-label" htmlFor="alias-search">Search aliases</label>
@@ -40,7 +40,7 @@ export default function Aliases({ rows, filters, total, query, previous, next }:
                         <thead><tr><th scope="col">Alias</th><th scope="col">Current locator</th></tr></thead>
                         <tbody>
                             {rows.map(alias => <tr key={alias.name}>
-                                <td><Link href={'/v2/aliases/' + encodeURIComponent(alias.name) + (query ? '?' + query : '')}>{alias.name}</Link></td>
+                                <td><Link href={'/aliases/' + encodeURIComponent(alias.name) + (query ? '?' + query : '')}>{alias.name}</Link></td>
                                 <td className="text-break">{alias.locator_ref}<IntegrationID id={alias.integration_id} /></td>
                             </tr>)}
                             {!rows.length && <tr><td colSpan={2} className="empty-table-message">{filters.q ? 'No aliases match the search.' : 'No aliases yet.'}</td></tr>}

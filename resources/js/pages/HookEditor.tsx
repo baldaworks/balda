@@ -15,13 +15,13 @@ type HookDefinition = {
     expected_version: string;
 };
 
-export default function HookEditor({ definition, metadata, list = '/v2/hooks' }: {
+export default function HookEditor({ definition, metadata, list = '/hooks' }: {
     definition?: HookDefinition; metadata: HookMetadata; list?: string;
 }) {
     const { hook: invalid, conflict } = usePage().props.errors;
     const [version] = useState(definition?.expected_version ?? metadata.version);
     const message = conflict || invalid;
-    const path = definition ? '/v2/hooks/' + encodeURIComponent(definition.name) : '/v2/hooks';
+    const path = definition ? '/hooks/' + encodeURIComponent(definition.name) : '/hooks';
     const describedBy = message ? 'hook-error' : undefined;
     return (
         <Layout title={definition ? 'Edit agent hook' : 'Add agent hook'}

@@ -44,7 +44,7 @@ export default function Account({ profile, sessions, next, passkey, passkeyOptio
                 </section>
             </div>
             {passkey && <PasskeySettings status={passkey} options={passkeyOptions} />}
-            <BrowserSessions sessions={sessions} next={next} prefix="/v2/account/sessions" />
+            <BrowserSessions sessions={sessions} next={next} prefix="/account/sessions" />
         </Layout>
     );
 }

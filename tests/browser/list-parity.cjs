@@ -9,7 +9,7 @@ async function checkLists(page) {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || (url.pathname !== '/v2' && !url.pathname.startsWith('/v2/'))) {
+            if (url.origin !== origin || !/^\/(?:$|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -17,20 +17,20 @@ async function checkLists(page) {
             headers.push({ name: 'Authorization', value: 'Bearer balda_sa_synthetic' });
             await cdp.send('Fetch.continueRequest', { requestId, headers });
         });
-        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: origin + '/v2*' }] });
-        await page.goto(origin + '/v2');
+        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: origin + '/*' }] });
+        await page.goto(origin + '/');
         await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
         assert.equal(await page.getByRole('link', { name: 'Account', exact: true }).count(), 0);
         assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
     } else {
-        await page.goto(origin + '/v2/login');
+        await page.goto(origin + '/login');
         await page.getByLabel('Username').fill('administrator');
         await page.getByLabel('Password').fill('synthetic password');
         await page.getByRole('button', { name: 'Sign in' }).click();
-        await page.waitForURL(origin + '/v2');
+        await page.waitForURL(origin + '/');
     }
 
-    await page.goto(origin + '/v2/schedules');
+    await page.goto(origin + '/schedules');
     await page.getByLabel('Lifecycle').selectOption('all');
     await page.getByLabel('State').selectOption('active');
     await page.getByLabel('Sort by ID').selectOption('desc');
@@ -56,13 +56,13 @@ async function checkLists(page) {
     await page.getByRole('button', { name: 'Disable schedule', exact: true }).click();
     await page.getByRole('link', { name: 'Enable schedule', exact: true }).waitFor();
     await page.getByRole('link', { name: 'All schedules', exact: true }).click();
-    await page.waitForURL(url => url.pathname === '/v2/schedules' && url.searchParams.get('page') === '1');
+    await page.waitForURL(url => url.pathname === '/schedules' && url.searchParams.get('page') === '1');
     assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
         lifecycle: 'all', state: 'active', sort: 'desc', page: '1',
     });
     await inventory.getByRole('link', { name: 'job-11', exact: true }).waitFor();
 
-    await page.goto(origin + '/v2/memory');
+    await page.goto(origin + '/memory');
     await page.getByLabel('Search facts').fill('Sample fact');
     await page.getByLabel('Sort by creation').selectOption('desc');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
@@ -72,7 +72,7 @@ async function checkLists(page) {
     await page.getByRole('link', { name: 'Edit fact 1', exact: true }).click();
     await page.getByLabel('Confirm deletion').check();
     await page.getByRole('button', { name: 'Delete fact', exact: true }).click();
-    await page.waitForURL(url => url.pathname === '/v2/memory' && url.searchParams.get('page') === '1');
+    await page.waitForURL(url => url.pathname === '/memory' && url.searchParams.get('page') === '1');
     assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
         q: 'Sample fact', sort: 'desc', page: '1',
     });

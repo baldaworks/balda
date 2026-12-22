@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"context"
 	"hash/maphash"
 	"net/http"
 	"slices"
@@ -18,7 +17,6 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
-	"go.laravel.com/vite"
 	"go.laravel.com/web"
 )
 
@@ -32,26 +30,15 @@ func Options() laravel.Options {
 				cfg.Session.Encrypt = true
 			}
 		},
-		Services: func(_ *config.Env, app *laravel.App) any {
-			assets := vite.From(app.Context(context.Background()))
-			assets.BuildDir = "v2/build"
-			return assets
-		},
 		Routes: laravel.Routes{Web: routes.Web, Health: "/up"},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
-			m.Global.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-				if r.Method == "GET" && r.URL.Path == "/v2/" {
-					return web.Redirect("/v2")
-				}
-				return next(r)
-			}))
 			for index, handler := range m.Global {
 				if _, ok := handler.(middleware.TrimStrings); !ok {
 					continue
 				}
 				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment", "prompt_template", "body"}}
 				m.Global[index] = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-					if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/v2/mcp/connections") || r.URL.Path == "/v2/mcp/oauth/attempts") {
+					if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/mcp/connections") || r.URL.Path == "/mcp/oauth/attempts") {
 						// MCP arguments and binding values are passed verbatim.
 						return next(r)
 					}

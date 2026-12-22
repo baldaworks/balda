@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	skillsPath = "/v2/skills"
+	skillsPath = "/skills"
 	// The Core source fetch permits two minutes plus review and response encoding.
 	skillOperationTimeout = 2*time.Minute + 5*time.Second
 )
@@ -237,7 +237,7 @@ func skillMutationResult(r *web.Request, recovery string, res any, err error) *w
 	if outcome, ok := res.(*coreapi.SkillOutcome); ok && err == nil {
 		path := skillsPath
 		if strings.HasPrefix(outcome.Path, "/skills/") {
-			path = "/v2" + outcome.Path
+			path = outcome.Path
 		}
 		if outcome.Pending {
 			return web.Redirect(path).WithError("skill", "The selection was saved. Recover publication to activate it in the catalog.")

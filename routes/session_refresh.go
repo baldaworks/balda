@@ -10,21 +10,26 @@ import (
 	"go.laravel.com/web"
 )
 
-const refreshPath = "/v2/auth/session/refresh"
+const refreshPath = "/auth/session/refresh"
 
 func refreshReturnTo(raw string) string {
 	target, err := url.ParseRequestURI(raw)
 	if err != nil || target.IsAbs() || target.Host != "" || strings.Contains(target.Path, "\\") {
-		return "/v2"
+		return "/"
 	}
 	clean := path.Clean(target.Path)
-	if escaped := target.EscapedPath(); escaped != "/v2" && !strings.HasPrefix(escaped, "/v2/") {
-		return "/v2"
+	if clean != target.Path || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+		return "/"
 	}
-	if (clean != "/v2" && !strings.HasPrefix(clean, "/v2/")) || clean == refreshPath {
-		return "/v2"
+	if clean == "/" || clean == accountPath || strings.HasPrefix(clean, accountPath+"/") {
+		return target.RequestURI()
 	}
-	return target.RequestURI()
+	for _, route := range navigationRoutes {
+		if route != "/" && (clean == route || strings.HasPrefix(clean, route+"/")) {
+			return target.RequestURI()
+		}
+	}
+	return "/"
 }
 
 func refreshDestination(r *web.Request) string {
@@ -34,7 +39,7 @@ func refreshDestination(r *web.Request) string {
 	if r.Method == http.MethodGet {
 		return refreshReturnTo(r.URL.RequestURI())
 	}
-	return "/v2"
+	return "/"
 }
 
 func refreshPage(r *web.Request, status int, message string) *web.Response {
@@ -45,7 +50,7 @@ func refreshPage(r *web.Request, status int, message string) *web.Response {
 
 func (b backend) refreshSessionPage(r *web.Request) *web.Response {
 	if sessionString(r, "access") == "" {
-		return web.Redirect("/v2/login")
+		return web.Redirect("/login")
 	}
 	return refreshPage(r, http.StatusOK, "")
 }

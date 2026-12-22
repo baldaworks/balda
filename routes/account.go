@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const accountPath = "/v2/account"
+const accountPath = "/account"
 const passwordPath = accountPath + "/password"
 
 func restrictedSession(r *web.Request) bool {
@@ -102,7 +102,7 @@ func (b backend) replacePassword(r *web.Request) *web.Response {
 	}
 	location, target := accountPath, accountPath
 	if restrictedSession(r) {
-		location, target = passwordPath, "/v2"
+		location, target = passwordPath, "/"
 	}
 	var input coreapi.AccountPasswordRequest
 	if err := r.BindInto(&input); err != nil {

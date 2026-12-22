@@ -61,7 +61,7 @@ func unauthorized(r *web.Request) *web.Response {
 	}
 	r.Session().Invalidate()
 	inertia.ClearHistory(r)
-	return web.Redirect("/v2/login")
+	return web.Redirect("/login")
 }
 
 func (b backend) authenticated(r *web.Request) (*coreapi.Client, *web.Response) {
@@ -104,7 +104,7 @@ func (b backend) sessionClient(r *web.Request) (*coreapi.Client, *web.Response) 
 func (b backend) sessionClientFor(r *web.Request, freshFor time.Duration) (*coreapi.Client, *web.Response) {
 	token := sessionString(r, "access")
 	if token == "" {
-		return nil, web.Redirect("/v2/login")
+		return nil, web.Redirect("/login")
 	}
 	client, err := b.client(token)
 	if err != nil {
@@ -143,7 +143,6 @@ func Web(router *routing.Router, _ *config.Config) {
 		endpoint = "http://127.0.0.1:8095/api/core/v1"
 	}
 	b := backend{endpoint: endpoint, http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	router = router.Prefix("/v2")
 	b.authRoutes(router)
 	b.accountRoutes(router)
 	b.accessRoutes(router)
@@ -160,7 +159,7 @@ func Web(router *routing.Router, _ *config.Config) {
 	b.archiveRoutes(router)
 	router.Get("/audit", b.audit)
 	router.Get("/", b.overview)
-	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/v2") })
+	router.Get("/overview", func(_ *web.Request) *web.Response { return web.Redirect("/") })
 	router.Get("/agent", b.agent)
 	router.Get("/schedules", b.list)
 	router.Get("/schedules/{id}", b.detail)
@@ -189,7 +188,7 @@ func (b backend) list(r *web.Request) *web.Response {
 		if r.URL.Query().Get("new") == "1" {
 			location := scheduleListPath(r.URL.Query())
 			return destinationEditor(r, client, "ScheduleEditor", inertia.Props{
-				"action": schedulePath("/v2/schedules", location), "cancel": location,
+				"action": schedulePath("/schedules", location), "cancel": location,
 			})
 		}
 		page := pagination.Page{Number: f.Page, Size: size, URL: &url.URL{Path: schedulesPath}}

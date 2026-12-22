@@ -11,7 +11,7 @@ task worktree:run PROJECT=backoffice-v2 WORK=mf-backoffice-mvp TARGET=build
 BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=backoffice-v2 WORK=mf-backoffice-mvp TARGET=preview
 ```
 
-Open [the local inventory](http://127.0.0.1:8097/v2/schedules). Building requires Go 1.27 and a Node version supported by package.json. The application stores Core credentials in the server-side Laravel session.
+Open [the local inventory](http://127.0.0.1:8097/schedules). Building requires Go 1.27 and a Node version supported by package.json. The application stores Core credentials in the server-side Laravel session.
 
 ## Browser session storage
 
@@ -103,11 +103,11 @@ Set `BACKOFFICE_QA_SHOTS=1` to capture the synthetic states under `/tmp`.
 
 ## Use the mf installation
 
-Open [Balda Backoffice](https://balda.metalagman.dev/v2/). Sign in with your Core account and its passkey when prompted. Backoffice uses the internal Core Service. External integrations use an administrator bearer credential with the [public Core API](https://balda.metalagman.dev/api/core/v1/schedules).
+Open [Balda Backoffice](https://balda.metalagman.dev/). Sign in with your Core account and its passkey when prompted. Backoffice uses the internal Core Service. External integrations use an administrator bearer credential with the [public Core API](https://balda.metalagman.dev/api/core/v1/schedules).
 
 For headless browser checks, send the same `Authorization: Bearer …` header on
-requests to the Backoffice origin under `/v2`. Scope the header to that origin
-and path, including Inertia navigation and form submissions. Recheck redirect
+Backoffice page requests. Scope it to the UI origin and routes, excluding
+Core, Gateway and inbound webhooks. Include Inertia requests. Recheck redirect
 destinations before adding the header again. The usual
 Backoffice CSRF cookie and request header still apply to forms. Core checks the
 token on each protected request, so revoking the service account ends access.

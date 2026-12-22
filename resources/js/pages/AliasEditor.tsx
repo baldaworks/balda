@@ -3,11 +3,11 @@ import Layout from '../Layout';
 import { AliasDestination, type Destination } from '../Destination';
 import type { Alias } from './Aliases';
 
-export default function AliasEditor({ alias, connections, list = '/v2/aliases' }: { alias?: Alias; connections: Destination[]; list?: string }) {
+export default function AliasEditor({ alias, connections, list = '/aliases' }: { alias?: Alias; connections: Destination[]; list?: string }) {
     const { alias: invalid, conflict } = usePage().props.errors;
     const message = conflict || invalid;
     const describedBy = message ? 'alias-form-error' : undefined;
-    const path = alias ? '/v2/aliases/' + encodeURIComponent(alias.name) : '/v2/aliases';
+    const path = alias ? '/aliases/' + encodeURIComponent(alias.name) : '/aliases';
     return (
         <Layout title={alias?.name ?? 'Add alias'} action={<Link href={list} className="btn btn-outline-secondary">All aliases</Link>}>
             {message && <div className="alert alert-danger" role="alert" id="alias-form-error">

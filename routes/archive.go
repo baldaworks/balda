@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const archivePath = "/v2/chat-sessions"
+const archivePath = "/chat-sessions"
 
 type archiveQuery struct {
 	Search     string `json:"q"`

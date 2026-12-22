@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 // This suite expects a disposable Core with synthetic transport adapters.
 const origin = process.env.BACKOFFICE_QA_URL;
 assert.match(origin || '', /^http:\/\/127\.0\.0\.1:\d+$/);
-const base = '/v2/integrations';
+const base = '/integrations';
 const password = process.env.BACKOFFICE_QA_PASSWORD;
 assert(password);
 const prefix = 'QA ' + Date.now().toString(36);
@@ -98,7 +98,7 @@ async function exercise(browser, width) {
         await title('Integrations');
     }
     try {
-        await page.goto(origin + '/v2/login');
+        await page.goto(origin + '/login');
         await field('Username').fill('administrator');
         await field('Password').fill(password);
         await button('Sign in');
@@ -191,7 +191,7 @@ async function exercise(browser, width) {
             const response = await route.fetch();
             const data = await response.json();
             data.props.webhookAvailable = false;
-            await route.fulfill({ response, json: data });
+            await route.fulfill({ status: response.status(), headers: { 'X-Inertia': 'true' }, json: data });
         }, { times: 1 });
         await link('Edit');
         await title('Telegram settings');
@@ -321,10 +321,10 @@ async function exercise(browser, width) {
         for (const [key, value] of Object.entries({ q: run + ' bot', status: 'Connected', channel_type: 'telegram', direction: 'desc' })) assert.equal(search.get(key), value);
         assert.equal(await page.locator('tbody tr').count(), 10);
         const slug = run.toLowerCase().replace(' ', '-');
-        const aliasURL = origin + '/v2/aliases/' + slug;
+        const aliasURL = origin + '/aliases/' + slug;
         const locator = 'telegram:9001:0';
         const selector = field('Integration');
-        await page.goto(origin + '/v2/aliases?new=1');
+        await page.goto(origin + '/aliases?new=1');
         await page.locator('#alias-name').fill(slug);
         await page.locator('#alias-locator').fill(locator);
         await selector.waitFor();
@@ -339,7 +339,7 @@ async function exercise(browser, width) {
         await page.waitForURL(aliasURL);
         assert.equal(await selector.inputValue(), id);
 
-        await page.goto(origin + '/v2/schedules?new=1');
+        await page.goto(origin + '/schedules?new=1');
         await page.locator('#schedule-id').fill(slug);
         await page.locator('#schedule-cron').fill('0 8 * * *');
         const destination = page.locator('#schedule-report-to');
@@ -387,21 +387,21 @@ async function exercise(browser, width) {
         await see('Connected');
         await page.goto(aliasURL);
         assert.equal(await selector.inputValue(), other);
-        await page.goto(origin + '/v2/access');
+        await page.goto(origin + '/access');
         await link('operator');
         await see('Telegram · ' + name + ' edited');
         await see('Telegram · ' + run + ' bot 01');
         await snapshot('access');
         const owner = '25a60668-00fc-4411-903a-871953bc6635';
-        const historical = '/v2/chat-sessions/33c9805d-c079-4f04-a52b-77f0ce015d47';
-        await page.goto(origin + '/v2/chat-sessions?channel=telegram');
+        const historical = '/chat-sessions/33c9805d-c079-4f04-a52b-77f0ce015d47';
+        await page.goto(origin + '/chat-sessions?channel=telegram');
         await see(owner);
         await snapshot('archive');
         await page.locator('a[href^="' + historical + '"]').click();
         await title('Session chat');
         await see(owner);
         await link('Back to Chat sessions');
-        await page.waitForURL(url => url.pathname === '/v2/chat-sessions' && url.searchParams.get('channel') === 'telegram');
+        await page.waitForURL(url => url.pathname === '/chat-sessions' && url.searchParams.get('channel') === 'telegram');
         await page.goto(origin + historical);
         await see(owner);
         await snapshot('transcript');

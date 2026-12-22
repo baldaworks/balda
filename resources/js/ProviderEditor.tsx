@@ -110,7 +110,7 @@ export default function ProviderEditor({ driver, version, provider }: { driver: 
     const acp = driver.driver_class === 'acp';
     const hosted = driver.driver_class === 'hosted';
     return (
-        <Form action={'/v2/providers' + (provider ? '/' + encodeURIComponent(provider.row.id) : '')}
+        <Form action={'/providers' + (provider ? '/' + encodeURIComponent(provider.row.id) : '')}
             method="post" resetOnError={['api_key', 'environment']} resetOnSuccess={['api_key', 'environment']}>
             {({ processing }) => <>
                 <input type="hidden" name="type" value={driver.type} />
@@ -145,7 +145,7 @@ export default function ProviderEditor({ driver, version, provider }: { driver: 
                     <ProtectedFields driver={driver} provider={provider} />
                 </div>
                 <footer className="card-footer action-row justify-content-end">
-                    <Link href="/v2/providers" className="btn btn-outline-secondary">Cancel</Link>
+                    <Link href="/providers" className="btn btn-outline-secondary">Cancel</Link>
                     <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>
                 </footer>
             </>}

@@ -16,7 +16,7 @@ function AuthorizePasskey({ mode, cancel }: { mode: Mode; cancel: () => void }) 
     const label = disable ? 'Disable passkey' : mode === 'replace' ? 'Replace passkey' : 'Register passkey';
 
     return (
-        <Form action={disable ? '/v2/account/passkey/disable' : '/v2/account/passkey/start'}
+        <Form action={disable ? '/account/passkey/disable' : '/account/passkey/start'}
             method="post" resetOnError={['password']} resetOnSuccess={['password']} onSuccess={cancel}>
             {({ processing }) => <>
                 <input type="hidden" name="mode" value={mode} />
@@ -58,7 +58,7 @@ export default function PasskeySettings({ status, options }: { status: PasskeySt
             if (!(key instanceof PublicKeyCredential)) {
                 throw new Error('The authenticator did not complete registration.');
             }
-            router.post('/v2/account/passkey/finish', { attestation: JSON.stringify(key.toJSON()) }, {
+            router.post('/account/passkey/finish', { attestation: JSON.stringify(key.toJSON()) }, {
                 onSuccess: () => setMode(undefined),
                 onFinish: () => setBusy(false),
             });
@@ -77,7 +77,7 @@ export default function PasskeySettings({ status, options }: { status: PasskeySt
                 {(error || feedback) && <p className="alert alert-danger" role="alert">{error || feedback}</p>}
                 {options ? <div className="action-row">
                     {!canRegister && <p>Use a browser that supports passkey registration.</p>}
-                    <Link className="btn btn-outline-secondary" href="/v2/account/passkey/cancel" method="post" as="button" disabled={busy}>Cancel registration</Link>
+                    <Link className="btn btn-outline-secondary" href="/account/passkey/cancel" method="post" as="button" disabled={busy}>Cancel registration</Link>
                     <button className="btn btn-primary" type="button" disabled={busy || !canRegister} onClick={register}>
                         {busy ? 'Waiting for authenticator…' : 'Continue registration'}
                     </button>

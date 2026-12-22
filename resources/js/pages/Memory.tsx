@@ -1,7 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 
-const path = '/v2/memory';
+const path = '/memory';
 
 export type MemoryRow = { id: string; fact: string; created_at: string };
 

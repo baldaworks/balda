@@ -94,7 +94,7 @@ tasks:
       - BACKOFFICE_BROWSER_TEST=1 go test -race -count=1 -v -run '^TestBackofficeListBrowser$' ./tests/feature
   preview:
     preconditions:
-      - sh: test -x bin/backoffice-v2 && test -f public/v2/build/manifest.json
+      - sh: test -x bin/backoffice-v2 && test -f public/build/manifest.json
         msg: Build the application first.
     env:
       SESSION_DRIVER: database

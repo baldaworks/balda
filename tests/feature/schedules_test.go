@@ -22,7 +22,7 @@ func TestScheduleInventoryShowsReportDestinationAndLastRun(t *testing.T) {
 		}})
 	})
 	client := newCoreClient(t, core)
-	client.Get("/v2/schedules").AssertOK().AssertInertia("Schedules").
+	client.Get("/schedules").AssertOK().AssertInertia("Schedules").
 		AssertProp("rows.0.report_to", "daily-alerts").
 		AssertProp("rows.0.last_run_at", "2026-12-03 08:00:00 UTC").
 		AssertProp("rows.1.report_to", "").

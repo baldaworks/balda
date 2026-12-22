@@ -13,21 +13,21 @@ import (
 	"go.laravel.com/web"
 )
 
-const webhooksPath = "/v2/webhooks"
+const webhooksPath = "/settings/webhooks"
 
 func webhookPath(name string) string {
 	return webhooksPath + "/" + url.PathEscape(name)
 }
 
 func (b backend) webhookRoutes(router *routing.Router) {
-	router.Get("/webhooks", b.webhookList)
-	router.Post("/webhooks", b.webhookReveal)
-	router.Get("/webhooks/{name}", b.webhookDetail)
-	router.Post("/webhooks/{name}", b.webhookUpdate)
-	router.Post("/webhooks/{name}/selection", b.webhookSelect)
-	router.Post("/webhooks/{name}/delete", b.webhookDelete)
-	router.Post("/webhooks/{name}/rotate", b.webhookReveal)
-	router.Post("/webhooks/{name}/test", b.webhookTest)
+	router.Get(webhooksPath, b.webhookList)
+	router.Post(webhooksPath, b.webhookReveal)
+	router.Get(webhooksPath+"/{name}", b.webhookDetail)
+	router.Post(webhooksPath+"/{name}", b.webhookUpdate)
+	router.Post(webhooksPath+"/{name}/selection", b.webhookSelect)
+	router.Post(webhooksPath+"/{name}/delete", b.webhookDelete)
+	router.Post(webhooksPath+"/{name}/rotate", b.webhookReveal)
+	router.Post(webhooksPath+"/{name}/test", b.webhookTest)
 }
 
 func (b backend) webhookList(r *web.Request) *web.Response {

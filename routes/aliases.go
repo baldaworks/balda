@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 )
 
-const aliasesPath = "/v2/aliases"
+const aliasesPath = "/aliases"
 
 type aliasFilters struct {
 	Search string `json:"q"`

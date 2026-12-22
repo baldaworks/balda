@@ -62,7 +62,7 @@ export default function BindingChannel({ channel, base, version, csrf }: {
                 body: JSON.stringify({ expected_version: version, replace }),
             });
             if (response.redirected) {
-                router.visit('/v2/login');
+                router.visit('/login');
                 return;
             }
             const result = await response.json();

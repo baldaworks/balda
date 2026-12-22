@@ -4,7 +4,7 @@ import SkillReview, { SkillCatalogStatus, type SkillMetadata, type SkillRow } fr
 
 function SkillChange({ skill, state, operation }: { skill: SkillRow; state: string; operation: 'enable' | 'disable' | 'remove' }) {
     const title = { enable: 'Enable skill', disable: 'Disable skill', remove: 'Remove skill' }[operation];
-    return <Form action={'/v2' + skill.detail_path + '/selection'} method="post">
+    return <Form action={skill.detail_path + '/selection'} method="post">
         {({ processing }) => <>
             <input name="expected_state" type="hidden" value={state} />
             <input name="operation" type="hidden" value={operation} />
@@ -27,7 +27,7 @@ export default function Skill({ skill: row, metadata, list, csrf }: {
     const blocked = metadata.pending || !!conflict;
     return <Layout title={row ? row.name : 'Install skill'} action={<Link href={list} className="btn btn-outline-secondary">All skills</Link>}>
         {(skill || conflict) && <div role="alert" className="alert alert-danger">
-            <p className="mb-0">{conflict || skill}</p>{conflict && <a href={row ? '/v2' + row.detail_path : '/v2/skills/install'}>Reopen current skill</a>}
+            <p className="mb-0">{conflict || skill}</p>{conflict && <a href={row ? row.detail_path : '/skills/install'}>Reopen current skill</a>}
         </div>}
         <SkillCatalogStatus metadata={metadata} />
         {row && <section className="card mb-4">
@@ -42,7 +42,7 @@ export default function Skill({ skill: row, metadata, list, csrf }: {
                     <dt>Current revision</dt><dd className="text-break"><code>{row.current_revision || '—'}</code></dd>
                     <dt>Desired revision</dt><dd className="text-break"><code>{row.revision || '—'}</code></dd>
                 </dl>
-                {row.plugin_path && <Link href={'/v2' + row.plugin_path}>Open owning plugin</Link>}
+                {row.plugin_path && <Link href={row.plugin_path}>Open owning plugin</Link>}
             </div>
         </section>}
         {(!row || (row.managed_id && !blocked)) && <SkillReview

@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	marketplacesPath          = "/v2/plugins/marketplaces"
+	marketplacesPath          = "/plugins/marketplaces"
 	marketplaceRefreshTimeout = 2*time.Minute + 5*time.Second
 )
 
@@ -152,7 +152,7 @@ func (b backend) marketplaceCreate(r *web.Request) *web.Response {
 	}
 	res, err := client.CreatePluginMarketplace(r, &coreapi.PluginMarketplaceCreate{Name: input.Name, Source: input.Source, Ref: input.Ref, Sparse: sparse})
 	if row, ok := res.(*coreapi.PluginMarketplace); ok && err == nil {
-		return web.Redirect(f.location("/v2" + row.DetailPath))
+		return web.Redirect(f.location(row.DetailPath))
 	}
 	status := pluginStatus(res, err)
 	if status == http.StatusUnauthorized || status == http.StatusForbidden {
@@ -173,7 +173,7 @@ func (b backend) marketplaceDetail(r *web.Request) *web.Response {
 	}
 	res, err := client.GetPluginMarketplace(r, coreapi.GetPluginMarketplaceParams{Name: r.PathValue("name")})
 	if detail, ok := res.(*coreapi.PluginMarketplaceDetail); ok && err == nil {
-		path := "/v2" + detail.Row.DetailPath
+		path := detail.Row.DetailPath
 		return inertia.Render("Marketplace", inertia.Props{"detail": detail, "list": f.location(marketplacesPath),
 			"refreshPath": f.location(path + "/refresh"), "removePath": f.location(path + "/remove")})
 	}

@@ -3,7 +3,7 @@ import { Form, usePage } from '@inertiajs/react';
 export default function PasswordForm({ required = false }: { required?: boolean }) {
     const error = usePage().props.errors.password;
     return (
-        <Form action="/v2/account/password" method="post" resetOnError={['current_password', 'new_password']}
+        <Form action="/account/password" method="post" resetOnError={['current_password', 'new_password']}
             resetOnSuccess={['current_password', 'new_password']}
             aria-describedby={error ? 'password-error' : undefined}>
             {({ processing }) => <>

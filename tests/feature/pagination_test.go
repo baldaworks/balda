@@ -73,16 +73,16 @@ func TestScheduleListRecoversAfterDisablingLastMatchOnSecondPage(t *testing.T) {
 	})
 	client := newCoreClient(t, core)
 	const filters = "lifecycle=all&sort=desc&state=active"
-	const list = "/v2/schedules?" + filters
+	const list = "/schedules?" + filters
 	const second = list + "&page=2"
 
 	client.Get(second).AssertOK().AssertInertia("Schedules").AssertProp("filters.page", 2)
 	client.Get(second + "&new=1").AssertOK().AssertInertia("ScheduleEditor")
 
 	client.WithoutRedirects().
-		PostJSON("/v2/schedules/job-10/selection?"+filters+"&page=2", map[string]any{
+		PostJSON("/schedules/job-10/selection?"+filters+"&page=2", map[string]any{
 			"confirm": true, "enabled": false, "expected_version": "1",
-		}).AssertRedirect("/v2/schedules/job-10?lifecycle=all&page=2&sort=desc&state=active")
+		}).AssertRedirect("/schedules/job-10?lifecycle=all&page=2&sort=desc&state=active")
 	client.Get(second).AssertRedirect(list+"&page=1").AssertOK().AssertInertia("Schedules").
 		AssertProp("filters.page", 1).AssertProp("total", 10)
 
@@ -116,15 +116,15 @@ func TestFactListRecoversAfterDeletingLastMatchOnSecondPage(t *testing.T) {
 	})
 	client := newCoreClient(t, core)
 	const filters = "q=sample+fact&sort=desc"
-	const list = "/v2/memory?" + filters
+	const list = "/memory?" + filters
 	const second = list + "&page=2"
 
 	client.Get(second).AssertOK().AssertInertia("Memory").AssertProp("filters.page", 2)
-	client.Get("/v2/memory/new?" + filters + "&page=2").AssertOK().AssertInertia("MemoryFact")
+	client.Get("/memory/new?" + filters + "&page=2").AssertOK().AssertInertia("MemoryFact")
 	client.WithoutRedirects().
-		PostJSON("/v2/memory/11/delete?"+filters+"&page=2", map[string]any{
+		PostJSON("/memory/11/delete?"+filters+"&page=2", map[string]any{
 			"confirm": true, "expected_version": "1",
-		}).AssertRedirect("/v2/memory?page=2&" + filters)
+		}).AssertRedirect("/memory?page=2&" + filters)
 	client.Get(second).AssertRedirect(list+"&page=1").AssertOK().AssertInertia("Memory").
 		AssertProp("filters.page", 1).AssertProp("page.total", 10)
 
@@ -141,8 +141,8 @@ func TestListFailuresAreNotRedirectedToFirstPage(t *testing.T) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	})
 	client := newCoreClient(t, core)
-	client.Get("/v2/schedules?page=4").AssertStatus(http.StatusForbidden)
-	client.Get("/v2/memory?page=4").AssertStatus(http.StatusServiceUnavailable)
+	client.Get("/schedules?page=4").AssertStatus(http.StatusForbidden)
+	client.Get("/memory?page=4").AssertStatus(http.StatusServiceUnavailable)
 }
 
 func TestServiceAccountRequestAuthorization(t *testing.T) {
@@ -169,13 +169,13 @@ func TestServiceAccountRequestAuthorization(t *testing.T) {
 	client := laraveltest.New(t, bootstrap.Options()).WithoutRedirects()
 	version, _ := vite.From(client.Context()).ManifestHash()
 	client = client.WithHeader("X-Inertia", "true").WithHeader("X-Inertia-Version", version)
-	client.Get("/v2").AssertRedirect("/v2/login")
+	client.Get("/").AssertRedirect("/login")
 
 	service := client.WithToken(token)
-	service.Get("/v2").AssertOK().AssertInertia("Overview").AssertProp("serviceAccount", true)
-	service.Get("/v2/account").AssertForbidden()
+	service.Get("/").AssertOK().AssertInertia("Overview").AssertProp("serviceAccount", true)
+	service.Get("/account").AssertForbidden()
 
 	active.Store(false)
-	service.Get("/v2").AssertUnauthorized()
-	client.Get("/v2").AssertRedirect("/v2/login")
+	service.Get("/").AssertUnauthorized()
+	client.Get("/").AssertRedirect("/login")
 }

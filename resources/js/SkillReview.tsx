@@ -16,7 +16,7 @@ export function SkillCatalogStatus({ metadata }: { metadata: SkillMetadata }) {
             <header className="card-header"><h2 className="card-title">Recovery pending</h2></header>
             <div className="card-body">
                 <p>The accepted selection is saved. Current and desired revisions can differ until publication completes.</p>
-                <Form action="/v2/skills/retry-publication" method="post">
+                <Form action="/skills/retry-publication" method="post">
                     {({ processing }) => <button type="submit" className="btn btn-primary" disabled={processing}>Recover publication</button>}
                 </Form>
             </div>
@@ -32,7 +32,7 @@ export default function SkillReview({ skill, metadata, csrf, list, blocked }: {
     const [busy, setBusy] = useState(false);
     const [conflict, setConflict] = useState(false);
     const [expectedState] = useState(metadata.expected_state);
-    const reopen = skill ? '/v2' + skill.detail_path : '/v2/skills/install';
+    const reopen = skill ? skill.detail_path : '/skills/install';
 
     async function review(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -47,13 +47,13 @@ export default function SkillReview({ skill, metadata, csrf, list, blocked }: {
         setBusy(true);
         setError('');
         try {
-            const response = await fetch('/v2/skills/review', {
+            const response = await fetch('/skills/review', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify({ ...request, expected_state: expectedState }),
             });
             if (response.redirected) {
-                router.visit('/v2/login');
+                router.visit('/login');
                 return;
             }
             const result = await response.json();
@@ -90,7 +90,7 @@ export default function SkillReview({ skill, metadata, csrf, list, blocked }: {
                     <dt>Review expires</dt><dd><time dateTime={candidate.expires_at}>{new Date(candidate.expires_at).toLocaleString()}</time></dd>
                 </dl>
                 <p>Acceptance verifies the reviewed source and retains the complete skill directory and its resources.</p>
-                <Form action="/v2/skills/accept" method="post">
+                <Form action="/skills/accept" method="post">
                     {({ processing }) => <>
                         <input type="hidden" name="handle" value={candidate.handle} />
                         {skill && <input type="hidden" name="managed_id" value={skill.managed_id} />}

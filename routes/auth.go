@@ -40,7 +40,7 @@ func finishLogin(r *web.Request, c *coreapi.SessionCredentials) *web.Response {
 	if restrictedSession(r) {
 		return web.Redirect(passwordPath)
 	}
-	return web.Redirect("/v2")
+	return web.Redirect("/")
 }
 func (b backend) login(r *web.Request) *web.Response {
 	var input struct {
@@ -69,7 +69,7 @@ func (b backend) login(r *web.Request) *web.Response {
 		}
 		r.Session().Put("transaction", result.Transaction)
 		r.Session().Put("mfaOptions", string(raw))
-		return web.Redirect("/v2/login")
+		return web.Redirect("/login")
 	case *coreapi.LoginSessionUnauthorized:
 		return loginPage(r, "Incorrect username or password.")
 	default:
