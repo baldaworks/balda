@@ -604,10 +604,3 @@ func unavailableProviderResult(topic *TopicSession) (ProviderSwitchResult, error
 		Reason: baldastate.RuntimeOperationReasonUnavailable,
 	}, nil
 }
-
-// recoverApplyingProviderOperation reconciles an applying provider switch
-// operation. Full exact-target reconciliation is implemented in
-// provider_recovery.go (TASK-004).
-func (m *Manager) recoverApplyingProviderOperation(_ context.Context, _ baldastate.RuntimeOperationRecord) error {
-	return ErrRuntimeRecoveryRequired
-}

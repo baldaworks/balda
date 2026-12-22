@@ -282,6 +282,9 @@ func (m *Manager) recoverRuntimeOperation(ctx context.Context, sessionID string)
 	if operation.State == baldastate.RuntimeOperationApplying && operation.Kind == string(baldastate.RuntimeOperationKindModel) {
 		return m.recoverApplyingModelOperation(ctx, operation)
 	}
+	if operation.State == baldastate.RuntimeOperationApplying && operation.Kind == string(baldastate.RuntimeOperationKindProvider) {
+		return m.recoverApplyingProviderOperation(ctx, operation)
+	}
 	if operation.State == baldastate.RuntimeOperationApplying && operation.Kind == string(baldastate.RuntimeOperationKindLifetimePreference) && operation.TargetArchiveID == operation.ExpectedArchiveID {
 		return m.recoverApplyingLifetimePreferenceOperation(ctx, operation)
 	}
