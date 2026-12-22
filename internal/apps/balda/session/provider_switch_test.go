@@ -393,3 +393,28 @@ func TestSwitchProviderPreparationFailureLeavesIncumbentUnchanged(t *testing.T) 
 		t.Fatalf("prep failure mutated session: %+v", rec)
 	}
 }
+
+func TestSwitchProviderColdPostResetSession(t *testing.T) {
+	ctrlB := &providerSwitchControl{fastForwardSupport: true, ffStatus: agentproduct.ContextSucceeded}
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{"provider-b": ctrlB})
+
+	// Evict resident TopicSession to simulate process restart (cold post-reset UUID archive).
+	env.manager.mu.Lock()
+	delete(env.manager.sessions, env.sessionID)
+	env.manager.mu.Unlock()
+
+	res, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "op-cold-1", SessionID: env.sessionID,
+		InputHash: strings.Repeat("f", 64), TargetProviderID: "provider-b",
+	})
+	if err != nil {
+		t.Fatalf("cold SwitchProvider() error = %v", err)
+	}
+	if res.Status != ProviderSwitchSwitchedPreserved || res.ProviderID != "provider-b" ||
+		res.ArchiveID != env.archiveID || res.Generation != 2 {
+		t.Fatalf("cold SwitchProvider() = %+v", res)
+	}
+	if ctrlB.ffCalls != 1 || len(ctrlB.lastPackage.Messages()) != 1 || ctrlB.lastPackage.Messages()[0].Text != "remember my project" {
+		t.Fatalf("cold FastForward calls=%d msgs=%+v", ctrlB.ffCalls, ctrlB.lastPackage.Messages())
+	}
+}
