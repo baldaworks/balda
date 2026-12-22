@@ -58,6 +58,8 @@ These records are active architecture contracts.
   stores SQLite and embedded JetStream data on a persistent volume. Advanced
   and MF use an external broker. Advanced uses PostgreSQL. MF can keep its
   current SQL database. Approval: pending.
+- [ADR 0007: Balda Role](adr/0007-balda-role.md) proposes persistent role
+  sessions and mailbox delivery. Approval: pending.
 
 ## Invariants
 
