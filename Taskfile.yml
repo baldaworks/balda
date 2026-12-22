@@ -1,6 +1,11 @@
 version: "3"
 
 tasks:
+  build:
+    desc: Build the Balda executable in bin/balda
+    cmds:
+      - go build -o bin/balda ./cmd/balda
+
   qa:integration-browser:
     desc: Serve a disposable loopback Core for the Backoffice integration browser suite
     cmds:
