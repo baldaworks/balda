@@ -359,8 +359,8 @@ func checkManagedCancellation(t *testing.T, a, b deliverycmd.Locator) {
 	cancel(a)
 	require.ErrorIs(t, waitManaged(t, first), context.Canceled)
 	select {
-	case <-second:
-		t.Fatal("cancellation crossed bots")
+	case err := <-second:
+		t.Fatalf("cancellation crossed bots: %v", err)
 	default:
 	}
 	cancel(b)

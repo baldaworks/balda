@@ -347,8 +347,8 @@ func TestWorkerDisconnectWinsHeldRefreshAndBlocksLaterRequests(t *testing.T) {
 	go func() { _, err := s.RequestCredentials(t.Context(), binding, []string{"tools"}); done <- err }()
 	select {
 	case <-started:
-	case <-done:
-		t.Fatal("refresh was not dispatched")
+	case err := <-done:
+		t.Fatalf("refresh was not dispatched: %v", err)
 	case <-time.After(time.Second):
 		t.Fatal("refresh did not start")
 	}

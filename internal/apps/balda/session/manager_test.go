@@ -455,7 +455,8 @@ func TestConcurrentResetsDoNotDeleteTheSameActiveRuntimeTogether(t *testing.T) {
 		t.Fatalf("first ResetSession() error = %v", err)
 	}
 	select {
-	case <-secondDone:
+	case err := <-secondDone:
+		t.Logf("second reset settled: %v", err)
 	case <-time.After(time.Second):
 		t.Fatal("second reset did not settle")
 	}

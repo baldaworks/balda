@@ -191,7 +191,9 @@ func TestBindingReleaseCannotClearReboundSessionGeneration(t *testing.T) {
 	select {
 	case result := <-rebound:
 		close(runner.unblock)
-		<-releaseDone
+		if releaseErr := <-releaseDone; releaseErr != nil {
+			t.Errorf("release failed: %v", releaseErr)
+		}
 		if result.binding != nil {
 			_ = result.binding.Release()
 		}
@@ -269,17 +271,23 @@ func TestBlockedSessionCleanupDoesNotBlockAnotherSessionBind(t *testing.T) {
 	case result := <-bound:
 		if result.err != nil {
 			close(runner.unblock)
-			<-releaseDone
+			if releaseErr := <-releaseDone; releaseErr != nil {
+				t.Errorf("release failed: %v", releaseErr)
+			}
 			t.Fatal(result.err)
 		}
 		if err := result.binding.Release(); err != nil {
 			close(runner.unblock)
-			<-releaseDone
+			if releaseErr := <-releaseDone; releaseErr != nil {
+				t.Errorf("release failed: %v", releaseErr)
+			}
 			t.Fatal(err)
 		}
 	case <-time.After(time.Second):
 		close(runner.unblock)
-		<-releaseDone
+		if releaseErr := <-releaseDone; releaseErr != nil {
+			t.Errorf("release failed: %v", releaseErr)
+		}
 		t.Fatal("session B bind blocked behind session A cleanup")
 	}
 	close(runner.unblock)
