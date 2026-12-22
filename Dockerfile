@@ -7,7 +7,7 @@ COPY tsconfig.json vite.config.ts ./
 COPY resources resources
 RUN npm run types:check && npm run build
 
-FROM golang:1.27.4-bookworm AS backend
+FROM golang:1.27.5-bookworm AS backend
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
