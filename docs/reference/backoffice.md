@@ -14,7 +14,7 @@ from the typed Core client when the form opens.
 
 - The Balda `start` command serves the typed Core API and registered callbacks
   on the shared HTTP listener. Administrator maintenance commands run offline.
-- The standalone Laravel Go application serves Inertia and React at `/v2`.
+- The standalone Laravel Go application serves Inertia and React at `/`.
   Its server calls Core with the current user's session or an authorized
   service account. Core holds the database connection and enforces permissions.
 - Core browser-session operations and OAuth handoffs share the state provider
@@ -122,17 +122,17 @@ a path or trailing slash; it is independent of that bind. `base_path` is an
 optional canonical absolute deployment prefix without a trailing slash, for
 example `/balda`. An explicit empty value selects the origin root.
 
-Route `/v2` and `/v2/*` to the standalone Backoffice first. Forward
+Route the standalone Backoffice at `/` as the fallback. Forward
 `<base_path>/api/core/v1/*` and `<base_path>/backoffice/*` to Core with
 their paths intact. Core returns a temporary redirect to the corresponding
-`/v2` path for old browser bookmarks, preserving their queries. The old
+root-relative UI path for old browser bookmarks, preserving their queries. The old
 browser tree continues to expose `/backoffice/healthz` and the registered MCP
 OAuth callback paths. The shared listener also handles the configured
 `<base_path>/webhooks` and `<base_path>/gateway` endpoints.
 
 For example, an installation at `https://balda.example.com` with the Core
 prefix `/balda` serves the management page at
-`https://balda.example.com/v2/webhooks`, the Core API at
+`https://balda.example.com/settings/webhooks`, the Core API at
 `https://balda.example.com/balda/api/core/v1`, and an orders delivery
 callback at `https://balda.example.com/balda/webhooks/orders`.
 
@@ -218,7 +218,7 @@ or re-enable legacy reads.
 
 An existing named `administrator` service account can call the management
 operations under `/api/core/v1` and use the same bearer token on protected
-`/v2` requests. Core checks the live token and role, and records the service
+Backoffice requests. Core checks the live token and role, and records the service
 account as the audit actor. Workflows requiring a personal password, passkey,
 or browser session use a human administrator. `operator` service accounts
 retain their existing permissions.
@@ -782,7 +782,7 @@ or attempt. Callback validation uses the same current administrator and fresh
 assurance checks, then clears this temporary cookie. Ordinary session cookies
 remain `SameSite=Strict`.
 
-Core redirects OAuth callbacks to `/v2/mcp/oauth/return` with a sanitized
+Core redirects OAuth callbacks to `/mcp/oauth/return` with a sanitized
 result. The continuation request contains only result and connection metadata.
 Device instructions appear once in the Core begin response. Status requests
 show progress. If instructions are lost, cancel and start a fresh attempt.
@@ -845,7 +845,7 @@ in logs, URLs used for recovery, exported read models or browser history caches.
 For the user-facing workflow, see [Schedules](../features/schedules.md).
 
 Administrators with a normal browser session can open **Schedules** at
-`/v2/schedules`. Operators cannot view or mutate
+`/schedules`. Operators cannot view or mutate
 schedules. The
 inventory lists recurring definitions from both `balda.scheduler.jobs` and
 Backoffice, with source, UTC cron, a **Report to** column for the configured alias or locator,
@@ -950,7 +950,7 @@ route starts on the shared listener, preserving the existing startup order.
 For the user-facing workflow, see [Webhooks](../features/webhooks.md).
 
 Administrators can open **Webhooks** at
-`/v2/webhooks`. Operators cannot view or change
+`/settings/webhooks`. Operators cannot view or change
 routes. The inventory combines routes from `balda.webhooks.routes`
 and Backoffice, showing **Route name**, **Source**, **Webhook URL**, **Report to**, and
 **State**. Config routes are read-only: edit their declarations in
@@ -960,7 +960,7 @@ unique across both sources. Names use `^[a-z0-9][a-z0-9_-]{0,63}$` for both
 config and managed definitions. A name conflict fails
 explicitly rather than letting one source silently override another.
 
-Use `/webhooks?new=1` within Backoffice to create a managed route. Enter a
+Use `/settings/webhooks?new=1` within Backoffice to create a managed route. Enter a
 unique lowercase route name, a nonempty Go text/template prompt, and
 one optional **Report to** value: a public `<channel_type>:<address_key>`
 locator or a managed alias such as `main_chat`. The external address or alias
@@ -1041,7 +1041,7 @@ and [UI review](backoffice-ui-review.md).
 ## Managed locator aliases
 
 Administrators can open **Aliases** at
-`/v2/aliases` to create, inspect, retarget, and
+`/aliases` to create, inspect, retarget, and
 delete named report destinations. Operators cannot view or mutate
 them. A name such as `main_chat` maps to one public locator such as
 `telegram:-1003953132277:0`. Names use lowercase letters, digits, underscores,
@@ -1070,7 +1070,7 @@ retains its selected concrete locator.
 ## Fact memory management
 
 Administrators open **Operations → Fact memory** at
-`/v2/memory`. This manages the existing single
+`/memory`. This manages the existing single
 global fact source used by all Balda sessions, MCP tools and the memory actor.
 It has no per-fact owners, scopes or grants. Operators do not see the navigation
 link and cannot access its routes. Management uses ordinary Backoffice
@@ -1208,7 +1208,7 @@ review, optimistic state and publication lifecycle.
 ## Chat session archive
 
 Administrators open **Workspace → Chat sessions** at
-`/v2/chat-sessions`. Operators cannot read the
+`/chat-sessions`. Operators cannot read the
 inventory or individual sessions. The ordinary browser login and refresh flow applies; there is no extra
 factor ceremony. Every read rechecks current administrator and browser-family
 authority, including credential/MFA versions and expiry.

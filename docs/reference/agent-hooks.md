@@ -1,7 +1,7 @@
 # Managed agent hooks
 
 Administrators configure agent hooks in **Operations → Agent hooks** at
-`/v2/hooks`. These hooks respond to agent lifecycle
+`/hooks`. These hooks respond to agent lifecycle
 and native tool events. They are separate from incoming HTTP webhook routes.
 
 ## Events

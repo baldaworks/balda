@@ -149,7 +149,7 @@ func (a *oauthCallback) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Re
 	if entry.connectionID != "" {
 		values.Set("connection", entry.connectionID)
 	}
-	http.Redirect(w, r, "/v2/mcp/oauth/return?"+values.Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, "/mcp/oauth/return?"+values.Encode(), http.StatusSeeOther)
 	return true
 }
 
