@@ -1,4 +1,4 @@
-ARG GO_IMAGE=golang:1.26.12-bookworm
+ARG GO_IMAGE=golang:1.27.5-bookworm
 
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS builder
 

@@ -1249,3 +1249,9 @@ views. `chatarchivebackofficeapp` binds the SQL-only `chatarchiveapp.Reader`;
 `chatarchivecmd` holds neutral read values and `state` owns persisted summaries,
 keysets and the current durable authority fence. Startup and lazy restoration
 order are unchanged.
+
+## Schedule inventory
+
+Open `/schedules` in the standalone Backoffice to filter, sort and page through
+schedules. The Backoffice owns the form and navigation. Core serves the
+inventory through `GET /api/core/v1/schedules` and enforces access to it.
