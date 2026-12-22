@@ -55,6 +55,7 @@ func renderHelpMessage(canUseSessionCommands bool, isOwner bool) string {
 		lines = append(lines, "- `/locator` — show current session locator")
 		lines = append(lines, "- `/status` — show provider, requested/active model state, session, and current turn status")
 		lines = append(lines, "- `/model [model-id]` — show requested/active state or change the requested model without resetting context")
+		lines = append(lines, "- `/provider [provider-id]` — show current provider or switch provider (fast-forward or explicit context reset)")
 		lines = append(lines, "- `/usage` — show last provider usage for this session")
 		lines = append(lines, "- `/skill <skill> [prompt...]` — run a session skill")
 		lines = append(lines, "- `/skill <plugin>:<skill> [prompt...]` — run an exact plugin skill")
