@@ -147,10 +147,3 @@ func closeRuntimeProduct(product *RuntimeProduct) error {
 	}
 	return classifyRuntimeProductClose(product.Close())
 }
-
-func (f *scopedRuntimeFactory) BuildSessionState(providerID, workspace string) (map[string]any, error) {
-	if original, ok := f.original.(sessionStateFactory); ok {
-		return original.BuildSessionState(providerID, workspace)
-	}
-	return nil, nil
-}

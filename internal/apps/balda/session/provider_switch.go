@@ -63,6 +63,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 
 	endLifecycle, err := m.beginLifecycleOperation(ctx)
 	if err != nil {
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "begin_lifecycle", err)
 		return ProviderSwitchResult{Status: ProviderSwitchUnavailable, Reason: baldastate.RuntimeOperationReasonUnavailable}, err
 	}
 	defer endLifecycle()
@@ -74,6 +75,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 
 	existing, found, err := m.runtimeOperations.Get(ctx, request.OperationID)
 	if err != nil {
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "read_operation", err)
 		return ProviderSwitchResult{Status: ProviderSwitchUnavailable, Reason: baldastate.RuntimeOperationReasonUnavailable}, nil
 	}
 	if found && !sameProviderRequest(existing, request) {
@@ -85,6 +87,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		}
 		existing, found, err = m.runtimeOperations.Get(ctx, request.OperationID)
 		if err != nil {
+			m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "read_operation_post_recovery", err)
 			return ProviderSwitchResult{Status: ProviderSwitchUnavailable, Reason: baldastate.RuntimeOperationReasonUnavailable}, nil
 		}
 	}
@@ -102,7 +105,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 	if topic == nil {
 		topic, err = m.openColdProviderIncumbent(ctx, request.SessionID)
 		if err != nil {
-			m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "open_cold_incumbent")
+			m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "open_cold_incumbent", err)
 			if errors.Is(err, ErrRuntimeRecoveryRequired) {
 				return recoveryRequiredProviderResult()
 			}
@@ -112,7 +115,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 
 	incumbent, value, ok := modelRuntimeValue(topic)
 	if !ok {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "incumbent_runtime_value")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "incumbent_runtime_value", nil)
 		return unavailableProviderResult(topic)
 	}
 	if found && existing.State == baldastate.RuntimeOperationTerminal {
@@ -132,7 +135,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 	scoped, ok := m.runtimeManager.(UnpublishedSessionRuntimeManager)
 	if !ok || value.generation == math.MaxUint64 || strings.TrimSpace(value.runtime.RuntimeSnapshotID) == "" ||
 		strings.TrimSpace(value.archiveID) == "" {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "preconditions")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "preconditions", nil)
 		return unavailableProviderResult(topic)
 	}
 
@@ -146,7 +149,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		TargetProviderID:  request.TargetProviderID,
 	})
 	if err != nil || candidate == nil || candidate.Runtime() == nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "build_target_candidate")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "build_target_candidate", err)
 		return unavailableProviderResult(topic)
 	}
 	candidateOwned := true
@@ -159,7 +162,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 	targetRT := candidate.Runtime()
 	if strings.TrimSpace(targetRT.ProviderID) != request.TargetProviderID ||
 		targetRT.RuntimeSnapshotID != value.runtime.RuntimeSnapshotID {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "target_binding_mismatch")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "target_binding_mismatch", nil)
 		return unavailableProviderResult(topic)
 	}
 
@@ -167,7 +170,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 	// or deleting history.
 	targetSess, err := m.openExistingTargetSession(ctx, topic, targetRT, value)
 	if err != nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "open_existing_target_session")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "open_existing_target_session", err)
 		return unavailableProviderResult(topic)
 	}
 
@@ -178,8 +181,8 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		SessionService: value.runtime.SessionSvc, AppName: value.appName,
 		UserID: value.userID, SessionID: value.sessionID,
 	}
-	ffStatus := evaluateProviderFastForward(ctx, targetRT, targetSess, incumbentIdentity)
-	switch ffStatus {
+	ffEval := evaluateProviderFastForward(ctx, targetRT, targetSess, incumbentIdentity)
+	switch ffEval.status {
 	case agentproduct.ContextReady, agentproduct.ContextSucceeded:
 		intent := providerOperationIntent(request, value, value.archiveID, targetRT, m.currentTime())
 		res, pubErr := m.commitSameEpochProviderSwitch(ctx, topic, incumbent, candidate, targetSess, intent)
@@ -218,6 +221,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		}, nil
 
 	default:
+		m.logProviderSwitchFastForwardUnavailable(request.SessionID, request.TargetProviderID, ffEval)
 		return ProviderSwitchResult{
 			Status: ProviderSwitchUnavailable, ProviderID: value.providerID,
 			EffectiveModel: value.effectiveModel, ArchiveID: value.archiveID,
@@ -270,61 +274,93 @@ func (m *Manager) openExistingTargetSession(
 	return resp.Session, nil
 }
 
+type providerFastForwardEvaluation struct {
+	status agentproduct.ContextChangeStatus
+	snap   agentproduct.SessionControlSnapshot
+	err    error
+}
+
 func evaluateProviderFastForward(
 	ctx context.Context,
 	targetRT *BuiltRuntime,
 	targetSess adksession.Session,
 	incumbentIdentity RuntimeSessionIdentity,
-) agentproduct.ContextChangeStatus {
+) providerFastForwardEvaluation {
 	if targetRT == nil || targetRT.SessionControl == nil {
-		return agentproduct.ContextUnsupported
+		return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported}
 	}
 	snap := targetRT.SessionControl.Inspect(ctx, targetSess)
 	switch snap.Status {
 	case agentproduct.ControlUnsupported:
-		return agentproduct.ContextUnsupported
+		return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported, snap: snap}
 	case agentproduct.ControlBusy:
-		return agentproduct.ContextBusy
+		return providerFastForwardEvaluation{status: agentproduct.ContextBusy, snap: snap}
 	case agentproduct.ControlClosed:
-		return agentproduct.ContextClosed
+		return providerFastForwardEvaluation{status: agentproduct.ContextClosed, snap: snap}
 	case agentproduct.ControlReady:
 		if !snap.FastForwardSupport {
-			return agentproduct.ContextUnsupported
+			return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported, snap: snap}
 		}
 		pkg, hasContext, err := buildPortableContextPackage(ctx, incumbentIdentity)
 		if err != nil {
 			if errors.Is(err, agentproduct.ErrInvalidContextPackage) {
-				return agentproduct.ContextIncompatible
+				return providerFastForwardEvaluation{status: agentproduct.ContextIncompatible, snap: snap, err: err}
 			}
-			return agentproduct.ContextFailed
+			return providerFastForwardEvaluation{status: agentproduct.ContextFailed, snap: snap, err: err}
 		}
 		if !hasContext {
-			return agentproduct.ContextReady
+			return providerFastForwardEvaluation{status: agentproduct.ContextReady, snap: snap}
 		}
 		change := targetRT.SessionControl.FastForward(ctx, targetSess, pkg)
-		return change.Status
-	default:
-		// A brand-new target runtime (e.g. ACP opencode) inspecting another
-		// provider's incumbent session commonly reports ControlFailed due to
-		// foreign ACP state. Probe FastForward with an empty package: adapters
-		// without fast-forward support return ContextUnsupported immediately
-		// without contacting any remote provider.
-		if probe := targetRT.SessionControl.FastForward(ctx, targetSess, agentproduct.ContextPackage{}); probe.Status == agentproduct.ContextUnsupported {
-			return agentproduct.ContextUnsupported
+		return providerFastForwardEvaluation{status: change.Status, snap: snap}
+	case agentproduct.ControlFailed:
+		// A brand-new target runtime inspecting another provider's incumbent
+		// session reports binding_mismatch when foreign native state prevents
+		// same-epoch attachment. Fall back to a fresh archive epoch without
+		// probing FastForward with an invalid or synthetic ContextPackage.
+		// Non-binding failures (e.g. initialization_failed / pre_dispatch)
+		// must fail closed.
+		if snap.Reason == agentproduct.ReasonBindingMismatch {
+			return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported, snap: snap}
 		}
-		return agentproduct.ContextFailed
+		return providerFastForwardEvaluation{status: agentproduct.ContextFailed, snap: snap}
+	default:
+		return providerFastForwardEvaluation{status: agentproduct.ContextFailed, snap: snap}
 	}
 }
 
-func (m *Manager) logProviderSwitchUnavailable(sessionID, targetProviderID, stage string) {
+func (m *Manager) logProviderSwitchUnavailable(sessionID, targetProviderID, stage string, err error) {
 	if m == nil {
 		return
 	}
-	m.logger.Warn().
+	ev := m.logger.Warn().
 		Str("session_id", strings.TrimSpace(sessionID)).
 		Str("target_provider", strings.TrimSpace(targetProviderID)).
-		Str("stage", stage).
-		Msg("provider switch unavailable")
+		Str("stage", stage)
+	if err != nil {
+		ev = ev.Err(err)
+	}
+	ev.Msg("provider switch unavailable")
+}
+
+func (m *Manager) logProviderSwitchFastForwardUnavailable(
+	sessionID, targetProviderID string,
+	eval providerFastForwardEvaluation,
+) {
+	if m == nil {
+		return
+	}
+	ev := m.logger.Warn().
+		Str("session_id", strings.TrimSpace(sessionID)).
+		Str("target_provider", strings.TrimSpace(targetProviderID)).
+		Str("stage", "evaluate_fast_forward").
+		Str("ff_status", string(eval.status)).
+		Str("inspect_status", string(eval.snap.Status)).
+		Str("inspect_reason", string(eval.snap.Reason))
+	if eval.err != nil {
+		ev = ev.Err(eval.err)
+	}
+	ev.Msg("provider switch unavailable")
 }
 
 func (m *Manager) commitSameEpochProviderSwitch(
@@ -341,13 +377,16 @@ func (m *Manager) commitSameEpochProviderSwitch(
 		string(baldastate.RuntimeOperationOutcomeContextPreserved),
 	)
 	if err != nil {
+		m.logProviderSwitchUnavailable(intent.SessionID, targetRT.ProviderID, "commit_independent_successor", err)
 		return unavailableProviderResult(topic)
 	}
 	if err := candidate.ClaimForPublication(); err != nil {
+		m.logProviderSwitchUnavailable(intent.SessionID, targetRT.ProviderID, "commit_claim_publication", err)
 		_ = slotCandidate.abortUnpublished(context.WithoutCancel(ctx))
 		return unavailableProviderResult(topic)
 	}
 	if err := candidate.Promote(); err != nil {
+		m.logProviderSwitchUnavailable(intent.SessionID, targetRT.ProviderID, "commit_promote", err)
 		_ = slotCandidate.abortUnpublished(context.WithoutCancel(ctx))
 		return unavailableProviderResult(topic)
 	}
@@ -386,6 +425,7 @@ func (m *Manager) executeProviderResetFallback(
 	request ProviderSwitchRequest,
 ) (ProviderSwitchResult, error) {
 	if m.archive == nil || m.agentBuilder == nil {
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_missing_dependencies", nil)
 		return unavailableProviderResult(topic)
 	}
 	targetArchiveID := uuid.NewString()
@@ -401,7 +441,7 @@ func (m *Manager) executeProviderResetFallback(
 		TargetProviderID:  request.TargetProviderID,
 	})
 	if err != nil || candidate == nil || candidate.Runtime() == nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_build_target_candidate")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_build_target_candidate", err)
 		return unavailableProviderResult(topic)
 	}
 	candidateOwned := true
@@ -414,13 +454,13 @@ func (m *Manager) executeProviderResetFallback(
 	targetRT := candidate.Runtime()
 	if strings.TrimSpace(targetRT.ProviderID) != request.TargetProviderID ||
 		targetRT.RuntimeSnapshotID != value.runtime.RuntimeSnapshotID {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_target_binding_mismatch")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_target_binding_mismatch", nil)
 		return unavailableProviderResult(topic)
 	}
 
 	intent := providerOperationIntent(request, value, targetArchiveID, targetRT, m.currentTime())
 	if _, err := m.runtimeOperations.Begin(ctx, intent); err != nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_operation_begin")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_operation_begin", err)
 		if errors.Is(err, baldastate.ErrRuntimeOperationConflict) || errors.Is(err, baldastate.ErrRuntimeOperationInvalid) {
 			return ProviderSwitchResult{Status: ProviderSwitchConflict, Reason: baldastate.RuntimeOperationReasonInvalid}, nil
 		}
@@ -429,7 +469,7 @@ func (m *Manager) executeProviderResetFallback(
 
 	archiveIntent, err := m.reserveFreshLifetimeArchive(ctx, topic, value, intent)
 	if err != nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_reserve_archive")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_reserve_archive", err)
 		_, _ = m.runtimeOperations.Finalize(context.WithoutCancel(ctx), baldastate.RuntimeOperationFinalization{
 			OperationID: intent.OperationID, InputHash: intent.InputHash,
 			Outcome: baldastate.RuntimeOperationOutcomeAborted, ReasonCode: baldastate.RuntimeOperationReasonUnavailable,
@@ -440,7 +480,7 @@ func (m *Manager) executeProviderResetFallback(
 
 	freshSess, err := m.ensureFreshLifetimeSessionWithRuntime(ctx, topic, targetRT, value, targetArchiveID)
 	if err != nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_ensure_fresh_session")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_ensure_fresh_session", err)
 		_ = m.archive.Complete(context.WithoutCancel(ctx), archiveIntent.Token, chatarchivecmd.OutcomeAborted)
 		_, _ = m.runtimeOperations.Finalize(context.WithoutCancel(ctx), baldastate.RuntimeOperationFinalization{
 			OperationID: intent.OperationID, InputHash: intent.InputHash,
@@ -455,7 +495,7 @@ func (m *Manager) executeProviderResetFallback(
 		string(baldastate.RuntimeOperationOutcomeContextReset),
 	)
 	if err != nil {
-		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_independent_successor")
+		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_independent_successor", err)
 		_ = m.archive.Complete(context.WithoutCancel(ctx), archiveIntent.Token, chatarchivecmd.OutcomeAborted)
 		_, _ = m.runtimeOperations.Finalize(context.WithoutCancel(ctx), baldastate.RuntimeOperationFinalization{
 			OperationID: intent.OperationID, InputHash: intent.InputHash,

@@ -88,10 +88,6 @@ type RuntimeSessionContext struct {
 	SessionBranch  string
 }
 
-type sessionStateFactory interface {
-	BuildSessionState(agentID, workspaceDir string) (map[string]any, error)
-}
-
 type MemorySnapshot struct {
 	Content   string
 	Version   int64
@@ -883,26 +879,7 @@ func (b *Builder) buildSessionState(ctx context.Context, agentName, workspaceDir
 	if strings.TrimSpace(agentName) == "" {
 		return nil, fmt.Errorf("agent name is required")
 	}
-	canonical, err := b.canonicalSessionState(ctx, workspaceDir, sessionCtx)
-	if err != nil {
-		return nil, err
-	}
-	var state map[string]any
-	if stateFactory, ok := any(b.factory).(sessionStateFactory); ok {
-		state, err = stateFactory.BuildSessionState(agentName, workspaceDir)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		state = make(map[string]any, len(canonical))
-	}
-	if state == nil {
-		state = make(map[string]any, len(canonical))
-	}
-	for key, value := range canonical {
-		state[key] = value
-	}
-	return b.addMemorySnapshot(ctx, state)
+	return b.buildLocalSessionState(ctx, workspaceDir, sessionCtx)
 }
 
 func (b *Builder) buildLocalSessionState(ctx context.Context, workspaceDir string, sessionCtx RuntimeSessionContext) (map[string]any, error) {
