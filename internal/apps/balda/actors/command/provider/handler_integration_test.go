@@ -60,13 +60,18 @@ func (b *integrationBuilder) create(ctx context.Context, runtime *session.BuiltR
 }
 
 type integrationControl struct {
+	inspectStatus      agentproduct.ControlStatus
 	fastForwardSupport bool
 	ffStatus           agentproduct.ContextChangeStatus
 }
 
 func (c *integrationControl) Inspect(context.Context, adksession.Session) agentproduct.SessionControlSnapshot {
+	status := c.inspectStatus
+	if status == "" {
+		status = agentproduct.ControlReady
+	}
 	return agentproduct.SessionControlSnapshot{
-		Status:             agentproduct.ControlReady,
+		Status:             status,
 		FastForwardSupport: c.fastForwardSupport,
 	}
 }
@@ -199,7 +204,7 @@ func TestProviderCommandEndToEndColdEmptySessionFallbackAndRead(t *testing.T) {
 	rtMgr := &integrationRuntimeManager{
 		sessionSvc: svc,
 		controls: map[string]agentproduct.SessionControl{
-			"opencode":  &integrationControl{fastForwardSupport: false},
+			"opencode":  &integrationControl{inspectStatus: agentproduct.ControlFailed, ffStatus: agentproduct.ContextUnsupported},
 			"hosted-ff": &integrationControl{fastForwardSupport: true, ffStatus: agentproduct.ContextSucceeded},
 		},
 		models: map[string]string{
