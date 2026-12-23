@@ -133,24 +133,6 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		return unavailableProviderResult(topic)
 	}
 
-	// Build bounded visible context from the exact incumbent session before
-	// attempting fast-forward.
-	incumbentIdentity := RuntimeSessionIdentity{
-		SessionService: value.runtime.SessionSvc, AppName: value.appName,
-		UserID: value.userID, SessionID: value.sessionID,
-	}
-	pkg, pkgErr := buildPortableContextPackage(ctx, incumbentIdentity)
-	if pkgErr != nil {
-		if errors.Is(pkgErr, agentproduct.ErrInvalidContextPackage) {
-			return ProviderSwitchResult{
-				Status: ProviderSwitchIncompatible, ProviderID: value.providerID,
-				EffectiveModel: value.effectiveModel, ArchiveID: value.archiveID,
-				Reason: baldastate.RuntimeOperationReasonIncompatible, Generation: value.generation,
-			}, nil
-		}
-		return unavailableProviderResult(topic)
-	}
-
 	// Prepare exact target provider candidate before any durable mutation.
 	candidate, err := scoped.BuildUnpublishedSessionRuntime(ctx, SessionRuntimeRequest{
 		Locator:           topic.locator,
@@ -183,8 +165,14 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		return unavailableProviderResult(topic)
 	}
 
-	// Evaluate fast-forward capability on the unpublished candidate.
-	ffStatus := evaluateProviderFastForward(ctx, targetRT, targetSess, pkg)
+	// Inspect fast-forward capability BEFORE packaging context so providers
+	// without fast-forward support (e.g. ACP providers) proceed directly to
+	// automatic fresh-epoch reset fallback regardless of incumbent history size.
+	incumbentIdentity := RuntimeSessionIdentity{
+		SessionService: value.runtime.SessionSvc, AppName: value.appName,
+		UserID: value.userID, SessionID: value.sessionID,
+	}
+	ffStatus := evaluateProviderFastForward(ctx, targetRT, targetSess, incumbentIdentity)
 	switch ffStatus {
 	case agentproduct.ContextReady, agentproduct.ContextSucceeded:
 		intent := providerOperationIntent(request, value, value.archiveID, targetRT, m.currentTime())
@@ -280,7 +268,7 @@ func evaluateProviderFastForward(
 	ctx context.Context,
 	targetRT *BuiltRuntime,
 	targetSess adksession.Session,
-	pkg agentproduct.ContextPackage,
+	incumbentIdentity RuntimeSessionIdentity,
 ) agentproduct.ContextChangeStatus {
 	if targetRT == nil || targetRT.SessionControl == nil {
 		return agentproduct.ContextUnsupported
@@ -296,6 +284,16 @@ func evaluateProviderFastForward(
 	case agentproduct.ControlReady:
 		if !snap.FastForwardSupport {
 			return agentproduct.ContextUnsupported
+		}
+		pkg, hasContext, err := buildPortableContextPackage(ctx, incumbentIdentity)
+		if err != nil {
+			if errors.Is(err, agentproduct.ErrInvalidContextPackage) {
+				return agentproduct.ContextIncompatible
+			}
+			return agentproduct.ContextFailed
+		}
+		if !hasContext {
+			return agentproduct.ContextReady
 		}
 		change := targetRT.SessionControl.FastForward(ctx, targetSess, pkg)
 		return change.Status
