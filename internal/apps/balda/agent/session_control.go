@@ -155,7 +155,7 @@ func (r *BuiltRuntime) replacementRuntime(product *agentproduct.Product) (*Built
 		baseProviderID:        r.baseProviderID,
 		baseWorkingDir:        r.baseWorkingDir,
 		baseMCPServerIDs:      append([]string(nil), r.baseMCPServerIDs...),
-		promoteReplacement:    r.promoteReplacement,
+		promoteReplacement:    r.childReplacementPromoter,
 	}
 	candidate.Close = candidate.closeReplacement
 	return candidate, nil

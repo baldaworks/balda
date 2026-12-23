@@ -13,6 +13,8 @@ import (
 
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
+	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
@@ -311,5 +313,184 @@ func TestSwitchProviderToManagedProviderAndResetUsesRealBuilderWithStaticCodexFa
 	recAfterReset, found, err := stateProvider.Sessions().GetBySessionID(t.Context(), sessionID)
 	if err != nil || !found || recAfterReset.ArchiveID == res.ArchiveID {
 		t.Fatalf("persisted session after reset = %+v, %t, %v", recAfterReset, found, err)
+	}
+}
+
+type realSwitchScopedFactory struct {
+	t *testing.T
+}
+
+func (f *realSwitchScopedFactory) BuildScoped(_ context.Context, req agentfactory.BuildRequest, _ map[string][]string) (adkagent.Agent, error) {
+	p, err := f.BuildScopedProduct(context.Background(), req, nil)
+	if err != nil {
+		return nil, err
+	}
+	return p.Agent, nil
+}
+
+func (f *realSwitchScopedFactory) BuildScopedProduct(_ context.Context, req agentfactory.BuildRequest, _ map[string][]string) (*baldaagent.RuntimeProduct, error) {
+	ag, err := adkagent.New(adkagent.Config{
+		Name:        req.AgentID,
+		Description: "real-runtime-manager test agent",
+		Run: func(adkagent.InvocationContext) iter.Seq2[*adksession.Event, error] {
+			return func(func(*adksession.Event, error) bool) {}
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	product, err := agentproduct.New(ag, &managedProviderControl{
+		inspectStatus: agentproduct.ControlUnsupported,
+		inspectReason: agentproduct.ReasonUnavailable,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return baldaagent.NewRuntimeProduct(product.Agent, product.Control, product.Close)
+}
+
+func (f *realSwitchScopedFactory) WithProviders(map[string]agentconfig.Config) baldaagent.ScopedRuntimeFactory {
+	return f
+}
+
+type realSwitchCapabilityBinder struct {
+	snapshotID string
+}
+
+func (b *realSwitchCapabilityBinder) CurrentSessionSnapshot(context.Context, string) (string, error) {
+	return b.snapshotID, nil
+}
+
+func (b *realSwitchCapabilityBinder) BindSessionCapabilities(context.Context, string, baldaagent.SessionRuntimeRequest) (baldaagent.SessionCapabilityBinding, error) {
+	id := runtimecatalogcmd.SnapshotID(b.snapshotID)
+	return baldaagent.SessionCapabilityBinding{
+		SnapshotID: id,
+		Skills:     baldaagent.SkillMetadataProjection{Snapshot: id},
+	}, nil
+}
+
+func TestSwitchProviderThroughRealRuntimeManagerAdapterDoesNotFenceRecovery(t *testing.T) {
+	workspaceDir := t.TempDir()
+	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	if err != nil {
+		t.Fatalf("NewSQLiteProvider: %v", err)
+	}
+	t.Cleanup(func() { _ = stateProvider.Close() })
+
+	sessionSvc := adksession.InMemoryService()
+	staticProviders := map[string]agentconfig.Config{
+		"codex": {Type: agentconfig.AgentTypeGenericACP, GenericACP: &agentconfig.ACPConfig{Cmd: []string{"codex"}}},
+	}
+	allProviders := map[string]agentconfig.Config{
+		"codex":    staticProviders["codex"],
+		"opencode": {Type: agentconfig.AgentTypeGenericACP, GenericACP: &agentconfig.ACPConfig{Cmd: []string{"opencode"}}},
+	}
+	realBuilder := baldaagent.NewBuilder(baldaagent.BuilderParams{
+		Factory:        agentfactory.New(staticProviders, mcpregistry.New(nil)),
+		ScopedFactory:  &realSwitchScopedFactory{t: t},
+		NormaCfg:       runtimeconfig.RuntimeConfig{Providers: staticProviders},
+		WorkingDir:     workspaceDir,
+		SessionService: sessionSvc,
+	})
+	providerSvc := providers.New(allProviders, stateProvider.ProviderManagement(), nil)
+	compiledCodex, err := providerSvc.CompileCurrent(t.Context(), "codex")
+	if err != nil {
+		t.Fatalf("CompileCurrent(codex): %v", err)
+	}
+	bindingCodexBytes, err := json.Marshal(compiledCodex.Binding)
+	if err != nil {
+		t.Fatalf("Marshal(codex binding): %v", err)
+	}
+	realRM := baldaagent.NewRuntimeManager(baldaagent.RuntimeManagerParams{
+		Builder:          realBuilder,
+		BaldaProviderID:  "codex",
+		WorkingDir:       workspaceDir,
+		StateDir:         t.TempDir(),
+		ProviderService:  providerSvc,
+		CapabilityBinder: &realSwitchCapabilityBinder{snapshotID: "snap-real-1"},
+		MCPRegistry:      mcpregistry.New(nil),
+		Logger:           zerolog.Nop(),
+	})
+
+	sessionID := "tg-real-rm-1"
+	archiveID := uuid.NewString()
+	now := time.Now().UTC()
+	codexRT := &baldaagent.BuiltRuntime{ProviderID: "codex", SessionSvc: sessionSvc, AppName: "norma-balda"}
+	if _, err := realBuilder.CreateFreshRuntimeSession(
+		t.Context(), codexRT, "codex", "user-1", archiveID, workspaceDir,
+		baldaagent.RuntimeSessionContext{ArchiveID: archiveID, BaldaSessionID: sessionID},
+	); err != nil {
+		t.Fatalf("seed codex ADK session: %v", err)
+	}
+
+	bindingCodex := string(bindingCodexBytes)
+	if err := stateProvider.Sessions().Upsert(t.Context(), baldastate.SessionRecord{
+		SessionID: sessionID, UserID: "user-1", ChannelType: baldastate.ChannelTypeTelegram,
+		AddressKey: "99:1", AddressJSON: `{}`, AgentName: "codex", WorkspaceDir: workspaceDir,
+		RuntimeSnapshotID: "snap-real-1", ProviderBindingJSON: bindingCodex,
+		ArchiveID: archiveID, RuntimeGeneration: 1,
+		EffectiveModel: "", RuntimeOutcome: string(baldastate.RuntimeOperationOutcomeContextReset),
+		Status: baldastate.SessionStatusActive,
+	}); err != nil {
+		t.Fatalf("Upsert session: %v", err)
+	}
+
+	archiveStore := stateProvider.ChatArchive()
+	seedIntent, err := archiveStore.Begin(t.Context(), chatarchivecmd.Intent{
+		Token: "seed-" + archiveID, Kind: chatarchivecmd.KindFresh, At: now,
+		Session: chatarchivecmd.Session{
+			ID: archiveID, StableID: sessionID, RuntimeID: archiveID,
+			Location:    chatarchivecmd.Location{Channel: baldastate.ChannelTypeTelegram, AddressKey: "99:1", Locator: "telegram:99:1"},
+			Persistence: chatarchivecmd.PersistenceDurable, BootID: "boot-real", StartedAt: now, ObservedAt: now,
+		},
+	})
+	if err != nil {
+		t.Fatalf("archive Begin: %v", err)
+	}
+	if _, err := archiveStore.Activate(t.Context(), seedIntent.Token, nil); err != nil {
+		t.Fatalf("archive Activate: %v", err)
+	}
+
+	mgr, err := baldasession.NewManager(baldasession.ManagerParams{
+		SessionStore:       stateProvider.Sessions(),
+		RuntimeOperations:  stateProvider.RuntimeOperations(),
+		Archive:            archiveStore,
+		RuntimeManager:     SessionRuntimeManagerAdapter{Manager: realRM},
+		AgentBuilder:       SessionAgentBuilderAdapter{Builder: realBuilder},
+		WorkingDir:         workspaceDir,
+		SessionsPersistent: true,
+		Logger:             zerolog.Nop(),
+	})
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	t.Cleanup(func() { _ = mgr.Stop(context.Background()) })
+
+	// 1. Switch codex -> managed opencode through real RuntimeManager + SessionRuntimeManagerAdapter.
+	res1, err := mgr.SwitchProvider(t.Context(), baldasession.ProviderSwitchRequest{
+		OperationID:      "op-real-1",
+		SessionID:        sessionID,
+		InputHash:        strings.Repeat("1", 64),
+		TargetProviderID: "opencode",
+	})
+	if err != nil {
+		t.Fatalf("SwitchProvider(opencode) error = %v, result = %+v", err, res1)
+	}
+	if res1.Status != baldasession.ProviderSwitchSwitchedReset || res1.ProviderID != "opencode" {
+		t.Fatalf("SwitchProvider(opencode) = %+v, want switched_reset", res1)
+	}
+
+	// 2. Session must NOT be fenced for recovery: switching back to codex must immediately succeed.
+	res2, err := mgr.SwitchProvider(t.Context(), baldasession.ProviderSwitchRequest{
+		OperationID:      "op-real-2",
+		SessionID:        sessionID,
+		InputHash:        strings.Repeat("2", 64),
+		TargetProviderID: "codex",
+	})
+	if err != nil {
+		t.Fatalf("SwitchProvider(codex) after opencode switch error = %v, result = %+v", err, res2)
+	}
+	if res2.Status != baldasession.ProviderSwitchSwitchedReset || res2.ProviderID != "codex" || res2.Generation != 3 {
+		t.Fatalf("SwitchProvider(codex) = %+v, want switched_reset gen=3", res2)
 	}
 }
