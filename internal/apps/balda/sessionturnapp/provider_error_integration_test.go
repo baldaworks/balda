@@ -19,7 +19,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/baldaworks/runtime/v2/poolagent"
-	"github.com/normahq/go-adk-acpagent/v2/acperror"
+	"github.com/metalagman/go-adk-acpagent/v2/acperror"
 	"github.com/rs/zerolog"
 	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"

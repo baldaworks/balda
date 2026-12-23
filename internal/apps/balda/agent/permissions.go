@@ -8,7 +8,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/redaction"
-	acpagent "github.com/normahq/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v2"
 	"github.com/rs/zerolog"
 )
 

@@ -10,7 +10,7 @@ import (
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
-	"github.com/normahq/go-adk-acpagent/v2/acperror"
+	"github.com/metalagman/go-adk-acpagent/v2/acperror"
 	"google.golang.org/genai"
 )
 

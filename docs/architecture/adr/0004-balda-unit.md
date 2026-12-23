@@ -45,7 +45,7 @@ execution и callbacks. Несколько одновременно активн
   сервисом managed provider state и выдаёт secret-free inventory; его текущие
   типы и tests не содержат Unit registration или Unit authentication.
 - [`go.mod`](../../../go.mod) закрепляет
-  `github.com/normahq/go-adk-acpagent/v2` v2.6.1. Его `Client` управляет одним
+  `github.com/metalagman/go-adk-acpagent/v2` v2.6.1. Его `Client` управляет одним
   ACP subprocess и несколькими ACP session IDs; upstream test создаёт на одном
   Client две сессии и выполняет concurrent prompts с раздельными updates и
   результатами. Это подтверждает protocol/client model, но не реализацию Unit
@@ -1399,8 +1399,8 @@ provider catalog или независимую модель pinning provider gra
   capability-gated и адресуются по session ID.
 - [ACP prompt turn](https://agentclientprotocol.com/protocol/v1/prompt-turn):
   prompts, updates, permission requests и cancellation коррелируются session ID.
-- [`go-adk-acpagent` v2.6.1 Client](https://github.com/normahq/go-adk-acpagent/blob/v2.6.1/client.go#L85-L100)
-  и [concurrent-session test](https://github.com/normahq/go-adk-acpagent/blob/v2.6.1/client_test.go#L818-L861):
+- [`go-adk-acpagent` v2.6.1 Client](https://github.com/metalagman/go-adk-acpagent/blob/v2.6.1/client.go#L85-L100)
+  и [concurrent-session test](https://github.com/metalagman/go-adk-acpagent/blob/v2.6.1/client_test.go#L818-L861):
   один Client управляет одним subprocess и несколькими active session IDs; test
   выполняет concurrent prompts на двух сессиях одного Client. Это не доказывает
   произвольный лимит, production support конкретного agent/backend или полную

@@ -3,7 +3,7 @@ module github.com/baldaworks/balda
 go 1.27.5
 
 require (
-	github.com/baldaworks/runtime/v2 v2.10.0
+	github.com/baldaworks/runtime/v2 v2.11.0
 	github.com/blevesearch/bleve/v2 v2.4.0
 	github.com/coder/acp-go-sdk v0.13.5
 	github.com/dgraph-io/badger/v4 v4.9.6
@@ -290,7 +290,7 @@ require (
 	github.com/nats-io/nuid v1.0.1 // indirect
 	github.com/nishanths/exhaustive v0.15.0 // indirect
 	github.com/nishanths/predeclared v0.3.0 // indirect
-	github.com/normahq/go-adk-acpagent/v2 v2.8.2
+	github.com/metalagman/go-adk-acpagent/v2 v2.10.0
 	github.com/nunnatsa/ginkgolinter v0.24.0 // indirect
 	github.com/oapi-codegen/runtime v1.8.0
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect

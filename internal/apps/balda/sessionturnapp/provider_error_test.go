@@ -13,7 +13,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
-	"github.com/normahq/go-adk-acpagent/v2/acperror"
+	"github.com/metalagman/go-adk-acpagent/v2/acperror"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 	"google.golang.org/genai"

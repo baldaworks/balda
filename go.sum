@@ -162,8 +162,8 @@ github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPn
 github.com/bahlo/generic-list-go v0.2.0/go.mod h1:2KvAjgMlE5NNynlg/5iLrrCCZ2+5xWbdbCW3pNTGyYg=
 github.com/baldaworks/go-actorlayer v0.1.1 h1:WGpEGabO7+fitro842XEjMcXQNxNCKob44VLWOWUIb4=
 github.com/baldaworks/go-actorlayer v0.1.1/go.mod h1:ltEHBDxgIe234BeYZ0wU6eDm3KSX5EeZmGuCvbKVH7Y=
-github.com/baldaworks/runtime/v2 v2.10.0 h1:43+5D+u+gIBeljczl2wlzeqg5PFWxAD/OX5yHI/Agp0=
-github.com/baldaworks/runtime/v2 v2.10.0/go.mod h1:KNww+1Ti05cxbUdqDyBsj8Zs+lemKh1HnXK0pC7brQw=
+github.com/baldaworks/runtime/v2 v2.11.0 h1:/RkA7CPfVtoCS5m3B277tv7f3aQzjcgOK0qE9Fmsu1Y=
+github.com/baldaworks/runtime/v2 v2.11.0/go.mod h1:8wxlHZew3bcx8AJ5BY736ywtOo4KTkmyl7FG8h5Yb3M=
 github.com/beorn7/perks v0.0.0-20180321164747-3a771d992973/go.mod h1:Dwedo/Wpr24TaqPxmxbtue+5NUziq4I4S80YR8gNf3Q=
 github.com/beorn7/perks v1.0.0/go.mod h1:KWe93zE9D1o94FZ5RNwFwVgaQK1VOXiVxmqh+CedLV8=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
@@ -709,6 +709,8 @@ github.com/mazznoer/csscolorparser v0.1.3 h1:vug4zh6loQxAUxfU1DZEu70gTPufDPspamZ
 github.com/mazznoer/csscolorparser v0.1.3/go.mod h1:Aj22+L/rYN/Y6bj3bYqO3N6g1dtdHtGfQ32xZ5PJQic=
 github.com/metalagman/appkit v0.1.0 h1:Dz6Ampv0mFSUJ98t0NpqrsElF/8po6YEOVOPwnB67Dk=
 github.com/metalagman/appkit v0.1.0/go.mod h1:KkYJeIjAR/XC536vWyfSLl2j9p9psPzhnXWhecMYgns=
+github.com/metalagman/go-adk-acpagent/v2 v2.10.0 h1:wP4jvXWEo9VNueZu0ORoPpnsoQSOoOO3wQQtLCpfIqc=
+github.com/metalagman/go-adk-acpagent/v2 v2.10.0/go.mod h1:1BAxnIzI9g14d4gECF755hsBnsI6Y23KNe60PwLEQQM=
 github.com/metalagman/omnidist v0.1.24 h1:WQaoE9pVss/XOZILd7sv502Dhbc3acINzFUXd35PcU0=
 github.com/metalagman/omnidist v0.1.24/go.mod h1:rjyG19hwC/Ar1meTk49xyhKqrunY7ePYfFxXnFp3dCc=
 github.com/mfridman/interpolate v0.0.2 h1:pnuTK7MQIxxFz1Gr+rjSIx9u7qVjf5VOoM/u6BbAxPY=
@@ -759,8 +761,6 @@ github.com/nishanths/exhaustive v0.15.0 h1:uFjiO/WvrwQG+ojSZ+vtl/jAFbqA2oAtfpUWK
 github.com/nishanths/exhaustive v0.15.0/go.mod h1:2by9rYmg9FnsnLQC4Ixig4fQaWxRsY7RluxJuAu9sa0=
 github.com/nishanths/predeclared v0.3.0 h1:W3i3JK/DZS5h7QwsEIyU8ler4Z2vwEwQSxNrZzhnlfk=
 github.com/nishanths/predeclared v0.3.0/go.mod h1:gN4uryPExDME/zmZdqkKIPSAqcfprj316ZDI6UTqz70=
-github.com/normahq/go-adk-acpagent/v2 v2.8.2 h1:9aP2EhGOW50ozhaJKwyL33/tqXTDuwsVSlmM9rcJKcU=
-github.com/normahq/go-adk-acpagent/v2 v2.8.2/go.mod h1:cxTV/tvGM8M8Ip1wuEF2tnjvmoJXX+fE1x3tDelggqM=
 github.com/nunnatsa/ginkgolinter v0.24.0 h1:Mp0EagluLFP98JatP6nqp/gGEoljNG97uf9AcxcBVy8=
 github.com/nunnatsa/ginkgolinter v0.24.0/go.mod h1:2ZMRuzX6+3XXyY6UZOwb6n+MCocVGbkIsDBC4vuWz5c=
 github.com/oapi-codegen/runtime v1.8.0 h1:RJzEgQSJQADEPaG1cYuSCKYai/cCVRE2xnkrqhJs/3c=
