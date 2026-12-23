@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"iter"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
+	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
 )
 
@@ -61,6 +63,7 @@ func (b *integrationBuilder) create(ctx context.Context, runtime *session.BuiltR
 
 type integrationControl struct {
 	inspectStatus      agentproduct.ControlStatus
+	inspectReason      agentproduct.Reason
 	fastForwardSupport bool
 	ffStatus           agentproduct.ContextChangeStatus
 }
@@ -70,10 +73,36 @@ func (c *integrationControl) Inspect(context.Context, adksession.Session) agentp
 	if status == "" {
 		status = agentproduct.ControlReady
 	}
+	if status != agentproduct.ControlReady {
+		return agentproduct.SessionControlSnapshot{
+			Status: status,
+			Reason: c.inspectReason,
+		}
+	}
 	return agentproduct.SessionControlSnapshot{
 		Status:             status,
 		FastForwardSupport: c.fastForwardSupport,
 	}
+}
+
+func wrapIntegrationControl(t *testing.T, control agentproduct.SessionControl) agentproduct.SessionControl {
+	t.Helper()
+	ag, err := adkagent.New(adkagent.Config{
+		Name:        "provider-command-test-agent",
+		Description: "test agent for controlAdmission",
+		Run: func(adkagent.InvocationContext) iter.Seq2[*adksession.Event, error] {
+			return func(func(*adksession.Event, error) bool) {}
+		},
+	})
+	if err != nil {
+		t.Fatalf("adkagent.New: %v", err)
+	}
+	product, err := agentproduct.New(ag, control)
+	if err != nil {
+		t.Fatalf("agentproduct.New: %v", err)
+	}
+	t.Cleanup(func() { _ = product.Close() })
+	return product.Control
 }
 
 func (*integrationControl) ValidateModel(context.Context, adksession.Session, string) agentproduct.ModelValidation {
@@ -204,13 +233,26 @@ func TestProviderCommandEndToEndColdEmptySessionFallbackAndRead(t *testing.T) {
 	rtMgr := &integrationRuntimeManager{
 		sessionSvc: svc,
 		controls: map[string]agentproduct.SessionControl{
-			"opencode":  &integrationControl{inspectStatus: agentproduct.ControlFailed, ffStatus: agentproduct.ContextUnsupported},
-			"hosted-ff": &integrationControl{fastForwardSupport: true, ffStatus: agentproduct.ContextSucceeded},
+			"opencode": wrapIntegrationControl(t, &integrationControl{
+				inspectStatus: agentproduct.ControlFailed,
+				inspectReason: agentproduct.ReasonBindingMismatch,
+				ffStatus:      agentproduct.ContextUnsupported,
+			}),
+			"broken-acp": wrapIntegrationControl(t, &integrationControl{
+				inspectStatus: agentproduct.ControlFailed,
+				inspectReason: agentproduct.ReasonPreDispatch,
+				ffStatus:      agentproduct.ContextUnsupported,
+			}),
+			"hosted-ff": wrapIntegrationControl(t, &integrationControl{
+				fastForwardSupport: true,
+				ffStatus:           agentproduct.ContextSucceeded,
+			}),
 		},
 		models: map[string]string{
-			"codex":     "codex-default",
-			"opencode":  "opencode-default",
-			"hosted-ff": "hosted-default",
+			"codex":      "codex-default",
+			"opencode":   "opencode-default",
+			"broken-acp": "broken-default",
+			"hosted-ff":  "hosted-default",
 		},
 	}
 
@@ -238,7 +280,17 @@ func TestProviderCommandEndToEndColdEmptySessionFallbackAndRead(t *testing.T) {
 	handler := New(mgr, providerSvc, outbound)
 	loc := deliverycmd.Locator{ChannelType: "telegram", AddressKey: "99:0", SessionID: sessionID}
 
-	// 1. /provider opencode on cold empty session must fall back cleanly to context_reset.
+	// 0. /provider broken-acp (ControlFailed + ReasonPreDispatch) must fail closed without mutating session.
+	if err := handler.Handle(t.Context(), actorlayer.Envelope{ID: "env-broken"}, commandcmd.Payload{
+		Name: "provider", Args: "broken-acp", Access: commandcmd.Access{Owner: true}, Locator: loc,
+	}); err != nil {
+		t.Fatalf("Handle(/provider broken-acp): %v", err)
+	}
+	if brokenText := outbound.lastDelivery(t).Text; brokenText != msgUnavailable {
+		t.Fatalf("/provider broken-acp response = %q, want %q", brokenText, msgUnavailable)
+	}
+
+	// 1. /provider opencode on cold empty session (ControlFailed + ReasonBindingMismatch) must fall back cleanly to context_reset.
 	if err := handler.Handle(t.Context(), actorlayer.Envelope{ID: "env-opencode"}, commandcmd.Payload{
 		Name: "provider", Args: "opencode", Access: commandcmd.Access{Owner: true}, Locator: loc,
 	}); err != nil {

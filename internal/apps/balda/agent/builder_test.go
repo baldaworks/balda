@@ -531,6 +531,66 @@ func TestCreateFreshRuntimeSession_IncludesCanonicalCWDState(t *testing.T) {
 	}
 }
 
+func TestCreateFreshRuntimeSession_ManagedProviderAbsentFromStaticFactory(t *testing.T) {
+	t.Parallel()
+
+	staticProviders := map[string]agentconfig.Config{
+		"codex": {Type: agentconfig.AgentTypeGenericACP},
+	}
+	builder := &Builder{
+		factory:  agentfactory.New(staticProviders, mcpregistry.New(nil)),
+		normaCfg: runtimeconfig.RuntimeConfig{Providers: staticProviders},
+	}
+	service := &countingSessionService{Service: adksession.InMemoryService()}
+	runtime := &BuiltRuntime{
+		ProviderID: "opencode",
+		SessionSvc: service,
+		AppName:    "norma-balda",
+	}
+
+	workspaceDir := t.TempDir()
+	sessionCtx := RuntimeSessionContext{
+		ArchiveID:      "managed-epoch-1",
+		BaldaSessionID: "tg-42-0",
+		SessionBranch:  "norma/balda/tg-42-0",
+	}
+
+	sess, err := builder.CreateFreshRuntimeSession(t.Context(), runtime, "opencode", "user-1", "managed-epoch-1", workspaceDir, sessionCtx)
+	if err != nil {
+		t.Fatalf("CreateFreshRuntimeSession(managed provider) error = %v", err)
+	}
+	want := map[string]string{
+		sessionstate.CWDKey:            workspaceDir,
+		chatarchivecmd.EpochStateKey:   "managed-epoch-1",
+		BaldaSessionIDStateKey:         "tg-42-0",
+		BaldaSessionBranchStateKey:     "norma/balda/tg-42-0",
+		BaldaRepoBranchAtStartStateKey: workspaceBranchNA,
+		baldaMemoryStateKey:            "",
+	}
+	for key, wantValue := range want {
+		got, stateErr := sess.State().Get(key)
+		if stateErr != nil || got != wantValue {
+			t.Fatalf("fresh state %q = %v, %v; want %q", key, got, stateErr, wantValue)
+		}
+	}
+
+	gotRuntimeSess, err := builder.CreateRuntimeSession(t.Context(), runtime, "opencode", "user-1", "managed-epoch-2", workspaceDir, sessionCtx)
+	if err != nil {
+		t.Fatalf("CreateRuntimeSession(managed provider) error = %v", err)
+	}
+	if gotCWD, stateErr := gotRuntimeSess.State().Get(sessionstate.CWDKey); stateErr != nil || gotCWD != workspaceDir {
+		t.Fatalf("runtime state %q = %v, %v; want %q", sessionstate.CWDKey, gotCWD, stateErr, workspaceDir)
+	}
+
+	beforeCreates := service.createCalls
+	if _, err := builder.CreateFreshRuntimeSession(t.Context(), runtime, "   ", "user-1", "managed-epoch-3", workspaceDir, sessionCtx); err == nil {
+		t.Fatal("CreateFreshRuntimeSession(empty agentName) error = nil, want error")
+	}
+	if service.createCalls != beforeCreates {
+		t.Fatalf("SessionSvc.Create called on invalid agentName: %d -> %d", beforeCreates, service.createCalls)
+	}
+}
+
 func TestCreateFreshLocalSessionIncludesCanonicalState(t *testing.T) {
 	t.Parallel()
 

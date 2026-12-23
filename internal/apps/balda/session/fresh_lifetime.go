@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"sync"
@@ -764,7 +765,7 @@ func (m *Manager) ensureFreshLifetimeSession(ctx context.Context, topic *TopicSe
 
 func (m *Manager) ensureFreshLifetimeSessionWithRuntime(ctx context.Context, topic *TopicSession, runtime *BuiltRuntime, value runtimeSlotValue, targetID string) (adksession.Session, error) {
 	if runtime == nil || runtime.SessionSvc == nil {
-		return nil, ErrRuntimeUnavailable
+		return nil, fmt.Errorf("%w: runtime session service unavailable", ErrRuntimeUnavailable)
 	}
 	request := &adksession.GetRequest{AppName: value.appName, UserID: value.userID, SessionID: targetID}
 	response, err := runtime.SessionSvc.Get(ctx, request)
@@ -775,11 +776,14 @@ func (m *Manager) ensureFreshLifetimeSessionWithRuntime(ctx context.Context, top
 		)
 		response, err = runtime.SessionSvc.Get(ctx, request)
 		if err != nil && createErr != nil {
-			return nil, ErrRuntimeUnavailable
+			return nil, fmt.Errorf("%w: create fresh runtime session: %w", ErrRuntimeUnavailable, createErr)
 		}
 	}
-	if err != nil || response == nil || !freshLifetimeSessionMatches(response.Session, value.appName, value.userID, targetID, topic.sessionID) {
-		return nil, ErrRuntimeUnavailable
+	if err != nil {
+		return nil, fmt.Errorf("%w: load fresh runtime session: %w", ErrRuntimeUnavailable, err)
+	}
+	if response == nil || !freshLifetimeSessionMatches(response.Session, value.appName, value.userID, targetID, topic.sessionID) {
+		return nil, fmt.Errorf("%w: fresh runtime session identity mismatch", ErrRuntimeUnavailable)
 	}
 	return response.Session, nil
 }

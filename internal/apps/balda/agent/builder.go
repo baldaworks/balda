@@ -88,10 +88,6 @@ type RuntimeSessionContext struct {
 	SessionBranch  string
 }
 
-type sessionStateFactory interface {
-	BuildSessionState(agentID, workspaceDir string) (map[string]any, error)
-}
-
 type MemorySnapshot struct {
 	Content   string
 	Version   int64
@@ -275,23 +271,24 @@ type BuiltRuntime struct {
 	// RuntimeManager composes it with resources acquired by outer layers.
 	Close func() error
 
-	productClose         func() error
-	runnerScope          ToolHookScope
-	newRunner            func(runner.Config, ToolHookScope) (*runner.Runner, error)
-	scopedID             string
-	baseBuilder          *Builder
-	baseProviderID       string
-	baseWorkingDir       string
-	baseMCPServerIDs     []string
-	promoteReplacement   func(*BuiltRuntime) error
-	completeReplacement  func(*BuiltRuntime) error
-	replacementMu        sync.Mutex
-	replacementPromoted  bool
-	replacementCompleted bool
-	replacementClosed    bool
-	replacementCloseOnce sync.Once
-	replacementCloseErr  error
-	scopedOwner          *scopedRuntimeOwner
+	productClose             func() error
+	runnerScope              ToolHookScope
+	newRunner                func(runner.Config, ToolHookScope) (*runner.Runner, error)
+	scopedID                 string
+	baseBuilder              *Builder
+	baseProviderID           string
+	baseWorkingDir           string
+	baseMCPServerIDs         []string
+	childReplacementPromoter func(*BuiltRuntime) error
+	promoteReplacement       func(*BuiltRuntime) error
+	completeReplacement      func(*BuiltRuntime) error
+	replacementMu            sync.Mutex
+	replacementPromoted      bool
+	replacementCompleted     bool
+	replacementClosed        bool
+	replacementCloseOnce     sync.Once
+	replacementCloseErr      error
+	scopedOwner              *scopedRuntimeOwner
 }
 
 // PromoteReplacementBase transfers the exact published child-runtime base to
@@ -883,26 +880,7 @@ func (b *Builder) buildSessionState(ctx context.Context, agentName, workspaceDir
 	if strings.TrimSpace(agentName) == "" {
 		return nil, fmt.Errorf("agent name is required")
 	}
-	canonical, err := b.canonicalSessionState(ctx, workspaceDir, sessionCtx)
-	if err != nil {
-		return nil, err
-	}
-	var state map[string]any
-	if stateFactory, ok := any(b.factory).(sessionStateFactory); ok {
-		state, err = stateFactory.BuildSessionState(agentName, workspaceDir)
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		state = make(map[string]any, len(canonical))
-	}
-	if state == nil {
-		state = make(map[string]any, len(canonical))
-	}
-	for key, value := range canonical {
-		state[key] = value
-	}
-	return b.addMemorySnapshot(ctx, state)
+	return b.buildLocalSessionState(ctx, workspaceDir, sessionCtx)
 }
 
 func (b *Builder) buildLocalSessionState(ctx context.Context, workspaceDir string, sessionCtx RuntimeSessionContext) (map[string]any, error) {

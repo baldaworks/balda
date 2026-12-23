@@ -457,6 +457,116 @@ func TestHostedReplacementTransfersPublishedBaseBeforePredecessorClose(t *testin
 	}
 }
 
+func TestUnpublishedCandidatePromoteReplacementBaseIsNoOpWhileBarrierHeld(t *testing.T) {
+	service := adksession.InMemoryService()
+	builder := &Builder{factory: &recordingRuntimeFactory{}, sessionSvc: service}
+	binder := &recordingCapabilityBinder{binding: SessionCapabilityBinding{
+		SnapshotID: "snapshot-base", Skills: SkillMetadataProjection{Snapshot: "snapshot-base"},
+	}}
+	manager := NewRuntimeManager(RuntimeManagerParams{
+		Builder: builder, BaldaProviderID: "codex", WorkingDir: t.TempDir(), StateDir: t.TempDir(),
+		CapabilityBinder: binder, MCPRegistry: mcpregistry.New(nil), Logger: zerolog.Nop(),
+	})
+	request := SessionRuntimeRequest{
+		Locator: deliverycmd.Locator{SessionID: "session-switch", ChannelType: "telegram"},
+	}
+	incumbent, err := manager.RuntimeForSession(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = incumbent.Close() })
+
+	candidate, err := manager.BuildUnpublishedSessionRuntime(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := candidate.ClaimForPublication(); err != nil {
+		t.Fatalf("ClaimForPublication: %v", err)
+	}
+	if err := candidate.Promote(); err != nil {
+		t.Fatalf("Promote: %v", err)
+	}
+	if err := candidate.Runtime().PromoteReplacementBase(); err != nil {
+		t.Fatalf("PromoteReplacementBase on base candidate = %v, want nil", err)
+	}
+	if err := candidate.Runtime().CompleteReplacementBase(); err != nil {
+		t.Fatalf("CompleteReplacementBase on base candidate = %v, want nil", err)
+	}
+	candidate.MarkPublished()
+	if err := candidate.CompletePublication(); err != nil {
+		t.Fatalf("CompletePublication: %v", err)
+	}
+	base, err := manager.childRuntimeBase(t.Context(), request.Locator.SessionID)
+	if err != nil || base.runtime != candidate.Runtime() {
+		t.Fatalf("childRuntimeBase = %v, %v; want candidate", base.runtime, err)
+	}
+}
+
+func TestChainedHostedReplacementsTransferPublishedBase(t *testing.T) {
+	service := adksession.InMemoryService()
+	secondReplacement, err := agentproduct.New(mustProductTestAgent(t, "hosted-replacement-2"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstControl := &productTestControl{replacement: secondReplacement}
+	firstReplacement, err := agentproduct.New(mustProductTestAgent(t, "hosted-replacement-1"), firstControl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	incumbentControl := &productTestControl{replacement: firstReplacement}
+	incumbentProduct, err := agentproduct.New(mustProductTestAgent(t, "hosted-incumbent"), incumbentControl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	builder := &Builder{factory: &productAwareFactory{product: incumbentProduct}, sessionSvc: service}
+	binder := &recordingCapabilityBinder{binding: SessionCapabilityBinding{
+		SnapshotID: "snapshot-chained", Skills: SkillMetadataProjection{Snapshot: "snapshot-chained"},
+	}}
+	manager := NewRuntimeManager(RuntimeManagerParams{
+		Builder: builder, BaldaProviderID: "provider-hosted", WorkingDir: t.TempDir(), StateDir: t.TempDir(),
+		CapabilityBinder: binder, MCPRegistry: mcpregistry.New(nil), Logger: zerolog.Nop(),
+	})
+	request := SessionRuntimeRequest{Locator: deliverycmd.Locator{SessionID: "session-chained", ChannelType: "telegram"}}
+	incumbent, err := manager.RuntimeForSession(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := service.Create(t.Context(), &adksession.CreateRequest{AppName: incumbent.AppName, UserID: "user", SessionID: "runtime"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity := SessionIdentity{SessionService: service, AppName: incumbent.AppName, UserID: "user", SessionID: created.Session.ID()}
+
+	first := incumbent.ChangeModel(t.Context(), identity, "model-1")
+	if first.Candidate == nil {
+		t.Fatalf("first ChangeModel = %+v", first)
+	}
+	if err := first.Candidate.PromoteReplacementBase(); err != nil {
+		t.Fatalf("first PromoteReplacementBase: %v", err)
+	}
+	if err := first.Candidate.CompleteReplacementBase(); err != nil {
+		t.Fatalf("first CompleteReplacementBase: %v", err)
+	}
+
+	second := first.Candidate.ChangeModel(t.Context(), identity, "model-2")
+	if second.Candidate == nil {
+		t.Fatalf("second ChangeModel = %+v", second)
+	}
+	if err := second.Candidate.PromoteReplacementBase(); err != nil {
+		t.Fatalf("second PromoteReplacementBase: %v", err)
+	}
+	if err := second.Candidate.CompleteReplacementBase(); err != nil {
+		t.Fatalf("second CompleteReplacementBase: %v", err)
+	}
+	base, err := manager.childRuntimeBase(t.Context(), request.Locator.SessionID)
+	if err != nil || base.runtime != second.Candidate {
+		t.Fatalf("childRuntimeBase after chained replacement = %p, %v; want second candidate", base.runtime, err)
+	}
+	_ = incumbent.Close()
+	_ = first.Candidate.Close()
+	_ = second.Candidate.Close()
+}
+
 func TestRuntimeForSessionBindsSkillLoaderToResolvedSnapshot(t *testing.T) {
 	factory := &recordingRuntimeFactory{}
 	builder := &Builder{factory: factory}

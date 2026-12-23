@@ -1,8 +1,10 @@
 package session
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"iter"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -13,6 +15,8 @@ import (
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog"
+	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
 	"google.golang.org/genai"
 )
@@ -21,6 +25,7 @@ type providerSwitchControl struct {
 	mu                 sync.Mutex
 	fastForwardSupport bool
 	inspectStatus      agentproduct.ControlStatus
+	inspectReason      agentproduct.Reason
 	ffStatus           agentproduct.ContextChangeStatus
 	ffCalls            int
 	lastPackage        agentproduct.ContextPackage
@@ -32,6 +37,12 @@ func (c *providerSwitchControl) Inspect(_ context.Context, _ adksession.Session)
 	status := c.inspectStatus
 	if status == "" {
 		status = agentproduct.ControlReady
+	}
+	if status != agentproduct.ControlReady {
+		return agentproduct.SessionControlSnapshot{
+			Status: status,
+			Reason: c.inspectReason,
+		}
 	}
 	return agentproduct.SessionControlSnapshot{
 		Status:             status,
@@ -453,5 +464,166 @@ func TestSwitchProviderWithoutFastForwardFallsBackDespiteOversizedHistory(t *tes
 		res.ArchiveID == "" || res.ArchiveID == env.archiveID ||
 		res.Outcome != baldastate.RuntimeOperationOutcomeContextReset {
 		t.Fatalf("SwitchProvider() = %+v, want switched_reset", res)
+	}
+}
+
+func wrapProviderSwitchControl(t *testing.T, control agentproduct.SessionControl) agentproduct.SessionControl {
+	t.Helper()
+	ag, err := adkagent.New(adkagent.Config{
+		Name:        "provider-switch-test-agent",
+		Description: "test agent for controlAdmission",
+		Run: func(adkagent.InvocationContext) iter.Seq2[*adksession.Event, error] {
+			return func(func(*adksession.Event, error) bool) {}
+		},
+	})
+	if err != nil {
+		t.Fatalf("adkagent.New: %v", err)
+	}
+	product, err := agentproduct.New(ag, control)
+	if err != nil {
+		t.Fatalf("agentproduct.New: %v", err)
+	}
+	t.Cleanup(func() { _ = product.Close() })
+	return product.Control
+}
+
+func TestSwitchProviderControlAdmissionBindingMismatchFallsBackWithoutProbingFastForward(t *testing.T) {
+	rawCtrl := &providerSwitchControl{
+		inspectStatus: agentproduct.ControlFailed,
+		inspectReason: agentproduct.ReasonBindingMismatch,
+		ffStatus:      agentproduct.ContextUnsupported,
+	}
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{
+		"provider-b": wrapProviderSwitchControl(t, rawCtrl),
+	})
+
+	res, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "op-binding-mismatch", SessionID: env.sessionID,
+		InputHash: strings.Repeat("1", 64), TargetProviderID: "provider-b",
+	})
+	if err != nil {
+		t.Fatalf("SwitchProvider() error = %v", err)
+	}
+	if res.Status != ProviderSwitchSwitchedReset || res.ProviderID != "provider-b" ||
+		res.ArchiveID == "" || res.ArchiveID == env.archiveID ||
+		res.Outcome != baldastate.RuntimeOperationOutcomeContextReset {
+		t.Fatalf("SwitchProvider() = %+v, want switched_reset", res)
+	}
+	if rawCtrl.ffCalls != 0 {
+		t.Fatalf("FastForward calls = %d, want 0 (must not probe with invalid or synthetic package)", rawCtrl.ffCalls)
+	}
+}
+
+func TestSwitchProviderControlAdmissionNonBindingFailureFailsClosedAndLogsDiagnostics(t *testing.T) {
+	cases := []struct {
+		name          string
+		inspectStatus agentproduct.ControlStatus
+		inspectReason agentproduct.Reason
+		wantFFStatus  string
+		wantInspect   string
+		wantReason    string
+	}{
+		{
+			name:          "pre_dispatch",
+			inspectStatus: agentproduct.ControlFailed,
+			inspectReason: agentproduct.ReasonPreDispatch,
+			wantFFStatus:  "failed",
+			wantInspect:   "failed",
+			wantReason:    "pre_dispatch",
+		},
+		{
+			name:          "closed",
+			inspectStatus: agentproduct.ControlClosed,
+			inspectReason: agentproduct.ReasonClosed,
+			wantFFStatus:  "closed",
+			wantInspect:   "closed",
+			wantReason:    "closed",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rawCtrl := &providerSwitchControl{
+				inspectStatus: tc.inspectStatus,
+				inspectReason: tc.inspectReason,
+				ffStatus:      agentproduct.ContextUnsupported,
+			}
+			env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{
+				"provider-b": wrapProviderSwitchControl(t, rawCtrl),
+			})
+			var logBuf bytes.Buffer
+			env.manager.logger = zerolog.New(&logBuf)
+
+			res, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+				OperationID: "op-fail-" + tc.name, SessionID: env.sessionID,
+				InputHash: strings.Repeat("2", 64), TargetProviderID: "provider-b",
+			})
+			if err != nil {
+				t.Fatalf("SwitchProvider() error = %v", err)
+			}
+			if res.Status != ProviderSwitchUnavailable || res.ProviderID != "provider-a" || res.ArchiveID != env.archiveID {
+				t.Fatalf("SwitchProvider() = %+v, want unavailable with unchanged incumbent", res)
+			}
+			if rawCtrl.ffCalls != 0 {
+				t.Fatalf("FastForward calls = %d, want 0", rawCtrl.ffCalls)
+			}
+			logged := logBuf.String()
+			for _, wantSubstr := range []string{
+				`"stage":"evaluate_fast_forward"`,
+				`"ff_status":"` + tc.wantFFStatus + `"`,
+				`"inspect_status":"` + tc.wantInspect + `"`,
+				`"inspect_reason":"` + tc.wantReason + `"`,
+			} {
+				if !strings.Contains(logged, wantSubstr) {
+					t.Fatalf("warn log %s missing %s", logged, wantSubstr)
+				}
+			}
+		})
+	}
+}
+
+type failingFreshSessionBuilder struct {
+	*archiveBuilder
+	createErr error
+}
+
+func (b *failingFreshSessionBuilder) CreateFreshRuntimeSession(context.Context, *BuiltRuntime, string, string, string, string, RuntimeSessionContext) (adksession.Session, error) {
+	return nil, b.createErr
+}
+
+func TestSwitchProviderLogsCreateFreshSessionErrorOnFallbackFailure(t *testing.T) {
+	rawCtrl := &providerSwitchControl{
+		inspectStatus: agentproduct.ControlUnsupported,
+		inspectReason: agentproduct.ReasonUnavailable,
+	}
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{
+		"provider-b": wrapProviderSwitchControl(t, rawCtrl),
+	})
+	var logBuf bytes.Buffer
+	env.manager.logger = zerolog.New(&logBuf)
+	env.manager.agentBuilder = &failingFreshSessionBuilder{
+		archiveBuilder: &archiveBuilder{service: env.sessionSvc},
+		createErr:      errors.New("agent opencode not found"),
+	}
+
+	res, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "op-fallback-log", SessionID: env.sessionID,
+		InputHash: strings.Repeat("3", 64), TargetProviderID: "provider-b",
+	})
+	if err != nil {
+		t.Fatalf("SwitchProvider() error = %v", err)
+	}
+	if res.Status != ProviderSwitchUnavailable {
+		t.Fatalf("SwitchProvider() = %+v, want unavailable", res)
+	}
+	logged := logBuf.String()
+	for _, wantSubstr := range []string{
+		`"stage":"fallback_ensure_fresh_session"`,
+		`"target_provider":"provider-b"`,
+		`agent opencode not found`,
+	} {
+		if !strings.Contains(logged, wantSubstr) {
+			t.Fatalf("warn log %s missing %s", logged, wantSubstr)
+		}
 	}
 }
