@@ -967,7 +967,7 @@ func (m *RuntimeManager) runtimeForSession(ctx context.Context, request SessionR
 	runtime.baseWorkingDir = workingDir
 	runtime.baseMCPServerIDs = append([]string(nil), extraMCPServerIDs...)
 	runtime.scopedOwner = owner
-	runtime.promoteReplacement = m.replacementBasePromoter(strings.TrimSpace(request.Locator.SessionID), scopedID, baseToken, runtime)
+	runtime.childReplacementPromoter = m.replacementBasePromoter(strings.TrimSpace(request.Locator.SessionID), scopedID, baseToken, runtime)
 	runtime.RuntimeSnapshotID = string(capabilities.SnapshotID)
 	runtime.ProviderBindingJSON = providerBindingJSON
 	runtime.ProviderID = providerID
@@ -1043,7 +1043,7 @@ func (m *RuntimeManager) replacementBasePromoter(sessionID, scopedID string, tok
 		candidate.baseProviderID = base.providerID
 		candidate.baseWorkingDir = base.workingDir
 		candidate.baseMCPServerIDs = append([]string(nil), base.extraMCPServerIDs...)
-		candidate.promoteReplacement = m.replacementBasePromoter(sessionID, scopedID, token, candidate)
+		candidate.childReplacementPromoter = m.replacementBasePromoter(sessionID, scopedID, token, candidate)
 		candidate.completeReplacement = m.replacementBaseCompleter(sessionID, token)
 		base.runtime = candidate
 		m.sessionBases[sessionID] = base

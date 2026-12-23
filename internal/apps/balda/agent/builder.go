@@ -271,23 +271,24 @@ type BuiltRuntime struct {
 	// RuntimeManager composes it with resources acquired by outer layers.
 	Close func() error
 
-	productClose         func() error
-	runnerScope          ToolHookScope
-	newRunner            func(runner.Config, ToolHookScope) (*runner.Runner, error)
-	scopedID             string
-	baseBuilder          *Builder
-	baseProviderID       string
-	baseWorkingDir       string
-	baseMCPServerIDs     []string
-	promoteReplacement   func(*BuiltRuntime) error
-	completeReplacement  func(*BuiltRuntime) error
-	replacementMu        sync.Mutex
-	replacementPromoted  bool
-	replacementCompleted bool
-	replacementClosed    bool
-	replacementCloseOnce sync.Once
-	replacementCloseErr  error
-	scopedOwner          *scopedRuntimeOwner
+	productClose             func() error
+	runnerScope              ToolHookScope
+	newRunner                func(runner.Config, ToolHookScope) (*runner.Runner, error)
+	scopedID                 string
+	baseBuilder              *Builder
+	baseProviderID           string
+	baseWorkingDir           string
+	baseMCPServerIDs         []string
+	childReplacementPromoter func(*BuiltRuntime) error
+	promoteReplacement       func(*BuiltRuntime) error
+	completeReplacement      func(*BuiltRuntime) error
+	replacementMu            sync.Mutex
+	replacementPromoted      bool
+	replacementCompleted     bool
+	replacementClosed        bool
+	replacementCloseOnce     sync.Once
+	replacementCloseErr      error
+	scopedOwner              *scopedRuntimeOwner
 }
 
 // PromoteReplacementBase transfers the exact published child-runtime base to
