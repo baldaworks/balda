@@ -30,7 +30,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/usageview"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
-	"github.com/normahq/go-adk-acpagent/v2/acperror"
+	"github.com/metalagman/go-adk-acpagent/v2/acperror"
 	"github.com/rs/zerolog"
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/runner"
@@ -460,6 +460,7 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 
 	var streamedText strings.Builder
 	var memoryStreamedText strings.Builder
+	var reasoningAccumulator progress.ReasoningAccumulator
 	var trustedTools []TrustedToolEvidence
 	sawTurnComplete := false
 	var terminalFinishReason genai.FinishReason
@@ -507,7 +508,7 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 			terminalProviderError = providerErr
 		}
 		planProgress, planProgressText, hasPlanUpdate := baldaPlanProgress(ev)
-		reasoningText, hasThoughtUpdate := progress.ReasoningText(ev)
+		reasoningText, hasThoughtUpdate := reasoningAccumulator.Update(ev)
 		hasVisibleResponseText := false
 		if ev.Content != nil {
 			for _, part := range ev.Content.Parts {
