@@ -418,3 +418,40 @@ func TestSwitchProviderColdPostResetSession(t *testing.T) {
 		t.Fatalf("cold FastForward calls=%d msgs=%+v", ctrlB.ffCalls, ctrlB.lastPackage.Messages())
 	}
 }
+
+func TestSwitchProviderWithoutFastForwardFallsBackDespiteOversizedHistory(t *testing.T) {
+	// Target provider does not support fast-forward (e.g. ACP opencode).
+	ctrlB := &providerSwitchControl{fastForwardSupport: false}
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{"provider-b": ctrlB})
+
+	// Append an oversized message (>MaxContextMessageBytes) that would fail
+	// portable context packaging if evaluated before checking FastForwardSupport.
+	resp, err := env.sessionSvc.Get(t.Context(), &adksession.GetRequest{
+		AppName: baldaRuntimeAppName, UserID: "user-1", SessionID: env.archiveID,
+	})
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	evBig := adksession.NewEvent(t.Context(), "inv-oversized")
+	evBig.Author = "model"
+	evBig.Content = &genai.Content{
+		Role:  "model",
+		Parts: []*genai.Part{{Text: strings.Repeat("x", agentproduct.MaxContextMessageBytes+10)}},
+	}
+	if err := env.sessionSvc.AppendEvent(t.Context(), resp.Session, evBig); err != nil {
+		t.Fatalf("AppendEvent: %v", err)
+	}
+
+	res, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "op-no-ff-oversized", SessionID: env.sessionID,
+		InputHash: strings.Repeat("9", 64), TargetProviderID: "provider-b",
+	})
+	if err != nil {
+		t.Fatalf("SwitchProvider() error = %v", err)
+	}
+	if res.Status != ProviderSwitchSwitchedReset || res.ProviderID != "provider-b" ||
+		res.ArchiveID == "" || res.ArchiveID == env.archiveID ||
+		res.Outcome != baldastate.RuntimeOperationOutcomeContextReset {
+		t.Fatalf("SwitchProvider() = %+v, want switched_reset", res)
+	}
+}

@@ -73,11 +73,11 @@ func TestBuildPortableContextPackageFiltersNonVisibleContent(t *testing.T) {
 	}
 	appendEvent(evSystem)
 
-	pkg, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{
+	pkg, hasContext, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{
 		SessionService: svc, AppName: "balda", UserID: "user-1", SessionID: "sess-1",
 	})
-	if err != nil {
-		t.Fatalf("buildPortableContextPackage() error = %v", err)
+	if err != nil || !hasContext {
+		t.Fatalf("buildPortableContextPackage() = %v, %t, %v", pkg, hasContext, err)
 	}
 	got := pkg.Messages()
 	if len(got) != 2 {
@@ -97,11 +97,22 @@ func TestBuildPortableContextPackageFiltersNonVisibleContent(t *testing.T) {
 }
 
 func TestBuildPortableContextPackageBoundsAndErrors(t *testing.T) {
-	if _, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{}); !errors.Is(err, ErrProviderContextUnavailable) {
+	if _, _, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{}); !errors.Is(err, ErrProviderContextUnavailable) {
 		t.Fatalf("empty identity error = %v, want ErrProviderContextUnavailable", err)
 	}
 
 	svc := adksession.InMemoryService()
+	if _, err := svc.Create(t.Context(), &adksession.CreateRequest{
+		AppName: "balda", UserID: "user-1", SessionID: "sess-empty",
+	}); err != nil {
+		t.Fatalf("Create empty: %v", err)
+	}
+	if _, hasContext, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{
+		SessionService: svc, AppName: "balda", UserID: "user-1", SessionID: "sess-empty",
+	}); err != nil || hasContext {
+		t.Fatalf("empty session = hasContext:%t err:%v, want false/nil", hasContext, err)
+	}
+
 	created, err := svc.Create(t.Context(), &adksession.CreateRequest{
 		AppName: "balda", UserID: "user-1", SessionID: "sess-oversized",
 	})
@@ -117,7 +128,7 @@ func TestBuildPortableContextPackageBoundsAndErrors(t *testing.T) {
 	if err := svc.AppendEvent(t.Context(), created.Session, evBig); err != nil {
 		t.Fatalf("AppendEvent: %v", err)
 	}
-	if _, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{
+	if _, _, err := buildPortableContextPackage(t.Context(), RuntimeSessionIdentity{
 		SessionService: svc, AppName: "balda", UserID: "user-1", SessionID: "sess-oversized",
 	}); !errors.Is(err, agentproduct.ErrInvalidContextPackage) {
 		t.Fatalf("oversized message error = %v, want ErrInvalidContextPackage", err)

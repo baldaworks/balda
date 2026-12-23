@@ -15,13 +15,12 @@ import (
 var ErrProviderContextUnavailable = errors.New("provider context unavailable")
 
 // buildPortableContextPackage reads the exact incumbent ADK session and
-// constructs a bounded portable visible-context package. It allows only
-// non-partial visible user and assistant text parts, excluding hidden thoughts,
-// tool calls/responses, binary/file attachments, private caches, and logs.
-func buildPortableContextPackage(ctx context.Context, identity RuntimeSessionIdentity) (agentproduct.ContextPackage, error) {
+// constructs a bounded portable visible-context package. It returns
+// hasContext=false with nil error when the session has no visible messages.
+func buildPortableContextPackage(ctx context.Context, identity RuntimeSessionIdentity) (agentproduct.ContextPackage, bool, error) {
 	if identity.SessionService == nil || strings.TrimSpace(identity.AppName) == "" ||
 		strings.TrimSpace(identity.UserID) == "" || strings.TrimSpace(identity.SessionID) == "" {
-		return agentproduct.ContextPackage{}, ErrProviderContextUnavailable
+		return agentproduct.ContextPackage{}, false, ErrProviderContextUnavailable
 	}
 	resp, err := identity.SessionService.Get(ctx, &adksession.GetRequest{
 		AppName:   identity.AppName,
@@ -29,14 +28,14 @@ func buildPortableContextPackage(ctx context.Context, identity RuntimeSessionIde
 		SessionID: identity.SessionID,
 	})
 	if err != nil || resp == nil || resp.Session == nil {
-		return agentproduct.ContextPackage{}, ErrProviderContextUnavailable
+		return agentproduct.ContextPackage{}, false, ErrProviderContextUnavailable
 	}
 	return packageVisibleSessionEvents(resp.Session.Events())
 }
 
-func packageVisibleSessionEvents(events adksession.Events) (agentproduct.ContextPackage, error) {
+func packageVisibleSessionEvents(events adksession.Events) (agentproduct.ContextPackage, bool, error) {
 	if events == nil || events.Len() == 0 {
-		return agentproduct.NewContextPackage(nil)
+		return agentproduct.ContextPackage{}, false, nil
 	}
 	extracted := make([]agentproduct.ContextMessage, 0, events.Len())
 	for event := range events.All() {
@@ -45,12 +44,19 @@ func packageVisibleSessionEvents(events adksession.Events) (agentproduct.Context
 			continue
 		}
 		if len(msg.Text) > agentproduct.MaxContextMessageBytes {
-			return agentproduct.ContextPackage{}, agentproduct.ErrInvalidContextPackage
+			return agentproduct.ContextPackage{}, false, agentproduct.ErrInvalidContextPackage
 		}
 		extracted = append(extracted, msg)
 	}
+	if len(extracted) == 0 {
+		return agentproduct.ContextPackage{}, false, nil
+	}
 	bounded := boundPortableContextMessages(extracted)
-	return agentproduct.NewContextPackage(bounded)
+	pkg, err := agentproduct.NewContextPackage(bounded)
+	if err != nil {
+		return agentproduct.ContextPackage{}, false, err
+	}
+	return pkg, true, nil
 }
 
 func visibleContextMessage(event *adksession.Event) (agentproduct.ContextMessage, bool) {
