@@ -460,6 +460,7 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 
 	var streamedText strings.Builder
 	var memoryStreamedText strings.Builder
+	var reasoningAccumulator progress.ReasoningAccumulator
 	var trustedTools []TrustedToolEvidence
 	sawTurnComplete := false
 	var terminalFinishReason genai.FinishReason
@@ -507,7 +508,7 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 			terminalProviderError = providerErr
 		}
 		planProgress, planProgressText, hasPlanUpdate := baldaPlanProgress(ev)
-		reasoningText, hasThoughtUpdate := progress.ReasoningText(ev)
+		reasoningText, hasThoughtUpdate := reasoningAccumulator.Update(ev)
 		hasVisibleResponseText := false
 		if ev.Content != nil {
 			for _, part := range ev.Content.Parts {
