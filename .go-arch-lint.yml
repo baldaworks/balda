@@ -431,6 +431,7 @@ components:
     in:
       - internal/apps/balda/lifetimeapp
       - internal/apps/balda/modelapp
+      - internal/apps/balda/providerapp
 
   # Schedule policy owns recurring definitions and runs. Session cleanup is
   # supplied through a consuming port by sessionapp, not constructed here.

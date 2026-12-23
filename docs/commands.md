@@ -48,6 +48,8 @@ locator`) instead of one command per action (`/locator`); both shapes are accept
 | `/balda status` | no | no | no | yes | workspace member | current conversation |
 | `/model [model-id]` | yes | yes | yes | no | owner, collaborator | current session |
 | `/balda model [model-id]` | no | no | no | yes | workspace member | current conversation |
+| `/provider [provider-id]` | yes | yes | yes | no | owner, collaborator | current session |
+| `/balda provider [provider-id]` | no | no | no | yes | workspace member | current conversation |
 | `/close` | yes | yes | yes | no | owner, collaborator | direct message |
 | `/cancel` | yes | yes | yes | no | owner, collaborator | current session |
 | `/user ...` | yes | yes | yes | no | owner | direct message recommended |
@@ -254,6 +256,20 @@ own Markdown rules; the v1 and v2 renderer registrations remain available for
 compatibility. The command does not create or restore a runtime, start a turn,
 or modify question, permission, or auto-mode state. If the transport renderer
 is absent or fails, Balda fails closed and sends no plain-text status fallback.
+
+## Provider
+
+### `/provider [provider-id]` and `/balda provider [provider-id]`
+
+With no argument, reads committed persisted provider/model metadata without
+constructing a runtime (including on cold sessions after restart). With a single
+positional `<provider-id>`, queues a transport-neutral provider switch through
+the session's existing FIFO using the target provider's configured default model
+(clearing any prior manual model override). Balda first attempts capability-gated
+context fast-forward in the current archive epoch (`context_preserved`); only on
+a definitive unsupported result does it automatically fall back to a fresh empty
+archive epoch while preserving the predecessor capability snapshot, explicitly
+reporting that conversation context was reset (`context_reset`).
 
 ## Model
 

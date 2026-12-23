@@ -18,7 +18,7 @@ const slackRootCommand = "/balda"
 
 var errUnsupportedCommand = errors.New("unsupported /balda command")
 
-var supportedCommands = []string{"start", "locator", "status", "model", "reset", "new", "skill"}
+var supportedCommands = []string{"start", "locator", "status", "model", "provider", "reset", "new", "skill"}
 
 func SupportedCommands() []string { return append([]string(nil), supportedCommands...) }
 

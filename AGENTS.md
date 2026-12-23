@@ -146,6 +146,7 @@ Use this checklist before merging any architecture-affecting change.
 - `/skill <skill> [prompt...]` or `/skill <plugin>:<skill> [prompt...]`: owner/collaborator; runs one skill from the current session snapshot as an ordinary turn. Slack uses `/balda skill ...`.
 - `/locator`: owner/collaborator; replies with the current transport type and locator ref in the public config form `<channel_type>:<address_key>` for scheduler/webhook `target: locator` config.
 - `/status`: owner/collaborator; returns a read-only structured snapshot of provider/model/reasoning, session state, and the active turn with bounded user text. Slack uses `/balda status`.
+- `/provider [provider-id]`: owner/collaborator; with no argument reads committed provider metadata without constructing a runtime; with `<provider-id>` queues a provider switch through the existing FIFO, attempting capability-gated context fast-forward (`context_preserved`) and falling back to a fresh archive epoch (`context_reset`) only on definitive unsupported while preserving the predecessor capability snapshot. Slack uses `/balda provider [provider-id]`.
 - `/close`: owner/collaborator, direct message only; resets the current session history and closes the topic when used from a topic session.
 - `/cancel`: owner/collaborator; cancels the current session turn and drops queued turns for that session. It does not stop active `/goalkeeper` runs.
 - `/user add`: owner only; generate a collaborator invite link.

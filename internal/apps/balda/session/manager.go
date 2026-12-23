@@ -174,6 +174,9 @@ type SessionRuntimeRequest struct {
 	// An empty value lets the runtime select the current effective snapshot.
 	RuntimeSnapshotID   string
 	ProviderBindingJSON string
+	// TargetProviderID compiles an explicit target provider graph with nil
+	// ModelOverride when ProviderBindingJSON is empty.
+	TargetProviderID string
 	// ModelOverride is the optional durable requested preference used only for
 	// Product construction. Nil preserves the exact pinned recipe.
 	ModelOverride       *string

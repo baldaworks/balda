@@ -76,6 +76,7 @@ Use `/model` to read the requested preference and current active observation, or
 same-provider model change while preserving the current session context. An
 unsupported change leaves the current model and context intact; it never
 performs an implicit reset.
+Use `/provider` to read the committed provider without constructing a runtime, or `/provider <provider-id>` to switch providers through the session FIFO (first attempting capability-gated context fast-forward, and falling back to a fresh archive epoch with explicit context-reset reporting only when fast-forward is definitively unsupported).
 On a provider-cold lifetime, `/model` opens the exact retained provider runtime
 and uses its normal model controller. This lets the command validate and apply a
 supported alternate before any ordinary message while preserving the same

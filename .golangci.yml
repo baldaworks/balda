@@ -52,10 +52,10 @@ linters:
           msg: 'Ordinary conversational presentation must consume the shared SessionPreparer outcome.'
         - pattern: '^appports\.TurnQueue\.Enqueue$'
           pkg: '^github\.com/baldaworks/balda/internal/apps/balda/appports$'
-          msg: 'Ordinary FIFO admission is owned only by SessionActor and modelapp.'
+          msg: 'Ordinary FIFO admission is owned only by SessionActor, modelapp, and providerapp.'
         - pattern: '^actors\.TurnDispatcher\.Enqueue$'
           pkg: '^github\.com/baldaworks/balda/internal/apps/balda/actors$'
-          msg: 'Ordinary FIFO admission is owned only by SessionActor and modelapp.'
+          msg: 'Ordinary FIFO admission is owned only by SessionActor, modelapp, and providerapp.'
         - pattern: '^appports\.ReplacementQueue\.EnqueueReplacement$'
           pkg: '^github\.com/baldaworks/balda/internal/apps/balda/appports$'
           msg: 'Replacement FIFO admission is owned only by lifetimeapp.'
@@ -73,7 +73,7 @@ linters:
         linters: [forbidigo]
       - path: 'internal/apps/balda/state/|_test\.go$'
         linters: [forbidigo]
-      - path: 'internal/apps/balda/(actors/session_actor|modelapp/service)\.go$'
+      - path: 'internal/apps/balda/(actors/session_actor|modelapp/service|providerapp/service)\.go$'
         text: 'Ordinary FIFO admission is owned only'
         linters: [forbidigo]
       - path: 'internal/apps/balda/lifetimeapp/service\.go$'

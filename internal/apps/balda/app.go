@@ -62,6 +62,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/memory"
 	"github.com/baldaworks/balda/internal/apps/balda/memorybackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
+	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/paths"
 	"github.com/baldaworks/balda/internal/apps/balda/permissions"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
@@ -984,6 +985,7 @@ func Module(
 		sessionapp.Module,
 		lifetimeapp.Module,
 		modelapp.Module,
+		providerapp.Module,
 		sessionturnapp.Module,
 		hookfx.Module,
 		controlapp.Module,

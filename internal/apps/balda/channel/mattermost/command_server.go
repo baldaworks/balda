@@ -111,7 +111,7 @@ type CommandServer struct {
 }
 
 var supportedCommands = []string{
-	"locator", "status", "model", "reset", "new", "usage", "auto", "cancel",
+	"locator", "status", "model", "provider", "reset", "new", "usage", "auto", "cancel",
 	"goalkeeper", "topic", "close", "start", "user", "skill",
 }
 

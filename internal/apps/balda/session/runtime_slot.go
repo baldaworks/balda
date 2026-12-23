@@ -344,6 +344,43 @@ func (s *RuntimeSlot) independentModelSuccessor(runtime *BuiltRuntime, session a
 	}), nil
 }
 
+// independentProviderSuccessor wraps an independently owned target provider
+// runtime over either the same archive epoch (context_preserved) or a new empty
+// archive epoch (context_reset) while preserving the incumbent capability
+// snapshot.
+func (s *RuntimeSlot) independentProviderSuccessor(
+	runtime *BuiltRuntime,
+	sess adksession.Session,
+	archiveID string,
+	effectiveModel string,
+	outcome string,
+) (*RuntimeSlot, error) {
+	if s == nil || runtime == nil || sess == nil || s.value.generation == math.MaxUint64 ||
+		strings.TrimSpace(runtime.ProviderID) == "" || strings.TrimSpace(archiveID) == "" ||
+		runtime.RuntimeSnapshotID != s.value.runtime.RuntimeSnapshotID ||
+		sess.AppName() != runtime.AppName || sess.UserID() != s.value.userID {
+		return nil, ErrRuntimePublicationInvalid
+	}
+	switch outcome {
+	case "context_preserved":
+		if archiveID != s.value.archiveID || sess.ID() != s.value.sessionID {
+			return nil, ErrRuntimePublicationInvalid
+		}
+	case "context_reset":
+		if archiveID == s.value.archiveID || sess.ID() != archiveID ||
+			sess.Events() == nil || sess.Events().Len() != 0 {
+			return nil, ErrRuntimePublicationInvalid
+		}
+	default:
+		return nil, ErrRuntimePublicationInvalid
+	}
+	return newRuntimeSlot(runtimeSlotConfig{
+		runtime: runtime, session: sess, providerID: runtime.ProviderID,
+		archiveID: archiveID, generation: s.value.generation + 1,
+		effectiveModel: effectiveModel, outcome: outcome,
+	}), nil
+}
+
 func sameRuntimeSessionIdentity(current runtimeSlotValue, runtime *BuiltRuntime, session adksession.Session) bool {
 	return sameIdentityObject(runtime.SessionSvc, current.runtime.SessionSvc) && sameIdentityObject(session, current.session) &&
 		runtime.AppName == current.appName && session != nil &&
