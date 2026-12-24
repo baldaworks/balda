@@ -275,29 +275,56 @@ reporting that conversation context was reset (`context_reset`).
 
 ### `/model [model-id]` and `/balda model [model-id]`
 
-With no argument, returns the durable requested preference and any valid active
-observation without restoring a runtime or starting a turn. A requested model
-is shown as `pending` until matching active evidence exists. No preference is
-shown as `none (no explicit preference)`, and no attachment evidence is shown
-as unknown.
-With one model ID, queues a same-provider model
-change through the session's existing FIFO, behind work that was accepted
-earlier. Slack uses `/balda model`; Telegram, Zulip, and Mattermost use
-`/model` (Mattermost may also use the configured `/balda model` root form).
+With no argument, performs a read-only exact-session model-control snapshot
+read and returns a structured response listing available models together with
+requested/active state. On a provider-cold session, Balda lazily opens the
+exact retained runtime (binding, snapshot, archive, and identity) before
+querying its provider-neutral model-control snapshot; on a warm session it
+queries the existing runtime without resetting or replacing it. Bare `/model`
+does not start a turn, enqueue FIFO work, mutate durable metadata, journal
+state, or history, or issue model validation/mutation RPCs. It never resets the
+session and provider interaction remains provider-neutral. `/status` continues
+to read durable status metadata without opening a runtime or querying the
+model-control snapshot, and no-argument `/provider` continues to read committed
+metadata without constructing a runtime.
 
-A successful live change or same-session runtime replacement preserves the
-session identity and conversation history. Unsupported or incompatible models,
-provider rejection, and a busy session leave the incumbent model and context
-unchanged. The command never falls back to an implicit reset. A conflict,
-temporary unavailability, or recovery-required result is reported explicitly
-without exposing provider errors or internal runtime data.
+Available models are listed in snapshot order with both label and ID (a blank
+label still shows the ID), up to 64 entries; a snapshot reporting more than 64
+models fails closed without a partial listing. Entries are visibly marked when
+their exact trimmed ID matches the active model and/or the requested model.
+Requested state is `none (no explicit preference)`, `<model> (pending)`, or
+`<model> (active)`; active state is `unknown (not attached)`,
+`<model> (provider observed)`, or `<model> (locally executed)`. Active state is
+never inferred from the requested preference or configured/recipe defaults.
+
+With one model ID, queues a same-provider model change through the session's
+existing FIFO, behind work that was accepted earlier. Slack uses
+`/balda model`; Telegram, Zulip, and Mattermost use `/model` (Mattermost may
+also use the configured `/balda model` root form). Successful `/model` and
+`/model <model-id>` responses are structured command responses rendered per
+transport; authorization denial, usage or malformed-selector errors, and all
+non-success model results remain bounded plain-text fail-closed responses with
+no raw provider errors, session IDs, config option IDs, or secrets. A
+missing/failing structured renderer fails closed without a plain-text success
+fallback.
+
+Successful live change, same-session runtime replacement, and idempotent
+terminal replay preserve the effective model and the live versus replacement
+distinction; replacement notes that session/context preserved. Replay of a
+terminal successful operation does not repeat model validation or mutation.
+Unsupported or incompatible models, provider rejection, and a busy session
+leave the incumbent model and context unchanged. The command never falls back
+to an implicit reset. A conflict, temporary unavailability, or
+recovery-required result is reported explicitly without exposing provider
+errors or internal runtime data.
 
 When the lifetime is provider-cold, `/model` is the first provider-backed
 operation: Balda opens the exact retained binding, snapshot, and archive, then
-uses the same authoritative model controller as a warm session. Supported
-alternates can therefore be selected before any ordinary message. Validation or
-provider rejection leaves the model metadata unchanged; opening the exact runtime
-does not reset the session or its history.
+uses the same authoritative model controller as a warm session for both
+listing and model change. Supported alternates can therefore be selected
+before any ordinary message. Validation or provider rejection leaves the
+model metadata unchanged; opening the exact runtime does not reset the session
+or its history.
 
 After a model change crosses the provider boundary, an unresolved `applying`
 operation fences new runtime admission. Restart recovery inspects the existing

@@ -72,15 +72,33 @@ Both commands also work as the first command after a process restart: saved loca
 session state is restored inside the queue without a preliminary conversation turn.
 Use `/status` to inspect the provider, requested and observed model state, session state,
 and current turn without changing the runtime.
-Use `/model` to read the requested preference and current active observation, or `/model <model-id>` to queue a
-same-provider model change while preserving the current session context. An
-unsupported change leaves the current model and context intact; it never
-performs an implicit reset.
+Use `/model` to list available models together with the requested preference and
+current active observation, or `/model <model-id>` to queue a same-provider model
+change while preserving the current session context. Bare `/model` performs a
+read-only exact-session model-control snapshot read: on a provider-cold lifetime
+it lazily opens the exact retained provider runtime (binding, snapshot, archive,
+and identity) before querying the provider-neutral snapshot, while on a warm
+lifetime it queries the existing runtime without resetting or replacing it.
+Available models are shown in snapshot order with both label and ID (a blank
+label still shows the ID), up to 64 entries; a snapshot reporting more than 64
+fails closed. Entries are visibly marked when they are the active and/or
+requested model, and requested/active state keeps `none (no explicit preference)`,
+`pending`, `active`, `unknown (not attached)`, `provider observed`, and
+`locally executed` semantics; active state is never inferred from requested
+preference or configured/recipe defaults. Successful bare `/model` and
+`/model <model-id>` responses use structured command responses (including
+idempotent terminal replay), while authorization denial, usage errors, and all
+non-success results remain bounded plain-text fail-closed responses. Bare
+`/model` is read-only: it does not mutate durable metadata, journal/FIFO state,
+history, or provider model state, and never resets the session. An unsupported
+change leaves the current model and context intact; it never performs an
+implicit reset.
 Use `/provider` to read the committed provider without constructing a runtime, or `/provider <provider-id>` to switch providers through the session FIFO (first attempting capability-gated context fast-forward, and falling back to a fresh archive epoch with explicit context-reset reporting only when fast-forward is definitively unsupported).
+Use `/status` to read durable status metadata without opening or restoring a
+runtime or querying the model-control snapshot.
 On a provider-cold lifetime, `/model` opens the exact retained provider runtime
-and uses its normal model controller. This lets the command validate and apply a
-supported alternate before any ordinary message while preserving the same
-session identity and history.
+lazily for both listing and model change, preserving the same session identity
+and history.
 Command availability varies by chat provider; see the
 [command guide](docs/commands.md).
 

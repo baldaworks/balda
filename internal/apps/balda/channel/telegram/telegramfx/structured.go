@@ -8,6 +8,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/permissionfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/progressfmt"
@@ -44,6 +45,7 @@ func (telegramProgressRenderer) RenderStructured(_ context.Context, env delivery
 }
 
 type telegramLocatorRenderer struct{}
+type telegramModelRenderer struct{}
 
 type telegramStatusRenderer struct{}
 type telegramLegacyStatusRenderer struct{}
@@ -53,6 +55,22 @@ func (telegramLocatorRenderer) RenderStructured(_ context.Context, env deliveryf
 		Text:           presentation.RenderLocator(env.Body),
 		DeliveryFormat: deliveryfmt.DeliveryFormatRichMarkdown,
 	}, nil
+}
+
+func (telegramModelRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[modelfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
+	if env.Descriptor.Type != modelfmt.ResponseDescriptor.Type {
+		return deliveryfmt.StructuredPresentation{}, deliveryfmt.ErrStructuredEnvelopeMismatch
+	}
+	text, err := presentation.RenderModel(env.Body)
+	if err != nil {
+		return deliveryfmt.StructuredPresentation{}, err
+	}
+	return deliveryfmt.StructuredPresentation{Text: text, DeliveryFormat: deliveryfmt.DeliveryFormatRichMarkdown}, nil
+}
+
+// NewModelStructuredRegistrar registers Telegram model response presentation.
+func NewModelStructuredRegistrar() deliveryfx.StructuredRegistryRegistrar {
+	return deliveryfx.NewStructuredRegistrar(deliveryfmt.TransportTelegram, modelfmt.ResponseDescriptor, telegramModelRenderer{})
 }
 
 func (telegramStatusRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[statusfmt.Response]) (deliveryfmt.StructuredPresentation, error) {

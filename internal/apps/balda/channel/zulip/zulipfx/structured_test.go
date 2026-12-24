@@ -2,6 +2,7 @@ package zulipfx
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/statusfmt"
 	"go.uber.org/fx"
 )
@@ -29,6 +31,55 @@ func TestLocatorStructuredRegistrar(t *testing.T) {
 	}
 	if presentation.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown {
 		t.Fatalf("DeliveryFormat = %q", presentation.DeliveryFormat)
+	}
+}
+
+func TestModelStructuredRegistrar(t *testing.T) {
+	t.Parallel()
+
+	registry := deliveryfmt.NewStructuredRegistry()
+	if err := NewModelStructuredRegistrar()(registry); err != nil {
+		t.Fatalf("register model renderer: %v", err)
+	}
+	got, err := deliveryfmt.RenderStructured(context.Background(), registry, deliveryfmt.TransportZulip, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor,
+		Body: modelfmt.Response{
+			HasRequestedModel: true, RequestedModel: "model-b",
+			ActiveModel: "model-a", ActiveModelKind: modelfmt.ActiveModelKindProviderObserved,
+			AvailableModels: []modelfmt.AvailableModel{
+				{ID: "model-a", Label: "Model A", Active: true},
+				{ID: "model-b", Label: "Model B", Requested: true},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("RenderStructured() error = %v", err)
+	}
+	if got.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown ||
+		!strings.Contains(got.Text, "model-a") || !strings.Contains(got.Text, "Model B") ||
+		!strings.Contains(got.Text, "[active]") || !strings.Contains(got.Text, "[requested]") {
+		t.Fatalf("presentation = %+v", got)
+	}
+	change, err := deliveryfmt.RenderStructured(context.Background(), registry, deliveryfmt.TransportZulip, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor,
+		Body: modelfmt.Response{Change: &modelfmt.ChangeResult{
+			Outcome: modelfmt.OutcomeChangedReplacement, EffectiveModel: "model-next", ContextPreserved: true,
+		}},
+	})
+	if err != nil || change.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown ||
+		!strings.Contains(change.Text, "changed replacement") || !strings.Contains(change.Text, "session and context preserved") {
+		t.Fatalf("change presentation = %+v, %v", change, err)
+	}
+	if _, err := deliveryfmt.RenderStructured(context.Background(), registry, deliveryfmt.TransportZulip, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor,
+		Body:       modelfmt.Response{AvailableModels: make([]modelfmt.AvailableModel, modelfmt.MaxAvailableModels+1)},
+	}); err == nil {
+		t.Fatal("invalid model body rendered without error")
+	}
+	if _, err := deliveryfmt.RenderStructured(context.Background(), deliveryfmt.NewStructuredRegistry(), deliveryfmt.TransportZulip, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor,
+	}); !errors.Is(err, deliveryfmt.ErrStructuredRendererNotFound) {
+		t.Fatalf("missing renderer error = %v", err)
 	}
 }
 

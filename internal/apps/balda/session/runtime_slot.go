@@ -407,6 +407,21 @@ func (s *RuntimeSlot) modelObservation() (ModelObservation, bool) {
 	return s.observation, true
 }
 
+// snapshotModelObservation derives authoritative active-model evidence from one
+// snapshot without touching runtime-slot bookkeeping.
+func snapshotModelObservation(snapshot agentproduct.SessionControlSnapshot) (ModelObservation, bool) {
+	model := strings.TrimSpace(snapshot.CurrentModel)
+	revision := strings.TrimSpace(snapshot.ControlRevision)
+	if snapshot.Status != agentproduct.ControlReady || model == "" {
+		return ModelObservation{}, false
+	}
+	kind := ModelObservationLocallyExecuted
+	if revision != "" {
+		kind = ModelObservationProviderObserved
+	}
+	return ModelObservation{ControlRevision: revision, Model: model, Kind: kind}, true
+}
+
 func (s *RuntimeSlot) refreshModelObservation(ctx context.Context) {
 	if s == nil || s.value.runtime.ModelController == nil || ctx == nil {
 		if s != nil {
@@ -415,24 +430,18 @@ func (s *RuntimeSlot) refreshModelObservation(ctx context.Context) {
 		return
 	}
 	snapshot := s.value.runtime.ModelController.InspectSessionControl(ctx, runtimeIdentity(s.value))
-	model := strings.TrimSpace(snapshot.CurrentModel)
-	revision := strings.TrimSpace(snapshot.ControlRevision)
-	if snapshot.Status != agentproduct.ControlReady || model == "" {
+	observation, ok := snapshotModelObservation(snapshot)
+	if !ok {
 		s.clearModelObservation()
 		return
-	}
-	kind := ModelObservationLocallyExecuted
-	if revision != "" {
-		kind = ModelObservationProviderObserved
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.retired {
 		return
 	}
-	s.observation = ModelObservation{
-		Generation: s.value.generation, ControlRevision: revision, Model: model, Kind: kind,
-	}
+	observation.Generation = s.value.generation
+	s.observation = observation
 	s.hasObservation = true
 }
 

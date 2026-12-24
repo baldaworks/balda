@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 )
 
@@ -37,17 +38,62 @@ type modelChanger interface {
 	ChangeModel(ctx context.Context, request baldasession.ModelChangeRequest) (baldasession.ModelChangeResult, error)
 }
 
+type modelInspector interface {
+	InspectModel(ctx context.Context, sessionID string) (baldasession.ModelInspection, error)
+}
+
 type Service struct {
-	queue   appports.TurnQueue
-	changer modelChanger
+	queue     appports.TurnQueue
+	changer   modelChanger
+	inspector modelInspector
 }
 
 func New(queue appports.TurnQueue, changer *baldasession.Manager) *Service {
-	return newService(queue, changer)
+	if changer == nil {
+		return newService(queue, nil, nil)
+	}
+	return newService(queue, changer, changer)
 }
 
-func newService(queue appports.TurnQueue, changer modelChanger) *Service {
-	return &Service{queue: queue, changer: changer}
+func newService(queue appports.TurnQueue, changer modelChanger, inspector modelInspector) *Service {
+	return &Service{queue: queue, changer: changer, inspector: inspector}
+}
+
+// Inspect maps one read-only exact-session model inspection to the validated
+// transport-neutral /model response contract.
+func (s *Service) Inspect(ctx context.Context, sessionID string) (modelfmt.Response, error) {
+	sessionID = strings.TrimSpace(sessionID)
+	if s == nil || s.inspector == nil || sessionID == "" || len(sessionID) > 256 {
+		return modelfmt.Response{}, ErrUnavailable
+	}
+	inspection, err := s.inspector.InspectModel(ctx, sessionID)
+	if err != nil {
+		if errors.Is(err, baldasession.ErrRuntimeRecoveryRequired) {
+			return modelfmt.Response{}, baldasession.ErrRuntimeRecoveryRequired
+		}
+		return modelfmt.Response{}, ErrUnavailable
+	}
+	response := modelfmt.Response{
+		ActiveModel:     strings.TrimSpace(inspection.ActiveModel),
+		ActiveModelKind: strings.TrimSpace(string(inspection.ActiveModelKind)),
+	}
+	if inspection.RequestedModel != nil {
+		if requested := strings.TrimSpace(*inspection.RequestedModel); requested != "" {
+			response.RequestedModel = requested
+			response.HasRequestedModel = true
+		}
+	}
+	for _, model := range inspection.Models {
+		id := strings.TrimSpace(model.ID)
+		available := modelfmt.AvailableModel{ID: id, Label: strings.TrimSpace(model.Label)}
+		available.Active = id != "" && id == response.ActiveModel
+		available.Requested = id != "" && response.HasRequestedModel && id == response.RequestedModel
+		response.AvailableModels = append(response.AvailableModels, available)
+	}
+	if err := modelfmt.Validate(response); err != nil {
+		return modelfmt.Response{}, ErrUnavailable
+	}
+	return response, nil
 }
 
 // Submit queues one model operation behind any active turn. SessionTurn is

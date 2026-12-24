@@ -156,6 +156,18 @@ from a generation-valid active observation; absent attachment evidence remains
 unknown. Telegram, Slack Agent, Zulip, and Mattermost own the final markup and
 escaping. v1 and v2 renderer registrations remain for compatibility.
 
+Successful `/model` and `/model <model-id>` responses follow the same structured
+path under the `balda.model.response.v1` contract. Bare `/model` reads the
+exact-session provider-neutral model-control snapshot read-only (lazily opening
+the exact retained runtime on a cold session and reusing the existing runtime
+when warm), maps available models in snapshot order with exact trimmed
+active/requested markers, and bounds the listing to 64 entries. Successful
+`/model <model-id>` results carry the live or replacement change outcome,
+effective model, and replacement context-preserved note. Telegram, Slack Agent,
+Mattermost, and Zulip own renderer markup, escaping, and deterministic output
+bounds; missing or failing renderers fail closed with no plain-text success
+fallback, while authorization, usage, and non-success responses stay plain.
+
 Successful `/reset` and `/new` responses also use the session activation
 contract. Fresh-lifetime publication returns the immutable public runtime
 receipt, and the command handler resolves the channel renderer without reading

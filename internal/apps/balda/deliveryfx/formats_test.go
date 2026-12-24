@@ -2,6 +2,7 @@ package deliveryfx
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/permissionfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/progressfmt"
@@ -531,3 +533,78 @@ func TestStructuredRegistryRendersGoalKeeperAcrossTransports(t *testing.T) {
 	}
 }
 
+type testModelRenderer struct {
+	format deliveryfmt.DeliveryFormat
+	err    error
+}
+
+func (r testModelRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[modelfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
+	if r.err != nil {
+		return deliveryfmt.StructuredPresentation{}, r.err
+	}
+	if err := modelfmt.Validate(env.Body); err != nil {
+		return deliveryfmt.StructuredPresentation{}, err
+	}
+	return deliveryfmt.StructuredPresentation{Text: "model-response", DeliveryFormat: r.format}, nil
+}
+
+func TestStructuredMessageRegistryCoversModelDescriptorAndFailsClosed(t *testing.T) {
+	t.Parallel()
+
+	transports := []struct {
+		name   string
+		format deliveryfmt.DeliveryFormat
+	}{
+		{name: deliveryfmt.TransportTelegram, format: deliveryfmt.DeliveryFormatRichMarkdown},
+		{name: deliveryfmt.TransportSlackAgent, format: deliveryfmt.DeliveryFormatMrkdwn},
+		{name: deliveryfmt.TransportMattermost, format: deliveryfmt.DeliveryFormatMarkdown},
+		{name: deliveryfmt.TransportZulip, format: deliveryfmt.DeliveryFormatMarkdown},
+	}
+	registrars := make([]StructuredRegistryRegistrar, 0, len(transports))
+	requirements := make([]StructuredRegistryRequirement, 0, len(transports))
+	for _, transport := range transports {
+		registrars = append(registrars, NewStructuredRegistrar(
+			transport.name, modelfmt.ResponseDescriptor, testModelRenderer{format: transport.format},
+		))
+		requirements = append(requirements, StructuredRegistryRequirement{
+			Transport: transport.name, MessageType: modelfmt.ResponseDescriptor.Type,
+		})
+	}
+	registry, err := newStructuredMessageRegistry(structuredRegistryParams{
+		Registrars: registrars, Requirements: requirements,
+	})
+	if err != nil {
+		t.Fatalf("newStructuredMessageRegistry() error = %v", err)
+	}
+	for _, transport := range transports {
+		got, renderErr := deliveryfmt.RenderStructured(context.Background(), registry, transport.name, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+			Descriptor: modelfmt.ResponseDescriptor,
+			Body:       modelfmt.Response{AvailableModels: []modelfmt.AvailableModel{{ID: "model-a"}}},
+		})
+		if renderErr != nil || got.Text != "model-response" || got.DeliveryFormat != transport.format {
+			t.Fatalf("%s RenderStructured() = %+v, %v", transport.name, got, renderErr)
+		}
+		if _, missingErr := deliveryfmt.RenderStructured(context.Background(), deliveryfmt.NewStructuredRegistry(), transport.name, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+			Descriptor: modelfmt.ResponseDescriptor,
+		}); !errors.Is(missingErr, deliveryfmt.ErrStructuredRendererNotFound) {
+			t.Fatalf("%s missing renderer error = %v", transport.name, missingErr)
+		}
+	}
+	if _, err := newStructuredMessageRegistry(structuredRegistryParams{Requirements: requirements}); !errors.Is(err, deliveryfmt.ErrStructuredRendererNotFound) {
+		t.Fatalf("missing model registrar composition error = %v", err)
+	}
+	failing, err := newStructuredMessageRegistry(structuredRegistryParams{
+		Registrars: []StructuredRegistryRegistrar{
+			NewStructuredRegistrar(deliveryfmt.TransportTelegram, modelfmt.ResponseDescriptor, testModelRenderer{err: errors.New("render failed")}),
+		},
+		Requirements: []StructuredRegistryRequirement{{Transport: deliveryfmt.TransportTelegram, MessageType: modelfmt.ResponseDescriptor.Type}},
+	})
+	if err != nil {
+		t.Fatalf("failing registrar composition error = %v", err)
+	}
+	if _, err := deliveryfmt.RenderStructured(context.Background(), failing, deliveryfmt.TransportTelegram, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor,
+	}); err == nil {
+		t.Fatal("failing model renderer did not propagate error")
+	}
+}

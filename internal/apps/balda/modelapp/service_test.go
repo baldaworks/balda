@@ -60,7 +60,7 @@ func TestSubmitUsesExistingSessionFIFOWithoutSteeringPayload(t *testing.T) {
 		gotRequest = request
 		appendOrder("model")
 		return baldasession.ModelChangeResult{Status: baldasession.ModelChangeChangedLive, Generation: 2}, nil
-	}))
+	}), nil)
 	completion, position, err := service.Submit(t.Context(), Request{OperationID: "operation", SessionID: "session", Model: "model-2"})
 	if err != nil || position != 1 {
 		t.Fatalf("Submit() position=%d err=%v", position, err)
@@ -105,7 +105,7 @@ func TestSubmitQueueRejectionHasNoDownstreamCall(t *testing.T) {
 	service := newService(queue, modelChangerFunc(func(context.Context, baldasession.ModelChangeRequest) (baldasession.ModelChangeResult, error) {
 		calls++
 		return baldasession.ModelChangeResult{}, nil
-	}))
+	}), nil)
 
 	completion, position, err := service.Submit(t.Context(), Request{OperationID: "operation", SessionID: "session", Model: "model-2"})
 	if !errors.Is(err, ErrUnavailable) || completion != nil || position != 0 {
@@ -166,7 +166,7 @@ func TestSubmitQueueFullHasZeroDownstreamWork(t *testing.T) {
 	service := newService(dispatcher, modelChangerFunc(func(context.Context, baldasession.ModelChangeRequest) (baldasession.ModelChangeResult, error) {
 		calls.Add(1)
 		return baldasession.ModelChangeResult{}, nil
-	}))
+	}), nil)
 	accepted := make([]<-chan Completion, 0, 20)
 	for index := range 20 {
 		completion, _, err := service.Submit(t.Context(), Request{
@@ -210,7 +210,7 @@ func TestSubmitCanceledWhileQueuedHasZeroDownstreamWork(t *testing.T) {
 	service := newService(dispatcher, modelChangerFunc(func(context.Context, baldasession.ModelChangeRequest) (baldasession.ModelChangeResult, error) {
 		calls.Add(1)
 		return baldasession.ModelChangeResult{}, nil
-	}))
+	}), nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	completion, _, err := service.Submit(ctx, Request{OperationID: "operation", SessionID: "session", Model: "model-2"})
 	if err != nil {
@@ -244,7 +244,7 @@ func TestSubmitDoesNotBlockOtherSessions(t *testing.T) {
 	service := newService(dispatcher, modelChangerFunc(func(_ context.Context, request baldasession.ModelChangeRequest) (baldasession.ModelChangeResult, error) {
 		called <- request.SessionID
 		return baldasession.ModelChangeResult{Status: baldasession.ModelChangeChangedLive}, nil
-	}))
+	}), nil)
 	blocked, _, err := service.Submit(t.Context(), Request{OperationID: "operation-a", SessionID: "session-a", Model: "model-2"})
 	if err != nil {
 		t.Fatal(err)

@@ -13,8 +13,8 @@ import (
 	commandhelp "github.com/baldaworks/balda/internal/apps/balda/actors/command/help"
 	commandlocator "github.com/baldaworks/balda/internal/apps/balda/actors/command/locator"
 	commandmodel "github.com/baldaworks/balda/internal/apps/balda/actors/command/model"
-	commandprovider "github.com/baldaworks/balda/internal/apps/balda/actors/command/provider"
 	commandplugin "github.com/baldaworks/balda/internal/apps/balda/actors/command/plugin"
+	commandprovider "github.com/baldaworks/balda/internal/apps/balda/actors/command/provider"
 	commandreset "github.com/baldaworks/balda/internal/apps/balda/actors/command/reset"
 	commandskill "github.com/baldaworks/balda/internal/apps/balda/actors/command/skill"
 	commandstart "github.com/baldaworks/balda/internal/apps/balda/actors/command/start"
@@ -32,8 +32,8 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/lifetimeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
-	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
+	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalog"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionapp"
@@ -76,13 +76,13 @@ type statusParams struct {
 
 type modelParams struct {
 	fx.In
-	Sessions   *session.Manager
 	Models     *modelapp.Service
+	Registry   deliveryfmt.StructuredMessageRegistry
 	Dispatcher actortransport.Dispatcher
 }
 
 func newModelHandler(p modelParams) *commandmodel.Handler {
-	return commandmodel.New(p.Sessions, p.Models, p.Dispatcher)
+	return commandmodel.New(p.Models, p.Models, p.Registry, p.Dispatcher)
 }
 
 type providerParams struct {

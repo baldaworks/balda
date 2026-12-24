@@ -12,7 +12,9 @@ import (
 
 	commandactor "github.com/baldaworks/balda/internal/apps/balda/actors/command"
 	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -22,8 +24,6 @@ const (
 	commandName             = "model"
 	operationIDPrefix       = "model-command:v1:"
 	detachedDeliveryTimeout = 5 * time.Second
-	sessionRecoveryRequired = "recovery_required"
-	sessionRecoveryReady    = "ready"
 	msgDenied               = "Only the bot owner or collaborators can use this command."
 	msgUnavailable          = "Model control is currently unavailable. The current model was not changed."
 	msgRecoveryRequired     = "This session requires recovery before its model can be changed."
@@ -34,9 +34,10 @@ const (
 	msgConflict             = "The model change conflicts with another request. The current model was not changed."
 )
 
-// SessionReader reads committed session metadata without restoring a runtime.
-type SessionReader interface {
-	GetSessionInfo(ctx context.Context, sessionID string) (session.TopicSessionInfo, error)
+// ModelInspector reads exact-session model state and available models without
+// mutating durable metadata or provider model state.
+type ModelInspector interface {
+	Inspect(ctx context.Context, sessionID string) (modelfmt.Response, error)
 }
 
 // ModelSubmitter queues a model change through the session turn admission path.
@@ -46,16 +47,22 @@ type ModelSubmitter interface {
 
 // Handler handles the /model command.
 type Handler struct {
-	sessions        SessionReader
+	inspector       ModelInspector
 	models          ModelSubmitter
+	registry        deliveryfmt.StructuredMessageRegistry
 	dispatcher      actortransport.Dispatcher
 	deliveryTimeout time.Duration
 }
 
 // New creates a model command handler.
-func New(sessions SessionReader, models ModelSubmitter, dispatcher actortransport.Dispatcher) *Handler {
+func New(
+	inspector ModelInspector,
+	models ModelSubmitter,
+	registry deliveryfmt.StructuredMessageRegistry,
+	dispatcher actortransport.Dispatcher,
+) *Handler {
 	return &Handler{
-		sessions: sessions, models: models, dispatcher: dispatcher,
+		inspector: inspector, models: models, registry: registry, dispatcher: dispatcher,
 		deliveryTimeout: detachedDeliveryTimeout,
 	}
 }
@@ -81,49 +88,17 @@ func (h *Handler) Handle(ctx context.Context, env actorlayer.Envelope, payload c
 }
 
 func (h *Handler) read(ctx context.Context, envelopeID string, payload commandcmd.Payload) error {
-	if h.sessions == nil {
+	if h.inspector == nil {
 		return h.respond(ctx, envelopeID, payload, msgUnavailable, "model-unavailable")
 	}
-	info, err := h.sessions.GetSessionInfo(ctx, payload.Locator.SessionID)
+	response, err := h.inspector.Inspect(ctx, payload.Locator.SessionID)
 	if errors.Is(err, session.ErrRuntimeRecoveryRequired) {
 		return h.respond(ctx, envelopeID, payload, msgRecoveryRequired, "model-recovery-required")
 	}
 	if err != nil {
 		return h.respond(ctx, envelopeID, payload, msgUnavailable, "model-unavailable")
 	}
-	if strings.EqualFold(strings.TrimSpace(info.Status), sessionRecoveryRequired) ||
-		info.Recovery != "" && !strings.EqualFold(strings.TrimSpace(info.Recovery), sessionRecoveryReady) {
-		return h.respond(ctx, envelopeID, payload, msgRecoveryRequired, "model-recovery-required")
-	}
-	return h.respond(ctx, envelopeID, payload, modelStateMessage(info), "model-current")
-}
-
-func modelStateMessage(info session.TopicSessionInfo) string {
-	requested := "none (no explicit preference)"
-	if info.RequestedModel != nil {
-		if value := strings.TrimSpace(*info.RequestedModel); value != "" {
-			state := "pending"
-			if value == strings.TrimSpace(info.ActiveModel) && isAuthoritativeObservation(info.ActiveModelKind) {
-				state = "active"
-			}
-			requested = value + " (" + state + ")"
-		}
-	}
-
-	active := "unknown (not attached)"
-	if value := strings.TrimSpace(info.ActiveModel); value != "" {
-		switch info.ActiveModelKind {
-		case session.ModelObservationProviderObserved:
-			active = value + " (provider observed)"
-		case session.ModelObservationLocallyExecuted:
-			active = value + " (locally executed)"
-		}
-	}
-	return "Requested: " + requested + ".\nActive: " + active + "."
-}
-
-func isAuthoritativeObservation(kind session.ModelObservationKind) bool {
-	return kind == session.ModelObservationProviderObserved || kind == session.ModelObservationLocallyExecuted
+	return h.respondStructured(ctx, envelopeID, payload, response, "model-current")
 }
 
 func (h *Handler) change(ctx context.Context, envelopeID string, payload commandcmd.Payload, target string) error {
@@ -155,20 +130,36 @@ func (h *Handler) change(ctx context.Context, envelopeID string, payload command
 	if completed.Err != nil {
 		return h.respond(ctx, envelopeID, payload, msgUnavailable, "model-unavailable")
 	}
+	if response, suffix, ok := structuredChangeResponse(completed.Result); ok {
+		return h.respondStructured(ctx, envelopeID, payload, response, suffix)
+	}
 	text, suffix := resultMessage(completed.Result)
 	return h.respond(ctx, envelopeID, payload, text, suffix)
 }
 
-func resultMessage(result session.ModelChangeResult) (string, string) {
+func structuredChangeResponse(result session.ModelChangeResult) (modelfmt.Response, string, bool) {
+	effectiveModel := strings.TrimSpace(result.EffectiveModel)
+	if effectiveModel == "" {
+		return modelfmt.Response{}, "", false
+	}
+	var outcome, suffix string
 	switch result.Status {
 	case session.ModelChangeChangedLive:
-		if model := strings.TrimSpace(result.EffectiveModel); model != "" {
-			return "Model changed live to " + model + ".", "model-changed-live"
-		}
+		outcome, suffix = modelfmt.OutcomeChangedLive, "model-changed-live"
 	case session.ModelChangeChangedReplacement:
-		if model := strings.TrimSpace(result.EffectiveModel); model != "" {
-			return "Model changed to " + model + " while preserving this session and its context.", "model-changed-replacement"
-		}
+		outcome, suffix = modelfmt.OutcomeChangedReplacement, "model-changed-replacement"
+	default:
+		return modelfmt.Response{}, "", false
+	}
+	return modelfmt.Response{Change: &modelfmt.ChangeResult{
+		Outcome: outcome, EffectiveModel: effectiveModel, ContextPreserved: true,
+	}}, suffix, true
+}
+
+func resultMessage(result session.ModelChangeResult) (string, string) {
+	switch result.Status {
+	case session.ModelChangeChangedLive, session.ModelChangeChangedReplacement:
+		return msgUnavailable, "model-unavailable"
 	case session.ModelChangeUnsupported:
 		return msgUnsupported, "model-unsupported"
 	case session.ModelChangeIncompatible:
@@ -188,20 +179,55 @@ func resultMessage(result session.ModelChangeResult) (string, string) {
 }
 
 func (h *Handler) respond(ctx context.Context, operationID string, payload commandcmd.Payload, text, suffix string) error {
-	deliveryCtx := ctx
-	cancel := func() {}
-	if ctx.Err() != nil {
-		timeout := h.deliveryTimeout
-		if timeout <= 0 {
-			timeout = detachedDeliveryTimeout
-		}
-		deliveryCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), timeout)
-	}
+	deliveryCtx, cancel := h.responseContext(ctx)
 	defer cancel()
 	if err := commandactor.SendPlain(deliveryCtx, h.dispatcher, operationID, payload.Locator, text, suffix); err != nil {
 		return actorlayer.TransientError(fmt.Errorf("send model command response: %w", err))
 	}
 	return nil
+}
+
+func (h *Handler) respondStructured(
+	ctx context.Context,
+	operationID string,
+	payload commandcmd.Payload,
+	response modelfmt.Response,
+	suffix string,
+) error {
+	if err := modelfmt.Validate(response); err != nil {
+		return actorlayer.TransientError(fmt.Errorf("validate model command response: %w", err))
+	}
+	if h.registry == nil {
+		return actorlayer.TransientError(errors.New("structured message registry is required"))
+	}
+	envelope := deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+		Descriptor: modelfmt.ResponseDescriptor, Body: response,
+	}
+	transport := strings.ToLower(strings.TrimSpace(payload.Locator.ChannelType))
+	presentation, err := h.registry.RenderStructured(ctx, transport, modelfmt.ResponseDescriptor.Type, envelope)
+	if err != nil {
+		return actorlayer.TransientError(fmt.Errorf("render model command response: %w", err))
+	}
+	if strings.TrimSpace(presentation.Text) == "" {
+		return actorlayer.TransientError(errors.New("render model command response: empty presentation"))
+	}
+	deliveryCtx, cancel := h.responseContext(ctx)
+	defer cancel()
+	if err := commandactor.SendStructured(deliveryCtx, h.dispatcher, operationID, payload.Locator, presentation, suffix); err != nil {
+		return actorlayer.TransientError(fmt.Errorf("send model command response: %w", err))
+	}
+	return nil
+}
+
+func (h *Handler) responseContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if ctx.Err() != nil {
+		timeout := h.deliveryTimeout
+		if timeout <= 0 {
+			timeout = detachedDeliveryTimeout
+		}
+		return context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	}
+	return ctx, func() {}
 }
 
 func awaitCompletion(ctx context.Context, completion <-chan modelapp.Completion) (modelapp.Completion, bool) {

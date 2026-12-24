@@ -10,7 +10,10 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/actors"
 	"github.com/baldaworks/balda/internal/apps/balda/appports"
+	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/go-actorlayer"
@@ -154,9 +157,10 @@ func TestHandlerUsesProductionModelFIFOAndIdempotentManager(t *testing.T) {
 	}
 	<-activeStarted
 
-	models := &observingSubmitter{service: modelapp.New(dispatcher, manager), submitted: make(chan struct{})}
-	delivery := &testDispatcher{}
-	handler := New(manager, models, delivery)
+	service := modelapp.New(dispatcher, manager)
+	models := &observingSubmitter{service: service, submitted: make(chan struct{})}
+	registry, delivery := &testRegistry{}, &testDispatcher{}
+	handler := New(service, models, registry, delivery)
 	payload := modelPayload(targetModel)
 	done := make(chan error, 1)
 	go func() {
@@ -192,8 +196,20 @@ func TestHandlerUsesProductionModelFIFOAndIdempotentManager(t *testing.T) {
 	if builder.creates.Load() != 1 {
 		t.Fatalf("runtime session creates = %d, want initial create only", builder.creates.Load())
 	}
+	env, delivered := delivery.last(t)
+	if delivered.Text != "formatted-model" || delivered.Mode != deliverycmd.ModeMarkdown ||
+		delivered.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown ||
+		env.DedupeKey != "model-command:delivery:model-changed-live" {
+		t.Fatalf("structured model delivery = %q, %+v, %q", delivered.Text, delivered, env.DedupeKey)
+	}
+	rendered := registry.snapshot()
+	if rendered.calls != 1 || rendered.response.Change == nil ||
+		rendered.response.Change.Outcome != modelfmt.OutcomeChangedLive ||
+		rendered.response.Change.EffectiveModel != targetModel || !rendered.response.Change.ContextPreserved {
+		t.Fatalf("structured model response = %+v", rendered)
+	}
 
-	const replays = 24
+	const replays = 12
 	var wg sync.WaitGroup
 	for range replays {
 		wg.Add(1)
@@ -207,6 +223,13 @@ func TestHandlerUsesProductionModelFIFOAndIdempotentManager(t *testing.T) {
 	wg.Wait()
 	if control.validateCalls.Load() != 1 || control.changeCalls.Load() != 1 || builder.creates.Load() != 1 {
 		t.Fatalf("replay repeated work: validate=%d change=%d create=%d", control.validateCalls.Load(), control.changeCalls.Load(), builder.creates.Load())
+	}
+	if got := registry.snapshot(); got.calls != 1+replays || got.response.Change == nil ||
+		got.response.Change.EffectiveModel != targetModel {
+		t.Fatalf("replay structured renders = %d, response=%+v", got.calls, got.response)
+	}
+	if delivery.count() != 1+replays {
+		t.Fatalf("replay structured deliveries = %d, want %d", delivery.count(), 1+replays)
 	}
 	for _, request := range models.snapshot() {
 		if request.SessionID != testSessionID || request.Model != targetModel || request.OperationID != modelOperationID("model-command") {

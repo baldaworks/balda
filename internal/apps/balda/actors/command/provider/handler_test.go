@@ -111,7 +111,8 @@ func TestHandlerReadBareProvider(t *testing.T) {
 	reader := &testSessionReader{info: session.TopicSessionInfo{
 		ProviderID: "provider-a", Model: "model-a", Outcome: "context_preserved", Recovery: sessionRecoveryReady,
 	}}
-	h := New(reader, &testSubmitter{}, disp)
+	submitter := &testSubmitter{}
+	h := New(reader, submitter, disp)
 
 	if err := h.Handle(t.Context(), actorlayer.Envelope{ID: "env-read"}, commandcmd.Payload{
 		Name: "provider", Access: commandcmd.Access{Owner: true},
@@ -122,6 +123,9 @@ func TestHandlerReadBareProvider(t *testing.T) {
 	got := disp.lastDelivery(t).Text
 	if !strings.Contains(got, "Provider: provider-a.") || !strings.Contains(got, "Model: model-a.") || !strings.Contains(got, "context_preserved") {
 		t.Fatalf("read response = %q", got)
+	}
+	if len(submitter.requests) != 0 {
+		t.Fatalf("bare /provider submitted work: %+v", submitter.requests)
 	}
 }
 

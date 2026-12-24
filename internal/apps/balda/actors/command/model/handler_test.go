@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,7 +13,9 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -20,24 +23,85 @@ import (
 
 const testSessionID = "session-a"
 
-type testSessionReader struct {
-	mu    sync.Mutex
-	info  session.TopicSessionInfo
-	err   error
-	calls []string
+type testInspector struct {
+	mu       sync.Mutex
+	response modelfmt.Response
+	err      error
+	calls    []string
 }
 
-func (r *testSessionReader) GetSessionInfo(_ context.Context, sessionID string) (session.TopicSessionInfo, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.calls = append(r.calls, sessionID)
-	return r.info, r.err
+func (i *testInspector) Inspect(_ context.Context, sessionID string) (modelfmt.Response, error) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.calls = append(i.calls, sessionID)
+	return i.response, i.err
 }
 
-func (r *testSessionReader) callCount() int {
+func (i *testInspector) callCount() int {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return len(i.calls)
+}
+
+type testRegistry struct {
+	mu          sync.Mutex
+	transport   string
+	messageType deliveryfmt.MessageType
+	descriptor  deliveryfmt.MessageType
+	response    modelfmt.Response
+	calls       int
+	err         error
+	text        string
+	empty       bool
+}
+
+func (r *testRegistry) RenderStructured(
+	_ context.Context,
+	transport string,
+	typ deliveryfmt.MessageType,
+	env any,
+) (deliveryfmt.StructuredPresentation, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return len(r.calls)
+	r.calls++
+	r.transport = transport
+	r.messageType = typ
+	r.descriptor = ""
+	r.response = modelfmt.Response{}
+	if r.err != nil {
+		return deliveryfmt.StructuredPresentation{}, r.err
+	}
+	typed, ok := env.(deliveryfmt.StructuredEnvelope[modelfmt.Response])
+	if !ok {
+		return deliveryfmt.StructuredPresentation{}, errors.New("unexpected envelope type")
+	}
+	r.descriptor = typed.Descriptor.Type
+	r.response = typed.Body
+	text := r.text
+	if text == "" && !r.empty {
+		text = "formatted-model"
+	}
+	return deliveryfmt.StructuredPresentation{Text: text, DeliveryFormat: deliveryfmt.DeliveryFormatMarkdown}, nil
+}
+
+type testRegistrySnapshot struct {
+	transport   string
+	messageType deliveryfmt.MessageType
+	descriptor  deliveryfmt.MessageType
+	response    modelfmt.Response
+	calls       int
+	err         error
+	text        string
+	empty       bool
+}
+
+func (r *testRegistry) snapshot() testRegistrySnapshot {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return testRegistrySnapshot{
+		transport: r.transport, messageType: r.messageType, descriptor: r.descriptor,
+		response: r.response, calls: r.calls, err: r.err, text: r.text, empty: r.empty,
+	}
 }
 
 type testSubmitter struct {
@@ -106,6 +170,12 @@ func (d *testDispatcher) Dispatch(ctx context.Context, env actorlayer.Envelope) 
 	return &actortransport.DispatchReceipt{}, nil
 }
 
+func (d *testDispatcher) count() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return len(d.envelopes)
+}
+
 func (d *testDispatcher) last(t *testing.T) (actorlayer.Envelope, deliverycmd.Payload) {
 	t.Helper()
 	d.mu.Lock()
@@ -131,6 +201,19 @@ func (d *testDispatcher) lastContext(t *testing.T) context.Context {
 	return d.contexts[len(d.contexts)-1]
 }
 
+func sampleReadResponse() modelfmt.Response {
+	return modelfmt.Response{
+		HasRequestedModel: true,
+		RequestedModel:    "model-requested",
+		ActiveModel:       "model-requested",
+		ActiveModelKind:   modelfmt.ActiveModelKindProviderObserved,
+		AvailableModels: []modelfmt.AvailableModel{
+			{ID: "model-requested", Label: "Model Requested", Active: true, Requested: true},
+			{ID: "model-other", Label: "Model Other"},
+		},
+	}
+}
+
 func TestHandleAuthorizesBeforeProtectedWork(t *testing.T) {
 	for _, test := range []struct {
 		name   string
@@ -144,20 +227,26 @@ func TestHandleAuthorizesBeforeProtectedWork(t *testing.T) {
 		{name: "workspace member", access: commandcmd.Access{WorkspaceMember: true}, want: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			sessions := &testSessionReader{info: session.TopicSessionInfo{Model: "model-current", Recovery: sessionRecoveryReady}}
+			inspector := &testInspector{response: sampleReadResponse()}
 			models := &testSubmitter{}
+			registry := &testRegistry{}
 			dispatcher := &testDispatcher{}
 			payload := modelPayload("")
 			payload.Access = test.access
-			if err := New(sessions, models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, payload); err != nil {
+			if err := New(inspector, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, payload); err != nil {
 				t.Fatal(err)
 			}
-			if got := sessions.callCount(); (got == 1) != test.want {
-				t.Fatalf("session calls = %d, authorized=%t", got, test.want)
+			if got := inspector.callCount(); (got == 1) != test.want {
+				t.Fatalf("inspect calls = %d, authorized=%t", got, test.want)
 			}
 			_, delivered := dispatcher.last(t)
-			if !test.want && delivered.Text != msgDenied {
-				t.Fatalf("denied text = %q", delivered.Text)
+			if !test.want {
+				if delivered.Text != msgDenied || registry.snapshot().calls != 0 {
+					t.Fatalf("denied delivery = %q registry calls=%d", delivered.Text, registry.snapshot().calls)
+				}
+			} else if delivered.Text != "formatted-model" || delivered.Mode != deliverycmd.ModeMarkdown ||
+				delivered.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown {
+				t.Fatalf("structured read delivery = %+v", delivered)
 			}
 			if len(models.snapshot()) != 0 {
 				t.Fatal("bare command submitted a model operation")
@@ -169,11 +258,11 @@ func TestHandleAuthorizesBeforeProtectedWork(t *testing.T) {
 func TestHandleRejectsMalformedTargetWithoutProtectedWork(t *testing.T) {
 	for _, args := range []string{"model-a model-b", "model=model-a", "provider=model-a", "--model"} {
 		t.Run(args, func(t *testing.T) {
-			sessions, models, dispatcher := &testSessionReader{}, &testSubmitter{}, &testDispatcher{}
-			if err := New(sessions, models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload(args)); err != nil {
+			inspector, models, registry, dispatcher := &testInspector{}, &testSubmitter{}, &testRegistry{}, &testDispatcher{}
+			if err := New(inspector, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload(args)); err != nil {
 				t.Fatal(err)
 			}
-			if sessions.callCount() != 0 || len(models.snapshot()) != 0 {
+			if inspector.callCount() != 0 || len(models.snapshot()) != 0 || registry.snapshot().calls != 0 {
 				t.Fatal("malformed command reached protected work")
 			}
 			env, delivered := dispatcher.last(t)
@@ -185,13 +274,13 @@ func TestHandleRejectsMalformedTargetWithoutProtectedWork(t *testing.T) {
 }
 
 func TestHandleDeniedTargetPerformsNoProtectedWork(t *testing.T) {
-	sessions, models, dispatcher := &testSessionReader{}, &testSubmitter{}, &testDispatcher{}
+	inspector, models, registry, dispatcher := &testInspector{}, &testSubmitter{}, &testRegistry{}, &testDispatcher{}
 	payload := modelPayload("target-secret")
 	payload.Access = commandcmd.Access{}
-	if err := New(sessions, models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-denied"}, payload); err != nil {
+	if err := New(inspector, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-denied"}, payload); err != nil {
 		t.Fatal(err)
 	}
-	if sessions.callCount() != 0 || len(models.snapshot()) != 0 {
+	if inspector.callCount() != 0 || len(models.snapshot()) != 0 || registry.snapshot().calls != 0 {
 		t.Fatal("denied target reached protected work")
 	}
 	_, delivered := dispatcher.last(t)
@@ -200,37 +289,106 @@ func TestHandleDeniedTargetPerformsNoProtectedWork(t *testing.T) {
 	}
 }
 
-func TestHandleReadsOnlyCommittedModelState(t *testing.T) {
-	requested := "model-requested"
-	for _, test := range []struct {
-		name string
-		info session.TopicSessionInfo
-		err  error
-		text string
+func TestHandleReadRendersStructuredModelResponse(t *testing.T) {
+	response := sampleReadResponse()
+	inspector := &testInspector{response: response}
+	models, registry, dispatcher := &testSubmitter{}, &testRegistry{}, &testDispatcher{}
+	payload := modelPayload("  \t ")
+	payload.Locator.ChannelType = "Telegram"
+	payload.Locator.SessionID = "session-42"
+	if err := New(inspector, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-read"}, payload); err != nil {
+		t.Fatal(err)
+	}
+	if len(inspector.calls) != 1 || inspector.calls[0] != "session-42" {
+		t.Fatalf("inspector calls = %v", inspector.calls)
+	}
+	gotRegistry := registry.snapshot()
+	if gotRegistry.calls != 1 || gotRegistry.transport != "telegram" ||
+		gotRegistry.messageType != modelfmt.ResponseDescriptor.Type ||
+		gotRegistry.descriptor != modelfmt.ResponseDescriptor.Type ||
+		!reflect.DeepEqual(gotRegistry.response, response) {
+		t.Fatalf("registry call = %+v", gotRegistry)
+	}
+	env, delivered := dispatcher.last(t)
+	if delivered.Text != "formatted-model" || delivered.Mode != deliverycmd.ModeMarkdown ||
+		delivered.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown ||
+		env.DedupeKey != "op-read:delivery:model-current" {
+		t.Fatalf("structured delivery = %q, %+v, %q", delivered.Text, delivered, env.DedupeKey)
+	}
+	if len(models.snapshot()) != 0 {
+		t.Fatal("bare read submitted a model operation")
+	}
+}
+
+func TestHandleReadFailuresRemainPlainAndFailClosed(t *testing.T) {
+	tests := []struct {
+		name      string
+		inspector *testInspector
+		text      string
 	}{
-		{name: "requested active provider observed", info: session.TopicSessionInfo{RequestedModel: &requested, ActiveModel: requested, ActiveModelKind: session.ModelObservationProviderObserved, Recovery: sessionRecoveryReady}, text: "Requested: model-requested (active).\nActive: model-requested (provider observed)."},
-		{name: "requested pending before attach", info: session.TopicSessionInfo{RequestedModel: &requested, Recovery: sessionRecoveryReady}, text: "Requested: model-requested (pending).\nActive: unknown (not attached)."},
-		{name: "no explicit preference", info: session.TopicSessionInfo{Recovery: sessionRecoveryReady}, text: "Requested: none (no explicit preference).\nActive: unknown (not attached)."},
-		{name: "locally executed without explicit preference", info: session.TopicSessionInfo{ActiveModel: "model-current", ActiveModelKind: session.ModelObservationLocallyExecuted, Recovery: sessionRecoveryReady}, text: "Requested: none (no explicit preference).\nActive: model-current (locally executed)."},
-		{name: "unknown observation kind fails closed", info: session.TopicSessionInfo{ActiveModel: "secret-model", ActiveModelKind: "future", Recovery: sessionRecoveryReady}, text: "Requested: none (no explicit preference).\nActive: unknown (not attached)."},
-		{name: "matching unknown observation stays pending", info: session.TopicSessionInfo{RequestedModel: &requested, ActiveModel: requested, ActiveModelKind: "future", Recovery: sessionRecoveryReady}, text: "Requested: model-requested (pending).\nActive: unknown (not attached)."},
-		{name: "lookup failed", err: errors.New("secret database failure"), text: msgUnavailable},
-		{name: "recovery error", err: session.ErrRuntimeRecoveryRequired, text: msgRecoveryRequired},
-		{name: "recovery status", info: session.TopicSessionInfo{Status: sessionRecoveryRequired, Model: "secret-model"}, text: msgRecoveryRequired},
-		{name: "recovery marker", info: session.TopicSessionInfo{Recovery: "ambiguous", Model: "secret-model"}, text: msgRecoveryRequired},
-	} {
+		{name: "lookup failed", inspector: &testInspector{err: errors.New("secret database failure")}, text: msgUnavailable},
+		{name: "recovery error", inspector: &testInspector{err: session.ErrRuntimeRecoveryRequired}, text: msgRecoveryRequired},
+		{name: "wrapped recovery error", inspector: &testInspector{err: errors.Join(session.ErrRuntimeRecoveryRequired, errors.New("secret"))}, text: msgRecoveryRequired},
+	}
+	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			sessions := &testSessionReader{info: test.info, err: test.err}
-			models, dispatcher := &testSubmitter{}, &testDispatcher{}
-			if err := New(sessions, models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("  \t ")); err != nil {
+			models, registry, dispatcher := &testSubmitter{}, &testRegistry{}, &testDispatcher{}
+			if err := New(test.inspector, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("")); err != nil {
 				t.Fatal(err)
 			}
-			if sessions.callCount() != 1 || len(models.snapshot()) != 0 {
-				t.Fatalf("calls: read=%d submit=%d", sessions.callCount(), len(models.snapshot()))
+			if test.inspector.callCount() != 1 || registry.snapshot().calls != 0 || len(models.snapshot()) != 0 {
+				t.Fatalf("failure calls inspector=%d registry=%d submit=%d",
+					test.inspector.callCount(), registry.snapshot().calls, len(models.snapshot()))
 			}
-			_, delivered := dispatcher.last(t)
-			if delivered.Text != test.text || strings.Contains(delivered.Text, "secret") {
-				t.Fatalf("delivery text = %q, want %q", delivered.Text, test.text)
+			env, delivered := dispatcher.last(t)
+			if delivered.Text != test.text || env.DedupeKey != "op-1:delivery:model-unavailable" &&
+				env.DedupeKey != "op-1:delivery:model-recovery-required" {
+				t.Fatalf("failure delivery = %q, %q", delivered.Text, env.DedupeKey)
+			}
+			if strings.Contains(delivered.Text, "secret") {
+				t.Fatalf("failure leaked secret: %q", delivered.Text)
+			}
+		})
+	}
+
+	t.Run("nil inspector", func(t *testing.T) {
+		dispatcher := &testDispatcher{}
+		if err := New(nil, &testSubmitter{}, &testRegistry{}, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("")); err != nil {
+			t.Fatal(err)
+		}
+		_, delivered := dispatcher.last(t)
+		if delivered.Text != msgUnavailable {
+			t.Fatalf("nil inspector delivery = %q", delivered.Text)
+		}
+	})
+}
+
+func TestHandleReadStructuredFailClosedWithoutPlainFallback(t *testing.T) {
+	invalid := sampleReadResponse()
+	invalid.ActiveModel = "missing"
+	tests := []struct {
+		name      string
+		inspector *testInspector
+		registry  *testRegistry
+	}{
+		{name: "missing registry", inspector: &testInspector{response: sampleReadResponse()}, registry: nil},
+		{name: "registry error", inspector: &testInspector{response: sampleReadResponse()}, registry: &testRegistry{err: errors.New("renderer unavailable")}},
+		{name: "empty presentation", inspector: &testInspector{response: sampleReadResponse()}, registry: &testRegistry{empty: true}},
+		{name: "invalid response", inspector: &testInspector{response: invalid}, registry: &testRegistry{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dispatcher := &testDispatcher{}
+			var registry deliveryfmt.StructuredMessageRegistry
+			if test.registry != nil {
+				registry = test.registry
+			}
+			err := New(test.inspector, &testSubmitter{}, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload(""))
+			if err == nil || !actorlayer.IsRetryableError(err) {
+				t.Fatalf("Handle() error = %v, want retryable transient error", err)
+			}
+			if dispatcher.count() != 0 {
+				t.Fatalf("fail-closed delivery count = %d, want 0", dispatcher.count())
 			}
 		})
 	}
@@ -238,14 +396,17 @@ func TestHandleReadsOnlyCommittedModelState(t *testing.T) {
 
 func TestHandleMapsEveryModelResult(t *testing.T) {
 	for _, test := range []struct {
-		name   string
-		result session.ModelChangeResult
-		err    error
-		text   string
-		suffix string
+		name       string
+		result     session.ModelChangeResult
+		err        error
+		text       string
+		suffix     string
+		structured bool
+		outcome    string
+		effective  string
 	}{
-		{name: "changed live", result: session.ModelChangeResult{Status: session.ModelChangeChangedLive, EffectiveModel: "model-next"}, text: "Model changed live to model-next.", suffix: "model-changed-live"},
-		{name: "changed replacement", result: session.ModelChangeResult{Status: session.ModelChangeChangedReplacement, EffectiveModel: "model-next"}, text: "Model changed to model-next while preserving this session and its context.", suffix: "model-changed-replacement"},
+		{name: "changed live", result: session.ModelChangeResult{Status: session.ModelChangeChangedLive, EffectiveModel: "model-next"}, suffix: "model-changed-live", structured: true, outcome: modelfmt.OutcomeChangedLive, effective: "model-next"},
+		{name: "changed replacement", result: session.ModelChangeResult{Status: session.ModelChangeChangedReplacement, EffectiveModel: "model-next"}, suffix: "model-changed-replacement", structured: true, outcome: modelfmt.OutcomeChangedReplacement, effective: "model-next"},
 		{name: "live missing effective model", result: session.ModelChangeResult{Status: session.ModelChangeChangedLive}, text: msgUnavailable, suffix: "model-unavailable"},
 		{name: "replacement missing effective model", result: session.ModelChangeResult{Status: session.ModelChangeChangedReplacement}, text: msgUnavailable, suffix: "model-unavailable"},
 		{name: "unsupported", result: session.ModelChangeResult{Status: session.ModelChangeUnsupported}, text: msgUnsupported, suffix: "model-unsupported"},
@@ -261,20 +422,72 @@ func TestHandleMapsEveryModelResult(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			models := &testSubmitter{result: modelapp.Completion{Result: test.result, Err: test.err}}
-			dispatcher := &testDispatcher{}
-			if err := New(&testSessionReader{}, models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("target-secret")); err != nil {
+			registry, dispatcher := &testRegistry{}, &testDispatcher{}
+			if err := New(&testInspector{}, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("target-secret")); err != nil {
 				t.Fatal(err)
 			}
 			env, delivered := dispatcher.last(t)
-			if delivered.Text != test.text || env.DedupeKey != "op-1:delivery:"+test.suffix {
-				t.Fatalf("delivery = %q, %q", delivered.Text, env.DedupeKey)
+			if env.DedupeKey != "op-1:delivery:"+test.suffix {
+				t.Fatalf("dedupe key = %q, want suffix %q", env.DedupeKey, test.suffix)
 			}
-			if strings.Contains(delivered.Text, "target-secret") || strings.Contains(delivered.Text, "provider error") {
+			gotRegistry := registry.snapshot()
+			if test.structured {
+				if gotRegistry.calls != 1 || gotRegistry.response.Change == nil ||
+					gotRegistry.response.Change.Outcome != test.outcome ||
+					gotRegistry.response.Change.EffectiveModel != test.effective ||
+					!gotRegistry.response.Change.ContextPreserved ||
+					len(gotRegistry.response.AvailableModels) != 0 ||
+					gotRegistry.response.ActiveModel != "" || gotRegistry.response.HasRequestedModel {
+					t.Fatalf("structured change response = %+v", gotRegistry.response)
+				}
+				if delivered.Text != "formatted-model" || delivered.Mode != deliverycmd.ModeMarkdown ||
+					delivered.DeliveryFormat != deliveryfmt.DeliveryFormatMarkdown {
+					t.Fatalf("structured delivery = %+v", delivered)
+				}
+			} else if gotRegistry.calls != 0 || delivered.Text != test.text || delivered.Mode == deliverycmd.ModeMarkdown {
+				t.Fatalf("plain delivery = %q, registry=%d", delivered.Text, gotRegistry.calls)
+			}
+			if strings.Contains(delivered.Text, "target-secret") && test.structured {
+				t.Fatalf("structured delivery leaked target: %q", delivered.Text)
+			}
+			if strings.Contains(delivered.Text, "provider error") || strings.Contains(delivered.Text, "secret") {
 				t.Fatalf("delivery leaked protected input: %q", delivered.Text)
 			}
 			requests := models.snapshot()
 			if len(requests) != 1 || requests[0].SessionID != testSessionID || requests[0].Model != "target-secret" {
 				t.Fatalf("request = %+v", requests)
+			}
+		})
+	}
+}
+
+func TestHandleChangeStructuredFailClosedWithoutPlainFallback(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		registry *testRegistry
+	}{
+		{name: "missing registry", registry: nil},
+		{name: "registry error", registry: &testRegistry{err: errors.New("renderer unavailable")}},
+		{name: "empty presentation", registry: &testRegistry{empty: true}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			models := &testSubmitter{result: modelapp.Completion{Result: session.ModelChangeResult{
+				Status: session.ModelChangeChangedLive, EffectiveModel: "model-next",
+			}}}
+			dispatcher := &testDispatcher{}
+			var registry deliveryfmt.StructuredMessageRegistry
+			if test.registry != nil {
+				registry = test.registry
+			}
+			err := New(&testInspector{}, models, registry, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next"))
+			if err == nil || !actorlayer.IsRetryableError(err) {
+				t.Fatalf("Handle() error = %v, want retryable transient error", err)
+			}
+			if dispatcher.count() != 0 {
+				t.Fatalf("fail-closed delivery count = %d, want 0", dispatcher.count())
+			}
+			if len(models.snapshot()) != 1 {
+				t.Fatalf("submit calls = %d, want 1", len(models.snapshot()))
 			}
 		})
 	}
@@ -293,7 +506,7 @@ func TestHandleMapsSubmissionFailuresAndCanceledCompletion(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dispatcher := &testDispatcher{}
-			if err := New(&testSessionReader{}, test.models, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next")); err != nil {
+			if err := New(&testInspector{}, test.models, &testRegistry{}, dispatcher).Handle(t.Context(), actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next")); err != nil {
 				t.Fatal(err)
 			}
 			_, delivered := dispatcher.last(t)
@@ -307,7 +520,7 @@ func TestHandleMapsSubmissionFailuresAndCanceledCompletion(t *testing.T) {
 	models, dispatcher := &testSubmitter{resultCh: waiting}, &testDispatcher{}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := New(&testSessionReader{}, models, dispatcher).Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next")); err != nil {
+	if err := New(&testInspector{}, models, nil, dispatcher).Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next")); err != nil {
 		t.Fatal(err)
 	}
 	_, delivered := dispatcher.last(t)
@@ -331,8 +544,9 @@ func TestModelOperationIDIsVersionedBoundedAndStable(t *testing.T) {
 
 func TestConcurrentRedeliveryUsesOneSemanticOperation(t *testing.T) {
 	models := &deduplicatingSubmitter{seen: make(map[string]modelapp.Completion)}
+	registry := &testRegistry{}
 	dispatcher := &testDispatcher{}
-	handler := New(&testSessionReader{}, models, dispatcher)
+	handler := New(&testInspector{}, models, registry, dispatcher)
 	const calls = 32
 	var wg sync.WaitGroup
 	for range calls {
@@ -350,6 +564,12 @@ func TestConcurrentRedeliveryUsesOneSemanticOperation(t *testing.T) {
 	}
 	if models.wrongSession.Load() != 0 {
 		t.Fatalf("wrong-session submissions = %d", models.wrongSession.Load())
+	}
+	if registry.snapshot().calls != calls {
+		t.Fatalf("structured renders = %d, want %d", registry.snapshot().calls, calls)
+	}
+	if dispatcher.count() != calls {
+		t.Fatalf("structured deliveries = %d, want %d", dispatcher.count(), calls)
 	}
 }
 
@@ -400,7 +620,7 @@ func TestHandleCanceledCompletionDoesNotWait(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- New(&testSessionReader{}, models, dispatcher).Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next"))
+		done <- New(&testInspector{}, models, nil, dispatcher).Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next"))
 	}()
 	cancel()
 	select {
@@ -422,7 +642,7 @@ func TestCancellationPrefersReadyRecoveryAndUsesBoundedDetachedDelivery(t *testi
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	dispatcher := &testDispatcher{}
-	handler := New(&testSessionReader{}, &testSubmitter{resultCh: completion}, dispatcher)
+	handler := New(&testInspector{}, &testSubmitter{resultCh: completion}, nil, dispatcher)
 	handler.deliveryTimeout = 100 * time.Millisecond
 	if err := handler.Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("target-secret")); err != nil {
 		t.Fatal(err)
@@ -445,7 +665,7 @@ func TestCanceledContextCanDeliverUnavailable(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	dispatcher := &testDispatcher{}
-	handler := New(&testSessionReader{}, &testSubmitter{resultCh: completion}, dispatcher)
+	handler := New(&testInspector{}, &testSubmitter{resultCh: completion}, nil, dispatcher)
 	handler.deliveryTimeout = 100 * time.Millisecond
 	if err := handler.Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next")); err != nil {
 		t.Fatal(err)
@@ -461,7 +681,7 @@ func TestDetachedDeliveryTimeoutAndFailureRemainRetryable(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		dispatcher := &testDispatcher{block: make(chan struct{})}
-		handler := New(&testSessionReader{}, &testSubmitter{result: modelapp.Completion{Result: session.ModelChangeResult{Status: session.ModelChangeUnavailable}}}, dispatcher)
+		handler := New(&testInspector{}, &testSubmitter{result: modelapp.Completion{Result: session.ModelChangeResult{Status: session.ModelChangeUnavailable}}}, nil, dispatcher)
 		handler.deliveryTimeout = 10 * time.Millisecond
 		started := time.Now()
 		err := handler.Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next"))
@@ -478,7 +698,7 @@ func TestDetachedDeliveryTimeoutAndFailureRemainRetryable(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		dispatcher := &testDispatcher{err: wantErr}
-		handler := New(&testSessionReader{}, &testSubmitter{result: modelapp.Completion{Result: session.ModelChangeResult{Status: session.ModelChangeUnavailable}}}, dispatcher)
+		handler := New(&testInspector{}, &testSubmitter{result: modelapp.Completion{Result: session.ModelChangeResult{Status: session.ModelChangeUnavailable}}}, nil, dispatcher)
 		err := handler.Handle(ctx, actorlayer.Envelope{ID: "op-1"}, modelPayload("model-next"))
 		if !actorlayer.IsRetryableError(err) || !errors.Is(err, wantErr) {
 			t.Fatalf("Handle() = %v, want retryable dispatcher failure", err)

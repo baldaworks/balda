@@ -9,6 +9,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/permissionfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/questionfmt"
@@ -52,6 +53,7 @@ func (markdownFormatter) Format(text string) (deliveryfmt.Message, error) {
 }
 
 type mattermostLocatorRenderer struct{}
+type mattermostModelRenderer struct{}
 
 type mattermostStatusRenderer struct{}
 type mattermostLegacyStatusRenderer struct{}
@@ -65,6 +67,22 @@ func (mattermostQuestionRenderer) RenderStructured(_ context.Context, env delive
 		Text:           presentation.RenderQuestion(env.Body),
 		DeliveryFormat: deliveryfmt.DeliveryFormatMarkdown,
 	}, nil
+}
+
+func (mattermostModelRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[modelfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
+	if env.Descriptor.Type != modelfmt.ResponseDescriptor.Type {
+		return deliveryfmt.StructuredPresentation{}, deliveryfmt.ErrStructuredEnvelopeMismatch
+	}
+	text, err := presentation.RenderModel(env.Body)
+	if err != nil {
+		return deliveryfmt.StructuredPresentation{}, err
+	}
+	return deliveryfmt.StructuredPresentation{Text: text, DeliveryFormat: deliveryfmt.DeliveryFormatMarkdown}, nil
+}
+
+// NewModelStructuredRegistrar registers Mattermost model response presentation.
+func NewModelStructuredRegistrar() deliveryfx.StructuredRegistryRegistrar {
+	return deliveryfx.NewStructuredRegistrar(deliveryfmt.TransportMattermost, modelfmt.ResponseDescriptor, mattermostModelRenderer{})
 }
 
 func (mattermostStatusRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[statusfmt.Response]) (deliveryfmt.StructuredPresentation, error) {

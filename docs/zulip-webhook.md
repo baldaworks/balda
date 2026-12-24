@@ -84,7 +84,7 @@ Balda supports these commands in Zulip:
 | `/cancel` | Cancel current session turn; active goal runs continue |
 | `/locator` | Show current locator ref |
 | `/status` | Show provider, session, and current turn status |
-| `/model [model-id]` | Show requested and active model state or queue a same-provider model change |
+| `/model [model-id]` | Show a structured available-model listing with requested/active state, or queue a same-provider model change |
 | `/close` | Reset DM session history (DM only) |
 | `/user add` | Generate collaborator invite token |
 | `/user list` | List collaborators |
@@ -92,9 +92,17 @@ Balda supports these commands in Zulip:
 
 Zulip owns parsing and the supported-command whitelist. `/locator`, `/status`,
 `/model`, `/reset`, and `/new` are normalized and durably published to CommandActor;
-their behavior is transport-neutral. `/model` preserves the current session
-context for supported same-provider changes. An unsupported change leaves the
-model and context unchanged and does not reset the session.
+their behavior is transport-neutral. Bare `/model` performs a read-only
+exact-session model-control snapshot read (lazily opening the exact retained
+runtime on a cold session) and returns a structured response listing up to 64
+available models in snapshot order with label and ID plus active/requested
+markers and requested/active state; a non-ready snapshot or more than 64 models fails closed.
+`/model <model-id>` preserves the current session context for supported
+same-provider changes, returning structured success for live change,
+session/context-preserved replacement, and idempotent terminal replay.
+Authorization, usage, and non-success results remain bounded plain text. An
+unsupported change leaves the model and context unchanged and does not reset the
+session.
 
 `/reset` and `/new` accept no arguments. Their success is local logical
 isolation: provider use is lazy and remote provider history is not promised to

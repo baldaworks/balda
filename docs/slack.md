@@ -204,11 +204,16 @@ prevent readiness delivery to other integrations.
   through the normal Slack delivery path. It returns the conversation-level
   reference `slackagent:c:<team_id>:<conversation_id>` because Slack slash
   payloads do not identify a thread. The command does not start an agent turn.
-- `/balda model` reports the requested preference and valid active observation.
-  `/balda model <model-id>` queues a
+- `/balda model` performs a read-only exact-session model-control snapshot read
+  (lazily opening the exact retained runtime on a provider-cold session) and
+  returns a structured response listing available models in snapshot order with
+  label and ID plus active/requested markers and requested/active state, up to
+  64 models and fails closed when more than 64 are reported. `/balda model <model-id>` queues a
   same-provider change for that conversation while preserving its session
-  context. Unsupported changes leave the incumbent model and context intact;
-  they do not reset the session.
+  context; successful live change, session/context-preserved replacement, and
+  idempotent terminal replay return structured responses. Authorization,
+  usage, and non-success results remain bounded plain text, and they do not
+  reset the session.
 - `/balda reset` and `/balda new` are bare aliases. They queue a new empty local
   conversation. At the FIFO boundary they select current catalog capabilities
   and the active provider revision and model for the same workspace.
