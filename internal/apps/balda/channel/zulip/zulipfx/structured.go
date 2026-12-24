@@ -8,11 +8,13 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/statusfmt"
 )
 
 type zulipLocatorRenderer struct{}
+type zulipModelRenderer struct{}
 
 type zulipStatusRenderer struct{}
 type zulipLegacyStatusRenderer struct{}
@@ -22,6 +24,22 @@ func (zulipLocatorRenderer) RenderStructured(_ context.Context, env deliveryfmt.
 		Text:           presentation.RenderLocator(env.Body),
 		DeliveryFormat: deliveryfmt.DeliveryFormatMarkdown,
 	}, nil
+}
+
+func (zulipModelRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[modelfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
+	if env.Descriptor.Type != modelfmt.ResponseDescriptor.Type {
+		return deliveryfmt.StructuredPresentation{}, deliveryfmt.ErrStructuredEnvelopeMismatch
+	}
+	text, err := presentation.RenderModel(env.Body)
+	if err != nil {
+		return deliveryfmt.StructuredPresentation{}, err
+	}
+	return deliveryfmt.StructuredPresentation{Text: text, DeliveryFormat: deliveryfmt.DeliveryFormatMarkdown}, nil
+}
+
+// NewModelStructuredRegistrar registers Zulip model response presentation.
+func NewModelStructuredRegistrar() deliveryfx.StructuredRegistryRegistrar {
+	return deliveryfx.NewStructuredRegistrar(deliveryfmt.TransportZulip, modelfmt.ResponseDescriptor, zulipModelRenderer{})
 }
 
 func (zulipStatusRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[statusfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
