@@ -11,7 +11,8 @@ import (
 const (
 	maxModelEntryIDRunes    = 64
 	maxModelEntryLabelRunes = 96
-	maxModelOutputRunes     = 4096
+	// Telegram Rich messages allow up to 32768 UTF-8 characters.
+	maxModelOutputRunes = 32768
 )
 
 // RenderModel renders a validated structured /model response as Telegram Rich Markdown.
@@ -44,23 +45,20 @@ func RenderModel(body modelfmt.Response) (string, error) {
 }
 
 func renderModelListing(header []string, available []modelfmt.Entry, transport string) (string, error) {
-	baseRunes, baseBytes := 0, 0
+	baseRunes := 0
 	for _, line := range header {
 		baseRunes += utf8.RuneCountInString(line)
-		baseBytes += len(line)
 	}
 	separators := len(header) + len(available) - 1
 	baseRunes += separators
-	baseBytes += separators
 	states := make([]modelEntryState, len(available))
-	totalRunes, totalBytes := baseRunes, baseBytes
+	totalRunes := baseRunes
 	for i, entry := range available {
 		state := newModelEntryState(entry)
 		totalRunes += state.lineRunes
-		totalBytes += state.lineBytes
 		states[i] = state
 	}
-	for totalRunes > maxModelOutputRunes || totalBytes > maxModelOutputRunes {
+	for totalRunes > maxModelOutputRunes {
 		idx := -1
 		bestScore := -1
 		for i := range states {
@@ -68,9 +66,6 @@ func renderModelListing(header []string, available []modelfmt.Entry, transport s
 				continue
 			}
 			score := states[i].lineRunes
-			if states[i].lineBytes > score {
-				score = states[i].lineBytes
-			}
 			if score > bestScore {
 				bestScore = score
 				idx = i
@@ -79,10 +74,9 @@ func renderModelListing(header []string, available []modelfmt.Entry, transport s
 		if idx < 0 {
 			return "", errors.New("model presentation exceeds " + transport + " bound")
 		}
-		beforeRunes, beforeBytes := states[idx].lineRunes, states[idx].lineBytes
+		beforeRunes := states[idx].lineRunes
 		states[idx].shrink()
 		totalRunes += states[idx].lineRunes - beforeRunes
-		totalBytes += states[idx].lineBytes - beforeBytes
 	}
 	lines := make([]string, 0, len(header)+len(states))
 	lines = append(lines, header...)
@@ -97,7 +91,7 @@ type modelEntryState struct {
 	idBudget, minID       int
 	labelBudget, minLabel int
 	line                  string
-	lineRunes, lineBytes  int
+	lineRunes             int
 }
 
 func newModelEntryState(entry modelfmt.Entry) modelEntryState {
@@ -133,7 +127,6 @@ func newModelEntryState(entry modelfmt.Entry) modelEntryState {
 func (s *modelEntryState) render() {
 	s.line = "  - " + renderModelEntry(s.entry, s.idBudget, s.labelBudget)
 	s.lineRunes = utf8.RuneCountInString(s.line)
-	s.lineBytes = len(s.line)
 }
 
 func (s *modelEntryState) canShrink() bool {
@@ -177,7 +170,7 @@ func finishModelLines(lines []string, transport string) (string, error) {
 	if strings.TrimSpace(text) == "" {
 		return "", errors.New("empty model presentation")
 	}
-	if utf8.RuneCountInString(text) > maxModelOutputRunes || len(text) > maxModelOutputRunes {
+	if utf8.RuneCountInString(text) > maxModelOutputRunes {
 		return "", errors.New("model presentation exceeds " + transport + " bound")
 	}
 	return text, nil

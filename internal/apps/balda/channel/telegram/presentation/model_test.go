@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 )
@@ -110,8 +111,8 @@ func TestRenderModelZeroAnd64Models(t *testing.T) {
 			t.Fatalf("64 presentation missing %q", want)
 		}
 	}
-	if len(text) > maxModelOutputRunes {
-		t.Fatalf("64 presentation length = %d, bound %d", len(text), maxModelOutputRunes)
+	if utf8.RuneCountInString(text) > maxModelOutputRunes {
+		t.Fatalf("64 presentation length = %d, bound %d", utf8.RuneCountInString(text), maxModelOutputRunes)
 	}
 }
 
@@ -315,8 +316,8 @@ func TestRenderModel64EntryMaxLengthAndAdversarialBounds(t *testing.T) {
 			if err != nil {
 				t.Fatalf("RenderModel() error = %v", err)
 			}
-			if len(text) > maxModelOutputRunes || len([]rune(text)) > maxModelOutputRunes {
-				t.Fatalf("len bytes=%d runes=%d, bound=%d", len(text), len([]rune(text)), maxModelOutputRunes)
+			if utf8.RuneCountInString(text) > maxModelOutputRunes {
+				t.Fatalf("runes=%d, bound=%d", utf8.RuneCountInString(text), maxModelOutputRunes)
 			}
 			lines := strings.Split(text, "\n")
 			if len(lines) != 4+len(body.AvailableModels) {
@@ -355,5 +356,31 @@ func TestRenderModel64EntryMaxLengthAndAdversarialBounds(t *testing.T) {
 				t.Fatalf("RenderModel() not deterministic: %v", err)
 			}
 		})
+	}
+}
+
+func TestRenderModelUsesTelegramRichCharacterLimitForMultibyteText(t *testing.T) {
+	t.Parallel()
+
+	idPrefix := "m"
+	label := strings.Repeat("😎", 96)
+	models := make([]modelfmt.AvailableModel, 0, modelfmt.MaxAvailableModels)
+	for i := 0; i < modelfmt.MaxAvailableModels; i++ {
+		id := fmt.Sprintf("%s%02d", idPrefix, i) + strings.Repeat("😀", 61)
+		models = append(models, modelfmt.AvailableModel{ID: id, Label: label})
+	}
+	text, err := RenderModel(modelfmt.Response{AvailableModels: models})
+	if err != nil {
+		t.Fatalf("RenderModel() error = %v", err)
+	}
+	id := models[len(models)-1].ID
+	if utf8.RuneCountInString(text) > maxModelOutputRunes {
+		t.Fatalf("runes = %d, bound = %d", utf8.RuneCountInString(text), maxModelOutputRunes)
+	}
+	if len(text) <= maxModelOutputRunes {
+		t.Fatalf("bytes = %d, want > %d to exercise the character-based Telegram bound", len(text), maxModelOutputRunes)
+	}
+	if !strings.Contains(text, id+" ("+label+")") {
+		t.Fatal("valid multibyte entry was truncated despite fitting the Telegram character bound")
 	}
 }
