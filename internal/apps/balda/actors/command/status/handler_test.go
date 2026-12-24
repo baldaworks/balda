@@ -113,6 +113,33 @@ func TestHandlerUsesStructuredStatusRenderer(t *testing.T) {
 	}
 }
 
+func TestHandlerReadsColdDurableStatusWithoutRuntime(t *testing.T) {
+	requested := "model-requested"
+	registry := &statusRegistry{}
+	handler := New(
+		&statusSessions{info: session.TopicSessionInfo{
+			Status:         "persisted",
+			ProviderID:     "codex",
+			RequestedModel: &requested,
+			Recovery:       "ready",
+		}},
+		statusTurns{},
+		nil,
+		registry,
+		&statusDispatcher{},
+		zerolog.Nop(),
+	)
+	if err := handler.Handle(context.Background(), actorlayer.Envelope{ID: "op-cold"}, statusPayload()); err != nil {
+		t.Fatal(err)
+	}
+	got := registry.response
+	if got.SessionState != "persisted" || got.ProviderID != "codex" ||
+		!got.HasRequestedModel || got.RequestedModel != requested ||
+		got.ActiveModel != "" || got.ActiveModelKind != "" || got.TurnActive {
+		t.Fatalf("cold durable status = %+v", got)
+	}
+}
+
 func TestHandlerFailsClosedWhenRendererIsUnavailable(t *testing.T) {
 	wantErr := errors.New("renderer unavailable")
 	handler := New(&statusSessions{}, statusTurns{}, nil, &statusRegistry{err: wantErr}, &statusDispatcher{}, zerolog.Nop())
