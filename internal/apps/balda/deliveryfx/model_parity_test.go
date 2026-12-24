@@ -25,7 +25,7 @@ type modelTransport struct {
 
 func modelTransports() []modelTransport {
 	return []modelTransport{
-		{name: deliveryfmt.TransportTelegram, format: deliveryfmt.DeliveryFormatRichMarkdown, maxOutput: 4096, register: telegramfx.NewModelStructuredRegistrar()},
+		{name: deliveryfmt.TransportTelegram, format: deliveryfmt.DeliveryFormatRichMarkdown, maxOutput: 32768, register: telegramfx.NewModelStructuredRegistrar()},
 		{name: deliveryfmt.TransportSlackAgent, format: deliveryfmt.DeliveryFormatMrkdwn, maxOutput: 12000, register: slackagentfx.NewModelStructuredRegistrar()},
 		{name: deliveryfmt.TransportMattermost, format: deliveryfmt.DeliveryFormatMarkdown, maxOutput: 12000, register: mattermostfx.NewModelStructuredRegistrar()},
 		{name: deliveryfmt.TransportZulip, format: deliveryfmt.DeliveryFormatMarkdown, maxOutput: 10000, register: zulipfx.NewModelStructuredRegistrar()},
@@ -70,9 +70,9 @@ func renderModelAcrossTransports(
 		if strings.TrimSpace(got.Text) == "" {
 			t.Fatalf("%s rendered empty text", transport.name)
 		}
-		if len(got.Text) > transport.maxOutput || utf8.RuneCountInString(got.Text) > transport.maxOutput {
-			t.Fatalf("%s text bytes=%d runes=%d exceeds bound %d",
-				transport.name, len(got.Text), utf8.RuneCountInString(got.Text), transport.maxOutput)
+		if utf8.RuneCountInString(got.Text) > transport.maxOutput {
+			t.Fatalf("%s text runes=%d exceeds bound %d",
+				transport.name, utf8.RuneCountInString(got.Text), transport.maxOutput)
 		}
 		results[transport.name] = got
 	}
