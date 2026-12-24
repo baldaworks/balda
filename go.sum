@@ -711,6 +711,8 @@ github.com/metalagman/appkit v0.1.0 h1:Dz6Ampv0mFSUJ98t0NpqrsElF/8po6YEOVOPwnB67
 github.com/metalagman/appkit v0.1.0/go.mod h1:KkYJeIjAR/XC536vWyfSLl2j9p9psPzhnXWhecMYgns=
 github.com/metalagman/go-adk-acpagent/v2 v2.10.0 h1:wP4jvXWEo9VNueZu0ORoPpnsoQSOoOO3wQQtLCpfIqc=
 github.com/metalagman/go-adk-acpagent/v2 v2.10.0/go.mod h1:1BAxnIzI9g14d4gECF755hsBnsI6Y23KNe60PwLEQQM=
+github.com/metalagman/go-adk-acpagent/v2 v2.11.0 h1:4Oy13SE1MHBZDGP42kVlAfdiAc5ZZF5J/o6N+2uAj6I=
+github.com/metalagman/go-adk-acpagent/v2 v2.11.0/go.mod h1:QRFlHqQC4VIOmVYKLzAMNbRi3d7xT5u5mgc1Qvs6g74=
 github.com/metalagman/omnidist v0.1.24 h1:WQaoE9pVss/XOZILd7sv502Dhbc3acINzFUXd35PcU0=
 github.com/metalagman/omnidist v0.1.24/go.mod h1:rjyG19hwC/Ar1meTk49xyhKqrunY7ePYfFxXnFp3dCc=
 github.com/mfridman/interpolate v0.0.2 h1:pnuTK7MQIxxFz1Gr+rjSIx9u7qVjf5VOoM/u6BbAxPY=
