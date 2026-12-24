@@ -199,12 +199,21 @@ before reset publication. It contains only public provider/configured-model/
 reasoning/MCP facts and survives terminal replay; presentation labels configured
 or requested models rather than treating them as active observations.
 
-Cold `/model` uses the same controller as warm model control. It opens the exact
-retained provider binding, capability snapshot and archive through the existing
-lazy runtime path, then performs the normal validation, journal and publication
-flow. The catalog does not project provider models, and no separate pending-model
-state machine exists. Reset/new themselves remain provider-lazy; `/model` may be
-the first operation that attaches the provider.
+Cold `/model` uses the same exact-session controller as warm model control for
+both command forms. Bare `/model` lazily opens the exact retained provider
+binding, capability snapshot and archive through the existing lazy runtime path,
+then performs one read-only provider-neutral exact-session model-control
+snapshot inspection. It lists up to 64 available models in snapshot order with
+label and ID plus active/requested markers and requested/active state, failing
+closed for non-ready snapshots or more than 64 models. It does not write durable
+metadata or the runtime-operation journal, mutate history or FIFO state, or
+validate or change models; a warm bare `/model` queries the existing exact
+runtime without resetting or replacing it. `/model <model-id>` then performs the
+normal validation, journal and publication flow, including structured success
+for live change, same-session replacement (noting session/context preserved),
+and idempotent terminal replay. The catalog does not project provider models,
+and no separate pending-model state machine exists. Reset/new themselves remain
+provider-lazy; `/model` may be the first operation that attaches the provider.
 
 ## Transport parsing and support
 

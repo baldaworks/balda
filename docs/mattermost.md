@@ -131,10 +131,15 @@ HTTP, which needs a Request URL per command:
    the token supplied by Mattermost. Save and compare the resulting URL.
 5. Try `/balda locator`. Use one root command with the action as its first word.
 
-`/model` reports the requested preference and valid active observation, and `/model <model-id>` queues a
-same-provider change while preserving the current session context. An
-unsupported change leaves the incumbent model and context intact and never
-resets the session.
+`/model` performs a read-only exact-session model-control snapshot read
+(lazily opening the exact retained runtime on a provider-cold session) and
+returns a structured response listing available models in snapshot order with
+label and ID plus active/requested markers and requested/active state, up to 64
+models and fails closed when more than 64 are reported; `/model <model-id>` queues a same-provider
+change while preserving the current session context with structured success for
+live change, session/context-preserved replacement, and idempotent terminal
+replay. Non-success results remain bounded plain text. An unsupported change
+leaves the incumbent model and context intact and never resets the session.
 
 Bare `/reset` and `/new` (or `/balda reset` and `/balda new`) queue a new empty
 local conversation. At the FIFO boundary they select current catalog capabilities
