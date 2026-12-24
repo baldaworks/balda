@@ -8,6 +8,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/locatorfmt"
+	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/permissionfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/progressfmt"
@@ -44,6 +45,7 @@ func (slackAgentProgressRenderer) RenderStructured(_ context.Context, env delive
 }
 
 type slackAgentLocatorRenderer struct{}
+type slackAgentModelRenderer struct{}
 
 type slackAgentStatusRenderer struct{}
 type slackAgentLegacyStatusRenderer struct{}
@@ -53,6 +55,22 @@ func (slackAgentLocatorRenderer) RenderStructured(_ context.Context, env deliver
 		Text:           presentation.RenderLocator(env.Body),
 		DeliveryFormat: deliveryfmt.DeliveryFormatMrkdwn,
 	}, nil
+}
+
+func (slackAgentModelRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[modelfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
+	if env.Descriptor.Type != modelfmt.ResponseDescriptor.Type {
+		return deliveryfmt.StructuredPresentation{}, deliveryfmt.ErrStructuredEnvelopeMismatch
+	}
+	text, err := presentation.RenderModel(env.Body)
+	if err != nil {
+		return deliveryfmt.StructuredPresentation{}, err
+	}
+	return deliveryfmt.StructuredPresentation{Text: text, DeliveryFormat: deliveryfmt.DeliveryFormatMrkdwn}, nil
+}
+
+// NewModelStructuredRegistrar registers Slack Agent model response presentation.
+func NewModelStructuredRegistrar() deliveryfx.StructuredRegistryRegistrar {
+	return deliveryfx.NewStructuredRegistrar(deliveryfmt.TransportSlackAgent, modelfmt.ResponseDescriptor, slackAgentModelRenderer{})
 }
 
 func (slackAgentStatusRenderer) RenderStructured(_ context.Context, env deliveryfmt.StructuredEnvelope[statusfmt.Response]) (deliveryfmt.StructuredPresentation, error) {
