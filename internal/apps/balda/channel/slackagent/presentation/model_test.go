@@ -206,3 +206,151 @@ func TestRenderModelRejectsInvalidResponses(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderModel64EntryMaxLengthAndAdversarialBounds(t *testing.T) {
+	t.Parallel()
+
+	pattern := "&<>_*[]~`#+=|@://www."
+	truncateRunes := func(value string, limit int) string {
+		runes := []rune(value)
+		if len(runes) > limit {
+			return string(runes[:limit])
+		}
+		return value
+	}
+	fill := func(prefix string, fillChar string, total int) string {
+		prefixRunes := []rune(prefix)
+		if len(prefixRunes) >= total {
+			return string(prefixRunes[:total])
+		}
+		return prefix + strings.Repeat(fillChar, total-len(prefixRunes))
+	}
+	marked := func(models []modelfmt.AvailableModel, requested, active int) modelfmt.Response {
+		body := modelfmt.Response{AvailableModels: models}
+		if requested >= 0 {
+			body.HasRequestedModel = true
+			body.RequestedModel = models[requested].ID
+			models[requested].Requested = true
+		}
+		if active >= 0 {
+			body.ActiveModel = models[active].ID
+			body.ActiveModelKind = modelfmt.ActiveModelKindProviderObserved
+			models[active].Active = true
+		}
+		return body
+	}
+	buildModels := func(idLen, labelLen int, fillChar string, adversarial bool) []modelfmt.AvailableModel {
+		models := make([]modelfmt.AvailableModel, 0, modelfmt.MaxAvailableModels)
+		for i := 0; i < modelfmt.MaxAvailableModels; i++ {
+			prefix := fmt.Sprintf("m%02d-", i)
+			id := fill(prefix, fillChar, idLen)
+			if adversarial {
+				id = truncateRunes(prefix+strings.Repeat(pattern, 20), idLen)
+			}
+			label := fill(fmt.Sprintf("l%02d-", i), fillChar, labelLen)
+			if adversarial {
+				label = truncateRunes(fmt.Sprintf("l%02d-", i)+strings.Repeat(pattern, 20), labelLen)
+			}
+			models = append(models, modelfmt.AvailableModel{ID: id, Label: label})
+		}
+		return models
+	}
+
+	cases := []struct {
+		name              string
+		body              func() modelfmt.Response
+		blankLabels       bool
+		bothMarkers       bool
+		adversarial       bool
+		requested, active int
+	}{
+		{
+			name: "30-char ids and labels", requested: 10, active: 20,
+			body: func() modelfmt.Response {
+				return marked(buildModels(30, 30, "a", false), 10, 20)
+			},
+		},
+		{
+			name: "runtime max ids and labels", requested: 0, active: 63,
+			body: func() modelfmt.Response {
+				return marked(buildModels(modelfmt.MaxModelIDBytes, modelfmt.MaxModelLabelBytes, "b", false), 0, 63)
+			},
+		},
+		{
+			name: "64-rune id and 96-rune label caps", requested: 1, active: 2,
+			body: func() modelfmt.Response {
+				return marked(buildModels(64, 96, "c", false), 1, 2)
+			},
+		},
+		{
+			name: "adversarial escaping entries", requested: 5, active: 6, adversarial: true,
+			body: func() modelfmt.Response {
+				return marked(buildModels(64, 96, "d", true), 5, 6)
+			},
+		},
+		{
+			name: "adversarial both markers", requested: 0, active: 0, bothMarkers: true, adversarial: true,
+			body: func() modelfmt.Response {
+				return marked(buildModels(64, 96, "e", true), 0, 0)
+			},
+		},
+		{
+			name: "blank labels", requested: 7, active: 8, blankLabels: true,
+			body: func() modelfmt.Response {
+				models := buildModels(64, 0, "f", false)
+				for i := range models {
+					models[i].Label = ""
+				}
+				return marked(models, 7, 8)
+			},
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			body := test.body()
+			text, err := RenderModel(body)
+			if err != nil {
+				t.Fatalf("RenderModel() error = %v", err)
+			}
+			if len(text) > maxModelOutputRunes || len([]rune(text)) > maxModelOutputRunes {
+				t.Fatalf("len bytes=%d runes=%d, bound=%d", len(text), len([]rune(text)), maxModelOutputRunes)
+			}
+			lines := strings.Split(text, "\n")
+			if len(lines) != 4+len(body.AvailableModels) {
+				t.Fatalf("line count = %d, want %d", len(lines), 4+len(body.AvailableModels))
+			}
+			for index, line := range lines[4:] {
+				if !strings.HasPrefix(line, "  • ") || strings.TrimSpace(strings.TrimPrefix(line, "  • ")) == "" {
+					t.Fatalf("entry line %d = %q", index, line)
+				}
+				if test.blankLabels {
+					if strings.Contains(line, " (") || strings.Contains(line, "()") {
+						t.Fatalf("blank-label entry rendered label: %q", line)
+					}
+				} else if !strings.Contains(line, " (") || strings.Contains(line, " ()") {
+					t.Fatalf("labeled entry missing bounded label: %q", line)
+				}
+			}
+			if test.bothMarkers {
+				if strings.Count(text, "[active, requested]") != 1 ||
+					strings.Contains(text, "[active]") || strings.Contains(text, "[requested]") {
+					t.Fatalf("both-marker output = %q", text)
+				}
+			} else if strings.Count(text, "[active]") != 1 || strings.Count(text, "[requested]") != 1 {
+				t.Fatalf("marker counts active=%d requested=%d in %q",
+					strings.Count(text, "[active]"), strings.Count(text, "[requested]"), text)
+			}
+			if test.adversarial {
+				for _, forbidden := range []string{"<", ">", pattern, "@://www.", "`"} {
+					if strings.Contains(text, forbidden) {
+						t.Fatalf("RenderModel() leaked %q in %q", forbidden, text)
+					}
+				}
+			}
+			again, err := RenderModel(body)
+			if err != nil || again != text {
+				t.Fatalf("RenderModel() not deterministic: %v", err)
+			}
+		})
+	}
+}

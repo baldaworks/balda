@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/baldaworks/balda/internal/apps/balda/channel/mattermost/mattermostfx"
 	"github.com/baldaworks/balda/internal/apps/balda/channel/slackagent/slackagentfx"
@@ -16,17 +17,18 @@ import (
 )
 
 type modelTransport struct {
-	name     string
-	format   deliveryfmt.DeliveryFormat
-	register func(*deliveryfmt.StructuredRegistry) error
+	name      string
+	format    deliveryfmt.DeliveryFormat
+	maxOutput int
+	register  func(*deliveryfmt.StructuredRegistry) error
 }
 
 func modelTransports() []modelTransport {
 	return []modelTransport{
-		{name: deliveryfmt.TransportTelegram, format: deliveryfmt.DeliveryFormatRichMarkdown, register: telegramfx.NewModelStructuredRegistrar()},
-		{name: deliveryfmt.TransportSlackAgent, format: deliveryfmt.DeliveryFormatMrkdwn, register: slackagentfx.NewModelStructuredRegistrar()},
-		{name: deliveryfmt.TransportMattermost, format: deliveryfmt.DeliveryFormatMarkdown, register: mattermostfx.NewModelStructuredRegistrar()},
-		{name: deliveryfmt.TransportZulip, format: deliveryfmt.DeliveryFormatMarkdown, register: zulipfx.NewModelStructuredRegistrar()},
+		{name: deliveryfmt.TransportTelegram, format: deliveryfmt.DeliveryFormatRichMarkdown, maxOutput: 4096, register: telegramfx.NewModelStructuredRegistrar()},
+		{name: deliveryfmt.TransportSlackAgent, format: deliveryfmt.DeliveryFormatMrkdwn, maxOutput: 12000, register: slackagentfx.NewModelStructuredRegistrar()},
+		{name: deliveryfmt.TransportMattermost, format: deliveryfmt.DeliveryFormatMarkdown, maxOutput: 12000, register: mattermostfx.NewModelStructuredRegistrar()},
+		{name: deliveryfmt.TransportZulip, format: deliveryfmt.DeliveryFormatMarkdown, maxOutput: 10000, register: zulipfx.NewModelStructuredRegistrar()},
 	}
 }
 
@@ -67,6 +69,10 @@ func renderModelAcrossTransports(
 		}
 		if strings.TrimSpace(got.Text) == "" {
 			t.Fatalf("%s rendered empty text", transport.name)
+		}
+		if len(got.Text) > transport.maxOutput || utf8.RuneCountInString(got.Text) > transport.maxOutput {
+			t.Fatalf("%s text bytes=%d runes=%d exceeds bound %d",
+				transport.name, len(got.Text), utf8.RuneCountInString(got.Text), transport.maxOutput)
 		}
 		results[transport.name] = got
 	}
@@ -264,5 +270,131 @@ func TestModelPresentationsShareEscapingAndBoundsAcrossTransports(t *testing.T) 
 		if err != nil || again.Text != got.Text {
 			t.Fatalf("%s escaping/bounds not deterministic: %v", transport, err)
 		}
+	}
+}
+
+func TestModelPresentationsShare64EntryMaxLengthAndAdversarialBounds(t *testing.T) {
+	t.Parallel()
+
+	registry := newRegisteredModelRegistry(t)
+	pattern := "&<>_*[]~`#+=|@://www."
+	truncate := func(value string, limit int) string {
+		runes := []rune(value)
+		if len(runes) > limit {
+			return string(runes[:limit])
+		}
+		return value
+	}
+	fill := func(prefix, char string, total int) string {
+		prefixRunes := []rune(prefix)
+		if len(prefixRunes) >= total {
+			return string(prefixRunes[:total])
+		}
+		return prefix + strings.Repeat(char, total-len(prefixRunes))
+	}
+	marked := func(models []modelfmt.AvailableModel, requested, active int) modelfmt.Response {
+		body := modelfmt.Response{AvailableModels: models}
+		if requested >= 0 {
+			body.HasRequestedModel = true
+			body.RequestedModel = models[requested].ID
+			models[requested].Requested = true
+		}
+		if active >= 0 {
+			body.ActiveModel = models[active].ID
+			body.ActiveModelKind = modelfmt.ActiveModelKindProviderObserved
+			models[active].Active = true
+		}
+		return body
+	}
+	build := func(idLen, labelLen int, char string, adversarial, blank bool) []modelfmt.AvailableModel {
+		models := make([]modelfmt.AvailableModel, 0, modelfmt.MaxAvailableModels)
+		for i := 0; i < modelfmt.MaxAvailableModels; i++ {
+			prefix := fmt.Sprintf("m%02d-", i)
+			id := fill(prefix, char, idLen)
+			label := ""
+			if !blank {
+				label = fill(fmt.Sprintf("l%02d-", i), char, labelLen)
+			}
+			if adversarial {
+				id = truncate(prefix+strings.Repeat(pattern, 20), idLen)
+				if !blank {
+					label = truncate(fmt.Sprintf("l%02d-", i)+strings.Repeat(pattern, 20), labelLen)
+				}
+			}
+			models = append(models, modelfmt.AvailableModel{ID: id, Label: label})
+		}
+		return models
+	}
+	cases := []struct {
+		name        string
+		body        func() modelfmt.Response
+		blank       bool
+		both        bool
+		adversarial bool
+		requested   int
+		active      int
+	}{
+		{name: "30-char ids and labels", requested: 10, active: 20, body: func() modelfmt.Response {
+			return marked(build(30, 30, "a", false, false), 10, 20)
+		}},
+		{name: "runtime max ids and labels", requested: 0, active: 63, body: func() modelfmt.Response {
+			return marked(build(modelfmt.MaxModelIDBytes, modelfmt.MaxModelLabelBytes, "b", false, false), 0, 63)
+		}},
+		{name: "64-rune id and 96-rune label caps", requested: 1, active: 2, body: func() modelfmt.Response {
+			return marked(build(64, 96, "c", false, false), 1, 2)
+		}},
+		{name: "adversarial escaping entries", requested: 5, active: 6, adversarial: true, body: func() modelfmt.Response {
+			return marked(build(64, 96, "d", true, false), 5, 6)
+		}},
+		{name: "adversarial both markers", requested: 0, active: 0, both: true, adversarial: true, body: func() modelfmt.Response {
+			return marked(build(64, 96, "e", true, false), 0, 0)
+		}},
+		{name: "blank labels", requested: 7, active: 8, blank: true, body: func() modelfmt.Response {
+			return marked(build(64, 0, "f", false, true), 7, 8)
+		}},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			body := test.body()
+			for transport, got := range renderModelAcrossTransports(t, registry, body) {
+				lines := strings.Split(got.Text, "\n")
+				if len(lines) != 4+len(body.AvailableModels) {
+					t.Fatalf("%s line count = %d, want %d", transport, len(lines), 4+len(body.AvailableModels))
+				}
+				for index, line := range lines[4:] {
+					if strings.TrimSpace(line) == "" || !strings.Contains(line, "m") {
+						t.Fatalf("%s entry line %d = %q", transport, index, line)
+					}
+					if test.blank && (strings.Contains(line, " (") || strings.Contains(line, "()")) {
+						t.Fatalf("%s blank-label entry rendered label: %q", transport, line)
+					}
+					if !test.blank && (!strings.Contains(line, " (") || strings.Contains(line, " ()")) {
+						t.Fatalf("%s labeled entry missing bounded label: %q", transport, line)
+					}
+				}
+				if test.both {
+					if strings.Count(got.Text, "[active, requested]") != 1 ||
+						strings.Contains(got.Text, "[active]") || strings.Contains(got.Text, "[requested]") {
+						t.Fatalf("%s both-marker output = %q", transport, got.Text)
+					}
+				} else if strings.Count(got.Text, "[active]") != 1 || strings.Count(got.Text, "[requested]") != 1 {
+					t.Fatalf("%s marker counts active=%d requested=%d",
+						transport, strings.Count(got.Text, "[active]"), strings.Count(got.Text, "[requested]"))
+				}
+				if test.adversarial {
+					for _, forbidden := range []string{"<", ">", pattern, "@://www."} {
+						if strings.Contains(got.Text, forbidden) {
+							t.Fatalf("%s leaked %q in %q", transport, forbidden, got.Text)
+						}
+					}
+				}
+				again, err := deliveryfmt.RenderStructured(context.Background(), registry, transport, deliveryfmt.StructuredEnvelope[modelfmt.Response]{
+					Descriptor: modelfmt.ResponseDescriptor, Body: body,
+				})
+				if err != nil || again.Text != got.Text {
+					t.Fatalf("%s 64-entry rendering is not deterministic: %v", transport, err)
+				}
+			}
+		})
 	}
 }
