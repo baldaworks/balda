@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/rs/zerolog"
@@ -789,5 +790,30 @@ func TestInspectModelRetainedControllerRecoversWithoutReset(t *testing.T) {
 	after, err := inspect()
 	if err != nil || !reflect.DeepEqual(before, after) || topic != f.manager.activeTopicSession(f.record.SessionID) || len(f.runtimeManager.unpublishedRequests) != 0 {
 		t.Fatalf("retained runtime changed after failed inspection: %v", err)
+	}
+}
+
+func TestProviderCapabilitiesUsesOnlyExactActiveRevision(t *testing.T) {
+	f := newInspectModelFixture(t, agentproduct.SessionControlSnapshot{
+		Status: agentproduct.ControlReady, Models: []agentproduct.ModelDescriptor{{ID: "dynamic"}}, FastForwardSupport: true,
+	})
+	entry := providers.Entry{ProviderID: "provider", RevisionID: "revision", Source: providers.SourceManaged}
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "inactive" || len(f.runtimeManager.unpublishedRequests) != 0 {
+		t.Fatal("cold inspection opened a session")
+	}
+	if _, err := f.manager.InspectModel(t.Context(), f.record.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	got := f.manager.ProviderCapabilities(t.Context(), entry)
+	if got.Status != "ready" || !got.FastForward || !reflect.DeepEqual(got.Models, []string{"dynamic"}) {
+		t.Fatalf("active capabilities = %+v", got)
+	}
+	f.control.setSnapshot(agentproduct.SessionControlSnapshot{})
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "unavailable" || len(got.Models) != 0 {
+		t.Fatal("stale capability data")
+	}
+	entry.RevisionID = "changed"
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "inactive" {
+		t.Fatal("capabilities crossed provider revisions")
 	}
 }

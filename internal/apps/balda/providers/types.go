@@ -133,3 +133,10 @@ type Compiled struct {
 	Binding Binding
 	Configs map[string]agentconfig.Config
 }
+
+// Capabilities describes one live runtime for the exact selected revision.
+type Capabilities struct {
+	Status      string
+	Models      []string
+	FastForward bool
+}

@@ -103,7 +103,16 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 		return nil, coreProviderError(err)
 	}
 	editor := projectProviderEditor(item, version, false)
+	caps := providers.Capabilities{Status: "unavailable"}
+	if !item.Record.Enabled || item.Record.Deleted {
+		caps.Status = "inactive"
+	} else if a.inspector != nil {
+		caps = a.inspector.ProviderCapabilities(ctx, providers.Entry{
+			ProviderID: item.Record.ID, Source: item.Source, RevisionID: item.Record.CurrentRevisionID,
+		})
+	}
 	return &coreapi.ProviderEditor{
+		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
 		Row: coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
 		Settings: coreapi.ProviderSettings{

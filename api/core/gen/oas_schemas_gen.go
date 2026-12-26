@@ -11329,6 +11329,43 @@ func (s *PluginRevision) SetCurrent(val bool) {
 	s.Current = val
 }
 
+// Ref: #/components/schemas/ProviderCapabilities
+type ProviderCapabilities struct {
+	Status      string   `json:"status"`
+	Models      []string `json:"models"`
+	FastForward bool     `json:"fast_forward"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ProviderCapabilities) GetStatus() string {
+	return s.Status
+}
+
+// GetModels returns the value of Models.
+func (s *ProviderCapabilities) GetModels() []string {
+	return s.Models
+}
+
+// GetFastForward returns the value of FastForward.
+func (s *ProviderCapabilities) GetFastForward() bool {
+	return s.FastForward
+}
+
+// SetStatus sets the value of Status.
+func (s *ProviderCapabilities) SetStatus(val string) {
+	s.Status = val
+}
+
+// SetModels sets the value of Models.
+func (s *ProviderCapabilities) SetModels(val []string) {
+	s.Models = val
+}
+
+// SetFastForward sets the value of FastForward.
+func (s *ProviderCapabilities) SetFastForward(val bool) {
+	s.FastForward = val
+}
+
 // Ref: #/components/schemas/ProviderDeleteRequest
 type ProviderDeleteRequest struct {
 	ExpectedVersion ProviderVersion `json:"expected_version"`
@@ -11357,11 +11394,17 @@ func (s *ProviderDeleteRequest) SetConfirm(val bool) {
 
 // Ref: #/components/schemas/ProviderEditor
 type ProviderEditor struct {
-	Row              ProviderRow      `json:"row"`
-	Driver           ProviderType     `json:"driver"`
-	Settings         ProviderSettings `json:"settings"`
-	HasAPIKey        bool             `json:"has_api_key"`
-	EnvironmentNames []string         `json:"environment_names"`
+	Capabilities     ProviderCapabilities `json:"capabilities"`
+	Row              ProviderRow          `json:"row"`
+	Driver           ProviderType         `json:"driver"`
+	Settings         ProviderSettings     `json:"settings"`
+	HasAPIKey        bool                 `json:"has_api_key"`
+	EnvironmentNames []string             `json:"environment_names"`
+}
+
+// GetCapabilities returns the value of Capabilities.
+func (s *ProviderEditor) GetCapabilities() ProviderCapabilities {
+	return s.Capabilities
 }
 
 // GetRow returns the value of Row.
@@ -11387,6 +11430,11 @@ func (s *ProviderEditor) GetHasAPIKey() bool {
 // GetEnvironmentNames returns the value of EnvironmentNames.
 func (s *ProviderEditor) GetEnvironmentNames() []string {
 	return s.EnvironmentNames
+}
+
+// SetCapabilities sets the value of Capabilities.
+func (s *ProviderEditor) SetCapabilities(val ProviderCapabilities) {
+	s.Capabilities = val
 }
 
 // SetRow sets the value of Row.

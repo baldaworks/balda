@@ -21,6 +21,7 @@ type Runtime struct {
 	handlerStarted    bool
 	mcp               MCPOperations
 	providers         ProvidersOperations
+	inspector         ProviderInspector
 	schedules         SchedulesOperations
 	webhooks          WebhooksOperations
 	aliases           AliasesOperations

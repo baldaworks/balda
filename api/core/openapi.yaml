@@ -5310,10 +5310,18 @@ components:
           type: boolean
         show_registry_id:
           type: boolean
+    ProviderCapabilities:
+      type: object
+      required: [status, models, fast_forward]
+      properties:
+        status: {type: string}
+        models: {type: array, items: {type: string}}
+        fast_forward: {type: boolean}
     ProviderEditor:
       type: object
-      required: [row, driver, settings, has_api_key, environment_names]
+      required: [row, driver, settings, has_api_key, environment_names, capabilities]
       properties:
+        capabilities: {$ref: '#/components/schemas/ProviderCapabilities'}
         row:
           $ref: '#/components/schemas/ProviderRow'
         driver:

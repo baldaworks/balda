@@ -3435,6 +3435,29 @@ func (s *PluginReview) Validate() error {
 	return nil
 }
 
+func (s *ProviderCapabilities) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if s.Models == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "models",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s *ProviderDeleteRequest) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -3464,6 +3487,17 @@ func (s *ProviderEditor) Validate() error {
 	}
 
 	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Capabilities.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "capabilities",
+			Error: err,
+		})
+	}
 	if err := func() error {
 		if err := s.Row.Validate(); err != nil {
 			return err

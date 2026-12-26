@@ -1024,6 +1024,9 @@ func Module(
 		fx.Provide(
 			internalmcp.NewInternalMCPManager,
 		),
+		fx.Invoke(func(runtime *backoffice.Runtime, manager *baldasession.Manager) error {
+			return runtime.ConfigureProviderInspector(manager)
+		}),
 		fx.Invoke(registerApplicationLifecycle),
 	)
 }

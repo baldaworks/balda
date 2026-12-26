@@ -18469,6 +18469,148 @@ func (s *PluginRevision) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *ProviderCapabilities) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ProviderCapabilities) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("status")
+		e.Str(s.Status)
+	}
+	{
+		e.FieldStart("models")
+		e.ArrStart()
+		for _, elem := range s.Models {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("fast_forward")
+		e.Bool(s.FastForward)
+	}
+}
+
+var jsonFieldsNameOfProviderCapabilities = [3]string{
+	0: "status",
+	1: "models",
+	2: "fast_forward",
+}
+
+// Decode decodes ProviderCapabilities from json.
+func (s *ProviderCapabilities) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ProviderCapabilities to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "status":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Status = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"status\"")
+			}
+		case "models":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				s.Models = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.Models = append(s.Models, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"models\"")
+			}
+		case "fast_forward":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Bool()
+				s.FastForward = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"fast_forward\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ProviderCapabilities")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfProviderCapabilities) {
+					name = jsonFieldsNameOfProviderCapabilities[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ProviderCapabilities) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ProviderCapabilities) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *ProviderDeleteRequest) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -18589,6 +18731,10 @@ func (s *ProviderEditor) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProviderEditor) encodeFields(e *jx.Encoder) {
 	{
+		e.FieldStart("capabilities")
+		s.Capabilities.Encode(e)
+	}
+	{
 		e.FieldStart("row")
 		s.Row.Encode(e)
 	}
@@ -18614,12 +18760,13 @@ func (s *ProviderEditor) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderEditor = [5]string{
-	0: "row",
-	1: "driver",
-	2: "settings",
-	3: "has_api_key",
-	4: "environment_names",
+var jsonFieldsNameOfProviderEditor = [6]string{
+	0: "capabilities",
+	1: "row",
+	2: "driver",
+	3: "settings",
+	4: "has_api_key",
+	5: "environment_names",
 }
 
 // Decode decodes ProviderEditor from json.
@@ -18631,8 +18778,18 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "row":
+		case "capabilities":
 			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Capabilities.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"capabilities\"")
+			}
+		case "row":
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				if err := s.Row.Decode(d); err != nil {
 					return err
@@ -18642,7 +18799,7 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"row\"")
 			}
 		case "driver":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				if err := s.Driver.Decode(d); err != nil {
 					return err
@@ -18652,7 +18809,7 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"driver\"")
 			}
 		case "settings":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				if err := s.Settings.Decode(d); err != nil {
 					return err
@@ -18662,7 +18819,7 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"settings\"")
 			}
 		case "has_api_key":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Bool()
 				s.HasAPIKey = bool(v)
@@ -18674,7 +18831,7 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"has_api_key\"")
 			}
 		case "environment_names":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				s.EnvironmentNames = make([]string, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -18703,7 +18860,7 @@ func (s *ProviderEditor) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00011111,
+		0b00111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
