@@ -94,12 +94,17 @@ async function main() {
         await page.getByText('Fast forward: Supported', { exact: true }).waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         await page.goto(origin + '/plugins/installed/demo');
+        await page.getByText(/No timeout until caller cancellation/).waitFor();
         await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
         for (const [title, action, result] of [
             ['Review and approve', 'Approve', 'Approved'],
             ['Disable for the next event', 'Disable', 'Disabled'],
             ['Revoke approval', 'Revoke', 'Unapproved'],
         ]) {
+            if (action !== 'Approve') {
+                await page.getByText(/Package files are unavailable/).waitFor();
+                assert.equal(await page.getByText('Review and approve').count(), 0);
+            }
             const panel = page.locator('details').filter({ hasText: title });
             await panel.locator('summary').click();
             await panel.getByRole('checkbox').check();

@@ -40,15 +40,15 @@ function HookReview({ hook, detail, locked }: { hook: PackageHook; detail: Detai
     const status = hook.enabled ? 'Approved' : hook.version ? 'Disabled' : 'Unapproved';
     const providers = hook.manifest_providers.join(', ') || 'All providers';
     return <section className="card mb-4">
-        <header className="card-header"><h2 className="card-title text-break">{hook.name} · {hook.event}</h2></header>
+        <header className="card-header"><h2 className="card-title text-break">{hook.name} · {hook.event || "Descriptor unavailable"}</h2></header>
         <div className="card-body text-break">
             <dl>
                 <dt>Revision</dt><dd><code>{row.revision}</code></dd>
                 <dt>Descriptor SHA-256</dt><dd><code>{hook.digest}</code></dd>
-                <dt>Package limits</dt>
-                <dd>{providers} · {hook.manifest_matcher || 'Any tool'} · {hook.manifest_timeout ? hook.manifest_timeout + ' s' : 'Default timeout'}</dd>
+                {hook.event && <><dt>Package limits</dt>
+                <dd>{providers} · {hook.manifest_matcher || 'Any tool'} · {hook.manifest_timeout ? hook.manifest_timeout + ' s' : 'No timeout until caller cancellation'}</dd></>}
                 <dt>{status}{!row.enabled && ' · Plugin disabled'}</dt>
-                {!!hook.version && <dd>{hook.providers.join(', ') || providers} · {[hook.manifest_matcher, hook.matcher].filter(Boolean).join(' AND ') || 'Any tool'} · {(hook.timeout_seconds || hook.manifest_timeout) ? (hook.timeout_seconds || hook.manifest_timeout) + ' s' : 'Default timeout'}</dd>}
+                {hook.event && !!hook.version && <dd>{hook.providers.join(', ') || providers} · {[hook.manifest_matcher, hook.matcher].filter(Boolean).join(' AND ') || 'Any tool'} · {(hook.timeout_seconds || hook.manifest_timeout) ? (hook.timeout_seconds || hook.manifest_timeout) + ' s' : 'No timeout until caller cancellation'}</dd>}
             </dl>
             <h3 className="h6">Recent executions</h3>
             {hook.recent?.length ? <ul className="list-unstyled">
@@ -57,8 +57,9 @@ function HookReview({ hook, detail, locked }: { hook: PackageHook; detail: Detai
                     {entry.duration && ' · ' + entry.duration}
                 </li>)}
             </ul> : <p>No executions recorded for this revision.</p>}
-            <p className="form-text">Approval allows this revision to run code. Reset existing sessions to refresh native hook registrations.</p>
-            {['approve', ...(hook.enabled ? ['disable'] : []), ...(hook.version ? ['revoke'] : [])].map(action =>
+            {hook.event ? <p className="form-text">Approval allows this revision to run code. Reset existing sessions to refresh native hook registrations.</p>
+                : <p className="alert alert-warning">Package files are unavailable. Disable or revoke this approval to restore hook execution.</p>}
+            {[...(hook.event ? ['approve'] : []), ...(hook.enabled ? ['disable'] : []), ...(hook.version ? ['revoke'] : [])].map(action =>
                 <details key={action} className="border-top py-2">
                     <summary className={action === 'revoke' ? 'text-danger' : 'text-primary'}>
                         {action === 'approve' ? (hook.enabled ? 'Review and update approval' : 'Review and approve') : action === 'disable' ? 'Disable for the next event' : 'Revoke approval'}
