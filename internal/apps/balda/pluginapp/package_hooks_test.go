@@ -97,7 +97,16 @@ func TestPackageHookReviewAndNarrowing(t *testing.T) {
 	if hook.Version != review.Activation.Version {
 		t.Fatal("detail version differs from approval")
 	}
-	if err := s.ChangeHook(ctx, auth, "disable", review.ExpectedState, review.Activation); err != nil {
+	change := plugincmd.PluginMutation{
+		Operation: plugincmd.ChangeHook, PluginName: key.PluginID, Revision: key.RevisionID,
+		ExpectedState: detail.ExpectedState, Authority: auth,
+		Hook: &plugincmd.PackageHookChange{Action: "disable", Name: key.Name, Digest: hook.Digest, Version: hook.Version},
+	}
+	if _, err := s.ManagementMutatePlugin(ctx, change); !errors.Is(err, plugincmd.ErrInvalid) {
+		t.Fatal("accepted unconfirmed hook change")
+	}
+	change.Confirm = true
+	if _, err := s.ManagementMutatePlugin(ctx, change); err != nil {
 		t.Fatal(err)
 	}
 	snap, err = reader.LoadExecutionSnapshot(ctx)

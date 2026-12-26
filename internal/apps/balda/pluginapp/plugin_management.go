@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
+	"github.com/baldaworks/balda/internal/apps/balda/state"
 )
 
 // ManagementExpectedState returns a private-state/retained-content comparison.
@@ -58,6 +59,21 @@ func (s *Service) ManagementMutatePlugin(ctx context.Context, r plugincmd.Plugin
 	}
 	unlock := s.lockOwner()
 	defer unlock()
+	if h := r.Hook; h != nil {
+		observed, expected, err := s.pluginObservationLocked(ctx, r.PluginName)
+		if err != nil {
+			return outcome, err
+		}
+		if expected != r.ExpectedState || observed.Install == nil || observed.Install.ActiveRevisionID != r.Revision || len(observed.Pending) != 0 {
+			return outcome, plugincmd.ErrConflict
+		}
+		err = s.ChangeHook(ctx, r.Authority, h.Action, observed.Token(), state.HookActivation{
+			HookKey: state.HookKey{PluginID: r.PluginName, RevisionID: r.Revision, Name: h.Name},
+			Digest:  h.Digest, Version: h.Version, Providers: h.Providers, Matcher: h.Matcher, TimeoutSeconds: h.TimeoutSeconds,
+		})
+		outcome.Accepted = err == nil
+		return outcome, err
+	}
 	release, err := s.managed.activator.LockCatalogMutation(ctx)
 	if err != nil {
 		return outcome, plugincmd.ErrUnavailable

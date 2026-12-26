@@ -42,10 +42,12 @@ const (
 	Rollback           Operation = "rollback"
 	Remove             Operation = "remove"
 	RecoverPublication Operation = "recover-publication"
+	ChangeHook         Operation = "change-hook"
 )
 
 // PluginMutation carries selectors and untrusted observed-state comparisons.
 type PluginMutation struct {
+	Hook            *PackageHookChange
 	Operation       Operation
 	PluginName      string
 	MarketplaceName string
@@ -61,7 +63,14 @@ func (r PluginMutation) Validate() error {
 	if strings.TrimSpace(r.PluginName) == "" || r.ExpectedState == "" {
 		return ErrInvalid
 	}
+	if (r.Operation == ChangeHook) != (r.Hook != nil) {
+		return ErrInvalid
+	}
 	switch r.Operation {
+	case ChangeHook:
+		if r.MarketplaceName != "" || r.CandidateToken != "" || r.Revision == "" || !r.Confirm {
+			return ErrInvalid
+		}
 	case Install:
 		if r.MarketplaceName == "" || r.CandidateToken == "" || r.Revision != "" {
 			return ErrInvalid
@@ -225,4 +234,15 @@ type PackageHook struct {
 	Providers         []string
 	Matcher           string
 	TimeoutSeconds    int
+}
+
+// PackageHookChange targets one descriptor and one observed activation version.
+type PackageHookChange struct {
+	Action         string
+	Name           string
+	Digest         string
+	Version        int64
+	Providers      []string
+	Matcher        string
+	TimeoutSeconds int
 }

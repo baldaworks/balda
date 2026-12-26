@@ -80,7 +80,15 @@ func (a *coreApplication) GetInstalledPlugin(ctx context.Context, params coreapi
 		}
 		tables = append(tables, coreapi.PluginContributionTable{Label: table.Label, Items: items})
 	}
-	return &coreapi.InstalledPluginDetail{Row: coreInstalledPlugin(detail.InstalledView), ExpectedState: view.ExpectedState,
+	hooks := make([]coreapi.PackageHook, 0, len(detail.Hooks))
+	for _, h := range detail.Hooks {
+		hooks = append(hooks, coreapi.PackageHook{
+			Name: h.Name, Event: h.Event, Digest: h.Digest, Version: h.Version, Enabled: h.Enabled,
+			ManifestProviders: append([]string{}, h.ManifestProviders...), ManifestMatcher: h.ManifestMatcher, ManifestTimeout: h.ManifestTimeout,
+			Providers: append([]string{}, h.Providers...), Matcher: h.Matcher, TimeoutSeconds: h.TimeoutSeconds,
+		})
+	}
+	return &coreapi.InstalledPluginDetail{Hooks: hooks, Row: coreInstalledPlugin(detail.InstalledView), ExpectedState: view.ExpectedState,
 		CurrentCatalog: view.CurrentCatalog, RuntimeHealth: view.RuntimeHealth, OriginAvailable: view.OriginAvailable, Removed: view.Removed,
 		CanEnable: view.CanEnable, RevisionCurrent: view.Runtime.RevisionCurrent, Revisions: revisions, Contributions: tables,
 		DesiredMcpServers: view.Runtime.DesiredMCPServers, ReadyMcpServers: view.Runtime.ReadyMCPServers, DegradedMcpServers: view.Runtime.DegradedMCPServers,
@@ -129,7 +137,14 @@ func (a *coreApplication) ApplyPluginAction(ctx context.Context, req *coreapi.Pl
 	if err != nil {
 		return nil, err
 	}
-	outcome, err := a.plugins.MutatePlugin(ctx, plugincmd.PluginMutation{Operation: plugincmd.Operation(req.Operation),
+	var hook *plugincmd.PackageHookChange
+	if h, ok := req.Hook.Get(); ok {
+		hook = &plugincmd.PackageHookChange{
+			Action: string(h.Action), Name: h.Name, Digest: h.Digest, Version: h.Version,
+			Providers: h.Providers, Matcher: h.Matcher, TimeoutSeconds: h.TimeoutSeconds,
+		}
+	}
+	outcome, err := a.plugins.MutatePlugin(ctx, plugincmd.PluginMutation{Hook: hook, Operation: plugincmd.Operation(req.Operation),
 		PluginName: req.Name, MarketplaceName: req.Marketplace, ExpectedState: req.ExpectedState, CandidateToken: req.CandidateToken,
 		Revision: req.Revision, Confirm: req.Confirm, Authority: actor})
 	if err != nil && (!outcome.Accepted || !outcome.RecoveryPending) {
