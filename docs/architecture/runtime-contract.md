@@ -188,18 +188,21 @@ Status: active
   provider binding/configuration/reasoning, requested model preference and workspace
   remain unchanged. Source and target snapshots have independent epoch/readiness
   fences; preparation performs no provider RPC or MCP network discovery.
-- Provider-open Goose SQL migrations mark persisted configured MCP descriptors
-  from the pre-targeting catalog format without rewriting snapshots, session
-  pins or history. `catalogapp` consumes those exact markers at restore and
-  validates the original source, contribution identity, transport and structural
-  revision against the current host declaration before using the strict launch
-  resolver. Marked pins retain configured provider-default selection and the
-  original environment/header **key-only** revision contract; historical private
-  values were never persisted and cannot be verified. New snapshots keep full-value
-  revisions and retained targeting. Missing markers or changed structural/key
-  definitions fail the exact restore attempt. The migration itself performs no
-  application-lifecycle reset or restore write. Failed restore can subsequently
-  replace the saved ADK session through the ordinary fresh-session fallback.
+- Provider-open Goose migrations mark configured MCP descriptors from before
+  provider targeting. Before ingress, catalog startup verifies marked pins against
+  the host declaration (identity, transport, structural revision and binding key
+  names). Historical secret values were never stored. Migration binds the values
+  available at upgrade and freezes the configured provider selections.
+  It writes new content-addressed snapshots and moves session references and
+  nonterminal operation targets together in one database transaction. The original
+  snapshots, terminal receipts, ADK history and generation numbers are preserved.
+  A completion key is written only after commit. Retrying after interruption is
+  safe. Normal launches resolve only exact revisions.
+  Back up state and retain the matching host configuration before upgrading.
+  If a marked definition no longer matches, restore the corresponding configured
+  server and retry startup. Rollback requires the pre-upgrade database backup.
+  An incomplete ADK session can still trigger the ordinary fresh-session fallback
+  during a later restore.
 - Adapter boundaries are explicit: transport/use-case integrations should prefer package-local ports with composition-root adapters instead of reaching directly into concrete runtime or transport implementations.
 - Ingress construction is fail-fast: formatting/registry validation and all downstream runtime dependencies must resolve before any ingress lifecycle stage can accept work.
 - Telegram polling settlement is explicit: the provider-owned offset boundary advances only after accepted or terminal event processing; retryable handler outcomes preserve the previous offset for stable-ID replay, while webhook settlement remains request-local.

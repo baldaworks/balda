@@ -312,3 +312,5 @@ func (p *sqliteProvider) SkillManagement() SkillManagementStore {
 }
 
 func (p *sqliteProvider) ChatArchive() ChatArchiveStore { return p.archive }
+
+func (p *sqliteProvider) SnapshotPins() SnapshotPinStore { return p.operations }

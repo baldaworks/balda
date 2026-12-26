@@ -416,6 +416,17 @@ type canonicalSnapshot struct {
 	Diagnostics []runtimecatalogcmd.Diagnostic          `json:"diagnostics"`
 }
 
+// Reidentify computes the canonical identity after a snapshot format migration.
+func Reidentify(snapshot runtimecatalogcmd.Snapshot) (runtimecatalogcmd.Snapshot, error) {
+	id, err := hashSnapshot(snapshot)
+	if err != nil {
+		return runtimecatalogcmd.Snapshot{}, err
+	}
+	snapshot.ID = id
+	snapshot.Sequence = 0
+	return snapshot, nil
+}
+
 func hashSnapshot(snapshot runtimecatalogcmd.Snapshot) (runtimecatalogcmd.SnapshotID, error) {
 	canonical := canonicalSnapshot{Rules: compilationRulesVersion, Scope: snapshot.Scope, Parents: append([]runtimecatalogcmd.SnapshotID(nil), snapshot.Parents...)}
 	for _, descriptor := range snapshot.Sources {

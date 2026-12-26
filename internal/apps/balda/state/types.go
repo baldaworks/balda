@@ -110,6 +110,7 @@ type Provider interface {
 	SessionMCPKV() KVStore
 	Sessions() SessionStore
 	RuntimeOperations() RuntimeOperationStore
+	SnapshotPins() SnapshotPinStore
 	ChatArchive() ChatArchiveStore
 	ScheduledJobs() ScheduledJobStore
 	ScheduleManagement() ScheduleManagementStore
@@ -402,6 +403,12 @@ type RuntimeOperationFinalization struct {
 	Outcome     RuntimeOperationOutcome
 	ReasonCode  RuntimeOperationReason
 	At          time.Time
+}
+
+// SnapshotPinStore migrates retained catalog references before runtime recovery.
+type SnapshotPinStore interface {
+	PinnedSnapshotIDs(ctx context.Context) ([]string, error)
+	MigrateSnapshotPins(ctx context.Context, replacements map[string]string) error
 }
 
 // RuntimeOperationStore persists the minimal three-state runtime publication
