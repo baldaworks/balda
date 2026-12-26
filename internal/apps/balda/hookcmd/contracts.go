@@ -136,10 +136,14 @@ type Result struct {
 // managed and package hook view. ID is the canonical execution and audit
 // identity, such as managed/<name> or plugin/<plugin-id>/<name>.
 type EffectiveDefinition struct {
-	ID             string     `json:"id"`
-	Definition     Definition `json:"definition"`
-	PluginID       string     `json:"plugin_id,omitempty"`
-	PluginRevision string     `json:"plugin_revision,omitempty"`
+	ID                string     `json:"id"`
+	Definition        Definition `json:"definition"`
+	PluginID          string     `json:"plugin_id,omitempty"`
+	PluginRevision    string     `json:"plugin_revision,omitempty"`
+	Providers         []string   `json:"-"`
+	AdditionalMatcher string     `json:"-"`
+	ApprovalVersion   int64      `json:"-"`
+	DescriptorDigest  string     `json:"-"`
 }
 
 // ExecutionSnapshot is the complete immutable hook view selected for one

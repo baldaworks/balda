@@ -295,6 +295,8 @@ const (
 	AuditActionPluginRolledBack AuditAction = "plugin.rolled_back"
 	// AuditActionPluginRemoved records accepted plugin management.
 	AuditActionPluginRemoved AuditAction = "plugin.removed"
+	// AuditActionPackageHookChanged records a change to exact-revision hook authority.
+	AuditActionPackageHookChanged AuditAction = "plugin.hook.changed"
 	// AuditActionPluginRevisionPurged records a trusted retained-revision purge.
 	AuditActionPluginRevisionPurged AuditAction = "plugin.revision.purged"
 	// AuditActionPluginMarketplaceAdded records accepted plugin management.
@@ -335,7 +337,7 @@ const (
 // Valid reports whether the action belongs to the bounded security audit vocabulary.
 func (a AuditAction) Valid() bool {
 	switch a {
-	case AuditActionSkillChanged, AuditActionHookChanged, AuditActionPluginRevisionPurged, AuditActionPluginMarketplaceRefreshFailed, AuditActionPluginOriginAdopted, AuditActionPluginInstalled, AuditActionPluginUpgraded, AuditActionPluginEnabled, AuditActionPluginDisabled, AuditActionPluginRolledBack, AuditActionPluginRemoved, AuditActionPluginMarketplaceAdded, AuditActionPluginMarketplaceRefreshed, AuditActionPluginMarketplaceRemoved, AuditActionUserCreated, AuditActionUserUpdated, AuditActionUserAccessChanged,
+	case AuditActionPackageHookChanged, AuditActionSkillChanged, AuditActionHookChanged, AuditActionPluginRevisionPurged, AuditActionPluginMarketplaceRefreshFailed, AuditActionPluginOriginAdopted, AuditActionPluginInstalled, AuditActionPluginUpgraded, AuditActionPluginEnabled, AuditActionPluginDisabled, AuditActionPluginRolledBack, AuditActionPluginRemoved, AuditActionPluginMarketplaceAdded, AuditActionPluginMarketplaceRefreshed, AuditActionPluginMarketplaceRemoved, AuditActionUserCreated, AuditActionUserUpdated, AuditActionUserAccessChanged,
 		AuditActionUserRoleChanged, AuditActionUserStatusChanged, AuditActionCredentialChanged,
 		AuditActionSessionRevoked, AuditActionBindingAttached, AuditActionBindingDetached, AuditActionBindingClaimCreated,
 		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged,

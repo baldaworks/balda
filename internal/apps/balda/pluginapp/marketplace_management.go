@@ -14,6 +14,7 @@ import (
 // ManagementStore is the consuming durable acceptance/observation port.
 // Source interpretation and discovery remain owned by this application.
 type ManagementStore interface {
+	state.PackageHookStore
 	CheckAuthority(ctx context.Context, authority plugincmd.Authority) error
 	ObserveMarketplace(ctx context.Context, name string) (state.MarketplaceObservation, error)
 	CommitMarketplace(ctx context.Context, mutation state.MarketplaceCommit) error

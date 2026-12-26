@@ -71,6 +71,7 @@ type MarketplaceCommit struct {
 // PluginManagementStore fences plugin/marketplace acceptance and canonical audit.
 // Trusted variants are for already-authorized owner lifecycle calls, never HTTP.
 type PluginManagementStore interface {
+	PackageHookStore
 	CheckAuthority(ctx context.Context, authority plugincmd.Authority) error
 	ObservePlugin(ctx context.Context, pluginID string) (PluginObservation, error)
 	ObserveMarketplace(ctx context.Context, name string) (MarketplaceObservation, error)

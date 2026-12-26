@@ -1,0 +1,95 @@
+package pluginapp
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+
+	"github.com/baldaworks/balda/internal/apps/balda/hookcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
+	"github.com/baldaworks/balda/internal/apps/balda/state"
+)
+
+type managedFixture struct{}
+
+func (managedFixture) LoadExecutionSnapshot(context.Context) (hookcmd.ExecutionSnapshot, error) {
+	return hookcmd.ExecutionSnapshot{Definitions: []hookcmd.EffectiveDefinition{{ID: "managed/check"}}}, nil
+}
+
+func TestPackageHookReviewAndNarrowing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX executable fixture")
+	}
+	s, p, auth, root := newMarketplaceManagementTestService(t)
+	t.Cleanup(func() { _ = makeTreeWritable(s.stateDir) })
+	dir := filepath.Join(root, "plugins", "demo")
+	mustWriteFile(t, filepath.Join(dir, "plugin.json"), `{"$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json","name":"demo","version":"1.0.0","description":"Demo","extensions":{"dev.baldaworks.balda":{"schema_version":2,"hooks":[{"name":"guard","description":"Guard tools","event":"PreToolUse","executable":"guard","args":["--literal"],"matcher":"^read","providers":["codex","claude"],"timeout_seconds":20}]}}}`)
+	if err := os.WriteFile(filepath.Join(dir, "guard"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	req := reviewedManagementInstall(t, s, auth, root)
+	if _, err := s.ManagementMutatePlugin(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	observed, err := p.PluginManagement().ObservePlugin(ctx, "demo")
+	if err != nil || observed.Install == nil {
+		t.Fatalf("install: %v", err)
+	}
+	key := state.HookKey{PluginID: "demo", RevisionID: observed.Install.ActiveRevisionID, Name: "guard"}
+	review, err := s.ReviewHook(ctx, auth, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := s.NewHookReader(managedFixture{})
+	snap, err := reader.LoadExecutionSnapshot(ctx)
+	if err != nil || len(snap.Definitions) != 1 {
+		t.Fatalf("discovery granted authority: %v", err)
+	}
+	a := review.Activation
+	approve := func(v state.HookActivation) error { return s.ChangeHook(ctx, auth, "approve", review.ExpectedState, v) }
+	a.Digest = "wrong"
+	if !errors.Is(approve(a), plugincmd.ErrConflict) {
+		t.Fatal("digest drift accepted")
+	}
+	a = review.Activation
+	a.Providers = []string{"other"}
+	if !errors.Is(approve(a), plugincmd.ErrInvalid) {
+		t.Fatal("provider widening accepted")
+	}
+	a.Providers = []string{"codex"}
+	a.TimeoutSeconds = 21
+	if !errors.Is(approve(a), plugincmd.ErrInvalid) {
+		t.Fatal("long timeout accepted")
+	}
+	a.TimeoutSeconds = 3
+	a.Matcher = "file$"
+	if err := approve(a); err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(approve(a), plugincmd.ErrConflict) {
+		t.Fatal("stale approval accepted")
+	}
+	snap, err = reader.LoadExecutionSnapshot(ctx)
+	if err != nil || len(snap.Definitions) != 2 {
+		t.Fatalf("effective snapshot: %v, %d", err, len(snap.Definitions))
+	}
+	got := snap.Definitions[1]
+	if got.ID != "plugin/demo/guard" || got.Definition.TimeoutSeconds != 3 || got.Definition.Matcher != "^read" || got.AdditionalMatcher != "file$" || len(got.Providers) != 1 || got.Providers[0] != "codex" || !filepath.IsAbs(got.Definition.Command) {
+		t.Fatal("effective scope mismatch")
+	}
+	review, err = s.ReviewHook(ctx, auth, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ChangeHook(ctx, auth, "disable", review.ExpectedState, review.Activation); err != nil {
+		t.Fatal(err)
+	}
+	snap, err = reader.LoadExecutionSnapshot(ctx)
+	if err != nil || len(snap.Definitions) != 1 {
+		t.Fatal("disabled hook still eligible")
+	}
+}

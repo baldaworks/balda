@@ -139,7 +139,14 @@ func (r *Runner) runOnce(ctx context.Context, event hookcmd.Event) (hookcmd.Resu
 		if !matcher.MatchString(match) {
 			continue
 		}
-		result, err := r.execute(ctx, definition, event)
+		matches, err := matchesScope(effective, event.Provider, match)
+		if err != nil {
+			return hookcmd.Result{}, err
+		}
+		if !matches {
+			continue
+		}
+		result, err := r.auditedExecute(ctx, effective, event)
 		if err != nil {
 			return hookcmd.Result{}, err
 		}
@@ -239,9 +246,13 @@ func (r *Runner) execute(ctx context.Context, definition hookcmd.Definition, eve
 	case r.gate <- struct{}{}:
 		defer func() { <-r.gate }()
 	case <-ctx.Done():
-		return hookcmd.Result{}, hookcmd.ErrExecution
+		return hookcmd.Result{}, errors.Join(hookcmd.ErrExecution, ctx.Err())
 	}
-	return runCommand(ctx, definition, event)
+	result, err := runCommand(ctx, definition, event)
+	if err != nil && ctx.Err() != nil {
+		return hookcmd.Result{}, errors.Join(err, ctx.Err())
+	}
+	return result, err
 }
 
 func runCommand(ctx context.Context, definition hookcmd.Definition, event hookcmd.Event) (hookcmd.Result, error) {
