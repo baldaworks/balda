@@ -1,7 +1,7 @@
 # Backoffice application
 
 Balda Core owns administration use cases, authentication, and state. The
-[Balda Backoffice application](https://github.com/baldaworks/backoffice-v2)
+[Balda Backoffice application](https://github.com/baldaworks/backoffice)
 owns browser pages and forms.
 
 Administrators connect Telegram, Slack Agent, Mattermost and Zulip in
@@ -24,8 +24,8 @@ from the typed Core client when the form opens.
 
 `balda start` reads `.config/balda/config.yaml` once, applies `BALDA_*`
 overrides, opens the database selected by `balda.database`, and applies its
-embedded Goose schema and data migrations. Backoffice uses that same provider
-and canonical user store; it does not select a second database or run separate migrations.
+embedded Goose schema and data migrations. The Core administration API uses that same provider
+and canonical user store. The standalone [Laravel application](https://github.com/baldaworks/backoffice#browser-session-storage) migrates its own session database.
 Provider opening automatically converts legacy owner/collaborator data.
 It also applies a Goose SQL data migration for retained configured MCP snapshots
 created before provider targeting was captured. The migration adds exact format
