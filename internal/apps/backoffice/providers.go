@@ -28,7 +28,7 @@ type ProvidersOperations interface {
 
 // ProviderInspector only reads active runtimes for the current provider revision.
 type ProviderInspector interface {
-	ProviderCapabilities(context.Context, providers.Entry) providers.Capabilities
+	ProviderCapabilities(ctx context.Context, entry providers.Entry) providers.Capabilities
 }
 
 func (r *Runtime) ConfigureProviderInspector(inspector ProviderInspector) error {
