@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -17,7 +18,7 @@ import (
 )
 
 type Configuration interface {
-	Load(ctx context.Context) (hookcmd.Record, error)
+	LoadExecutionSnapshot(ctx context.Context) (hookcmd.ExecutionSnapshot, error)
 }
 type AdapterFactory func(hooknativehost.Host) hooknative.Adapter
 
@@ -81,12 +82,14 @@ func (s *Service) ValidateDefinition(_ context.Context, definition hookcmd.Defin
 }
 
 func (s *Service) Required(ctx context.Context, providerID string) (bool, error) {
-	record, err := s.records.Load(ctx)
-	if err != nil || record.Validate() != nil {
+	snapshot, err := s.records.LoadExecutionSnapshot(ctx)
+	if err != nil {
 		return false, hookcmd.ErrUnavailable
 	}
-	for _, definition := range record.Definitions {
-		if definition.Enabled && definition.Event.ToolEvent() && (definition.Provider == "" || definition.Provider == providerID) {
+	for _, item := range snapshot.Definitions {
+		d := item.Definition
+		if d.Enabled && d.Event.ToolEvent() && (d.Provider == "" || d.Provider == providerID) &&
+			(len(item.Providers) == 0 || slices.Contains(item.Providers, providerID)) {
 			return true, nil
 		}
 	}
@@ -128,17 +131,10 @@ func (s *Service) CapabilityDescription() string {
 	return fmt.Sprintf("Native PreToolUse and PostToolUse adapters are configured for provider %s. Activation requires a new session: use /reset for an existing session. In-flight tool calls are unaffected. Native engine deadlines still apply; Claude's outer timer is about 24.8 days. Unsupported native versions fail explicitly.", s.root)
 }
 
-func (s *Service) VerifySession(ctx context.Context, sessionID string) error {
-	record, err := s.records.Load(ctx)
-	if err != nil || record.Validate() != nil {
-		return hookcmd.ErrUnavailable
-	}
-	required := false
-	for _, definition := range record.Definitions {
-		if definition.Enabled && definition.Event.ToolEvent() && (definition.Provider == "" || definition.Provider == s.root) {
-			required = true
-			break
-		}
+func (s *Service) VerifySession(ctx context.Context, sessionID, providerID string) error {
+	required, err := s.Required(ctx, providerID)
+	if err != nil {
+		return err
 	}
 	if !required {
 		return nil

@@ -32,13 +32,13 @@ type runtimeAdapter struct {
 }
 
 func (a runtimeAdapter) Run(ctx context.Context, event hookcmd.Event) (hookcmd.Result, error) {
-	if event.Name == hookcmd.UserPromptSubmit {
-		if err := a.native.VerifySession(ctx, event.SessionID); err != nil {
-			return hookcmd.Result{}, err
-		}
-	}
 	if event.Provider == "" {
 		event.Provider = a.provider
+	}
+	if event.Name == hookcmd.UserPromptSubmit {
+		if err := a.native.VerifySession(ctx, event.SessionID, event.Provider); err != nil {
+			return hookcmd.Result{}, err
+		}
 	}
 	return a.runner.Run(ctx, event)
 }

@@ -19,7 +19,7 @@ func (s *TurnExecutionService) submitHooks(ctx context.Context, req ExecutionReq
 	if s.hooks == nil {
 		return "", nil
 	}
-	result, err := s.hooks.Run(ctx, hookcmd.Event{Name: hookcmd.UserPromptSubmit, SessionID: req.SessionID, AgentSessionID: req.AgentSessionID, CWD: req.WorkspaceDir, Source: req.TurnSource, Prompt: req.Text})
+	result, err := s.hooks.Run(ctx, hookcmd.Event{Name: hookcmd.UserPromptSubmit, SessionID: req.SessionID, Provider: req.ProviderID, AgentSessionID: req.AgentSessionID, CWD: req.WorkspaceDir, Source: req.TurnSource, Prompt: req.Text})
 	if err != nil {
 		return "", fmt.Errorf("prompt submission hook: %w", err)
 	}
@@ -30,7 +30,7 @@ func (s *TurnExecutionService) stopHooks(ctx context.Context, req ExecutionReque
 	if s.hooks == nil {
 		return nil
 	}
-	_, err := s.hooks.Run(ctx, hookcmd.Event{Name: hookcmd.Stop, SessionID: req.SessionID, AgentSessionID: req.AgentSessionID, CWD: req.WorkspaceDir, Source: status, Prompt: req.Text, Response: response})
+	_, err := s.hooks.Run(ctx, hookcmd.Event{Name: hookcmd.Stop, SessionID: req.SessionID, Provider: req.ProviderID, AgentSessionID: req.AgentSessionID, CWD: req.WorkspaceDir, Source: status, Prompt: req.Text, Response: response})
 	if err != nil {
 		return fmt.Errorf("turn completion hook: %w", err)
 	}

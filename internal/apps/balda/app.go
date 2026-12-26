@@ -954,8 +954,8 @@ func Module(
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 			)
 		}),
-		fx.Provide(func(lifecycle fx.Lifecycle, runner *hooks.Runner, provider baldastate.Provider) (*hooknativeapp.Service, error) {
-			native, err := hooknativeapp.New(runner, provider.HookManagement(), cfg.Balda.Provider, normaCfg.Providers,
+		fx.Provide(func(lifecycle fx.Lifecycle, runner *hooks.Runner, reader *pluginapp.HookReader) (*hooknativeapp.Service, error) {
+			native, err := hooknativeapp.New(runner, reader, cfg.Balda.Provider, normaCfg.Providers,
 				claude.New,
 				codex.New,
 				opencode.New,
@@ -987,9 +987,12 @@ func Module(
 		modelapp.Module,
 		providerapp.Module,
 		sessionturnapp.Module,
-		fx.Provide(func(provider baldastate.Provider, plugins *pluginapp.Service) *hooks.Runner {
+		fx.Provide(func(provider baldastate.Provider, plugins *pluginapp.Service) *pluginapp.HookReader {
 			managed := hooks.ManagedExecutionSnapshotReader(provider.HookManagement())
-			return hooks.NewRunner(plugins.NewHookReader(managed))
+			return plugins.NewHookReader(managed)
+		}),
+		fx.Provide(func(reader *pluginapp.HookReader) *hooks.Runner {
+			return hooks.NewRunner(reader)
 		}),
 		hookfx.Module,
 		controlapp.Module,

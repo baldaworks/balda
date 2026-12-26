@@ -117,7 +117,12 @@ func (e *ProviderTurnExecutor) ExecuteSessionTurn(ctx context.Context, request s
 	if workspace, ok := request.Session.(interface{ GetWorkspaceDir() string }); ok {
 		workspaceDir = workspace.GetWorkspaceDir()
 	}
+	providerID := ""
+	if lease, ok := request.Runtime.(*session.RuntimeLease); ok {
+		providerID = lease.PublicRuntimeMetadata().ProviderID
+	}
 	err := execution.Execute(ctx, ExecutionRequest{
+		ProviderID:       providerID,
 		ArchiveID:        request.Runtime.ArchiveID(),
 		SteeringMessages: payload.SteeringMessages,
 		WorkspaceDir:     workspaceDir,
