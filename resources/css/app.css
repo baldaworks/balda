@@ -292,7 +292,15 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 .archive-table th:nth-child(3) { width: 18%; }
 .archive-table th:nth-child(4) { width: 12%; }
 
-[data-plugins] .plugins-installed-table { min-width: 34rem; }
+@media (max-width: 767.98px) {
+    .archive-table { min-width: 0; }
+    .archive-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; padding: 1rem; }
+    .archive-table tbody tr + tr { border-top: 1px solid var(--border); }
+    .archive-table td { grid-column: 1 / -1; padding: 0; border: 0; }
+    .archive-table td:first-child { grid-column: 1; }
+    .archive-table td:nth-child(3) { grid-area: 1 / 2; max-width: 7rem; text-align: end; }
+    .archive-table td:nth-child(n+4) { font-size: .875rem; color: var(--muted); }
+}
 
 @media (min-width: 992px) { .schedule-inventory-table td:nth-child(3) { min-width: calc(15ch + 1.5rem); } }
 

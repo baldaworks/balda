@@ -89,7 +89,10 @@ func browserCore(t *testing.T) http.Handler {
 		})
 	})
 	core.HandleFunc("GET /api/core/v1/chat-sessions", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.ChatArchivePage{Rows: []coreapi.ChatSessionSummary{}})
+		coreJSON(t, w, &coreapi.ChatArchivePage{Rows: []coreapi.ChatSessionSummary{{
+			Label: "Sample", Channel: "telegram", Locator: strings.Repeat("1", 60), Status: "Active",
+			MessageCount: 4, DetailPath: "/chat-sessions/demo", Activity: "2026-12-03 08:00 UTC",
+		}}})
 	})
 	core.HandleFunc("GET /api/core/v1/plugins", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.InstalledPluginPage{

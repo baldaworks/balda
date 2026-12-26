@@ -27,12 +27,23 @@ export default function Plugins({ rows, total, filters, query, previous, next }:
                     </GridSelect>
                 </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="installed-plugins" tabIndex={0}>
-                    <table className="table table-hover plugins-installed-table mb-0">
-                        <thead><tr><SortHeading filters={filters} label="Sort by name">Name</SortHeading><th scope="col">Version</th><th scope="col">Marketplace</th><th scope="col">State</th></tr></thead>
+                    <table className="table table-hover mb-0">
+                        <thead><tr><SortHeading filters={filters} label="Sort by name">Name</SortHeading>
+                            <th scope="col" className="d-none d-sm-table-cell">Version</th>
+                            <th scope="col" className="d-none d-sm-table-cell">Marketplace</th>
+                            <th scope="col">State</th></tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.name}>
-                                <td className="text-break"><Link href={row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>{row.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
-                                <td>{row.version}</td><td className="text-break">{row.marketplace}</td>
+                                <td className="text-break">
+                                    <Link href={row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>
+                                    {row.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}
+                                    <div className="d-sm-none small text-body-secondary">
+                                        <span className="visually-hidden">Version </span>{row.version}
+                                        {row.marketplace && <> · <span className="visually-hidden">Marketplace </span>{row.marketplace}</>}
+                                    </div>
+                                </td>
+                                <td className="d-none d-sm-table-cell">{row.version}</td>
+                                <td className="d-none d-sm-table-cell text-break">{row.marketplace}</td>
                                 <td>{row.enabled ? 'Enabled' : 'Disabled'}{row.recovery_pending && ' · Recovery pending'}</td>
                             </tr>)}
                             {!rows.length && <tr><td colSpan={4} className="empty-table-message">

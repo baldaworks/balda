@@ -35,7 +35,7 @@ export default function ChatArchive({ page, filters, error }: {
         {page && page.rows.length > 0 && <section className="card">
             <div className="table-responsive" role="region" aria-label="Chat sessions table" tabIndex={0}>
                 <table className="table align-middle mb-0 archive-table">
-                    <thead><tr><th scope="col">Session / location</th><th scope="col">Channel / people</th><th scope="col">Status</th>
+                    <thead><tr className="d-none d-md-table-row"><th scope="col">Session / location</th><th scope="col">Channel / people</th><th scope="col">Status</th>
                         <th scope="col">Messages</th><th scope="col">Latest activity</th></tr></thead>
                     <tbody>{page.rows.map(row => <tr key={row.detail_path}>
                         <td><Link href={row.detail_path}>{row.label}</Link>
@@ -48,7 +48,8 @@ export default function ChatArchive({ page, filters, error }: {
                         <td>{row.status}{row.end_reason && <div className="small text-body-secondary">{row.end_reason}</div>}
                             {row.partial && <div className="small text-warning">Partial coverage</div>}
                         </td>
-                        <td>{row.message_count}</td><td>{row.activity}</td>
+                        <td><span className="d-md-none">Messages · </span>{row.message_count}</td>
+                        <td><span className="d-md-none">Latest activity · </span>{row.activity}</td>
                     </tr>)}</tbody>
                 </table>
             </div>

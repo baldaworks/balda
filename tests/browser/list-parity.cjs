@@ -47,6 +47,9 @@ async function checkLists(page) {
     }
 
     const archive = await checkFilters(page, '/chat-sessions');
+    const chats = page.getByRole('region', { name: 'Chat sessions table' });
+    await chats.getByRole('link', { name: 'Sample' }).waitFor();
+    assert.ok(await chats.evaluate(node => node.scrollWidth <= node.clientWidth));
     await archive.getByLabel('Search session metadata').fill('Sample');
     await archive.getByRole('combobox', { name: 'Channel' }).selectOption('telegram');
     await archive.getByRole('button', { name: 'Filter' }).click();
@@ -57,6 +60,8 @@ async function checkLists(page) {
 
     const plugins = await checkFilters(page, '/plugins');
     assert.equal(await page.getByRole('navigation', { name: 'Pagination' }).count(), 0);
+    const pluginTable = page.getByRole('region', { name: 'Installed plugins' });
+    assert.ok(await pluginTable.evaluate(node => node.scrollWidth <= node.clientWidth));
     await plugins.getByLabel('Search plugins').fill('demo');
     await plugins.getByRole('combobox', { name: 'Selection' }).selectOption('enabled');
     await plugins.getByRole('button', { name: 'Apply' }).click();
