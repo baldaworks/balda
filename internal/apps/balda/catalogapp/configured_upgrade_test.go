@@ -223,6 +223,17 @@ func TestConfiguredSessionUpgradeFreshensIncompleteADKState(t *testing.T) {
 			if err := catalog.configureProviderMCP(providers, "alpha", nil); err != nil {
 				t.Fatal(err)
 			}
+			// Simulate an installation where a previously configured server was
+			// removed. Startup must preserve the pin and retry when it returns.
+			configured := catalog.configuredMCP
+			catalog.configuredMCP = nil
+			if err := catalog.migrateConfiguredPins(t.Context()); err != nil {
+				t.Fatalf("unavailable server blocked startup: %v", err)
+			}
+			if got := configuredUpgradeBytes(t, path, string(snapshot.ID), record.SessionID); !reflect.DeepEqual(originalBytes, got) {
+				t.Fatal("deferred migration changed retained session or history")
+			}
+			catalog.configuredMCP = configured
 			plugins, err := pluginapp.NewManaged(dir, p.AppKV(), p.Plugins(), catalog, p.PluginManagement())
 			if err != nil {
 				t.Fatal(err)
