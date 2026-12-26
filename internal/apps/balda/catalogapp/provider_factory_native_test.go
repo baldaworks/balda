@@ -21,7 +21,16 @@ type nativePreparerFixture struct {
 	released []string
 	failLeaf string
 	required bool
+	hosted   int
 	mutate   bool
+}
+
+func (p *nativePreparerFixture) TrackHosted(_, _ string) func() error {
+	p.hosted++
+	return func() error {
+		p.hosted--
+		return nil
+	}
 }
 
 func (p *nativePreparerFixture) Required(context.Context, string) (bool, error) {
@@ -189,4 +198,27 @@ func leafIDs(requests []hooknative.LeafRequest) []string {
 		ids = append(ids, request.LeafID)
 	}
 	return ids
+}
+
+func TestNativePreparationTracksOnlyEntirelyHostedTrees(t *testing.T) {
+	providers := map[string]agentconfig.Config{
+		"hosted": {Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{}},
+		"pool":   poolConfig("hosted"),
+		"mixed":  poolConfig("pool", "native"),
+		"native": acpConfig("native"),
+	}
+	for _, required := range []bool{false, true} {
+		for root, want := range map[string]int{"pool": 1, "hosted": 1, "mixed": 0, "native": 0} {
+			p := &nativePreparerFixture{required: required}
+			factory := NewProviderFactory(providers, mcpregistry.New(nil))
+			factory.ConfigureNativeHooks(p)
+			_, release, err := factory.prepareNativeHooks(t.Context(), agentfactory.BuildRequest{AgentID: root}, "session")
+			if err != nil || p.hosted != want {
+				t.Fatalf("root %s: hosted=%d err=%v", root, p.hosted, err)
+			}
+			if err := release(); err != nil || p.hosted != 0 {
+				t.Fatal("hosted marker leaked")
+			}
+		}
+	}
 }

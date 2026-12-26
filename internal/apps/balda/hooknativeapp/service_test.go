@@ -97,6 +97,13 @@ func TestPackageOnlyNativeScope(t *testing.T) {
 	if !errors.Is(s.VerifySession(t.Context(), "old", "selected"), hookcmd.ErrSessionReset) {
 		t.Fatal("existing runtime bypassed package policy")
 	}
+	release := s.TrackHosted("old", "selected")
+	if err := s.VerifySession(t.Context(), "old", "selected"); err != nil {
+		t.Fatal(err)
+	}
+	if err := release(); err != nil || !errors.Is(s.VerifySession(t.Context(), "old", "selected"), hookcmd.ErrSessionReset) {
+		t.Fatal("hosted approval leaked past runtime release")
+	}
 	if err := s.VerifySession(t.Context(), "other", "default"); err != nil {
 		t.Fatal(err)
 	}
