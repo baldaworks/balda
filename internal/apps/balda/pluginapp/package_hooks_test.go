@@ -105,6 +105,17 @@ func TestPackageHookReviewAndNarrowing(t *testing.T) {
 	if _, err := s.ManagementMutatePlugin(ctx, change); !errors.Is(err, plugincmd.ErrInvalid) {
 		t.Fatal("accepted unconfirmed hook change")
 	}
+	if err := makeTreeWritable(s.stateDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(got.Definition.Command); err != nil {
+		t.Fatal(err)
+	}
+	damaged, err := s.ManagementDetail(ctx, "demo", auth)
+	if err != nil || len(damaged.Hooks) != 1 || damaged.Hooks[0].Event != "" || damaged.Hooks[0].Digest != hook.Digest {
+		t.Fatalf("missing recovery controls: %v", err)
+	}
+	change.ExpectedState = damaged.ExpectedState
 	change.Confirm = true
 	if _, err := s.ManagementMutatePlugin(ctx, change); err != nil {
 		t.Fatal(err)
@@ -112,5 +123,15 @@ func TestPackageHookReviewAndNarrowing(t *testing.T) {
 	snap, err = reader.LoadExecutionSnapshot(ctx)
 	if err != nil || len(snap.Definitions) != 1 {
 		t.Fatal("disabled hook still eligible")
+	}
+	disabled, err := s.ManagementDetail(ctx, "demo", auth)
+	if err != nil || len(disabled.Hooks) != 1 || disabled.Hooks[0].Enabled {
+		t.Fatal("disabled approval unavailable")
+	}
+	change.ExpectedState = disabled.ExpectedState
+	change.Hook.Version = disabled.Hooks[0].Version
+	change.Hook.Action = "revoke"
+	if _, err := s.ManagementMutatePlugin(ctx, change); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -14,6 +14,7 @@ import (
 
 // PackageHookStore persists revision approvals independently of package discovery.
 type PackageHookStore interface {
+	RevisionHooks(ctx context.Context, pluginID, revisionID string) ([]HookActivation, error)
 	RecentHookOutcomes(ctx context.Context, key HookKey) ([]plugincmd.HookOutcome, error)
 	HookActivation(ctx context.Context, key HookKey) (HookActivation, error)
 	CommitHookActivation(ctx context.Context, mutation HookActivationMutation) error
@@ -75,7 +76,16 @@ const eligibleJoin = ` FROM balda_plugin_hook_activations a JOIN balda_plugin_in
  ON i.plugin_id=a.plugin_id AND i.active_revision_id=a.revision_id WHERE i.enabled=1 AND a.enabled=1`
 
 func (s *sqlPluginManagementStore) EligibleHooks(ctx context.Context) ([]HookActivation, error) {
-	rows, err := s.users.db.QueryContext(ctx, "SELECT "+activationColumns+eligibleJoin+" ORDER BY a.plugin_id,a.hook_name")
+	return s.readHooks(ctx, eligibleJoin+" ORDER BY a.plugin_id,a.hook_name")
+}
+
+// RevisionHooks keeps the kill switch available without reading package files.
+func (s *sqlPluginManagementStore) RevisionHooks(ctx context.Context, pluginID, revisionID string) ([]HookActivation, error) {
+	return s.readHooks(ctx, " FROM balda_plugin_hook_activations a WHERE a.plugin_id=? AND a.revision_id=? ORDER BY a.hook_name", pluginID, revisionID)
+}
+
+func (s *sqlPluginManagementStore) readHooks(ctx context.Context, suffix string, args ...any) ([]HookActivation, error) {
+	rows, err := s.users.db.QueryContext(ctx, s.users.bind("SELECT "+activationColumns+suffix), args...)
 	if err != nil {
 		return nil, plugincmd.ErrUnavailable
 	}

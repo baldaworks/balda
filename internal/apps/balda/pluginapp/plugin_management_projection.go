@@ -136,6 +136,21 @@ func (s *Service) detailLocked(ctx context.Context, name string) (plugincmd.Plug
 	if err != nil {
 		detail.DeclaresBaldaExtension = false
 		detail.DiagnosticCodes = append(detail.DiagnosticCodes, "revision_unavailable")
+		if !view.Removed && s.management != nil {
+			rows, err := s.management.RevisionHooks(ctx, name, view.Revision)
+			if err != nil {
+				return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+			}
+			for _, row := range rows {
+				recent, err := s.management.RecentHookOutcomes(ctx, row.HookKey)
+				if err != nil {
+					return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+				}
+				detail.Hooks = append(detail.Hooks, plugincmd.PackageHook{
+					Name: row.Name, Digest: row.Digest, Enabled: row.Enabled, Version: row.Version, Recent: recent,
+				})
+			}
+		}
 		return detail, nil
 	}
 	if !view.Removed && s.management != nil {
