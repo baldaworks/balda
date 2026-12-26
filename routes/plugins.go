@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -206,12 +207,40 @@ func (b backend) pluginChange(r *web.Request) *web.Response {
 	name := r.PathValue("name")
 	path := pluginsPath + "/installed/" + url.PathEscape(name)
 	bound := coreapi.PluginAction{}
-	if err := r.BindInto(&bound); err != nil {
-		return web.Redirect(path).WithError("plugin", pluginMessage(http.StatusBadRequest))
-	}
 	operation := coreapi.PluginActionOperation(r.PathValue("operation"))
 	if operation == coreapi.PluginActionOperationInstall || operation.Validate() != nil {
 		return web.Abort(http.StatusBadRequest)
+	}
+	if operation == coreapi.PluginActionOperationChangeHook {
+		var form struct {
+			Expected  string `json:"expected_state"`
+			Revision  string `json:"revision"`
+			Confirm   bool   `json:"confirm"`
+			Action    string `json:"hook_action"`
+			Name      string `json:"hook_name"`
+			Digest    string `json:"digest"`
+			Version   int64  `json:"hook_version"`
+			Providers string `json:"providers"`
+			Matcher   string `json:"matcher"`
+			Timeout   int    `json:"timeout_seconds"`
+		}
+		if err := r.BindInto(&form); err != nil {
+			return web.Redirect(path).WithError("plugin", pluginMessage(http.StatusBadRequest))
+		}
+		providers := []string{}
+		if strings.TrimSpace(form.Providers) != "" {
+			for _, provider := range strings.Split(form.Providers, ",") {
+				providers = append(providers, strings.TrimSpace(provider))
+			}
+		}
+		bound.ExpectedState, bound.Revision, bound.Confirm = form.Expected, form.Revision, form.Confirm
+		bound.Hook.SetTo(coreapi.PackageHookChange{
+			Action: coreapi.PackageHookChangeAction(form.Action), Name: form.Name,
+			Digest: form.Digest, Version: form.Version, Providers: providers,
+			Matcher: form.Matcher, TimeoutSeconds: form.Timeout,
+		})
+	} else if err := r.BindInto(&bound); err != nil {
+		return web.Redirect(path).WithError("plugin", pluginMessage(http.StatusBadRequest))
 	}
 	bound.Name, bound.Operation = name, operation
 	if operation == coreapi.PluginActionOperationUpgrade {

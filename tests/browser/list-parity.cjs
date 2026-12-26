@@ -9,7 +9,7 @@ async function checkLists(page) {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
+            if (url.origin !== origin || !/^\/(?:$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -89,6 +89,29 @@ async function main() {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
+        await page.goto(origin + '/providers/live');
+        await page.getByText('dynamic-model', { exact: true }).waitFor();
+        await page.getByText('Fast forward: Supported', { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.goto(origin + '/plugins/installed/demo');
+        await page.getByText(/No timeout until caller cancellation/).waitFor();
+        await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
+        for (const [title, action, result] of [
+            ['Review and approve', 'Approve', 'Approved'],
+            ['Disable for the next event', 'Disable', 'Disabled'],
+            ['Revoke approval', 'Revoke', 'Unapproved'],
+        ]) {
+            if (action !== 'Approve') {
+                await page.getByText(/Package files are unavailable/).waitFor();
+                assert.equal(await page.getByText('Review and approve').count(), 0);
+            }
+            const panel = page.locator('details').filter({ hasText: title });
+            await panel.locator('summary').click();
+            await panel.getByRole('checkbox').check();
+            await panel.getByRole('button', { name: action, exact: true }).click();
+            await page.locator('dt').filter({ hasText: new RegExp('^' + result + '$') }).waitFor();
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        }
         assert.deepEqual(pageErrors, []);
         console.log('Login, both filtered last-page regressions, and schedule columns passed.');
     } finally {

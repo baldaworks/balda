@@ -3,6 +3,7 @@ package feature
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -79,6 +81,45 @@ func TestBackofficeListBrowser(t *testing.T) {
 func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.ProviderEditor{
+			Row: coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
+			Capabilities: coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
+			EnvironmentNames: []string{},
+		})
+	})
+	var version atomic.Int64
+	core.HandleFunc("GET /api/core/v1/plugins/installed/demo", func(w http.ResponseWriter, _ *http.Request) {
+		v := version.Load()
+		event := "PreToolUse"
+		if v > 0 {
+			event = ""
+		}
+		coreJSON(t, w, &coreapi.InstalledPluginDetail{
+			Row: coreapi.InstalledPlugin{Name: "demo", Revision: "rev", DetailPath: "/plugins/installed/demo", Enabled: true},
+			ExpectedState: "state", Revisions: []coreapi.PluginRevision{}, Contributions: []coreapi.PluginContributionTable{}, Diagnostics: []string{},
+			Hooks: []coreapi.PackageHook{{
+				Name: "guard", Event: event, Digest: strings.Repeat("a", 64), Enabled: v == 1, Version: v,
+				Recent: []coreapi.HookOutcome{{StartedAt: "2026-10-01T10:00:00Z", Source: "adk", Outcome: "allow", Duration: "lt1s"}},
+				ManifestProviders: []string{"codex"}, ManifestTimeout: 0, Providers: []string{},
+			}},
+		})
+	})
+	core.HandleFunc("POST /api/core/v1/plugins/actions", func(w http.ResponseWriter, r *http.Request) {
+		var input coreapi.PluginAction
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		h, ok := input.Hook.Get()
+		v := version.Load()
+		if !ok || !input.Confirm || h.Version != v || v >= 3 || string(h.Action) != []string{"approve", "disable", "revoke"}[v] {
+			t.Error("invalid approval sequence")
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		version.Store((v + 1) % 3)
+		coreJSON(t, w, &coreapi.PluginActionOutcome{Name: "demo"})
+	})
 	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 100})
 	})
