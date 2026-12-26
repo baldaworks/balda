@@ -12,7 +12,7 @@ type SessionLocatorInput struct {
 	SessionID   string `json:"session_id" jsonschema:"target session id, e.g. tg-123-0"`
 	ChannelType string `json:"channel_type" jsonschema:"channel type, e.g. telegram"`
 	AddressKey  string `json:"address_key" jsonschema:"canonical address key, e.g. 12345:0"`
-	AddressJSON string `json:"address_json,omitempty" jsonschema:"optional provider address JSON supplied for compatibility; Balda reconstructs the canonical value from channel_type and address_key"`
+	AddressJSON string `json:"address_json,omitempty" jsonschema:"optional provider address JSON supplied for compatibility; Balda uses the authenticated session address"`
 }
 
 // ToolError represents an error from a tool operation.
@@ -153,9 +153,9 @@ type SessionWaitListItem struct {
 }
 
 type SessionWaitService interface {
-	ScheduleSessionWait(ctx context.Context, in SessionWaitInput) error
-	ListSessionWaits(ctx context.Context, locator SessionLocatorInput) ([]SessionWaitListItem, error)
-	CancelSessionWait(ctx context.Context, locator SessionLocatorInput, jobID string) (bool, error)
+	ScheduleSessionWait(ctx context.Context, req *mcp.CallToolRequest, in SessionWaitInput) error
+	ListSessionWaits(ctx context.Context, req *mcp.CallToolRequest, locator SessionLocatorInput) ([]SessionWaitListItem, error)
+	CancelSessionWait(ctx context.Context, req *mcp.CallToolRequest, locator SessionLocatorInput, jobID string) (bool, error)
 }
 
 type SessionQuestionOption struct {
@@ -186,7 +186,7 @@ type SessionQuestionOutput struct {
 }
 
 type SessionQuestionService interface {
-	StartSessionQuestion(ctx context.Context, in SessionQuestionInput) (SessionQuestionOutput, error)
+	StartSessionQuestion(ctx context.Context, req *mcp.CallToolRequest, in SessionQuestionInput) (SessionQuestionOutput, error)
 }
 
 type SessionAttachmentSourceInput struct {
@@ -220,7 +220,7 @@ type SessionSendAttachmentsOutput struct {
 }
 
 type SessionSendAttachmentService interface {
-	SendSessionAttachments(ctx context.Context, in SessionSendAttachmentsInput) (SessionSendAttachmentsOutput, error)
+	SendSessionAttachments(ctx context.Context, req *mcp.CallToolRequest, in SessionSendAttachmentsInput) (SessionSendAttachmentsOutput, error)
 }
 
 type SessionProgressInput struct {

@@ -38,23 +38,23 @@ func (r *recordingProgressService) ReportSessionProgress(_ context.Context, req 
 	return r.output, r.err
 }
 
-func (r *recordingWaitScheduler) ScheduleSessionWait(_ context.Context, in SessionWaitInput) error {
+func (r *recordingWaitScheduler) ScheduleSessionWait(_ context.Context, _ *mcp.CallToolRequest, in SessionWaitInput) error {
 	r.inputs = append(r.inputs, in)
 	return nil
 }
 
-func (r *recordingWaitScheduler) ListSessionWaits(_ context.Context, _ SessionLocatorInput) ([]SessionWaitListItem, error) {
+func (r *recordingWaitScheduler) ListSessionWaits(_ context.Context, _ *mcp.CallToolRequest, _ SessionLocatorInput) ([]SessionWaitListItem, error) {
 	return append([]SessionWaitListItem(nil), r.items...), nil
 }
 
-func (r *recordingWaitScheduler) CancelSessionWait(_ context.Context, _ SessionLocatorInput, jobID string) (bool, error) {
+func (r *recordingWaitScheduler) CancelSessionWait(_ context.Context, _ *mcp.CallToolRequest, _ SessionLocatorInput, jobID string) (bool, error) {
 	if r.cancel == nil {
 		return false, nil
 	}
 	return r.cancel[jobID], nil
 }
 
-func (r *recordingQuestionService) StartSessionQuestion(_ context.Context, in SessionQuestionInput) (SessionQuestionOutput, error) {
+func (r *recordingQuestionService) StartSessionQuestion(_ context.Context, _ *mcp.CallToolRequest, in SessionQuestionInput) (SessionQuestionOutput, error) {
 	r.inputs = append(r.inputs, in)
 	if !r.output.OK {
 		r.output.ToolOutcome = ToolOutcome{OK: true}
@@ -62,7 +62,7 @@ func (r *recordingQuestionService) StartSessionQuestion(_ context.Context, in Se
 	return r.output, nil
 }
 
-func (r *recordingSendAttachmentService) SendSessionAttachments(_ context.Context, in SessionSendAttachmentsInput) (SessionSendAttachmentsOutput, error) {
+func (r *recordingSendAttachmentService) SendSessionAttachments(_ context.Context, _ *mcp.CallToolRequest, in SessionSendAttachmentsInput) (SessionSendAttachmentsOutput, error) {
 	r.batchInputs = append(r.batchInputs, in)
 	if !r.batchOutput.OK {
 		r.batchOutput.ToolOutcome = ToolOutcome{OK: true}

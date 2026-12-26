@@ -322,12 +322,12 @@ func (s *service) nsList(ctx context.Context, _ *mcp.CallToolRequest, in namespa
 	return nil, listKeysOutput{ToolOutcome: okOutcome(), Keys: stripped}, nil
 }
 
-func (s *service) sessionSendAttachments(ctx context.Context, _ *mcp.CallToolRequest, in SessionSendAttachmentsInput) (*mcp.CallToolResult, SessionSendAttachmentsOutput, error) {
+func (s *service) sessionSendAttachments(ctx context.Context, req *mcp.CallToolRequest, in SessionSendAttachmentsInput) (*mcp.CallToolResult, SessionSendAttachmentsOutput, error) {
 	if s.sendAttachmentService == nil {
 		result, out := backendFailure("balda.session.send_attachments", fmt.Errorf("session attachment service is required"))
 		return result, SessionSendAttachmentsOutput{ToolOutcome: out}, nil
 	}
-	out, err := s.sendAttachmentService.SendSessionAttachments(ctx, in)
+	out, err := s.sendAttachmentService.SendSessionAttachments(ctx, req, in)
 	if err != nil {
 		result, toolOut := backendFailure("balda.session.send_attachments", err)
 		return result, SessionSendAttachmentsOutput{ToolOutcome: toolOut}, nil
@@ -335,7 +335,7 @@ func (s *service) sessionSendAttachments(ctx context.Context, _ *mcp.CallToolReq
 	return jsonToolResult(out), out, nil
 }
 
-func (s *service) sessionWait(ctx context.Context, _ *mcp.CallToolRequest, in SessionWaitInput) (*mcp.CallToolResult, sessionWaitOutput, error) {
+func (s *service) sessionWait(ctx context.Context, req *mcp.CallToolRequest, in SessionWaitInput) (*mcp.CallToolResult, sessionWaitOutput, error) {
 	if s.waitService == nil {
 		result, out := backendFailure("balda.session.wait", fmt.Errorf("wait scheduler is required"))
 		return result, sessionWaitOutput{ToolOutcome: out}, nil
@@ -358,14 +358,14 @@ func (s *service) sessionWait(ctx context.Context, _ *mcp.CallToolRequest, in Se
 			result, out := validationFailure("balda.session.wait", "delay_seconds must be positive for action=schedule")
 			return result, sessionWaitOutput{ToolOutcome: out}, nil
 		}
-		if err := s.waitService.ScheduleSessionWait(ctx, in); err != nil {
+		if err := s.waitService.ScheduleSessionWait(ctx, req, in); err != nil {
 			result, out := backendFailure("balda.session.wait", err)
 			return result, sessionWaitOutput{ToolOutcome: out}, nil
 		}
 		message := "wait scheduled"
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: message}}}, sessionWaitOutput{ToolOutcome: okOutcome(), Accepted: true, Message: message}, nil
 	case "list":
-		items, err := s.waitService.ListSessionWaits(ctx, in.Locator)
+		items, err := s.waitService.ListSessionWaits(ctx, req, in.Locator)
 		if err != nil {
 			result, out := backendFailure("balda.session.wait", err)
 			return result, sessionWaitOutput{ToolOutcome: out}, nil
@@ -377,7 +377,7 @@ func (s *service) sessionWait(ctx context.Context, _ *mcp.CallToolRequest, in Se
 			result, out := validationFailure("balda.session.wait", "job_id is required for action=cancel")
 			return result, sessionWaitOutput{ToolOutcome: out}, nil
 		}
-		deleted, err := s.waitService.CancelSessionWait(ctx, in.Locator, in.JobID)
+		deleted, err := s.waitService.CancelSessionWait(ctx, req, in.Locator, in.JobID)
 		if err != nil {
 			result, out := backendFailure("balda.session.wait", err)
 			return result, sessionWaitOutput{ToolOutcome: out}, nil
@@ -394,7 +394,7 @@ func (s *service) sessionWait(ctx context.Context, _ *mcp.CallToolRequest, in Se
 	}
 }
 
-func (s *service) sessionQuestion(ctx context.Context, _ *mcp.CallToolRequest, in SessionQuestionInput) (*mcp.CallToolResult, SessionQuestionOutput, error) {
+func (s *service) sessionQuestion(ctx context.Context, req *mcp.CallToolRequest, in SessionQuestionInput) (*mcp.CallToolResult, SessionQuestionOutput, error) {
 	if s.questionService == nil {
 		result, out := backendFailure("balda.session.question", fmt.Errorf("session question service is required"))
 		return result, SessionQuestionOutput{ToolOutcome: out}, nil
@@ -416,7 +416,7 @@ func (s *service) sessionQuestion(ctx context.Context, _ *mcp.CallToolRequest, i
 		return result, SessionQuestionOutput{ToolOutcome: out}, nil
 	}
 
-	out, err := s.questionService.StartSessionQuestion(ctx, in)
+	out, err := s.questionService.StartSessionQuestion(ctx, req, in)
 	if err != nil {
 		result, toolOut := backendFailure("balda.session.question", err)
 		return result, SessionQuestionOutput{ToolOutcome: toolOut}, nil
