@@ -25,13 +25,13 @@ task worktree:run PROJECT=balda WORK="$work" TARGET=lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=arch-lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=core-api-generate
 task worktree:git PROJECT=balda WORK="$work" -- diff --exit-code -- api/core/gen
-task worktree:run PROJECT=backoffice-v2 WORK="$work" TARGET=test
-task worktree:run PROJECT=backoffice-v2 WORK="$work" TARGET=browser:test
-task worktree:run PROJECT=backoffice-v2 WORK="$work" TARGET=laravel:check
+task worktree:run PROJECT=backoffice WORK="$work" TARGET=test
+task worktree:run PROJECT=backoffice WORK="$work" TARGET=browser:test
+task worktree:run PROJECT=backoffice WORK="$work" TARGET=laravel:check
 ```
 
 For the cross-application Playwright run follow the
-[Backoffice integration browser suite](https://github.com/baldaworks/backoffice-v2/blob/ea5b04a/README.md#integration-browser-suite).
+[Backoffice integration browser suite](https://github.com/baldaworks/backoffice/blob/ea5b04a/README.md#integration-browser-suite).
 It uses `qa:integration-browser`, `preview` and `browser:integrations`. Never
 point this write and delete test at a shared server.
 
