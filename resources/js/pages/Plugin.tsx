@@ -3,7 +3,14 @@ import Layout from '../Layout';
 import { PluginTabs } from './Marketplaces';
 import type { InstalledPlugin } from './Plugins';
 
+type PackageHook = {
+    name: string; event: string; digest: string; version: number; enabled: boolean;
+    manifest_providers: string[]; manifest_matcher: string; manifest_timeout: number;
+    providers: string[]; matcher: string; timeout_seconds: number;
+};
+
 type Detail = {
+    hooks?: PackageHook[];
     row: InstalledPlugin; expected_state: string; current_catalog: string; runtime_health: string;
     origin_available: boolean; removed: boolean; can_enable: boolean; revision_current: boolean;
     desired_mcp_servers: number; ready_mcp_servers: number; degraded_mcp_servers: number; diagnostics: string[];
@@ -25,6 +32,60 @@ function PluginAction({ action, expected, label, confirm, revision, danger, conf
             <button className={'btn ' + (danger ? 'btn-outline-danger' : 'btn-outline-primary')} type="submit" disabled={processing || conflict}>{label}</button>
         </>}
     </Form>;
+}
+
+function HookReview({ hook, detail, locked }: { hook: PackageHook; detail: Detail; locked: boolean }) {
+    const { row } = detail;
+    const status = hook.enabled ? 'Approved' : hook.version ? 'Disabled' : 'Unapproved';
+    const providers = hook.manifest_providers.join(', ') || 'All providers';
+    return <section className="card mb-4">
+        <header className="card-header"><h2 className="card-title text-break">{hook.name} · {hook.event}</h2></header>
+        <div className="card-body text-break">
+            <dl>
+                <dt>Revision</dt><dd><code>{row.revision}</code></dd>
+                <dt>Descriptor SHA-256</dt><dd><code>{hook.digest}</code></dd>
+                <dt>Package limits</dt>
+                <dd>{providers} · {hook.manifest_matcher || 'Any tool'} · {hook.manifest_timeout ? hook.manifest_timeout + ' s' : 'Default timeout'}</dd>
+                <dt>{status}{!row.enabled && ' · Plugin disabled'}</dt>
+                {!!hook.version && <dd>{hook.providers.join(', ') || providers} · {[hook.manifest_matcher, hook.matcher].filter(Boolean).join(' AND ') || 'Any tool'} · {(hook.timeout_seconds || hook.manifest_timeout) ? (hook.timeout_seconds || hook.manifest_timeout) + ' s' : 'Default timeout'}</dd>}
+            </dl>
+            <p className="form-text">Approval allows this revision to run code. Reset existing sessions to refresh native hook registrations.</p>
+            {['approve', ...(hook.enabled ? ['disable'] : []), ...(hook.version ? ['revoke'] : [])].map(action =>
+                <details key={action} className="border-top py-2">
+                    <summary className={action === 'revoke' ? 'text-danger' : 'text-primary'}>
+                        {action === 'approve' ? (hook.enabled ? 'Review and update approval' : 'Review and approve') : action === 'disable' ? 'Disable for the next event' : 'Revoke approval'}
+                    </summary>
+                    <Form action={row.detail_path + '/change-hook'} method="post">
+                        {({ processing }) => <fieldset className="mt-3" disabled={locked || processing}>
+                            <input type="hidden" name="expected_state" value={detail.expected_state} />
+                            <input type="hidden" name="revision" value={row.revision} />
+                            <input type="hidden" name="hook_name" value={hook.name} />
+                            <input type="hidden" name="hook_action" value={action} />
+                            <input type="hidden" name="hook_version" value={hook.version} />
+                            <input type="hidden" name="digest" value={hook.digest} />
+                            {action === 'approve' && <>
+                                <label className="w-100 mb-2">Provider IDs, comma-separated
+                                    <input className="form-control" name="providers" defaultValue={hook.providers.join(', ')} placeholder={providers} />
+                                </label>
+                                <label className="w-100 mb-2">Additional tool pattern
+                                    <input className="form-control" name="matcher" maxLength={256} defaultValue={hook.matcher} />
+                                </label>
+                                <label className="w-100 mb-2">Timeout in seconds (0 inherits package limit)
+                                    <input className="form-control" name="timeout_seconds" type="number" min={0} max={hook.manifest_timeout || undefined} defaultValue={hook.timeout_seconds} required />
+                                </label>
+                            </>}
+                            <label className="form-check mb-3">
+                                <input className="form-check-input" type="checkbox" name="confirm" value="true" required />
+                                Confirm {action} for {hook.name} on this revision
+                            </label>
+                            <button type="submit" className={'btn ' + (action === 'revoke' ? 'btn-outline-danger' : 'btn-outline-primary')}>
+                                {action === 'approve' ? 'Approve' : action === 'disable' ? 'Disable' : 'Revoke'}
+                            </button>
+                        </fieldset>}
+                    </Form>
+                </details>)}
+        </div>
+    </section>;
 }
 
 export default function Plugin({ detail, list }: { detail: Detail; list: string }) {
@@ -75,6 +136,7 @@ export default function Plugin({ detail, list }: { detail: Detail; list: string 
                     </table>
                 </div>
             </section>)}
+            {detail.hooks?.map(hook => <HookReview key={hook.digest + ':' + hook.version} hook={hook} detail={detail} locked={!mutable || !!conflict} />)}
             <section className="card mb-4">
                 <header className="card-header"><h2 className="card-title" id="retained-revisions">Retained revisions</h2></header>
                 <p className="card-body mb-0">Rollback preserves the Enabled state.</p>

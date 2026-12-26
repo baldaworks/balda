@@ -5,7 +5,7 @@ go 1.27.5
 ignore ./node_modules
 
 require (
-	github.com/baldaworks/balda v0.9.1-0.20261222173525-8bb09530c536
+	github.com/baldaworks/balda v0.9.1-0.20261226125538-c65fe93106fc
 	go.laravel.com v0.4.0
 )
 

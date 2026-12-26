@@ -3,6 +3,7 @@ package feature
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -79,6 +81,33 @@ func TestBackofficeListBrowser(t *testing.T) {
 func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
+	var version atomic.Int64
+	core.HandleFunc("GET /api/core/v1/plugins/installed/demo", func(w http.ResponseWriter, _ *http.Request) {
+		v := version.Load()
+		coreJSON(t, w, &coreapi.InstalledPluginDetail{
+			Row: coreapi.InstalledPlugin{Name: "demo", Revision: "rev", DetailPath: "/plugins/installed/demo", Enabled: true},
+			ExpectedState: "state", Revisions: []coreapi.PluginRevision{}, Contributions: []coreapi.PluginContributionTable{}, Diagnostics: []string{},
+			Hooks: []coreapi.PackageHook{{
+				Name: "guard", Event: "PreToolUse", Digest: strings.Repeat("a", 64), Enabled: v == 1, Version: v,
+				ManifestProviders: []string{"codex"}, ManifestTimeout: 20, Providers: []string{},
+			}},
+		})
+	})
+	core.HandleFunc("POST /api/core/v1/plugins/actions", func(w http.ResponseWriter, r *http.Request) {
+		var input coreapi.PluginAction
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+		}
+		h, ok := input.Hook.Get()
+		v := version.Load()
+		if !ok || !input.Confirm || h.Version != v || v >= 3 || string(h.Action) != []string{"approve", "disable", "revoke"}[v] {
+			t.Error("invalid approval sequence")
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		version.Store((v + 1) % 3)
+		coreJSON(t, w, &coreapi.PluginActionOutcome{Name: "demo"})
+	})
 	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 100})
 	})

@@ -9,7 +9,7 @@ async function checkLists(page) {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
+            if (url.origin !== origin || !/^\/(?:$|plugins(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -89,6 +89,19 @@ async function main() {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
+        await page.goto(origin + '/plugins/installed/demo');
+        for (const [title, action, result] of [
+            ['Review and approve', 'Approve', 'Approved'],
+            ['Disable for the next event', 'Disable', 'Disabled'],
+            ['Revoke approval', 'Revoke', 'Unapproved'],
+        ]) {
+            const panel = page.locator('details').filter({ hasText: title });
+            await panel.locator('summary').click();
+            await panel.getByRole('checkbox').check();
+            await panel.getByRole('button', { name: action, exact: true }).click();
+            await page.locator('dt').filter({ hasText: new RegExp('^' + result + '$') }).waitFor();
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        }
         assert.deepEqual(pageErrors, []);
         console.log('Login, both filtered last-page regressions, and schedule columns passed.');
     } finally {
