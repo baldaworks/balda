@@ -40,6 +40,7 @@ type coreApplication struct {
 	invites      BindingInvitations
 	channels     BindingChannels
 	providers    ProvidersOperations
+	inspector    ProviderInspector
 	aliases      AliasesOperations
 	hooks        HookOperations
 	mcp          MCPOperations
@@ -73,7 +74,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 		accounts:     r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
-		providers: r.providers, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
+		providers: r.providers, inspector: r.inspector, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
 		mcpAuthorizations: r.mcpAuthorizations, mcpBrowserHandoffs: &r.mcpBrowserHandoffs,
 		webhooks: r.webhooks, webhookURLPrefix: webhookPrefix, missingWebhookOrigin: webhookOrigin == "",
 	}

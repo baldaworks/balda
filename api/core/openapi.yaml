@@ -4323,7 +4323,7 @@ components:
         total: {type: integer}
     InstalledPluginDetail:
       type: object
-      required: [row, expected_state, current_catalog, runtime_health, origin_available, removed, can_enable, revision_current, desired_mcp_servers, ready_mcp_servers, degraded_mcp_servers, revisions, contributions, diagnostics]
+      required: [row, expected_state, current_catalog, runtime_health, origin_available, removed, can_enable, revision_current, desired_mcp_servers, ready_mcp_servers, degraded_mcp_servers, revisions, contributions, diagnostics, hooks]
       properties:
         row: {$ref: '#/components/schemas/InstalledPlugin'}
         expected_state: {type: string}
@@ -4339,6 +4339,43 @@ components:
         revisions: {type: array, items: {$ref: "#/components/schemas/PluginRevision"}}
         contributions: {type: array, items: {$ref: "#/components/schemas/PluginContributionTable"}}
         diagnostics: {type: array, items: {type: string}}
+        hooks: {type: array, items: {$ref: "#/components/schemas/PackageHook"}}
+    HookOutcome:
+      type: object
+      required: [started_at, source, outcome, duration]
+      properties:
+        started_at: {type: string}
+        source: {type: string}
+        outcome: {type: string}
+        duration: {type: string}
+    PackageHook:
+      type: object
+      required: [name, event, digest, version, enabled, manifest_providers, manifest_matcher, manifest_timeout, providers, matcher, timeout_seconds, recent]
+      properties:
+        recent: {type: array, items: {$ref: "#/components/schemas/HookOutcome"}}
+        name: {type: string}
+        event: {type: string}
+        digest: {type: string}
+        version: {type: integer, format: int64}
+        enabled: {type: boolean}
+        manifest_providers: {type: array, items: {type: string}}
+        manifest_matcher: {type: string}
+        manifest_timeout: {type: integer}
+        providers: {type: array, items: {type: string}}
+        matcher: {type: string}
+        timeout_seconds: {type: integer}
+    PackageHookChange:
+      type: object
+      additionalProperties: false
+      required: [action, name, digest, version, providers, matcher, timeout_seconds]
+      properties:
+        action: {type: string, enum: [approve, disable, revoke]}
+        name: {type: string, minLength: 1, maxLength: 256}
+        digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+        version: {type: integer, format: int64, minimum: 0}
+        providers: {type: array, maxItems: 32, items: {type: string, maxLength: 128}}
+        matcher: {type: string, maxLength: 256}
+        timeout_seconds: {type: integer, minimum: 0}
     PluginRevision:
       type: object
       required: [version, revision, retained_at, available, current]
@@ -4387,7 +4424,8 @@ components:
       required: [name, operation, marketplace, expected_state, candidate_token, revision, confirm]
       properties:
         name: {type: string}
-        operation: {type: string, enum: [install, upgrade, enable, disable, rollback, remove, recover-publication]}
+        operation: {type: string, enum: [install, upgrade, enable, disable, rollback, remove, recover-publication, change-hook]}
+        hook: {$ref: "#/components/schemas/PackageHookChange"}
         marketplace: {type: string}
         expected_state: {type: string}
         candidate_token: {type: string}
@@ -5272,10 +5310,18 @@ components:
           type: boolean
         show_registry_id:
           type: boolean
+    ProviderCapabilities:
+      type: object
+      required: [status, models, fast_forward]
+      properties:
+        status: {type: string}
+        models: {type: array, items: {type: string}}
+        fast_forward: {type: boolean}
     ProviderEditor:
       type: object
-      required: [row, driver, settings, has_api_key, environment_names]
+      required: [row, driver, settings, has_api_key, environment_names, capabilities]
       properties:
+        capabilities: {$ref: '#/components/schemas/ProviderCapabilities'}
         row:
           $ref: '#/components/schemas/ProviderRow'
         driver:

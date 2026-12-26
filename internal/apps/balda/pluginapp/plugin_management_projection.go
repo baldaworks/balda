@@ -136,7 +136,47 @@ func (s *Service) detailLocked(ctx context.Context, name string) (plugincmd.Plug
 	if err != nil {
 		detail.DeclaresBaldaExtension = false
 		detail.DiagnosticCodes = append(detail.DiagnosticCodes, "revision_unavailable")
+		if !view.Removed && s.management != nil {
+			rows, err := s.management.RevisionHooks(ctx, name, view.Revision)
+			if err != nil {
+				return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+			}
+			for _, row := range rows {
+				recent, err := s.management.RecentHookOutcomes(ctx, row.HookKey)
+				if err != nil {
+					return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+				}
+				detail.Hooks = append(detail.Hooks, plugincmd.PackageHook{
+					Name: row.Name, Digest: row.Digest, Enabled: row.Enabled, Version: row.Version, Recent: recent,
+				})
+			}
+		}
 		return detail, nil
+	}
+	if !view.Removed && s.management != nil {
+		for _, descriptor := range source.Hooks {
+			key := state.HookKey{PluginID: name, RevisionID: view.Revision, Name: descriptor.Name}
+			approval, err := s.management.HookActivation(ctx, key)
+			if err != nil {
+				return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+			}
+			digest := hookDigest(descriptor)
+			if approval.Version != 0 && approval.Digest != digest {
+				return plugincmd.PluginDetail{}, plugincmd.ErrConflict
+			}
+			recent, err := s.management.RecentHookOutcomes(ctx, key)
+			if err != nil {
+				return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+			}
+			detail.Hooks = append(detail.Hooks, plugincmd.PackageHook{
+				Recent: recent,
+				Name: descriptor.Name, Event: descriptor.Event, Digest: digest,
+				ManifestProviders: descriptor.Providers, ManifestMatcher: descriptor.Matcher, ManifestTimeout: descriptor.TimeoutSeconds,
+				Version: approval.Version, Enabled: approval.Enabled, Providers: approval.Providers,
+				Matcher: approval.Matcher, TimeoutSeconds: approval.TimeoutSeconds,
+			})
+		}
+		sort.Slice(detail.Hooks, func(i, j int) bool { return detail.Hooks[i].Name < detail.Hooks[j].Name })
 	}
 	for _, command := range source.Commands {
 		detail.Commands = append(detail.Commands, plugincmd.Contribution{Name: command.Name, Description: command.Description})

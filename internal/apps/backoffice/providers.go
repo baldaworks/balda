@@ -26,6 +26,21 @@ type ProvidersOperations interface {
 	Delete(ctx context.Context, expected providers.StateVersion, id string, audit usercmd.AuditEvent) (providers.State, error)
 }
 
+// ProviderInspector only reads active runtimes for the current provider revision.
+type ProviderInspector interface {
+	ProviderCapabilities(ctx context.Context, entry providers.Entry) providers.Capabilities
+}
+
+func (r *Runtime) ConfigureProviderInspector(inspector ProviderInspector) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.handlerStarted || inspector == nil {
+		return fmt.Errorf("provider inspection must be configured before Backoffice start")
+	}
+	r.inspector = inspector
+	return nil
+}
+
 const protectedActionReplace = "replace"
 const protectedActionClear = "clear"
 

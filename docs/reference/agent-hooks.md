@@ -1,8 +1,42 @@
-# Managed agent hooks
+# Agent hooks
 
 Administrators configure agent hooks in **Operations → Agent hooks** at
 `/hooks`. These hooks respond to agent lifecycle
 and native tool events. They are separate from incoming HTTP webhook routes.
+
+## Hooks from installed packages
+
+Open **Plugins → Installed**, select a package and inspect each hook on its
+revision. Installing a package grants no execution permission. Review the
+revision, descriptor digest, event, providers, tool matcher and timeout before
+approving. Review the code in the trusted package source separately. A digest
+identifies content and says nothing about its safety.
+
+A provider list can restrict the declared set. An additional regular expression
+must match alongside the manifest matcher. A zero timeout inherits the package
+setting. Confirm the change on the displayed revision. If a concurrent change
+causes a conflict, reload and review the current settings before resubmitting.
+
+Disable stops new executions while retaining approval details. Revoke removes
+approval. An in-flight process can finish and keeps its revision leased.
+Disabling the plugin also stops eligibility. Upgrading selects a distinct
+revision. Rolling back can restore eligibility only for an approval of that
+exact revision. Removal clears approvals. Reset existing sessions to refresh
+native hook registration when the required native event set changes.
+
+Matching definitions run in lexical order by effective ID, first
+`managed/<name>` then `plugin/<plugin>/<name>`. Private tool runners
+outside supported ADK and native interception paths have no hook guarantee.
+The plugin card shows up to five recent executions per hook and revision.
+The audit retains bounded outcomes and duration buckets. Browser responses
+exclude arguments, process output, payloads and correlation hashes.
+
+Run a single Core owner for each database and state directory. Before
+restarting after a crash, ensure the previous executor and any child processes
+have stopped. The server holds the state directory lock while marking pending
+attempts interrupted and releasing their leases. Separate state directories
+pointing to a shared database would defeat this exclusion. Administrative
+commands and opening a database alone do not recover pending attempts.
 
 ## Events
 
@@ -12,8 +46,8 @@ and native tool events. They are separate from incoming HTTP webhook routes.
 | `UserPromptSubmit` | Before the provider receives an ordinary, skill, scheduled, webhook or automatic session turn | Allow or deny; optionally append context |
 | `Stop` | The provider emits its terminal turn event, before Balda captures or submits the final answer | Allow or deny final acceptance |
 | `SessionEnd` | The session runtime is being closed, including reset and shutdown | Best-effort notification; cleanup always continues |
-| `PreToolUse` | Before a supported native tool invocation | Allow/deny; optionally replace input |
-| `PostToolUse` | After a supported native tool completes | Allow/reject result; optionally append context |
+| `PreToolUse` | Before a supported ADK or native tool invocation | Allow/deny; optionally replace input |
+| `PostToolUse` | After a supported ADK or native tool completes | Allow/reject result; optionally append context |
 
 `SessionStart.source` is `startup` for a new runtime, including reset recreation,
 or `resume` for lazy restore. `SessionEnd.source` is `close`. Submission sources

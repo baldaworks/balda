@@ -271,18 +271,22 @@ func TestRunnerOrdersEffectiveDefinitionsAndChainsRewrites(t *testing.T) {
 	managed.Event = hookcmd.PreToolUse
 	packaged := helperDefinition(t, "a-package", "echo-input")
 	packaged.Event = hookcmd.PreToolUse
-	runner := NewRunner(snapshotReaderFunc(func(context.Context) (hookcmd.ExecutionSnapshot, error) {
+	audit := &auditFixture{snapshotReaderFunc: func(context.Context) (hookcmd.ExecutionSnapshot, error) {
 		return hookcmd.ExecutionSnapshot{Definitions: []hookcmd.EffectiveDefinition{
 			{ID: "plugin/p/a-package", Definition: packaged, PluginID: "p", PluginRevision: "r1"},
 			{ID: "managed/z-managed", Definition: managed},
 		}}, nil
-	}))
+	}}
+	runner := NewRunner(audit)
 	result, err := runner.Run(t.Context(), hookcmd.Event{
 		Name: hookcmd.PreToolUse, SessionID: "session", CWD: t.TempDir(),
 		ToolName: "tool", ToolInput: json.RawMessage(`{"step":"original"}`),
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(audit.attempts) != 2 || audit.attempts[0].EffectiveID != "managed/z-managed" || audit.attempts[1].EffectiveID != "plugin/p/a-package" {
+		t.Fatal("audit order differs from effective hook order")
 	}
 	if got, want := string(result.UpdatedInput), `{"step":"managed"}`; got != want {
 		t.Fatalf("UpdatedInput = %s, want %s", got, want)

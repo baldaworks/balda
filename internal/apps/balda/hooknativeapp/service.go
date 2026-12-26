@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -17,9 +18,11 @@ import (
 )
 
 type Configuration interface {
-	Load(ctx context.Context) (hookcmd.Record, error)
+	LoadExecutionSnapshot(ctx context.Context) (hookcmd.ExecutionSnapshot, error)
 }
 type AdapterFactory func(hooknativehost.Host) hooknative.Adapter
+
+type sessionKey struct{ session, provider string }
 
 type Service struct {
 	bindings   *hookprovider.Service
@@ -29,7 +32,7 @@ type Service struct {
 	executable string
 	registry   *hooknative.Registry
 	mu         sync.Mutex
-	sessions   map[string]int
+	sessions   map[sessionKey]int
 }
 
 func New(runner hookprovider.Runner, records Configuration, root string, providers map[string]agentconfig.Config, factories ...AdapterFactory) (*Service, error) {
@@ -45,7 +48,7 @@ func New(runner hookprovider.Runner, records Configuration, root string, provide
 		_ = bindings.Close()
 		return nil, err
 	}
-	s := &Service{bindings: bindings, records: records, root: root, providers: maps.Clone(providers), executable: executable, sessions: make(map[string]int)}
+	s := &Service{bindings: bindings, records: records, root: root, providers: maps.Clone(providers), executable: executable, sessions: make(map[sessionKey]int)}
 	adapters := make([]hooknative.Adapter, 0, len(factories))
 	for _, factory := range factories {
 		adapters = append(adapters, factory(s))
@@ -81,12 +84,14 @@ func (s *Service) ValidateDefinition(_ context.Context, definition hookcmd.Defin
 }
 
 func (s *Service) Required(ctx context.Context, providerID string) (bool, error) {
-	record, err := s.records.Load(ctx)
-	if err != nil || record.Validate() != nil {
+	snapshot, err := s.records.LoadExecutionSnapshot(ctx)
+	if err != nil {
 		return false, hookcmd.ErrUnavailable
 	}
-	for _, definition := range record.Definitions {
-		if definition.Enabled && definition.Event.ToolEvent() && (definition.Provider == "" || definition.Provider == providerID) {
+	for _, item := range snapshot.Definitions {
+		d := item.Definition
+		if d.Enabled && d.Event.ToolEvent() && (d.Provider == "" || d.Provider == providerID) &&
+			(len(item.Providers) == 0 || slices.Contains(item.Providers, providerID)) {
 			return true, nil
 		}
 	}
@@ -98,27 +103,35 @@ func (s *Service) Prepare(ctx context.Context, request hooknative.LeafRequest) (
 	if err != nil {
 		return prepared, err
 	}
+	prepared.Release = s.track(sessionKey{request.SessionID, request.ProviderID}, prepared.Release)
+	return prepared, nil
+}
+
+// TrackHosted records a runtime whose entire selected tree executes via ADK.
+func (s *Service) TrackHosted(sessionID, providerID string) func() error {
+	return s.track(sessionKey{sessionID, providerID}, nil)
+}
+
+func (s *Service) track(key sessionKey, underlying func() error) func() error {
 	s.mu.Lock()
-	s.sessions[request.SessionID]++
+	s.sessions[key]++
 	s.mu.Unlock()
-	underlying := prepared.Release
 	var once sync.Once
 	var releaseErr error
-	prepared.Release = func() error {
+	return func() error {
 		once.Do(func() {
 			if underlying != nil {
 				releaseErr = underlying()
 			}
 			s.mu.Lock()
-			s.sessions[request.SessionID]--
-			if s.sessions[request.SessionID] <= 0 {
-				delete(s.sessions, request.SessionID)
+			s.sessions[key]--
+			if s.sessions[key] <= 0 {
+				delete(s.sessions, key)
 			}
 			s.mu.Unlock()
 		})
 		return releaseErr
 	}
-	return prepared, nil
 }
 
 func (s *Service) CapabilityDescription() string {
@@ -128,24 +141,17 @@ func (s *Service) CapabilityDescription() string {
 	return fmt.Sprintf("Native PreToolUse and PostToolUse adapters are configured for provider %s. Activation requires a new session: use /reset for an existing session. In-flight tool calls are unaffected. Native engine deadlines still apply; Claude's outer timer is about 24.8 days. Unsupported native versions fail explicitly.", s.root)
 }
 
-func (s *Service) VerifySession(ctx context.Context, sessionID string) error {
-	record, err := s.records.Load(ctx)
-	if err != nil || record.Validate() != nil {
-		return hookcmd.ErrUnavailable
-	}
-	required := false
-	for _, definition := range record.Definitions {
-		if definition.Enabled && definition.Event.ToolEvent() && (definition.Provider == "" || definition.Provider == s.root) {
-			required = true
-			break
-		}
+func (s *Service) VerifySession(ctx context.Context, sessionID, providerID string) error {
+	required, err := s.Required(ctx, providerID)
+	if err != nil {
+		return err
 	}
 	if !required {
 		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.sessions[sessionID] > 0 {
+	if s.sessions[sessionKey{sessionID, providerID}] > 0 {
 		return nil
 	}
 	return hookcmd.ErrSessionReset

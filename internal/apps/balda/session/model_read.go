@@ -111,13 +111,14 @@ func (m *Manager) InspectModel(ctx context.Context, sessionID string) (ModelInsp
 			ctx, record, record.RuntimeSnapshotID, record.ProviderBindingJSON, requested, false,
 		)
 		if err != nil {
+			m.modelReadFailure("open_exact")
 			if errors.Is(err, ErrRuntimeRecoveryRequired) {
 				return ModelInspection{}, ErrRuntimeRecoveryRequired
 			}
 			return ModelInspection{}, ErrRuntimeUnavailable
 		}
 	}
-	return inspectModelRuntime(ctx, topic, record, requested)
+	return m.inspectModelRuntime(ctx, topic, record, requested)
 }
 
 func normalizedRequestedModel(value *string) *string {
@@ -131,7 +132,11 @@ func normalizedRequestedModel(value *string) *string {
 	return &trimmed
 }
 
-func inspectModelRuntime(
+func (m *Manager) modelReadFailure(stage string) {
+	m.logger.Warn().Str("stage", stage).Msg("session model inspection failed")
+}
+
+func (m *Manager) inspectModelRuntime(
 	ctx context.Context,
 	topic *TopicSession,
 	record baldastate.SessionRecord,
@@ -142,6 +147,7 @@ func inspectModelRuntime(
 	}
 	lease, err := topic.AcquireRuntime()
 	if err != nil {
+		m.modelReadFailure("acquire")
 		if errors.Is(err, ErrRuntimeRecoveryRequired) {
 			return ModelInspection{}, ErrRuntimeRecoveryRequired
 		}
@@ -149,15 +155,24 @@ func inspectModelRuntime(
 	}
 	defer lease.Release()
 	if !inspectionLeaseMatchesRecord(lease, record) {
+		m.modelReadFailure("identity")
 		return ModelInspection{}, ErrRuntimeRecoveryRequired
 	}
 	controller := lease.slot.value.runtime.ModelController
 	if controller == nil {
+		m.modelReadFailure("controller_missing")
 		return ModelInspection{}, ErrRuntimeUnavailable
 	}
 	snapshot := controller.InspectSessionControl(ctx, runtimeIdentity(lease.slot.value))
 	models, active, kind, ok := normalizeInspectionSnapshot(snapshot)
 	if !ok {
+		stage := "snapshot_invalid"
+		if snapshot.Status != agentproduct.ControlReady {
+			stage = "controller_not_ready"
+		} else if len(snapshot.Models) > maxInspectionModels {
+			stage = "model_limit"
+		}
+		m.modelReadFailure(stage)
 		return ModelInspection{}, ErrRuntimeUnavailable
 	}
 	return ModelInspection{

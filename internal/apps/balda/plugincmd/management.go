@@ -42,10 +42,12 @@ const (
 	Rollback           Operation = "rollback"
 	Remove             Operation = "remove"
 	RecoverPublication Operation = "recover-publication"
+	ChangeHook         Operation = "change-hook"
 )
 
 // PluginMutation carries selectors and untrusted observed-state comparisons.
 type PluginMutation struct {
+	Hook            *PackageHookChange
 	Operation       Operation
 	PluginName      string
 	MarketplaceName string
@@ -61,7 +63,14 @@ func (r PluginMutation) Validate() error {
 	if strings.TrimSpace(r.PluginName) == "" || r.ExpectedState == "" {
 		return ErrInvalid
 	}
+	if (r.Operation == ChangeHook) != (r.Hook != nil) {
+		return ErrInvalid
+	}
 	switch r.Operation {
+	case ChangeHook:
+		if r.MarketplaceName != "" || r.CandidateToken != "" || r.Revision == "" || !r.Confirm {
+			return ErrInvalid
+		}
 	case Install:
 		if r.MarketplaceName == "" || r.CandidateToken == "" || r.Revision != "" {
 			return ErrInvalid
@@ -160,6 +169,7 @@ type InstalledView struct {
 // PluginDetail adds safe retained contributions and revision choices.
 type PluginDetail struct {
 	InstalledView
+	Hooks           []PackageHook
 	Commands        []Contribution
 	Skills          []Contribution
 	MCPServers      []Contribution
@@ -209,4 +219,39 @@ type MutationOutcome struct {
 	PluginName      string
 	Accepted        bool
 	RecoveryPending bool
+}
+
+// PackageHook exposes public constraints and approval identity only.
+type PackageHook struct {
+	Recent            []HookOutcome
+	Name              string
+	Event             string
+	Digest            string
+	Version           int64
+	Enabled           bool
+	ManifestProviders []string
+	ManifestMatcher   string
+	ManifestTimeout   int
+	Providers         []string
+	Matcher           string
+	TimeoutSeconds    int
+}
+
+// PackageHookChange targets one descriptor and one observed activation version.
+type PackageHookChange struct {
+	Action         string
+	Name           string
+	Digest         string
+	Version        int64
+	Providers      []string
+	Matcher        string
+	TimeoutSeconds int
+}
+
+// HookOutcome is the public execution summary for an exact package revision.
+type HookOutcome struct {
+	StartedAt string
+	Source    string
+	Outcome   string
+	Duration  string
 }

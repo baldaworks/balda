@@ -143,6 +143,7 @@ func (s *TurnExecutionService) currentTime() time.Time {
 }
 
 type ExecutionRequest struct {
+	ProviderID       string
 	ArchiveID        string
 	SteeringMessages []turncmd.SteeringMessage
 	WorkspaceDir     string

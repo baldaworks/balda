@@ -33,6 +33,7 @@ type ProviderFactory struct {
 
 // NativeHookPreparer reports native policy and prepares one catalog-selected ACP leaf.
 type NativeHookPreparer interface {
+	TrackHosted(sessionID, providerID string) func() error
 	Required(ctx context.Context, providerID string) (bool, error)
 	Prepare(ctx context.Context, request hooknative.LeafRequest) (hooknative.PreparedLeaf, error)
 }
@@ -122,9 +123,7 @@ func (f *ProviderFactory) prepareNativeHooks(ctx context.Context, request agentf
 		return nil, nil, err
 	}
 	providers := cloneProviderConfigs(f.providers)
-	if !required {
-		return providers, func() error { return nil }, nil
-	}
+	hasACP := false
 
 	var releases []func() error
 	var once sync.Once
@@ -176,6 +175,11 @@ func (f *ProviderFactory) prepareNativeHooks(ctx context.Context, request agentf
 			visited[id] = true
 			return nil
 		}
+		hasACP = true
+		if !required {
+			visited[id] = true
+			return nil
+		}
 		prepared, err := f.nativeHooks.Prepare(ctx, hooknative.LeafRequest{
 			SessionID:  sessionID,
 			ProviderID: request.AgentID,
@@ -193,6 +197,9 @@ func (f *ProviderFactory) prepareNativeHooks(ctx context.Context, request agentf
 	}
 	if err := visit(request.AgentID); err != nil {
 		return nil, nil, errors.Join(err, releaseNativeHooks(release))
+	}
+	if !hasACP {
+		releases = append(releases, f.nativeHooks.TrackHosted(sessionID, request.AgentID))
 	}
 	return providers, release, nil
 }

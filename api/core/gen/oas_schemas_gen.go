@@ -4063,6 +4063,54 @@ func (s *HookMetadata) SetCapabilities(val string) {
 	s.Capabilities = val
 }
 
+// Ref: #/components/schemas/HookOutcome
+type HookOutcome struct {
+	StartedAt string `json:"started_at"`
+	Source    string `json:"source"`
+	Outcome   string `json:"outcome"`
+	Duration  string `json:"duration"`
+}
+
+// GetStartedAt returns the value of StartedAt.
+func (s *HookOutcome) GetStartedAt() string {
+	return s.StartedAt
+}
+
+// GetSource returns the value of Source.
+func (s *HookOutcome) GetSource() string {
+	return s.Source
+}
+
+// GetOutcome returns the value of Outcome.
+func (s *HookOutcome) GetOutcome() string {
+	return s.Outcome
+}
+
+// GetDuration returns the value of Duration.
+func (s *HookOutcome) GetDuration() string {
+	return s.Duration
+}
+
+// SetStartedAt sets the value of StartedAt.
+func (s *HookOutcome) SetStartedAt(val string) {
+	s.StartedAt = val
+}
+
+// SetSource sets the value of Source.
+func (s *HookOutcome) SetSource(val string) {
+	s.Source = val
+}
+
+// SetOutcome sets the value of Outcome.
+func (s *HookOutcome) SetOutcome(val string) {
+	s.Outcome = val
+}
+
+// SetDuration sets the value of Duration.
+func (s *HookOutcome) SetDuration(val string) {
+	s.Duration = val
+}
+
 // Ref: #/components/schemas/HookPage
 type HookPage struct {
 	Items    []HookRow    `json:"items"`
@@ -4271,6 +4319,7 @@ type InstalledPluginDetail struct {
 	Revisions          []PluginRevision          `json:"revisions"`
 	Contributions      []PluginContributionTable `json:"contributions"`
 	Diagnostics        []string                  `json:"diagnostics"`
+	Hooks              []PackageHook             `json:"hooks"`
 }
 
 // GetRow returns the value of Row.
@@ -4343,6 +4392,11 @@ func (s *InstalledPluginDetail) GetDiagnostics() []string {
 	return s.Diagnostics
 }
 
+// GetHooks returns the value of Hooks.
+func (s *InstalledPluginDetail) GetHooks() []PackageHook {
+	return s.Hooks
+}
+
 // SetRow sets the value of Row.
 func (s *InstalledPluginDetail) SetRow(val InstalledPlugin) {
 	s.Row = val
@@ -4411,6 +4465,11 @@ func (s *InstalledPluginDetail) SetContributions(val []PluginContributionTable) 
 // SetDiagnostics sets the value of Diagnostics.
 func (s *InstalledPluginDetail) SetDiagnostics(val []string) {
 	s.Diagnostics = val
+}
+
+// SetHooks sets the value of Hooks.
+func (s *InstalledPluginDetail) SetHooks(val []PackageHook) {
+	s.Hooks = val
 }
 
 func (*InstalledPluginDetail) getInstalledPluginRes() {}
@@ -9668,6 +9727,52 @@ func (o OptMCPDiagnostic) Or(d MCPDiagnostic) MCPDiagnostic {
 	return d
 }
 
+// NewOptPackageHookChange returns new OptPackageHookChange with value set to v.
+func NewOptPackageHookChange(v PackageHookChange) OptPackageHookChange {
+	return OptPackageHookChange{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPackageHookChange is optional PackageHookChange.
+type OptPackageHookChange struct {
+	Value PackageHookChange
+	Set   bool
+}
+
+// IsSet returns true if OptPackageHookChange was set.
+func (o OptPackageHookChange) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPackageHookChange) Reset() {
+	var v PackageHookChange
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPackageHookChange) SetTo(v PackageHookChange) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPackageHookChange) Get() (v PackageHookChange, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPackageHookChange) Or(d PackageHookChange) PackageHookChange {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptProviderFormAPIKeyAction returns new OptProviderFormAPIKeyAction with value set to v.
 func NewOptProviderFormAPIKeyAction(v ProviderFormAPIKeyAction) OptProviderFormAPIKeyAction {
 	return OptProviderFormAPIKeyAction{
@@ -10037,6 +10142,271 @@ func (s *OverviewSetting) SetValue(val string) {
 	s.Value = val
 }
 
+// Ref: #/components/schemas/PackageHook
+type PackageHook struct {
+	Recent            []HookOutcome `json:"recent"`
+	Name              string        `json:"name"`
+	Event             string        `json:"event"`
+	Digest            string        `json:"digest"`
+	Version           int64         `json:"version"`
+	Enabled           bool          `json:"enabled"`
+	ManifestProviders []string      `json:"manifest_providers"`
+	ManifestMatcher   string        `json:"manifest_matcher"`
+	ManifestTimeout   int           `json:"manifest_timeout"`
+	Providers         []string      `json:"providers"`
+	Matcher           string        `json:"matcher"`
+	TimeoutSeconds    int           `json:"timeout_seconds"`
+}
+
+// GetRecent returns the value of Recent.
+func (s *PackageHook) GetRecent() []HookOutcome {
+	return s.Recent
+}
+
+// GetName returns the value of Name.
+func (s *PackageHook) GetName() string {
+	return s.Name
+}
+
+// GetEvent returns the value of Event.
+func (s *PackageHook) GetEvent() string {
+	return s.Event
+}
+
+// GetDigest returns the value of Digest.
+func (s *PackageHook) GetDigest() string {
+	return s.Digest
+}
+
+// GetVersion returns the value of Version.
+func (s *PackageHook) GetVersion() int64 {
+	return s.Version
+}
+
+// GetEnabled returns the value of Enabled.
+func (s *PackageHook) GetEnabled() bool {
+	return s.Enabled
+}
+
+// GetManifestProviders returns the value of ManifestProviders.
+func (s *PackageHook) GetManifestProviders() []string {
+	return s.ManifestProviders
+}
+
+// GetManifestMatcher returns the value of ManifestMatcher.
+func (s *PackageHook) GetManifestMatcher() string {
+	return s.ManifestMatcher
+}
+
+// GetManifestTimeout returns the value of ManifestTimeout.
+func (s *PackageHook) GetManifestTimeout() int {
+	return s.ManifestTimeout
+}
+
+// GetProviders returns the value of Providers.
+func (s *PackageHook) GetProviders() []string {
+	return s.Providers
+}
+
+// GetMatcher returns the value of Matcher.
+func (s *PackageHook) GetMatcher() string {
+	return s.Matcher
+}
+
+// GetTimeoutSeconds returns the value of TimeoutSeconds.
+func (s *PackageHook) GetTimeoutSeconds() int {
+	return s.TimeoutSeconds
+}
+
+// SetRecent sets the value of Recent.
+func (s *PackageHook) SetRecent(val []HookOutcome) {
+	s.Recent = val
+}
+
+// SetName sets the value of Name.
+func (s *PackageHook) SetName(val string) {
+	s.Name = val
+}
+
+// SetEvent sets the value of Event.
+func (s *PackageHook) SetEvent(val string) {
+	s.Event = val
+}
+
+// SetDigest sets the value of Digest.
+func (s *PackageHook) SetDigest(val string) {
+	s.Digest = val
+}
+
+// SetVersion sets the value of Version.
+func (s *PackageHook) SetVersion(val int64) {
+	s.Version = val
+}
+
+// SetEnabled sets the value of Enabled.
+func (s *PackageHook) SetEnabled(val bool) {
+	s.Enabled = val
+}
+
+// SetManifestProviders sets the value of ManifestProviders.
+func (s *PackageHook) SetManifestProviders(val []string) {
+	s.ManifestProviders = val
+}
+
+// SetManifestMatcher sets the value of ManifestMatcher.
+func (s *PackageHook) SetManifestMatcher(val string) {
+	s.ManifestMatcher = val
+}
+
+// SetManifestTimeout sets the value of ManifestTimeout.
+func (s *PackageHook) SetManifestTimeout(val int) {
+	s.ManifestTimeout = val
+}
+
+// SetProviders sets the value of Providers.
+func (s *PackageHook) SetProviders(val []string) {
+	s.Providers = val
+}
+
+// SetMatcher sets the value of Matcher.
+func (s *PackageHook) SetMatcher(val string) {
+	s.Matcher = val
+}
+
+// SetTimeoutSeconds sets the value of TimeoutSeconds.
+func (s *PackageHook) SetTimeoutSeconds(val int) {
+	s.TimeoutSeconds = val
+}
+
+// Ref: #/components/schemas/PackageHookChange
+type PackageHookChange struct {
+	Action         PackageHookChangeAction `json:"action"`
+	Name           string                  `json:"name"`
+	Digest         string                  `json:"digest"`
+	Version        int64                   `json:"version"`
+	Providers      []string                `json:"providers"`
+	Matcher        string                  `json:"matcher"`
+	TimeoutSeconds int                     `json:"timeout_seconds"`
+}
+
+// GetAction returns the value of Action.
+func (s *PackageHookChange) GetAction() PackageHookChangeAction {
+	return s.Action
+}
+
+// GetName returns the value of Name.
+func (s *PackageHookChange) GetName() string {
+	return s.Name
+}
+
+// GetDigest returns the value of Digest.
+func (s *PackageHookChange) GetDigest() string {
+	return s.Digest
+}
+
+// GetVersion returns the value of Version.
+func (s *PackageHookChange) GetVersion() int64 {
+	return s.Version
+}
+
+// GetProviders returns the value of Providers.
+func (s *PackageHookChange) GetProviders() []string {
+	return s.Providers
+}
+
+// GetMatcher returns the value of Matcher.
+func (s *PackageHookChange) GetMatcher() string {
+	return s.Matcher
+}
+
+// GetTimeoutSeconds returns the value of TimeoutSeconds.
+func (s *PackageHookChange) GetTimeoutSeconds() int {
+	return s.TimeoutSeconds
+}
+
+// SetAction sets the value of Action.
+func (s *PackageHookChange) SetAction(val PackageHookChangeAction) {
+	s.Action = val
+}
+
+// SetName sets the value of Name.
+func (s *PackageHookChange) SetName(val string) {
+	s.Name = val
+}
+
+// SetDigest sets the value of Digest.
+func (s *PackageHookChange) SetDigest(val string) {
+	s.Digest = val
+}
+
+// SetVersion sets the value of Version.
+func (s *PackageHookChange) SetVersion(val int64) {
+	s.Version = val
+}
+
+// SetProviders sets the value of Providers.
+func (s *PackageHookChange) SetProviders(val []string) {
+	s.Providers = val
+}
+
+// SetMatcher sets the value of Matcher.
+func (s *PackageHookChange) SetMatcher(val string) {
+	s.Matcher = val
+}
+
+// SetTimeoutSeconds sets the value of TimeoutSeconds.
+func (s *PackageHookChange) SetTimeoutSeconds(val int) {
+	s.TimeoutSeconds = val
+}
+
+type PackageHookChangeAction string
+
+const (
+	PackageHookChangeActionApprove PackageHookChangeAction = "approve"
+	PackageHookChangeActionDisable PackageHookChangeAction = "disable"
+	PackageHookChangeActionRevoke  PackageHookChangeAction = "revoke"
+)
+
+// AllValues returns all PackageHookChangeAction values.
+func (PackageHookChangeAction) AllValues() []PackageHookChangeAction {
+	return []PackageHookChangeAction{
+		PackageHookChangeActionApprove,
+		PackageHookChangeActionDisable,
+		PackageHookChangeActionRevoke,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s PackageHookChangeAction) MarshalText() ([]byte, error) {
+	switch s {
+	case PackageHookChangeActionApprove:
+		return []byte(s), nil
+	case PackageHookChangeActionDisable:
+		return []byte(s), nil
+	case PackageHookChangeActionRevoke:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *PackageHookChangeAction) UnmarshalText(data []byte) error {
+	switch PackageHookChangeAction(data) {
+	case PackageHookChangeActionApprove:
+		*s = PackageHookChangeActionApprove
+		return nil
+	case PackageHookChangeActionDisable:
+		*s = PackageHookChangeActionDisable
+		return nil
+	case PackageHookChangeActionRevoke:
+		*s = PackageHookChangeActionRevoke
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/PendingLogin
 type PendingLogin struct {
 	Transaction string              `json:"transaction"`
@@ -10080,6 +10450,7 @@ func (s *PendingLoginOptions) init() PendingLoginOptions {
 type PluginAction struct {
 	Name           string                `json:"name"`
 	Operation      PluginActionOperation `json:"operation"`
+	Hook           OptPackageHookChange  `json:"hook"`
 	Marketplace    string                `json:"marketplace"`
 	ExpectedState  string                `json:"expected_state"`
 	CandidateToken string                `json:"candidate_token"`
@@ -10095,6 +10466,11 @@ func (s *PluginAction) GetName() string {
 // GetOperation returns the value of Operation.
 func (s *PluginAction) GetOperation() PluginActionOperation {
 	return s.Operation
+}
+
+// GetHook returns the value of Hook.
+func (s *PluginAction) GetHook() OptPackageHookChange {
+	return s.Hook
 }
 
 // GetMarketplace returns the value of Marketplace.
@@ -10132,6 +10508,11 @@ func (s *PluginAction) SetOperation(val PluginActionOperation) {
 	s.Operation = val
 }
 
+// SetHook sets the value of Hook.
+func (s *PluginAction) SetHook(val OptPackageHookChange) {
+	s.Hook = val
+}
+
 // SetMarketplace sets the value of Marketplace.
 func (s *PluginAction) SetMarketplace(val string) {
 	s.Marketplace = val
@@ -10167,6 +10548,7 @@ const (
 	PluginActionOperationRollback           PluginActionOperation = "rollback"
 	PluginActionOperationRemove             PluginActionOperation = "remove"
 	PluginActionOperationRecoverPublication PluginActionOperation = "recover-publication"
+	PluginActionOperationChangeHook         PluginActionOperation = "change-hook"
 )
 
 // AllValues returns all PluginActionOperation values.
@@ -10179,6 +10561,7 @@ func (PluginActionOperation) AllValues() []PluginActionOperation {
 		PluginActionOperationRollback,
 		PluginActionOperationRemove,
 		PluginActionOperationRecoverPublication,
+		PluginActionOperationChangeHook,
 	}
 }
 
@@ -10198,6 +10581,8 @@ func (s PluginActionOperation) MarshalText() ([]byte, error) {
 	case PluginActionOperationRemove:
 		return []byte(s), nil
 	case PluginActionOperationRecoverPublication:
+		return []byte(s), nil
+	case PluginActionOperationChangeHook:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -10227,6 +10612,9 @@ func (s *PluginActionOperation) UnmarshalText(data []byte) error {
 		return nil
 	case PluginActionOperationRecoverPublication:
 		*s = PluginActionOperationRecoverPublication
+		return nil
+	case PluginActionOperationChangeHook:
+		*s = PluginActionOperationChangeHook
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -10941,6 +11329,43 @@ func (s *PluginRevision) SetCurrent(val bool) {
 	s.Current = val
 }
 
+// Ref: #/components/schemas/ProviderCapabilities
+type ProviderCapabilities struct {
+	Status      string   `json:"status"`
+	Models      []string `json:"models"`
+	FastForward bool     `json:"fast_forward"`
+}
+
+// GetStatus returns the value of Status.
+func (s *ProviderCapabilities) GetStatus() string {
+	return s.Status
+}
+
+// GetModels returns the value of Models.
+func (s *ProviderCapabilities) GetModels() []string {
+	return s.Models
+}
+
+// GetFastForward returns the value of FastForward.
+func (s *ProviderCapabilities) GetFastForward() bool {
+	return s.FastForward
+}
+
+// SetStatus sets the value of Status.
+func (s *ProviderCapabilities) SetStatus(val string) {
+	s.Status = val
+}
+
+// SetModels sets the value of Models.
+func (s *ProviderCapabilities) SetModels(val []string) {
+	s.Models = val
+}
+
+// SetFastForward sets the value of FastForward.
+func (s *ProviderCapabilities) SetFastForward(val bool) {
+	s.FastForward = val
+}
+
 // Ref: #/components/schemas/ProviderDeleteRequest
 type ProviderDeleteRequest struct {
 	ExpectedVersion ProviderVersion `json:"expected_version"`
@@ -10969,11 +11394,17 @@ func (s *ProviderDeleteRequest) SetConfirm(val bool) {
 
 // Ref: #/components/schemas/ProviderEditor
 type ProviderEditor struct {
-	Row              ProviderRow      `json:"row"`
-	Driver           ProviderType     `json:"driver"`
-	Settings         ProviderSettings `json:"settings"`
-	HasAPIKey        bool             `json:"has_api_key"`
-	EnvironmentNames []string         `json:"environment_names"`
+	Capabilities     ProviderCapabilities `json:"capabilities"`
+	Row              ProviderRow          `json:"row"`
+	Driver           ProviderType         `json:"driver"`
+	Settings         ProviderSettings     `json:"settings"`
+	HasAPIKey        bool                 `json:"has_api_key"`
+	EnvironmentNames []string             `json:"environment_names"`
+}
+
+// GetCapabilities returns the value of Capabilities.
+func (s *ProviderEditor) GetCapabilities() ProviderCapabilities {
+	return s.Capabilities
 }
 
 // GetRow returns the value of Row.
@@ -10999,6 +11430,11 @@ func (s *ProviderEditor) GetHasAPIKey() bool {
 // GetEnvironmentNames returns the value of EnvironmentNames.
 func (s *ProviderEditor) GetEnvironmentNames() []string {
 	return s.EnvironmentNames
+}
+
+// SetCapabilities sets the value of Capabilities.
+func (s *ProviderEditor) SetCapabilities(val ProviderCapabilities) {
+	s.Capabilities = val
 }
 
 // SetRow sets the value of Row.

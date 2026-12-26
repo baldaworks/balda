@@ -215,3 +215,36 @@ func TestProviderFailureUsesRealLiteralRendererAndFrozenArchiveReplay(t *testing
 		})
 	}
 }
+
+func TestEndTurnWithAuthenticationErrorPublishesFailure(t *testing.T) {
+	const failure = "unexpected status 401 Unauthorized: synthetic auth expired"
+	runner, id := newCaptureTestRunner(t, func(inv string) []*adksession.Event {
+		done := adksession.NewEvent(t.Context(), inv)
+		done.TurnComplete = true
+		done.FinishReason = genai.FinishReasonStop
+		done.ErrorCode = "httpConnectionFailed"
+		done.ErrorMessage = failure
+		return []*adksession.Event{done}
+	})
+	bus := &captureDispatcher{}
+	capture := &captureHook{}
+	service := NewTurnExecutionServiceWithJobEventsAndCapture(bus, nil, nil, zerolog.Nop(), 1, capture)
+	registry := deliveryfmt.NewStructuredRegistry()
+	renderer := realFailureRenderer{render: telegrampresentation.RenderTurnFailure, format: deliveryfmt.DeliveryFormatNone}
+	if err := deliveryfmt.RegisterStructuredRenderer(registry, deliveryfmt.TransportTelegram, deliveryfmt.TurnFailureDescriptor, renderer); err != nil {
+		t.Fatal(err)
+	}
+	service.structuredRegistry = registry
+	err := service.Execute(t.Context(), ExecutionRequest{
+		Text: "question", Runner: runner, UserID: "tg-101", AgentSessionID: id,
+		SessionID: "session", DedupeKey: "auth-loss", Deliver: true, TurnSource: turncmd.SourceTelegram,
+		Locator: deliverycmd.Locator{SessionID: "session", ChannelType: "telegram", AddressKey: "101:0"},
+	})
+	if !errors.Is(err, errProviderTurnFailed) || len(capture.turns) != 1 || capture.turns[0].TerminalStatus != TerminalStatusFailed || len(bus.envelopes) != 1 {
+		t.Fatalf("err=%v captures=%d deliveries=%d", err, len(capture.turns), len(bus.envelopes))
+	}
+	var payload deliverycmd.Payload
+	if err := actorlayer.UnmarshalPayload(bus.envelopes[0].Payload, &payload); err != nil || !strings.Contains(payload.Text, failure) {
+		t.Fatalf("terminal authentication failure missing: %v", err)
+	}
+}

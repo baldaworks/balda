@@ -29,8 +29,10 @@ func (s *sqlPluginManagementStore) PurgePluginRevisionTrusted(ctx context.Contex
 		}
 		result, err := tx.ExecContext(ctx, s.users.bind(`DELETE FROM balda_plugin_revisions
    WHERE plugin_id=? AND revision_id=? AND retired_at<>''
+   AND NOT EXISTS (SELECT 1 FROM balda_plugin_hook_activations WHERE plugin_id=? AND revision_id=?)
+   AND NOT EXISTS (SELECT 1 FROM balda_plugin_hook_leases WHERE plugin_id=? AND revision_id=?)
    AND NOT EXISTS (SELECT 1 FROM balda_plugin_installs WHERE plugin_id=? AND active_revision_id=?)
-   AND NOT EXISTS (SELECT 1 FROM balda_plugin_activation_intents WHERE plugin_id=? AND state=? AND (from_revision_id=? OR to_revision_id=?))`), pluginID, revisionID, pluginID, revisionID, pluginID, PluginActivationIntentPending, revisionID, revisionID)
+   AND NOT EXISTS (SELECT 1 FROM balda_plugin_activation_intents WHERE plugin_id=? AND state=? AND (from_revision_id=? OR to_revision_id=?))`), pluginID, revisionID, pluginID, revisionID, pluginID, revisionID, pluginID, revisionID, pluginID, PluginActivationIntentPending, revisionID, revisionID)
 		if err != nil {
 			return plugincmd.ErrUnavailable
 		}

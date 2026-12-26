@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/rs/zerolog"
@@ -752,4 +753,67 @@ func (*staticInspectController) ValidateModel(context.Context, RuntimeSessionIde
 }
 func (*staticInspectController) ChangeModel(context.Context, RuntimeSessionIdentity, string) RuntimeModelChange {
 	return RuntimeModelChange{}
+}
+
+func TestInspectModelRetainedControllerRecoversWithoutReset(t *testing.T) {
+	ready := agentproduct.SessionControlSnapshot{
+		Status: agentproduct.ControlReady, CurrentModel: "model-1",
+		Models: []agentproduct.ModelDescriptor{{ID: "model-1"}},
+	}
+	f := newInspectModelFixture(t, ready)
+	var log strings.Builder
+	f.manager.logger = zerolog.New(&log)
+	inspect := func() (ModelInspection, error) {
+		return f.manager.InspectModel(t.Context(), f.record.SessionID)
+	}
+	before, err := inspect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	topic := f.manager.activeTopicSession(f.record.SessionID)
+	f.runtimeManager.unpublishedRequests = nil
+	for stage, snapshot := range map[string]agentproduct.SessionControlSnapshot{
+		"controller_not_ready": {CurrentModel: "private-value"},
+		"snapshot_invalid":     {Status: agentproduct.ControlReady, CurrentModel: "private-value\ninvalid"},
+		"model_limit":          {Status: agentproduct.ControlReady, Models: make([]agentproduct.ModelDescriptor, maxInspectionModels+1)},
+	} {
+		log.Reset()
+		f.control.setSnapshot(snapshot)
+		if _, err := inspect(); !errors.Is(err, ErrRuntimeUnavailable) {
+			t.Fatalf("%s: %v", stage, err)
+		}
+		if !strings.Contains(log.String(), `"stage":"`+stage+`"`) || strings.Contains(log.String(), "private-value") {
+			t.Fatalf("unsafe or missing stage %s", stage)
+		}
+	}
+	f.control.setSnapshot(ready)
+	after, err := inspect()
+	if err != nil || !reflect.DeepEqual(before, after) || topic != f.manager.activeTopicSession(f.record.SessionID) || len(f.runtimeManager.unpublishedRequests) != 0 {
+		t.Fatalf("retained runtime changed after failed inspection: %v", err)
+	}
+}
+
+func TestProviderCapabilitiesUsesOnlyExactActiveRevision(t *testing.T) {
+	f := newInspectModelFixture(t, agentproduct.SessionControlSnapshot{
+		Status: agentproduct.ControlReady, Models: []agentproduct.ModelDescriptor{{ID: "dynamic"}}, FastForwardSupport: true,
+	})
+	entry := providers.Entry{ProviderID: "provider", RevisionID: "revision", Source: providers.SourceManaged}
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "inactive" || len(f.runtimeManager.unpublishedRequests) != 0 {
+		t.Fatal("cold inspection opened a session")
+	}
+	if _, err := f.manager.InspectModel(t.Context(), f.record.SessionID); err != nil {
+		t.Fatal(err)
+	}
+	got := f.manager.ProviderCapabilities(t.Context(), entry)
+	if got.Status != "ready" || !got.FastForward || !reflect.DeepEqual(got.Models, []string{"dynamic"}) {
+		t.Fatalf("active capabilities = %+v", got)
+	}
+	f.control.setSnapshot(agentproduct.SessionControlSnapshot{})
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "unavailable" || len(got.Models) != 0 {
+		t.Fatal("stale capability data")
+	}
+	entry.RevisionID = "changed"
+	if got := f.manager.ProviderCapabilities(t.Context(), entry); got.Status != "inactive" {
+		t.Fatal("capabilities crossed provider revisions")
+	}
 }

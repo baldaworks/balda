@@ -273,9 +273,11 @@ func (s *sqlitePluginStore) CanPurgePluginRevision(ctx context.Context, pluginID
 	}
 	var references int
 	err := s.db.QueryRowContext(ctx, `SELECT
+		(SELECT COUNT(*) FROM balda_plugin_hook_activations WHERE plugin_id=? AND revision_id=?) +
+		(SELECT COUNT(*) FROM balda_plugin_hook_leases WHERE plugin_id=? AND revision_id=?) +
 		(SELECT COUNT(*) FROM balda_plugin_installs WHERE plugin_id=? AND active_revision_id=?) +
 		(SELECT COUNT(*) FROM balda_plugin_activation_intents WHERE plugin_id=? AND state=? AND (from_revision_id=? OR to_revision_id=?))`,
-		pluginID, revisionID, pluginID, PluginActivationIntentPending, revisionID, revisionID).Scan(&references)
+		pluginID, revisionID, pluginID, revisionID, pluginID, revisionID, pluginID, PluginActivationIntentPending, revisionID, revisionID).Scan(&references)
 	if err != nil {
 		return false, fmt.Errorf("check plugin revision references: %w", err)
 	}

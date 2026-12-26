@@ -181,15 +181,16 @@ func (m *InternalMCPManager) ensureBundledServers(ctx context.Context) error {
 		&mcp.ServerOptions{Instructions: instructions},
 	)
 
+	sessions := sessionmemorymcp.HeaderSessionResolver{Broker: m.contextBroker}
 	sessionmcp.RegisterTools(
 		server,
 		m.stateStore,
-		sessionWaitService{dispatcher: m.dispatcher, jobs: m.scheduledJobs},
-		sessionQuestionService{service: m.questionService, dispatcher: m.dispatcher},
-		sessionSendAttachmentService{dispatcher: m.dispatcher},
+		sessionWaitService{sessions: sessions, dispatcher: m.dispatcher, jobs: m.scheduledJobs},
+		sessionQuestionService{sessions: sessions, service: m.questionService, dispatcher: m.dispatcher},
+		sessionSendAttachmentService{sessions: sessions, dispatcher: m.dispatcher},
 		sessionProgressService{
 			service:      m.progressService,
-			sessions:     sessionmemorymcp.HeaderSessionResolver{Broker: m.contextBroker},
+			sessions:     sessions,
 			currentTurns: m.currentTurns,
 		},
 	)
@@ -249,16 +250,19 @@ func (m *InternalMCPManager) ensureBundledServers(ctx context.Context) error {
 }
 
 type sessionWaitService struct {
+	sessions   sessionmemorymcp.SessionResolver
 	dispatcher actortransport.Dispatcher
 	jobs       baldastate.ScheduledJobStore
 }
 
 type sessionQuestionService struct {
+	sessions   sessionmemorymcp.SessionResolver
 	service    *questions.Service
 	dispatcher actortransport.Dispatcher
 }
 
 type sessionSendAttachmentService struct {
+	sessions   sessionmemorymcp.SessionResolver
 	dispatcher actortransport.Dispatcher
 }
 
@@ -304,8 +308,8 @@ func (s sessionProgressService) ReportSessionProgress(ctx context.Context, req *
 	}, nil
 }
 
-func (s sessionWaitService) ScheduleSessionWait(ctx context.Context, in sessionmcp.SessionWaitInput) error {
-	locator, err := canonicalSessionLocator(in.Locator)
+func (s sessionWaitService) ScheduleSessionWait(ctx context.Context, req *mcp.CallToolRequest, in sessionmcp.SessionWaitInput) error {
+	locator, err := resolveSessionLocator(ctx, req, s.sessions, in.Locator)
 	if err != nil {
 		return err
 	}
@@ -319,11 +323,11 @@ func (s sessionWaitService) ScheduleSessionWait(ctx context.Context, in sessionm
 	return nil
 }
 
-func (s sessionWaitService) ListSessionWaits(ctx context.Context, locator sessionmcp.SessionLocatorInput) ([]sessionmcp.SessionWaitListItem, error) {
+func (s sessionWaitService) ListSessionWaits(ctx context.Context, req *mcp.CallToolRequest, locator sessionmcp.SessionLocatorInput) ([]sessionmcp.SessionWaitListItem, error) {
 	if s.jobs == nil {
 		return nil, fmt.Errorf("scheduled job store is required")
 	}
-	canonical, err := canonicalSessionLocator(locator)
+	canonical, err := resolveSessionLocator(ctx, req, s.sessions, locator)
 	if err != nil {
 		return nil, err
 	}
@@ -354,11 +358,11 @@ func (s sessionWaitService) ListSessionWaits(ctx context.Context, locator sessio
 	return items, nil
 }
 
-func (s sessionQuestionService) StartSessionQuestion(ctx context.Context, in sessionmcp.SessionQuestionInput) (sessionmcp.SessionQuestionOutput, error) {
+func (s sessionQuestionService) StartSessionQuestion(ctx context.Context, req *mcp.CallToolRequest, in sessionmcp.SessionQuestionInput) (sessionmcp.SessionQuestionOutput, error) {
 	if s.service == nil {
 		return sessionmcp.SessionQuestionOutput{}, fmt.Errorf("session question service is required")
 	}
-	locator, err := canonicalSessionLocator(in.Locator)
+	locator, err := resolveSessionLocator(ctx, req, s.sessions, in.Locator)
 	if err != nil {
 		return sessionmcp.SessionQuestionOutput{}, err
 	}
@@ -369,7 +373,7 @@ func (s sessionQuestionService) StartSessionQuestion(ctx context.Context, in ses
 			Label: strings.TrimSpace(option.Label),
 		})
 	}
-	req := questions.SessionRequest{
+	questionReq := questions.SessionRequest{
 		Interaction: questioncmd.InteractionContext{
 			SessionID:   locator.SessionID,
 			ChannelKind: locator.ChannelType,
@@ -387,12 +391,12 @@ func (s sessionQuestionService) StartSessionQuestion(ctx context.Context, in ses
 		Metadata:        in.Metadata,
 	}
 	if in.Private && strings.TrimSpace(in.RequestedBy) != "" {
-		req.Audience = deliverycmd.QuestionAudience{
+		questionReq.Audience = deliverycmd.QuestionAudience{
 			Visibility: deliverycmd.QuestionVisibilityPrivate,
 			UserID:     strings.TrimSpace(in.RequestedBy),
 		}
 	}
-	result, err := s.service.StartSession(ctx, s.dispatcher, req)
+	result, err := s.service.StartSession(ctx, s.dispatcher, questionReq)
 	if err != nil {
 		return sessionmcp.SessionQuestionOutput{}, err
 	}
@@ -407,18 +411,22 @@ func (s sessionQuestionService) StartSessionQuestion(ctx context.Context, in ses
 	}, nil
 }
 
-func (s sessionSendAttachmentService) SendSessionAttachments(ctx context.Context, in sessionmcp.SessionSendAttachmentsInput) (sessionmcp.SessionSendAttachmentsOutput, error) {
+func (s sessionSendAttachmentService) SendSessionAttachments(ctx context.Context, req *mcp.CallToolRequest, in sessionmcp.SessionSendAttachmentsInput) (sessionmcp.SessionSendAttachmentsOutput, error) {
 	if s.dispatcher == nil {
 		return sessionmcp.SessionSendAttachmentsOutput{}, fmt.Errorf("dispatcher is required")
 	}
-	locator, err := canonicalSessionLocator(in.Locator)
+	locator, err := resolveSessionLocator(ctx, req, s.sessions, in.Locator)
 	if err != nil {
 		return sessionmcp.SessionSendAttachmentsOutput{}, err
 	}
 	if strings.TrimSpace(in.Text) == "" && len(in.Attachments) == 0 {
 		return sessionmcp.SessionSendAttachmentsOutput{}, fmt.Errorf("text or attachments are required")
 	}
-	from := actorlayer.ActorAddress{Target: "sessionmcp", Key: strings.TrimSpace(in.RequestedBy)}
+	key := strings.TrimSpace(in.RequestedBy)
+	if key == "" {
+		key = locator.SessionID
+	}
+	from := actorlayer.ActorAddress{Target: "sessionmcp", Key: key}
 	if text := strings.TrimSpace(in.Text); text != "" {
 		env, err := deliverycmd.AgentReplyEnvelopeWithSettlement("", from, locator, deliverycmd.SettlementBypass, text, "sessionmcp-attachments-text")
 		if err != nil {
@@ -469,6 +477,24 @@ func (s sessionSendAttachmentService) SendSessionAttachments(ctx context.Context
 	}, nil
 }
 
+func resolveSessionLocator(ctx context.Context, req *mcp.CallToolRequest, sessions sessionmemorymcp.SessionResolver, in sessionmcp.SessionLocatorInput) (deliverycmd.Locator, error) {
+	current, err := sessions.Resolve(ctx, req)
+	if err != nil {
+		return deliverycmd.Locator{}, err
+	}
+	loc := current.Locator
+	if loc.SessionID == "" || loc.SessionID != current.Session.SessionID ||
+		loc.SessionID != strings.TrimSpace(in.SessionID) ||
+		loc.ChannelType != strings.ToLower(strings.TrimSpace(in.ChannelType)) ||
+		loc.AddressKey != strings.TrimSpace(in.AddressKey) {
+		return deliverycmd.Locator{}, fmt.Errorf("session locator mismatch")
+	}
+	if loc.IntegrationID == "" && loc.AddressJSON == "" {
+		return canonicalSessionLocator(in)
+	}
+	return loc, nil
+}
+
 func canonicalSessionLocator(in sessionmcp.SessionLocatorInput) (deliverycmd.Locator, error) {
 	channelType := strings.ToLower(strings.TrimSpace(in.ChannelType))
 	addressKey := strings.TrimSpace(in.AddressKey)
@@ -493,11 +519,11 @@ func canonicalSessionLocator(in sessionmcp.SessionLocatorInput) (deliverycmd.Loc
 	return locator, nil
 }
 
-func (s sessionWaitService) CancelSessionWait(ctx context.Context, locator sessionmcp.SessionLocatorInput, jobID string) (bool, error) {
+func (s sessionWaitService) CancelSessionWait(ctx context.Context, req *mcp.CallToolRequest, locator sessionmcp.SessionLocatorInput, jobID string) (bool, error) {
 	if s.jobs == nil {
 		return false, fmt.Errorf("scheduled job store is required")
 	}
-	canonical, err := canonicalSessionLocator(locator)
+	canonical, err := resolveSessionLocator(ctx, req, s.sessions, locator)
 	if err != nil {
 		return false, err
 	}

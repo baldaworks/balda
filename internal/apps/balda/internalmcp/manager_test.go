@@ -383,10 +383,23 @@ func TestSessionSendAttachmentServiceDispatchesLocalAttachmentsBatch(t *testing.
 	t.Parallel()
 
 	dispatcher := &recordingDispatcher{}
-	svc := sessionSendAttachmentService{dispatcher: dispatcher}
-	out, err := svc.SendSessionAttachments(context.Background(), sessionmcp.SessionSendAttachmentsInput{
+	broker := sessionmemorymcp.NewContextBroker()
+	loc := deliverycmd.Locator{SessionID: "integration-123", IntegrationID: "bot-a", ChannelType: "telegram", AddressKey: "10001:536036", AddressJSON: `{"chat_id":10001,"topic_id":536036}`}
+	req := authenticatedSessionRequest(t, broker, sessionmemorymcp.CurrentSession{
+		Locator: loc,
+		Session: sessionmemory.SessionRef{SessionID: loc.SessionID, AgentSessionID: "agent-123"},
+	})
+	svc := sessionSendAttachmentService{dispatcher: dispatcher, sessions: sessionmemorymcp.HeaderSessionResolver{Broker: broker}}
+	_, err := svc.SendSessionAttachments(t.Context(), req, sessionmcp.SessionSendAttachmentsInput{
+		Locator: sessionmcp.SessionLocatorInput{SessionID: "tg-10001-536036", ChannelType: loc.ChannelType, AddressKey: loc.AddressKey},
+		Text:    "reject legacy alias",
+	})
+	if err == nil || len(dispatcher.envelopes) != 0 {
+		t.Fatal("accepted legacy alias for managed session")
+	}
+	out, err := svc.SendSessionAttachments(context.Background(), req, sessionmcp.SessionSendAttachmentsInput{
 		Locator: sessionmcp.SessionLocatorInput{
-			SessionID:   "tg-10001-536036",
+			SessionID:   loc.SessionID,
 			ChannelType: "telegram",
 			AddressKey:  "10001:536036",
 		},
@@ -411,7 +424,6 @@ func TestSessionSendAttachmentServiceDispatchesLocalAttachmentsBatch(t *testing.
 				MIMEType: "application/pdf",
 			},
 		},
-		RequestedBy: "tg-101",
 	})
 	if err != nil {
 		t.Fatalf("SendSessionAttachments() error = %v", err)
@@ -421,6 +433,11 @@ func TestSessionSendAttachmentServiceDispatchesLocalAttachmentsBatch(t *testing.
 	}
 	if len(dispatcher.envelopes) != 3 {
 		t.Fatalf("dispatched envelopes = %d, want 3", len(dispatcher.envelopes))
+	}
+	for _, env := range dispatcher.envelopes {
+		if env.From.Key != loc.SessionID {
+			t.Fatalf("unexpected sender %v", env.From)
+		}
 	}
 	var textPayload deliverycmd.Payload
 	if err := actorlayer.UnmarshalPayload(dispatcher.envelopes[0].Payload, &textPayload); err != nil {
@@ -458,14 +475,20 @@ func TestCanonicalSessionLocatorRejectsSessionMismatch(t *testing.T) {
 	}
 }
 
-func TestScheduleSessionWaitReconstructsMissingAddressJSON(t *testing.T) {
+func TestScheduleSessionWaitUsesAuthenticatedAddress(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &recordingDispatcher{}
-	service := sessionWaitService{dispatcher: dispatcher}
-	err := service.ScheduleSessionWait(context.Background(), sessionmcp.SessionWaitInput{
+	broker := sessionmemorymcp.NewContextBroker()
+	loc := deliverycmd.Locator{SessionID: "integration-123", IntegrationID: "bot-a", ChannelType: "telegram", AddressKey: "10001:536036", AddressJSON: `{"chat_id":10001,"topic_id":536036}`}
+	req := authenticatedSessionRequest(t, broker, sessionmemorymcp.CurrentSession{
+		Locator: loc,
+		Session: sessionmemory.SessionRef{SessionID: loc.SessionID, AgentSessionID: "agent-123"},
+	})
+	service := sessionWaitService{dispatcher: dispatcher, sessions: sessionmemorymcp.HeaderSessionResolver{Broker: broker}}
+	err := service.ScheduleSessionWait(context.Background(), req, sessionmcp.SessionWaitInput{
 		Locator: sessionmcp.SessionLocatorInput{
-			SessionID:   "tg-10001-536036",
+			SessionID:   loc.SessionID,
 			ChannelType: "telegram",
 			AddressKey:  "10001:536036",
 		},
@@ -481,6 +504,9 @@ func TestScheduleSessionWaitReconstructsMissingAddressJSON(t *testing.T) {
 	var payload controlcmd.Payload
 	if err := actorlayer.UnmarshalPayload(dispatcher.envelopes[0].Payload, &payload); err != nil {
 		t.Fatalf("decode control payload: %v", err)
+	}
+	if payload.Locator.IntegrationID != loc.IntegrationID {
+		t.Fatal("lost integration")
 	}
 	if got, want := payload.Locator.AddressJSON, `{"chat_id":10001,"topic_id":536036}`; got != want {
 		t.Fatalf("address_json = %q, want %q", got, want)

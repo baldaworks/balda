@@ -32,13 +32,13 @@ type runtimeAdapter struct {
 }
 
 func (a runtimeAdapter) Run(ctx context.Context, event hookcmd.Event) (hookcmd.Result, error) {
-	if event.Name == hookcmd.UserPromptSubmit {
-		if err := a.native.VerifySession(ctx, event.SessionID); err != nil {
-			return hookcmd.Result{}, err
-		}
-	}
 	if event.Provider == "" {
 		event.Provider = a.provider
+	}
+	if event.Name == hookcmd.UserPromptSubmit {
+		if err := a.native.VerifySession(ctx, event.SessionID, event.Provider); err != nil {
+			return hookcmd.Result{}, err
+		}
 	}
 	return a.runner.Run(ctx, event)
 }
@@ -58,7 +58,6 @@ var Module = fx.Module("balda_agent_hooks",
 			management.ConfigureValidator(native)
 			return management
 		},
-		func(provider state.Provider) *hooks.Runner { return hooks.NewManagedRunner(provider.HookManagement()) },
 		func(runner *hooks.Runner) *hookadk.Adapter { return hookadk.NewAdapter(runner) },
 		func(adapter *hookadk.Adapter) baldaagent.HostPluginFactory {
 			return hostPluginFactory{adapter: adapter}

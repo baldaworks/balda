@@ -324,3 +324,27 @@ Codex, OpenCode, and other hosts may define their own native plugin or command
 configuration. Those formats do not define Balda's extension. A portable
 package can carry host-specific values under separate client namespaces;
 Balda reads only `dev.baldaworks.balda` and validates it with `balda-extension`.
+
+## Package hook authority in Core
+
+A v2 manifest declares possible hooks. Discovery and installation grant no
+execution rights. Core stores an administrator's approval against a plugin,
+revision, hook name and descriptor digest. A provider allowlist must be a
+subset of the declared scope. Both matchers must pass and a timeout override
+can only shorten the manifest timeout.
+
+Disabling an installation suspends approvals. A rollback can reuse an approval
+only for the original revision. Removing the installation deletes its approvals.
+An execution already in progress holds a separate revision lease until its
+audit entry is settled. The store keeps up to 4096 attempts, evicts only
+completed entries, and refuses new attempts when all slots are pending.
+
+The combined reader and administrator operations are available to Core code.
+The Backoffice controls and production runner wiring are still pending.
+Startup wiring must call `RecoverHookExecutions` only after the previous
+executor has stopped and before admitting new executions. Recovery records
+an interrupted outcome without retrying an executable.
+
+The SQLite and PostgreSQL down migrations refuse to discard retained hook
+descriptors, approvals, execution leases or audit records. Preserve the
+database and use a compatible binary if a downgrade is refused.

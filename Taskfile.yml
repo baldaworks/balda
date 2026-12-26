@@ -10,9 +10,21 @@ tasks:
     desc: Serve a disposable loopback Core for the Backoffice integration browser suite
     cmds:
       - BALDA_LOCAL_QA=1 go test -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
-  qa:transport-db:
-    desc: Check the previous schemas and integration contracts against SQLite and a disposable PostgreSQL
+  qa:auth-loss:
+    desc: Exercise a synthetic mid-turn HTTP 401 with isolated Codex executables
+    platforms: [linux/amd64]
     cmds:
+      - |
+        set -eu
+        fixture=$(mktemp -d)
+        trap 'rm -rf "$fixture"' EXIT
+        npm install --prefix "$fixture" --no-audit --no-fund --ignore-scripts --prefer-offline @openai/codex@0.163.0 codex-acp@1.10.1
+        BALDA_AUTH_PROBE_BIN="$fixture/node_modules/.bin" go test -race -count=1 -timeout=90s ./internal/apps/balda/sessionturnapp -run '^TestAuthLossProbe$'
+  qa:package-hook-db:
+    desc: Verify package hook lifecycle on SQLite and PostgreSQL
+    env:
+      STATE_TESTS: 'Test(SQLite|Postgres)(ProviderContract|PackageHookMigration)/PackageHookAuthority$'
+    cmds: &state_db_tests
       - |
         set -eu
         cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=balda-test-only postgres:17.6)
@@ -22,7 +34,13 @@ tasks:
           sleep 1
         done
         export BALDA_TEST_POSTGRES_DSN="postgres://postgres:balda-test-only@$(docker port "$cid" 5432/tcp)/postgres?sslmode=disable"
-        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|EmbeddedAuditCompatibility|UserConversion|ProviderContract)$' -count=1 -timeout=15m
+        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run "$STATE_TESTS" -count=1 -timeout=15m
+
+  qa:transport-db:
+    desc: Check the previous schemas and integration contracts against SQLite and a disposable PostgreSQL
+    env:
+      STATE_TESTS: 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|EmbeddedAuditCompatibility|UserConversion|ProviderContract)$'
+    cmds: *state_db_tests
 
   qa:transport-images:
     desc: Build old and candidate Linux images for local transport rollback QA

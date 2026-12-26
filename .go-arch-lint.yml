@@ -888,6 +888,7 @@ deps:
 
   plugin_policy:
     mayDependOn:
+      - hook_contracts
       - contracts
       - runtime_catalog
       - storage
