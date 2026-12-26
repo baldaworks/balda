@@ -10,6 +10,16 @@ tasks:
     desc: Serve a disposable loopback Core for the Backoffice integration browser suite
     cmds:
       - BALDA_LOCAL_QA=1 go test -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
+  qa:auth-loss:
+    desc: Exercise a synthetic mid-turn HTTP 401 with isolated Codex executables
+    platforms: [linux/amd64]
+    cmds:
+      - |
+        set -eu
+        fixture=$(mktemp -d)
+        trap 'rm -rf "$fixture"' EXIT
+        npm install --prefix "$fixture" --no-audit --no-fund --ignore-scripts --prefer-offline @openai/codex@0.163.0 codex-acp@1.10.1
+        BALDA_AUTH_PROBE_BIN="$fixture/node_modules/.bin" go test -race -count=1 -timeout=90s ./internal/apps/balda/sessionturnapp -run '^TestAuthLossProbe$'
   qa:package-hook-db:
     desc: Verify package hook lifecycle on SQLite and PostgreSQL
     env:
