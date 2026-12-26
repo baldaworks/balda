@@ -1,4 +1,4 @@
-# Balda Backoffice v2
+# Balda Backoffice
 
 Balda Backoffice is a standalone Laravel Go application with Inertia, React and the AdminLTE theme. It uses the typed Balda Core client for sign-in, session refresh, sign-out, the schedule inventory and schedule details. Core applies the state filter, sort order and pagination. Browser sessions carry the signed-in user's permissions. API integrations and automated browser checks can use named administrator service accounts issued by Core.
 
@@ -7,8 +7,8 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 From the Baldaworks workspace, build and run the application with a reachable Core instance.
 
 ```sh
-task worktree:run PROJECT=backoffice-v2 WORK=mf-backoffice-mvp TARGET=build
-BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=backoffice-v2 WORK=mf-backoffice-mvp TARGET=preview
+task worktree:run PROJECT=backoffice WORK=mf-backoffice-mvp TARGET=build
+BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=backoffice WORK=mf-backoffice-mvp TARGET=preview
 ```
 
 Open [the local inventory](http://127.0.0.1:8097/schedules). Building requires Go 1.27 and a Node version supported by package.json. The application stores Core credentials in the server-side Laravel session.
@@ -38,7 +38,7 @@ The default Go test suite checks session restoration, token refresh and logout
 with SQLite. To repeat it against a disposable PostgreSQL instance, run
 
 ```sh
-task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test:postgres-sessions
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
 ```
 
 ## Redis cache
@@ -48,16 +48,16 @@ Laravel uses Redis database 1 for cache values and database 0 for locks.
 Use a dedicated cache database. Sessions stay encrypted in SQL and queues
 remain synchronous. The local default is the in-process memory cache.
 
-Run `task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test:redis`
+Run `task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis`
 to test cache writes and reads across application instances with a disposable Redis.
 
 ## Run regression tests
 
-From the Baldaworks workspace, use the name of your Backoffice v2 worktree.
+From the Baldaworks workspace, use the name of your Backoffice worktree.
 
 ```sh
-task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=test
-task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:test
 ```
 
 The browser task builds the application, installs the pinned Chromium build,
@@ -82,8 +82,8 @@ task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-br
 Build and start the preview with the fixture URL exported.
 
 ```sh
-task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:test
-task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=preview
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=preview
 ```
 
 In a third terminal set `BACKOFFICE_QA_PASSWORD` to the synthetic
@@ -91,7 +91,7 @@ In a third terminal set `BACKOFFICE_QA_PASSWORD` to the synthetic
 Run the wizard suite and then stop both servers.
 
 ```sh
-BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=backoffice-v2 WORK=your-worktree TARGET=browser:integrations
+BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:integrations
 ```
 
 The suite checks all four forms, saved registration errors and retry, mode

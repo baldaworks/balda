@@ -1,4 +1,5 @@
 {
+    "name": "balda-backoffice",
     "private": true,
     "type": "module",
     "scripts": {

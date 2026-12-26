@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/baldaworks/backoffice-v2/database/migrations"
-	"github.com/baldaworks/backoffice-v2/resources"
-	"github.com/baldaworks/backoffice-v2/routes"
+	"github.com/baldaworks/backoffice/database/migrations"
+	"github.com/baldaworks/backoffice/resources"
+	"github.com/baldaworks/backoffice/routes"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"

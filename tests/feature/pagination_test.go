@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baldaworks/backoffice-v2/bootstrap"
+	"github.com/baldaworks/backoffice/bootstrap"
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/vite"

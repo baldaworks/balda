@@ -75,13 +75,13 @@ tasks:
       REVISION:
         sh: git rev-parse HEAD
     cmds:
-      - docker build --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice-v2:{{.REVISION}} .
+      - docker build --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice:{{.REVISION}} .
   build:
     cmds:
       - npm ci --no-audit --no-fund
       - npm run types:check
       - npm run build
-      - go build -o bin/backoffice-v2 .
+      - go build -o bin/backoffice .
   test:
     desc: Run Backoffice Go tests with the race detector
     cmds:
@@ -94,7 +94,7 @@ tasks:
       - BACKOFFICE_BROWSER_TEST=1 go test -race -count=1 -v -run '^TestBackofficeListBrowser$' ./tests/feature
   preview:
     preconditions:
-      - sh: test -x bin/backoffice-v2 && test -f public/build/manifest.json
+      - sh: test -x bin/backoffice && test -f public/build/manifest.json
         msg: Build the application first.
     env:
       SESSION_DRIVER: database
@@ -107,8 +107,8 @@ tasks:
         set -eu
         if [ ! -f .env ]; then
           cp .env.example .env
-          bin/backoffice-v2 key:generate
+          bin/backoffice key:generate
         fi
         mkdir -p storage
-        bin/backoffice-v2 migrate
-        exec bin/backoffice-v2 serve --host 127.0.0.1 --port 8097
+        bin/backoffice migrate
+        exec bin/backoffice serve --host 127.0.0.1 --port 8097

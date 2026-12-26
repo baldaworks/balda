@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/baldaworks/backoffice-v2/bootstrap"
+	"github.com/baldaworks/backoffice/bootstrap"
 	laravel "go.laravel.com"
 )
 

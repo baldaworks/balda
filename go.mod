@@ -1,4 +1,4 @@
-module github.com/baldaworks/backoffice-v2
+module github.com/baldaworks/backoffice
 
 go 1.27.5
 
