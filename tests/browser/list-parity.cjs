@@ -9,7 +9,7 @@ async function checkLists(page) {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|plugins(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
+            if (url.origin !== origin || !/^\/(?:$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -89,6 +89,10 @@ async function main() {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
+        await page.goto(origin + '/providers/live');
+        await page.getByText('dynamic-model', { exact: true }).waitFor();
+        await page.getByText('Fast forward: Supported', { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         await page.goto(origin + '/plugins/installed/demo');
         await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
         for (const [title, action, result] of [

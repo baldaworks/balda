@@ -81,6 +81,13 @@ func TestBackofficeListBrowser(t *testing.T) {
 func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.ProviderEditor{
+			Row: coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
+			Capabilities: coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
+			EnvironmentNames: []string{},
+		})
+	})
 	var version atomic.Int64
 	core.HandleFunc("GET /api/core/v1/plugins/installed/demo", func(w http.ResponseWriter, _ *http.Request) {
 		v := version.Load()

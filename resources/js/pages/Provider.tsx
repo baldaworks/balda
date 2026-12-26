@@ -25,7 +25,7 @@ function ConfirmProviderAction({ path, version, title, danger = false, enabled }
 }
 
 export default function Provider({ provider, list }: { provider: ProviderData; list: string }) {
-    const { row, driver, settings } = provider;
+    const { row, driver, settings, capabilities } = provider;
     const error = usePage().props.errors.provider;
     const path = '/providers/' + encodeURIComponent(row.id);
     return (
@@ -39,6 +39,18 @@ export default function Provider({ provider, list }: { provider: ProviderData; l
                         <dt>Source</dt><dd>{row.source}{row.read_only && ' · Read-only'}</dd>
                         <dt>State</dt><dd>{row.state}</dd>
                         <dt>Revision</dt><dd><code>{row.revision || '—'}</code></dd>
+                        <dt>Live capabilities</dt>
+                        <dd>
+                            {capabilities?.status === 'ready' ? <>
+                                <div>Fast forward: {capabilities.fast_forward ? 'Supported' : 'Unsupported'}</div>
+                                <div>Models reported by an active session on this revision</div>
+                                {capabilities.models.length ? <ul className="mb-0 text-break">
+                                    {capabilities.models.map(id => <li key={id}><code>{id}</code></li>)}
+                                </ul> : 'No models reported'}
+                            </> : capabilities?.status === 'inactive' ? 'No active runtime for this revision'
+                                : capabilities?.status === 'unsupported' ? 'Session control unsupported'
+                                : 'Runtime inspection unavailable'}
+                        </dd>
                         <dt>Reproducible</dt><dd>{row.reproducible ? 'Yes' : 'No'}</dd>
                         {row.model_or_mode && <><dt>Model or mode</dt><dd>{row.model_or_mode}</dd></>}
                         {row.members && <><dt>Pool members</dt><dd>{row.members}</dd></>}
