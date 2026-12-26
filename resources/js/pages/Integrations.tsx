@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridSearch, GridSelect } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import { Actions, type Connection, IntegrationError, root, Status, transportIcons, transports, useConnectionStatus } from '../IntegrationControls';
 
@@ -35,28 +36,17 @@ export default function Integrations({ rows, filters, query, previous, next, tot
         action={<Link href={root + '/new' + suffix} className="btn btn-primary integration-add"><i className="bi bi-plus-lg" aria-hidden="true" /> Add integration</Link>}>
         <IntegrationError />
         <section className="card integration-inventory" aria-label="Integrations list">
-            <Form id="integration-filters" method="get" action={root} className="card-body integration-filters" key={query}>
-                <label>Search by name
-                    <span className="integration-search">
-                        <i className="bi bi-search" aria-hidden="true" />
-                        <input className="form-control" type="search" name="q" defaultValue={filters.q} maxLength={120} placeholder="Search integrations" />
-                    </span>
-                </label>
-                <label>Transport<select name="channel_type" className="form-select" defaultValue={filters.channel_type}>
+            <GridFilters action={root} key={JSON.stringify(filters)} id="integration-filters" sort={filters.sort}>
+                <GridSearch label="Search by name" value={filters.q} maxLength={120} placeholder="Search integrations" />
+                <GridSelect name="channel_type" label="Transport" value={filters.channel_type}>
                     <option value="">All transports</option>{Object.entries(transports).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select></label>
-                <label>Status<select name="status" className="form-select" defaultValue={filters.status}>
+                </GridSelect>
+                <GridSelect name="status" label="Status" value={filters.status}>
                     <option value="">All statuses</option>{['Connected', 'Connecting', 'Disabled', 'Error'].map(label => <option key={label}>{label}</option>)}
-                </select></label>
-                <input type="hidden" name="sort" value={filters.sort} /><input type="hidden" name="direction" value={filters.direction} />
+                </GridSelect>
+                <input type="hidden" name="direction" value={filters.direction} />
                 {!rows.length && <input type="hidden" name="per_page" value={filters.per_page} />}
-                <div className="action-row">
-                    <button className="btn btn-outline-primary"><i className="bi bi-funnel" aria-hidden="true" /> Apply</button>
-                    <Link href={root} className="btn btn-outline-secondary" aria-label="Reset" title="Reset filters">
-                        <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
-                    </Link>
-                </div>
-            </Form>
+            </GridFilters>
             {!rows.length ? <div className="card-body text-center py-5">
                 <i className="bi bi-plug fs-2" aria-hidden="true" />
                 <h2 className="h5">{filtered ? 'No matching integrations' : 'No integrations yet'}</h2>
@@ -80,17 +70,18 @@ export default function Integrations({ rows, filters, query, previous, next, tot
                     </tr>)}</tbody>
                 </table>
                 <nav aria-label="Pagination" className="card-body integration-pagination">
-                    <span>Showing {first}–{first + rows.length - 1} of {total} · Page {filters.page} of {Math.ceil(total / filters.per_page)}</span>
+                    <span>Showing {first}–{first + rows.length - 1} of {total}
+                        {(previous || next) && <> · Page {filters.page} of {Math.ceil(total / filters.per_page)}</>}</span>
                     <label>Rows per page
                         <select className="form-select" name="per_page" form="integration-filters" value={filters.per_page}
                             onChange={event => event.currentTarget.form?.requestSubmit()}>
                             {[10, 25, 50, 100].map(n => <option key={n}>{n}</option>)}
                         </select>
                     </label>
-                    <div className="action-row">
+                    {(previous || next) && <div className="action-row">
                         {pageButton(previous, 'Previous page', 'left')}
                         {pageButton(next, 'Next page', 'right')}
-                    </div>
+                    </div>}
                 </nav>
             </>}
         </section>

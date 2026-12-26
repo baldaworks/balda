@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
 type HookRow = { name: string; event: string; provider: string; enabled: boolean };
@@ -23,29 +24,15 @@ export default function Hooks({ rows, metadata, filters, total, query, previous,
                     <h2 className="card-title" id="hook-inventory">Hook inventory</h2>
                     <span className="count-badge">{total}</span>
                 </header>
-                <Form action="/hooks" method="get" className="card-body action-row align-items-end border-bottom"
-                    key={JSON.stringify([filters.state, filters.q, filters.sort])}>
-                    <div>
-                        <label className="form-label" htmlFor="hook-search">Search hooks</label>
-                        <input id="hook-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="hook-state">State</label>
-                        <select id="hook-state" name="state" className="form-select" defaultValue={filters.state}>
-                            <option value="all">All hooks</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="hook-sort">Sort by name</label>
-                        <select id="hook-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option><option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button className="btn btn-outline-primary" type="submit">Apply</button>
-                </Form>
+                <GridFilters action="/hooks" key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSearch label="Search hooks" value={filters.q} />
+                    <GridSelect name="state" label="State" value={filters.state}>
+                        <option value="all">All hooks</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="hook-inventory" tabIndex={0}>
                     <table className="table table-hover access-table mb-0">
-                        <thead><tr><th scope="col">Name</th><th scope="col">Event</th><th scope="col">Provider</th><th scope="col">State</th></tr></thead>
+                        <thead><tr><SortHeading filters={filters} label="Sort by name">Name</SortHeading><th scope="col">Event</th><th scope="col">Provider</th><th scope="col">State</th></tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.name}>
                                 <td><Link href={'/hooks/' + encodeURIComponent(row.name) + (query ? '?' + query : '')}>{row.name}</Link></td>
@@ -55,11 +42,7 @@ export default function Hooks({ rows, metadata, filters, total, query, previous,
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link className="btn btn-outline-secondary" href={previous}>Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link className="btn btn-outline-secondary" href={next}>Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </Layout>
     );

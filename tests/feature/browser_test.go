@@ -83,9 +83,18 @@ func browserCore(t *testing.T) http.Handler {
 	core := http.NewServeMux()
 	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.ProviderEditor{
-			Row: coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
-			Capabilities: coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
+			Row:              coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
+			Capabilities:     coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
 			EnvironmentNames: []string{},
+		})
+	})
+	core.HandleFunc("GET /api/core/v1/chat-sessions", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.ChatArchivePage{Rows: []coreapi.ChatSessionSummary{}})
+	})
+	core.HandleFunc("GET /api/core/v1/plugins", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.InstalledPluginPage{
+			Items: []coreapi.InstalledPlugin{{Name: "demo", Version: "1.0", Enabled: true, DetailPath: "/plugins/installed/demo"}},
+			Total: 1,
 		})
 	})
 	var version atomic.Int64
@@ -96,11 +105,11 @@ func browserCore(t *testing.T) http.Handler {
 			event = ""
 		}
 		coreJSON(t, w, &coreapi.InstalledPluginDetail{
-			Row: coreapi.InstalledPlugin{Name: "demo", Revision: "rev", DetailPath: "/plugins/installed/demo", Enabled: true},
+			Row:           coreapi.InstalledPlugin{Name: "demo", Revision: "rev", DetailPath: "/plugins/installed/demo", Enabled: true},
 			ExpectedState: "state", Revisions: []coreapi.PluginRevision{}, Contributions: []coreapi.PluginContributionTable{}, Diagnostics: []string{},
 			Hooks: []coreapi.PackageHook{{
 				Name: "guard", Event: event, Digest: strings.Repeat("a", 64), Enabled: v == 1, Version: v,
-				Recent: []coreapi.HookOutcome{{StartedAt: "2026-10-01T10:00:00Z", Source: "adk", Outcome: "allow", Duration: "lt1s"}},
+				Recent:            []coreapi.HookOutcome{{StartedAt: "2026-10-01T10:00:00Z", Source: "adk", Outcome: "allow", Duration: "lt1s"}},
 				ManifestProviders: []string{"codex"}, ManifestTimeout: 0, Providers: []string{},
 			}},
 		})

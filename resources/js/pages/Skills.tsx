@@ -1,3 +1,4 @@
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
 import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 import { SkillCatalogStatus, type SkillMetadata, type SkillRow } from '../SkillReview';
@@ -22,27 +23,16 @@ export default function Skills({ rows, total, filters, metadata, installPath, qu
         </Form>}
         <section className="card">
             <header className="card-header"><h2 className="card-title" id="skill-inventory">Skill inventory</h2><span className="count-badge">{total}</span></header>
-            <Form action="/skills" method="get" className="card-body action-row align-items-end border-bottom"
-                key={JSON.stringify([filters.q, filters.ownership, filters.sort])}>
-                <div><label className="form-label" htmlFor="skill-search">Search skills</label>
-                    <input id="skill-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                </div>
-                <div><label className="form-label" htmlFor="skill-ownership">Ownership</label>
-                    <select id="skill-ownership" name="ownership" className="form-select" defaultValue={filters.ownership}>
-                        <option value="all">All skills</option><option value="managed">Managed</option>
-                        <option value="plugin">From plugins</option><option value="unmanaged">Existing sources</option>
-                    </select>
-                </div>
-                <div><label className="form-label" htmlFor="skill-sort">Sort by name</label>
-                    <select id="skill-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                        <option value="asc">Ascending</option><option value="desc">Descending</option>
-                    </select>
-                </div>
-                <button type="submit" className="btn btn-outline-primary">Apply</button>
-            </Form>
+            <GridFilters action="/skills" key={JSON.stringify(filters)} sort={filters.sort}>
+                <GridSearch label="Search skills" value={filters.q} />
+                <GridSelect name="ownership" label="Ownership" value={filters.ownership}>
+                    <option value="all">All skills</option><option value="managed">Managed</option>
+                    <option value="plugin">From plugins</option><option value="unmanaged">Existing sources</option>
+                </GridSelect>
+            </GridFilters>
             <div className="table-responsive" role="region" aria-labelledby="skill-inventory" tabIndex={0}>
                 <table className="table table-hover access-table mb-0">
-                    <thead><tr><th scope="col">Name</th><th scope="col">Source</th><th scope="col">State</th></tr></thead>
+                    <thead><tr><SortHeading filters={filters} label="Sort by name">Name</SortHeading><th scope="col">Source</th><th scope="col">State</th></tr></thead>
                     <tbody>{rows.map(row => <tr key={row.qualified_id}>
                         <td><Link href={row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>
                             <div className="small text-body-secondary text-break"><code>{row.qualified_id}</code></div>
@@ -57,11 +47,7 @@ export default function Skills({ rows, total, filters, metadata, installPath, qu
                     </tbody>
                 </table>
             </div>
-            <nav className="card-body action-row" aria-label="Pagination">
-                {previous && <Link href={previous} className="btn btn-outline-secondary">Previous page</Link>}
-                <span>Page {filters.page}</span>
-                {next && <Link href={next} className="btn btn-outline-secondary">Next page</Link>}
-            </nav>
+            <GridPagination previous={previous} page={filters.page} next={next} />
         </section>
     </Layout>;
 }

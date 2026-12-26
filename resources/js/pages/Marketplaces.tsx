@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
 export const marketplacesPath = '/plugins/marketplaces';
@@ -24,29 +25,18 @@ export default function Marketplaces({ rows, total, filters, previous, next, add
             <PluginTabs marketplaces />
             <section className="card">
                 <header className="card-header"><h2 className="card-title" id="marketplace-list">Marketplace definitions</h2><span className="count-badge">{total}</span></header>
-                <Form action={marketplacesPath} method="get" className="card-body action-row align-items-end border-bottom"
-                    key={JSON.stringify([filters.q, filters.discovery, filters.sort])}>
-                    <div><label className="form-label" htmlFor="market-search">Search marketplaces</label>
-                        <input id="market-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                    </div>
-                    <div><label className="form-label" htmlFor="market-discovery">Discovery</label>
-                        <select id="market-discovery" name="discovery" className="form-select" defaultValue={filters.discovery}>
-                            <option value="all">All states</option><option value="pending">Not refreshed</option>
-                            <option value="ready">Ready</option><option value="failed">Failed</option>
-                        </select>
-                    </div>
-                    <div><label className="form-label" htmlFor="market-sort">Sort by name</label>
-                        <select id="market-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option><option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button className="btn btn-outline-primary" type="submit">Apply</button>
-                </Form>
+                <GridFilters action={marketplacesPath} key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSearch label="Search marketplaces" value={filters.q} />
+                    <GridSelect name="discovery" label="Discovery" value={filters.discovery}>
+                        <option value="all">All states</option><option value="pending">Not refreshed</option>
+                        <option value="ready">Ready</option><option value="failed">Failed</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="marketplace-list" tabIndex={0}>
                     <table className="table table-hover plugins-marketplaces-table mb-0">
                         <thead><tr>
-                            <th scope="col">Name</th><th scope="col">Source</th><th scope="col">Ref</th><th scope="col">Sparse</th>
-                            <th scope="col">Discovery</th><th scope="col">Available plugins</th><th scope="col">Last successful refresh</th><th scope="col">Actions</th>
+                            <SortHeading filters={filters} label="Sort by name">Name</SortHeading><th scope="col">Source</th><th scope="col">Ref</th><th scope="col">Sparse</th>
+                            <th scope="col">Discovery</th><th scope="col">Available plugins</th><th scope="col">Last successful refresh</th>
                         </tr></thead>
                         <tbody>
                             {rows.map(row => {
@@ -55,20 +45,16 @@ export default function Marketplaces({ rows, total, filters, previous, next, add
                                     <td className="text-break"><Link href={path}>{row.name}</Link></td><td className="text-break">{row.source}</td>
                                     <td className="text-break">{row.ref || '—'}</td><td className="text-break preserve-lines">{row.sparse || '—'}</td>
                                     <td className="text-break">{row.last_attempt || 'Not refreshed'}</td><td>{row.available_plugins}</td>
-                                    <td>{row.last_successful || 'No successful refresh'}</td><td><Link href={path}>Open</Link></td>
+                                    <td>{row.last_successful || 'No successful refresh'}</td>
                                 </tr>;
                             })}
-                            {!rows.length && <tr><td colSpan={8} className="empty-table-message">
+                            {!rows.length && <tr><td colSpan={7} className="empty-table-message">
                                 {filters.q || filters.discovery !== 'all' ? 'No marketplaces match these filters.' : 'No marketplaces yet. Add a local directory or Git repository.'}
                             </td></tr>}
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link className="btn btn-outline-secondary" href={previous}>Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link className="btn btn-outline-secondary" href={next}>Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </div>
     </Layout>;

@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import type { ProviderRow } from '../ProviderEditor';
 
@@ -20,34 +21,20 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
     return (
         <Layout title="Providers" action={<Link href="/providers?new=1" className="btn btn-primary">Add provider</Link>}>
             <section className="card">
-                <Form action="/providers" method="get" className="card-body action-row align-items-end border-bottom"
-                    key={[filters.lifecycle, filters.q, filters.sort].join(':')}>
-                    <div>
-                        <label className="form-label" htmlFor="provider-lifecycle">Lifecycle</label>
-                        <select id="provider-lifecycle" name="lifecycle" className="form-select" defaultValue={filters.lifecycle}>
-                            <option value="active">Active inventory</option><option value="deleted">Deleted</option><option value="all">All providers</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="provider-search">Search providers</label>
-                        <input id="provider-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="provider-sort">Sort by ID</label>
-                        <select id="provider-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option><option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button className="btn btn-outline-primary" type="submit">Apply</button>
-                </Form>
                 <header className="card-header">
                     <h2 className="card-title" id="provider-inventory">Provider inventory</h2>
                     <span className="count-badge">{total}</span>
                 </header>
+                <GridFilters action="/providers" key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSearch label="Search providers" value={filters.q} />
+                    <GridSelect name="lifecycle" label="Lifecycle" value={filters.lifecycle}>
+                        <option value="active">Active inventory</option><option value="deleted">Deleted</option><option value="all">All providers</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" tabIndex={0} role="region" aria-labelledby="provider-inventory">
-                    <table className="table table-hover access-table mb-0">
+                    <table className="table table-hover providers-table mb-0">
                         <thead><tr>
-                            <th scope="col">Provider</th><th scope="col">Source</th><th scope="col">Type</th>
+                            <SortHeading filters={filters} label="Sort by ID">Provider</SortHeading><th scope="col">Source</th><th scope="col">Type</th>
                             <th scope="col">Model or mode</th><th scope="col">State</th><th scope="col">Revision</th>
                         </tr></thead>
                         <tbody>
@@ -63,11 +50,7 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link className="btn btn-outline-secondary" href={previous}>Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link className="btn btn-outline-secondary" href={next}>Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </Layout>
     );

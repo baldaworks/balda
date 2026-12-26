@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import { PluginTabs } from './Marketplaces';
 
@@ -18,45 +19,29 @@ export default function Plugins({ rows, total, filters, query, previous, next }:
             <PluginTabs marketplaces={false} />
             <section className="card">
                 <header className="card-header"><h2 className="card-title" id="installed-plugins">Installed plugins</h2><span className="count-badge">{total}</span></header>
-                <Form method="get" action={path} className="card-body action-row align-items-end border-bottom"
-                    key={JSON.stringify([filters.q, filters.selection, filters.sort])}>
-                    <div><label htmlFor="plugin-search" className="form-label">Search plugins</label>
-                        <input id="plugin-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                    </div>
-                    <div><label htmlFor="plugin-selection" className="form-label">Selection</label>
-                        <select id="plugin-selection" name="selection" className="form-select" defaultValue={filters.selection}>
-                            <option value="all">All states</option><option value="enabled">Enabled</option>
-                            <option value="disabled">Disabled</option><option value="pending">Recovery pending</option>
-                        </select>
-                    </div>
-                    <div><label htmlFor="plugin-sort" className="form-label">Sort by name</label>
-                        <select id="plugin-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option><option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button type="submit" className="btn btn-outline-primary">Apply</button>
-                </Form>
+                <GridFilters action={path} key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSearch label="Search plugins" value={filters.q} />
+                    <GridSelect name="selection" label="Selection" value={filters.selection}>
+                        <option value="all">All states</option><option value="enabled">Enabled</option>
+                        <option value="disabled">Disabled</option><option value="pending">Recovery pending</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="installed-plugins" tabIndex={0}>
-                    <table className="table table-hover access-table mb-0">
-                        <thead><tr><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Marketplace</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
+                    <table className="table table-hover plugins-installed-table mb-0">
+                        <thead><tr><SortHeading filters={filters} label="Sort by name">Name</SortHeading><th scope="col">Version</th><th scope="col">Marketplace</th><th scope="col">State</th></tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.name}>
-                                <td className="text-break">{row.name}{row.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
+                                <td className="text-break"><Link href={row.detail_path + (query ? '?' + query : '')}>{row.name}</Link>{row.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
                                 <td>{row.version}</td><td className="text-break">{row.marketplace}</td>
                                 <td>{row.enabled ? 'Enabled' : 'Disabled'}{row.recovery_pending && ' · Recovery pending'}</td>
-                                <td><Link href={row.detail_path + (query ? '?' + query : '')}>Open<span className="visually-hidden"> {row.name}</span></Link></td>
                             </tr>)}
-                            {!rows.length && <tr><td colSpan={5} className="empty-table-message">
+                            {!rows.length && <tr><td colSpan={4} className="empty-table-message">
                                 {filters.q || filters.selection !== 'all' ? 'No plugins match these filters.' : 'No installed plugins.'}
                             </td></tr>}
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link href={previous} className="btn btn-outline-secondary">Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link href={next} className="btn btn-outline-secondary">Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </div>
     </Layout>;

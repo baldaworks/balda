@@ -1,5 +1,6 @@
+import { GridFilters, GridPagination, GridSelect, SortHeading } from '../GridFilters';
 import { IntegrationID } from '../Destination';
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 export type Row = {
     id: string;
@@ -34,52 +35,27 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
             </Link>
         }>
             <section className="card">
-                <Form
-                    className="card-body action-row align-items-end border-bottom"
-                    action="/schedules"
-                    method="get"
-                    key={filters.lifecycle + filters.state + filters.sort}
-                >
-                    <div>
-                        <label className="form-label" htmlFor="lifecycle">Lifecycle</label>
-                        <select className="form-select" id="lifecycle" name="lifecycle" defaultValue={filters.lifecycle}>
-                            <option value="active">Active inventory</option>
-                            <option value="deleted">Deleted</option>
-                            <option value="all">All schedules</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="state">
-                            State
-                        </label>
-                        <select className="form-select" id="state" name="state" defaultValue={filters.state}>
-                            <option value="all">All</option>
-                            <option value="active">Active</option>
-                            <option value="disabled">Disabled</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="form-label" htmlFor="sort">
-                            Sort by ID
-                        </label>
-                        <select className="form-select" id="sort" name="sort" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option>
-                            <option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button className="btn btn-outline-primary" type="submit">
-                        Apply
-                    </button>
-                </Form>
                 <header className="card-header">
                     <h2 className="card-title" id="schedule-inventory-title">Recurring schedules</h2>
                     <span className="count-badge">{total}</span>
                 </header>
+                <GridFilters action="/schedules" key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSelect name="lifecycle" label="Lifecycle" value={filters.lifecycle}>
+                        <option value="active">Active inventory</option>
+                        <option value="deleted">Deleted</option>
+                        <option value="all">All schedules</option>
+                    </GridSelect>
+                    <GridSelect name="state" label="State" value={filters.state}>
+                        <option value="all">All</option>
+                        <option value="active">Active</option>
+                        <option value="disabled">Disabled</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="schedule-inventory-title" tabIndex={0}>
-                    <table className="table table-hover access-table">
+                    <table className="table table-hover schedule-inventory-table">
                         <thead>
                             <tr>
-                                <th scope="col">Schedule</th>
+                                <SortHeading filters={filters} label="Sort by ID">Schedule</SortHeading>
                                 <th scope="col">Source</th>
                                 <th scope="col">Report to</th>
                                 <th scope="col">State</th>
@@ -119,19 +95,7 @@ export default function Schedules({ rows, filters, total, previous, next }: Prop
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && (
-                        <Link className="btn btn-outline-secondary" href={previous}>
-                            Previous page
-                        </Link>
-                    )}
-                    <span>Page {filters.page}</span>
-                    {next && (
-                        <Link className="btn btn-outline-secondary" href={next}>
-                            Next page
-                        </Link>
-                    )}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </Layout>
     );

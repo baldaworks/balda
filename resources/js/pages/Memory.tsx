@@ -1,4 +1,5 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect } from '../GridFilters';
+import { Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 
 const path = '/memory';
@@ -20,21 +21,12 @@ export default function Memory({ state, page, filters, add, query, previous, nex
             <p className="mb-0">Fact memory is disabled in configuration. Enable <code>balda.memory.enabled</code> to manage facts.</p>
         </div></section>}
         {page?.enabled && filters && <>
-            <section className="card mb-4"><div className="card-body">
-                <Form action={path} method="get" className="action-row align-items-end" key={JSON.stringify([filters.q, filters.sort])}>
-                    <div className="flex-grow-1">
-                        <label className="form-label" htmlFor="fact-query">Search facts</label>
-                        <input id="fact-query" name="q" type="search" className="form-control" defaultValue={filters.q} placeholder="Find a fact" maxLength={100} />
-                    </div>
-                    <div><label className="form-label" htmlFor="fact-sort">Sort by creation</label>
-                        <select id="fact-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Oldest first</option><option value="desc">Newest first</option>
-                        </select>
-                    </div>
-                    <button type="submit" className="btn btn-outline-primary">Search</button>
-                    <Link href={path} className="btn btn-outline-secondary">Clear</Link>
-                </Form>
-            </div></section>
+            <GridFilters action={path} key={JSON.stringify(filters)} standalone submit="Search">
+                <GridSearch label="Search facts" value={filters.q} placeholder="Find a fact" />
+                <GridSelect name="sort" label="Sort by creation" value={filters.sort}>
+                    <option value="asc">Oldest first</option><option value="desc">Newest first</option>
+                </GridSelect>
+            </GridFilters>
             <section className="card">
                 <header className="card-header"><h2 className="card-title" id="memory-facts">Facts</h2><span className="count-badge">{page.total}</span></header>
                 <div className="table-responsive" role="region" aria-labelledby="memory-facts" tabIndex={0}>
@@ -49,11 +41,7 @@ export default function Memory({ state, page, filters, add, query, previous, nex
                         </tbody>
                     </table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link className="btn btn-outline-secondary" href={previous}>Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link className="btn btn-outline-secondary" href={next}>Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </>}
     </Layout>;

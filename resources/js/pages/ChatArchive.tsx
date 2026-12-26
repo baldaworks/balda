@@ -1,5 +1,6 @@
+import { GridFilters, GridSearch, GridSelect } from '../GridFilters';
 import { IntegrationID } from '../Destination';
-import { Form, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
 const path = '/chat-sessions';
@@ -17,37 +18,20 @@ export default function ChatArchive({ page, filters, error }: {
         {error && <div id="archive-error" className="alert alert-danger" role="alert">
             <p className="mb-0">{error}</p><a href={path}>Open Chat sessions</a>
         </div>}
-        <Form action={path} method="get" className="card mb-4" key={JSON.stringify([filters.q, filters.channel, filters.status])}
-            aria-describedby={error ? 'archive-error' : undefined}>
-            <div className="card-body">
-                <div className="row g-3 align-items-end">
-                    <div className="col-xl-5">
-                        <label htmlFor="archive-query" className="form-label">Search session metadata</label>
-                        <input id="archive-query" className="form-control" name="q" maxLength={200} defaultValue={filters.q}
-                            placeholder="Label, location or locator" aria-describedby="archive-search-hint" />
-                        <p className="form-text mb-0" id="archive-search-hint">Search is case-sensitive and uses session metadata.</p>
-                    </div>
-                    <div className="col-sm-4 col-xl-3">
-                        <label htmlFor="archive-channel" className="form-label">Channel</label>
-                        <select id="archive-channel" className="form-select" name="channel" defaultValue={filters.channel}>
-                            <option value="">All channels</option><option value="telegram">Telegram</option><option value="slackagent">Slack</option>
-                            <option value="zulip">Zulip</option><option value="mattermost">Mattermost</option>
-                        </select>
-                    </div>
-                    <div className="col-sm-4 col-xl-2">
-                        <label htmlFor="archive-status" className="form-label">Status</label>
-                        <select id="archive-status" className="form-select" name="status" defaultValue={filters.status}>
-                            <option value="">All statuses</option><option value="active">Active</option><option value="ended">Archived</option>
-                            <option value="pending">Pending</option><option value="uncertain">Uncertain</option>
-                        </select>
-                    </div>
-                    <div className="col-sm-4 col-xl-2 action-row">
-                        <button type="submit" className="btn btn-primary">Filter</button>
-                        {(filters.q || filters.channel || filters.status) && <Link href={path} className="btn btn-outline-secondary">Clear</Link>}
-                    </div>
-                </div>
-            </div>
-        </Form>
+        <GridFilters action={path} key={JSON.stringify(filters)} standalone submit="Filter"
+            errorId={error ? 'archive-error' : undefined}
+            below={<p className="form-text mb-0" id="archive-search-hint">Search is case-sensitive and uses session metadata.</p>}>
+            <GridSearch label="Search session metadata" value={filters.q} maxLength={200}
+                placeholder="Label, location or locator" describedBy="archive-search-hint" />
+            <GridSelect name="channel" label="Channel" value={filters.channel}>
+                <option value="">All channels</option><option value="telegram">Telegram</option><option value="slackagent">Slack</option>
+                <option value="zulip">Zulip</option><option value="mattermost">Mattermost</option>
+            </GridSelect>
+            <GridSelect name="status" label="Status" value={filters.status}>
+                <option value="">All statuses</option><option value="active">Active</option><option value="ended">Archived</option>
+                <option value="pending">Pending</option><option value="uncertain">Uncertain</option>
+            </GridSelect>
+        </GridFilters>
         {page && page.rows.length > 0 && <section className="card">
             <div className="table-responsive" role="region" aria-label="Chat sessions table" tabIndex={0}>
                 <table className="table align-middle mb-0 archive-table">

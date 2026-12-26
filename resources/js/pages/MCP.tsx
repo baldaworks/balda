@@ -1,4 +1,5 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { GridFilters, GridPagination, GridSearch, GridSelect, SortHeading } from '../GridFilters';
+import { Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 import { transportLabels, type MCPRow } from '../MCPForm';
 
@@ -16,26 +17,15 @@ export default function MCP({ rows, total, filters, query, newPath, previous, ne
                 <header className="card-header">
                     <h2 className="card-title" id="mcp-inventory">Connection inventory</h2><span className="count-badge">{total}</span>
                 </header>
-                <Form action="/mcp" method="get" className="card-body action-row align-items-end border-bottom"
-                    key={JSON.stringify([filters.lifecycle, filters.q, filters.sort])}>
-                    <div><label className="form-label" htmlFor="mcp-lifecycle">Lifecycle</label>
-                        <select id="mcp-lifecycle" name="lifecycle" className="form-select" defaultValue={filters.lifecycle}>
-                            <option value="active">Active inventory</option><option value="deleted">Deleted</option><option value="all">All connections</option>
-                        </select>
-                    </div>
-                    <div><label className="form-label" htmlFor="mcp-search">Search servers</label>
-                        <input id="mcp-search" name="q" className="form-control" defaultValue={filters.q} maxLength={100} />
-                    </div>
-                    <div><label className="form-label" htmlFor="mcp-sort">Sort by server ID</label>
-                        <select id="mcp-sort" name="sort" className="form-select" defaultValue={filters.sort}>
-                            <option value="asc">Ascending</option><option value="desc">Descending</option>
-                        </select>
-                    </div>
-                    <button type="submit" className="btn btn-outline-primary">Apply</button>
-                </Form>
+                <GridFilters action="/mcp" key={JSON.stringify(filters)} sort={filters.sort}>
+                    <GridSearch label="Search servers" value={filters.q} />
+                    <GridSelect name="lifecycle" label="Lifecycle" value={filters.lifecycle}>
+                        <option value="active">Active inventory</option><option value="deleted">Deleted</option><option value="all">All connections</option>
+                    </GridSelect>
+                </GridFilters>
                 <div className="table-responsive" role="region" aria-labelledby="mcp-inventory" tabIndex={0}>
                     <table className="table table-hover access-table mb-0"><thead><tr>
-                        <th scope="col">Server</th><th scope="col">Source and transport</th>
+                        <SortHeading filters={filters} label="Sort by server ID">Server</SortHeading><th scope="col">Source and transport</th>
                         <th scope="col">Providers</th><th scope="col">Tools</th><th scope="col">Authorization</th>
                     </tr></thead><tbody>
                         {rows.map(row => <tr key={row.id}>
@@ -55,11 +45,7 @@ export default function MCP({ rows, total, filters, query, newPath, previous, ne
                         {!rows.length && <tr><td colSpan={5} className="empty-table-message">No MCP servers match these filters.</td></tr>}
                     </tbody></table>
                 </div>
-                <nav className="card-body action-row" aria-label="Pagination">
-                    {previous && <Link className="btn btn-outline-secondary" href={previous}>Previous page</Link>}
-                    <span>Page {filters.page}</span>
-                    {next && <Link className="btn btn-outline-secondary" href={next}>Next page</Link>}
-                </nav>
+                <GridPagination previous={previous} page={filters.page} next={next} />
             </section>
         </Layout>
     );

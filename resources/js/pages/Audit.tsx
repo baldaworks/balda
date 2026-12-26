@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { GridFilters, GridSelect } from '../GridFilters';
+import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 
 const path = '/audit';
@@ -24,50 +25,38 @@ export default function Audit({ filters, options, events, error, next, latest }:
         {error && <div role="alert" id="audit-filter-error" className="alert alert-danger">
             <p className="mb-0">{error}</p><Link href={path}>Open Audit</Link>
         </div>}
-        {options && <Form action={path} method="get" className="card mb-3 audit-filters" key={JSON.stringify(filters)}
-            aria-describedby={error ? 'audit-filter-error' : undefined}>
-            <div className="card-body"><div className="row g-2 align-items-end">
-                {filters.limit > 0 && <input type="hidden" name="limit" value={filters.limit} />}
-                <div className="col-12 col-md-6">
-                    <label htmlFor="audit-action" className="form-label">Action</label>
-                    <select id="audit-action" name="action" className="form-select" defaultValue={filters.action}>
-                        <option value="">All security actions</option><AuditOptions entries={options.actions} />
-                    </select>
-                </div>
-                <div className="col-6 col-md-3">
-                    <label htmlFor="audit-outcome" className="form-label">Outcome</label>
-                    <select id="audit-outcome" name="outcome" className="form-select" defaultValue={filters.outcome}>
-                        <option value="">All</option><option value="succeeded">Succeeded</option><option value="denied">Denied</option>
-                    </select>
-                </div>
-                <div className="col-6 col-md-3">
-                    <label htmlFor="audit-target" className="form-label">Target</label>
-                    <select id="audit-target" name="target" className="form-select" defaultValue={filters.target}>
-                        <option value="">All</option><AuditOptions entries={options.targets} />
-                    </select>
-                </div>
-                <div className="col-12"><details open={!!(filters.actor || filters.from || filters.to) || undefined}>
-                    <summary>Dates and actor ID</summary>
-                    <div className="row g-2 align-items-end mt-1">
-                        <div className="col-6 col-md-3"><label htmlFor="audit-from" className="form-label">From</label>
-                            <input id="audit-from" name="from" type="date" className="form-control" defaultValue={filters.from} />
-                        </div>
-                        <div className="col-6 col-md-3"><label htmlFor="audit-to" className="form-label">Through</label>
-                            <input id="audit-to" name="to" type="date" className="form-control" defaultValue={filters.to} />
-                        </div>
-                        <div className="col-12 col-md-6"><label htmlFor="audit-actor" className="form-label">Actor ID</label>
-                            <input id="audit-actor" name="actor" className="form-control" defaultValue={filters.actor} maxLength={128} autoComplete="off"
-                                aria-describedby="audit-actor-help" />
-                            <div className="form-text" id="audit-actor-help">For a service account, enter service-account: followed by its name.</div>
-                        </div>
+        {options && <GridFilters action={path} standalone submit="Filter events" key={JSON.stringify(filters)}
+            errorId={error ? 'audit-filter-error' : undefined}
+            below={<details className="mt-3" open={!!(filters.actor || filters.from || filters.to) || undefined}>
+                <summary>Dates and actor ID</summary>
+                <div className="row g-3 mt-0">
+                    <div className="col-12 col-sm-6 col-xl-3">
+                        <label htmlFor="audit-from" className="form-label">From</label>
+                        <input id="audit-from" name="from" type="date" className="form-control" defaultValue={filters.from} />
                     </div>
-                </details></div>
-                <div className="col-12 action-row"><button type="submit" className="btn btn-primary">Filter events</button>
-                    {(filters.action || filters.outcome || filters.target || filters.actor || filters.from || filters.to) &&
-                        <Link href={path} className="btn btn-outline-secondary">Clear filters</Link>}
+                    <div className="col-12 col-sm-6 col-xl-3">
+                        <label htmlFor="audit-to" className="form-label">Through</label>
+                        <input id="audit-to" name="to" type="date" className="form-control" defaultValue={filters.to} />
+                    </div>
+                    <div className="col-12 col-xl-6">
+                        <label htmlFor="audit-actor" className="form-label">Actor ID</label>
+                        <input id="audit-actor" name="actor" className="form-control" defaultValue={filters.actor} maxLength={128}
+                            autoComplete="off" aria-describedby="audit-actor-help" />
+                        <div className="form-text" id="audit-actor-help">For a service account, enter service-account: followed by its name.</div>
+                    </div>
                 </div>
-            </div></div>
-        </Form>}
+            </details>}>
+            {filters.limit > 0 && <input type="hidden" name="limit" value={filters.limit} />}
+            <GridSelect name="action" label="Action" value={filters.action}>
+                <option value="">All security actions</option><AuditOptions entries={options.actions} />
+            </GridSelect>
+            <GridSelect name="outcome" label="Outcome" value={filters.outcome}>
+                <option value="">All</option><option value="succeeded">Succeeded</option><option value="denied">Denied</option>
+            </GridSelect>
+            <GridSelect name="target" label="Target" value={filters.target}>
+                <option value="">All</option><AuditOptions entries={options.targets} />
+            </GridSelect>
+        </GridFilters>}
         {!error && <section className="card">
             <header className="card-header"><h2 className="card-title" id="audit-events">Security events</h2></header>
             <div className="table-responsive" role="region" aria-labelledby="audit-events" tabIndex={0}>

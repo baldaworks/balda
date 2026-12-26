@@ -4,12 +4,28 @@ const { chromium } = require('playwright');
 const [origin, viewport, auth] = process.argv.slice(2);
 const width = Number(viewport);
 
+async function checkFilters(page, path) {
+    await page.goto(origin + path);
+    const form = page.locator('form[action="' + path + '"]');
+    await form.getByRole('button').waitFor();
+    const controls = await form.locator('input[type=search], select, button, a').evaluateAll(elements =>
+        elements.map(element => element.getBoundingClientRect().toJSON()));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    for (const control of controls) assert.ok(control.left >= 0 && control.right <= width, path);
+    if (width >= 1200) {
+        for (const control of controls) assert.ok(Math.abs(control.bottom - controls[0].bottom) <= 1, path);
+    } else {
+        assert.ok(controls[0].width >= width * 0.75, path);
+    }
+    return form;
+}
+
 async function checkLists(page) {
     if (auth === 'bearer') {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
+            if (url.origin !== origin || !/^\/(?:$|chat-sessions$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -30,12 +46,38 @@ async function checkLists(page) {
         await page.waitForURL(origin + '/');
     }
 
+    const archive = await checkFilters(page, '/chat-sessions');
+    await archive.getByLabel('Search session metadata').fill('Sample');
+    await archive.getByRole('combobox', { name: 'Channel' }).selectOption('telegram');
+    await archive.getByRole('button', { name: 'Filter' }).click();
+    await page.waitForURL(url => url.searchParams.get('q') === 'Sample' && url.searchParams.get('channel') === 'telegram');
+    await archive.getByRole('link', { name: 'Reset' }).click();
+    await page.waitForURL(origin + '/chat-sessions');
+    assert.equal(await archive.getByLabel('Search session metadata').inputValue(), '');
+
+    const plugins = await checkFilters(page, '/plugins');
+    assert.equal(await page.getByRole('navigation', { name: 'Pagination' }).count(), 0);
+    await plugins.getByLabel('Search plugins').fill('demo');
+    await plugins.getByRole('combobox', { name: 'Selection' }).selectOption('enabled');
+    await plugins.getByRole('button', { name: 'Apply' }).click();
+    await page.waitForURL(url => url.searchParams.get('selection') === 'enabled');
+    await page.getByRole('link', { name: 'Sort by name' }).click();
+    await page.waitForURL(url => url.searchParams.get('sort') === 'desc');
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
+        q: 'demo', selection: 'enabled', sort: 'desc',
+    });
+    await page.getByRole('link', { name: 'demo', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/plugins/installed/demo' && url.searchParams.get('sort') === 'desc');
+
     await page.goto(origin + '/schedules');
     await page.getByLabel('Lifecycle').selectOption('all');
     await page.getByLabel('State').selectOption('active');
-    await page.getByLabel('Sort by ID').selectOption('desc');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await page.waitForURL(url => url.searchParams.get('state') === 'active');
+    await page.getByRole('link', { name: 'Sort by ID' }).click();
+    await page.waitForURL(url => url.searchParams.get('sort') === 'desc');
+    await page.locator('th[aria-sort="descending"]').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('state'), 'active');
     const inventory = page.getByRole('region', { name: 'Recurring schedules' });
     await inventory.getByRole('columnheader', { name: 'Report to', exact: true }).waitFor();
     await inventory.getByRole('columnheader', { name: 'Last run (UTC)', exact: true }).waitFor();
@@ -113,7 +155,7 @@ async function main() {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         }
         assert.deepEqual(pageErrors, []);
-        console.log('Login, both filtered last-page regressions, and schedule columns passed.');
+        console.log('Login, chat and plugin filters, both filtered last-page regressions, and schedule columns passed.');
     } finally {
         await browser.close();
     }
