@@ -31,6 +31,13 @@ The plugin card shows up to five recent executions per hook and revision.
 The audit retains bounded outcomes and duration buckets. Browser responses
 exclude arguments, process output, payloads and correlation hashes.
 
+Run a single Core owner for each database and state directory. Before
+restarting after a crash, ensure the previous executor and any child processes
+have stopped. The server holds the state directory lock while marking pending
+attempts interrupted and releasing their leases. Separate state directories
+pointing to a shared database would defeat this exclusion. Administrative
+commands and opening a database alone do not recover pending attempts.
+
 ## Events
 
 | Event | Boundary | Decisions |

@@ -64,7 +64,7 @@ func startCommand() *cobra.Command {
 				return fmt.Errorf("acquire Balda state ownership: %w", err)
 			}
 			defer func() { _ = owner.Close() }()
-			prepared, err = prepareLoadedBaldaCommand(cmd.Context(), prepared, true)
+			prepared, err = prepareOwnedBaldaCommand(cmd.Context(), prepared, true, owner)
 			if err != nil {
 				return err
 			}
@@ -193,6 +193,10 @@ func prepareBaldaCommand(ctx context.Context, requireUserReady bool) (preparedBa
 }
 
 func prepareLoadedBaldaCommand(ctx context.Context, prepared preparedBaldaCommand, requireUserReady bool) (preparedBaldaCommand, error) {
+	return prepareOwnedBaldaCommand(ctx, prepared, requireUserReady, nil)
+}
+
+func prepareOwnedBaldaCommand(ctx context.Context, prepared preparedBaldaCommand, requireUserReady bool, owner *stateowner.Owner) (preparedBaldaCommand, error) {
 	if err := os.MkdirAll(prepared.stateDir, 0o700); err != nil {
 		return preparedBaldaCommand{}, fmt.Errorf("create balda state dir: %w", err)
 	}
@@ -221,6 +225,13 @@ func prepareLoadedBaldaCommand(ctx context.Context, prepared preparedBaldaComman
 			return preparedBaldaCommand{}, fmt.Errorf("import previous transport configuration: %w", err)
 		}
 		prepared.previous = previousSections{}
+	}
+	// Only the server holds the state directory lock across recovery and
+	// execution. Administrative commands can open the same live database.
+	if owner != nil {
+		if err := provider.PluginManagement().RecoverHookExecutions(ctx); err != nil {
+			return preparedBaldaCommand{}, fmt.Errorf("recover interrupted hook executions: %w", err)
+		}
 	}
 	prepared.ownerToken = ownerToken
 	return prepared, nil
