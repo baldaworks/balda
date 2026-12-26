@@ -137,7 +137,8 @@ async function checkLists(page) {
     assert.ok(await dialog.getByRole('button', { name: 'Cancel' }).evaluate(el => el === document.activeElement));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
-    assert.ok(await remove.evaluate(el => el === document.activeElement));
+    // Bootstrap drops the dialog role before React restores focus on unmount.
+    await remove.and(page.locator(':focus')).waitFor({ timeout: 2000 });
     await remove.click();
     await dialog.getByRole('button', { name: 'Delete fact' }).click();
     await page.waitForURL(url => url.pathname === '/memory' && url.searchParams.get('page') === '1');
