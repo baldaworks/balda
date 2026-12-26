@@ -223,6 +223,7 @@ type MutationOutcome struct {
 
 // PackageHook exposes public constraints and approval identity only.
 type PackageHook struct {
+	Recent            []HookOutcome
 	Name              string
 	Event             string
 	Digest            string
@@ -245,4 +246,12 @@ type PackageHookChange struct {
 	Providers      []string
 	Matcher        string
 	TimeoutSeconds int
+}
+
+// HookOutcome is the public execution summary for an exact package revision.
+type HookOutcome struct {
+	StartedAt string
+	Source    string
+	Outcome   string
+	Duration  string
 }

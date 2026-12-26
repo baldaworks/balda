@@ -150,6 +150,15 @@ func checkPackageHookAuthority(t *testing.T, open contractOpener) {
 	if err := s.RecoverHookExecutions(ctx); err != nil {
 		t.Fatal(err)
 	}
+	recent, err := s.RecentHookOutcomes(ctx, key)
+	if err != nil || len(recent) != 1 || recent[0].Outcome != "interrupted" || recent[0].Source != "adk" {
+		t.Fatalf("recovery audit: %+v %v", recent, err)
+	}
+	other := key
+	other.RevisionID = "r2"
+	if leaked, err := s.RecentHookOutcomes(ctx, other); err != nil || len(leaked) != 0 {
+		t.Fatal("audit crossed revisions")
+	}
 	if err := s.FinishHookExecution(ctx, attempt.ID, "allow", "lt1s"); err == nil {
 		t.Fatal("recovered execution settled twice")
 	}

@@ -2988,6 +2988,17 @@ func (s *PackageHook) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
+		if s.Recent == nil {
+			return errors.New("nil is invalid value")
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "recent",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if s.ManifestProviders == nil {
 			return errors.New("nil is invalid value")
 		}

@@ -6798,6 +6798,153 @@ func (s *HookMetadata) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *HookOutcome) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *HookOutcome) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("started_at")
+		e.Str(s.StartedAt)
+	}
+	{
+		e.FieldStart("source")
+		e.Str(s.Source)
+	}
+	{
+		e.FieldStart("outcome")
+		e.Str(s.Outcome)
+	}
+	{
+		e.FieldStart("duration")
+		e.Str(s.Duration)
+	}
+}
+
+var jsonFieldsNameOfHookOutcome = [4]string{
+	0: "started_at",
+	1: "source",
+	2: "outcome",
+	3: "duration",
+}
+
+// Decode decodes HookOutcome from json.
+func (s *HookOutcome) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode HookOutcome to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "started_at":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.StartedAt = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"started_at\"")
+			}
+		case "source":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Source = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"source\"")
+			}
+		case "outcome":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.Outcome = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"outcome\"")
+			}
+		case "duration":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.Duration = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"duration\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode HookOutcome")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfHookOutcome) {
+					name = jsonFieldsNameOfHookOutcome[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *HookOutcome) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *HookOutcome) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *HookPage) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -15325,6 +15472,14 @@ func (s *PackageHook) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *PackageHook) encodeFields(e *jx.Encoder) {
 	{
+		e.FieldStart("recent")
+		e.ArrStart()
+		for _, elem := range s.Recent {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+	{
 		e.FieldStart("name")
 		e.Str(s.Name)
 	}
@@ -15378,18 +15533,19 @@ func (s *PackageHook) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfPackageHook = [11]string{
-	0:  "name",
-	1:  "event",
-	2:  "digest",
-	3:  "version",
-	4:  "enabled",
-	5:  "manifest_providers",
-	6:  "manifest_matcher",
-	7:  "manifest_timeout",
-	8:  "providers",
-	9:  "matcher",
-	10: "timeout_seconds",
+var jsonFieldsNameOfPackageHook = [12]string{
+	0:  "recent",
+	1:  "name",
+	2:  "event",
+	3:  "digest",
+	4:  "version",
+	5:  "enabled",
+	6:  "manifest_providers",
+	7:  "manifest_matcher",
+	8:  "manifest_timeout",
+	9:  "providers",
+	10: "matcher",
+	11: "timeout_seconds",
 }
 
 // Decode decodes PackageHook from json.
@@ -15401,8 +15557,26 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "name":
+		case "recent":
 			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.Recent = make([]HookOutcome, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem HookOutcome
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Recent = append(s.Recent, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"recent\"")
+			}
+		case "name":
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.Name = string(v)
@@ -15414,7 +15588,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"name\"")
 			}
 		case "event":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Event = string(v)
@@ -15426,7 +15600,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"event\"")
 			}
 		case "digest":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Digest = string(v)
@@ -15438,7 +15612,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"digest\"")
 			}
 		case "version":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Int64()
 				s.Version = int64(v)
@@ -15450,7 +15624,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"version\"")
 			}
 		case "enabled":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.Enabled = bool(v)
@@ -15462,7 +15636,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"enabled\"")
 			}
 		case "manifest_providers":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				s.ManifestProviders = make([]string, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -15482,7 +15656,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"manifest_providers\"")
 			}
 		case "manifest_matcher":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.ManifestMatcher = string(v)
@@ -15494,7 +15668,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"manifest_matcher\"")
 			}
 		case "manifest_timeout":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Int()
 				s.ManifestTimeout = int(v)
@@ -15506,7 +15680,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"manifest_timeout\"")
 			}
 		case "providers":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				s.Providers = make([]string, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -15526,7 +15700,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"providers\"")
 			}
 		case "matcher":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Matcher = string(v)
@@ -15538,7 +15712,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"matcher\"")
 			}
 		case "timeout_seconds":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				v, err := d.Int()
 				s.TimeoutSeconds = int(v)
@@ -15560,7 +15734,7 @@ func (s *PackageHook) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b11111111,
-		0b00000111,
+		0b00001111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

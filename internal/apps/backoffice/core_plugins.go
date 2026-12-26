@@ -82,7 +82,12 @@ func (a *coreApplication) GetInstalledPlugin(ctx context.Context, params coreapi
 	}
 	hooks := make([]coreapi.PackageHook, 0, len(detail.Hooks))
 	for _, h := range detail.Hooks {
+		recent := make([]coreapi.HookOutcome, 0, len(h.Recent))
+		for _, item := range h.Recent {
+			recent = append(recent, coreapi.HookOutcome{StartedAt: item.StartedAt, Source: item.Source, Outcome: item.Outcome, Duration: item.Duration})
+		}
 		hooks = append(hooks, coreapi.PackageHook{
+			Recent: recent,
 			Name: h.Name, Event: h.Event, Digest: h.Digest, Version: h.Version, Enabled: h.Enabled,
 			ManifestProviders: append([]string{}, h.ManifestProviders...), ManifestMatcher: h.ManifestMatcher, ManifestTimeout: h.ManifestTimeout,
 			Providers: append([]string{}, h.Providers...), Matcher: h.Matcher, TimeoutSeconds: h.TimeoutSeconds,

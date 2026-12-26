@@ -4063,6 +4063,54 @@ func (s *HookMetadata) SetCapabilities(val string) {
 	s.Capabilities = val
 }
 
+// Ref: #/components/schemas/HookOutcome
+type HookOutcome struct {
+	StartedAt string `json:"started_at"`
+	Source    string `json:"source"`
+	Outcome   string `json:"outcome"`
+	Duration  string `json:"duration"`
+}
+
+// GetStartedAt returns the value of StartedAt.
+func (s *HookOutcome) GetStartedAt() string {
+	return s.StartedAt
+}
+
+// GetSource returns the value of Source.
+func (s *HookOutcome) GetSource() string {
+	return s.Source
+}
+
+// GetOutcome returns the value of Outcome.
+func (s *HookOutcome) GetOutcome() string {
+	return s.Outcome
+}
+
+// GetDuration returns the value of Duration.
+func (s *HookOutcome) GetDuration() string {
+	return s.Duration
+}
+
+// SetStartedAt sets the value of StartedAt.
+func (s *HookOutcome) SetStartedAt(val string) {
+	s.StartedAt = val
+}
+
+// SetSource sets the value of Source.
+func (s *HookOutcome) SetSource(val string) {
+	s.Source = val
+}
+
+// SetOutcome sets the value of Outcome.
+func (s *HookOutcome) SetOutcome(val string) {
+	s.Outcome = val
+}
+
+// SetDuration sets the value of Duration.
+func (s *HookOutcome) SetDuration(val string) {
+	s.Duration = val
+}
+
 // Ref: #/components/schemas/HookPage
 type HookPage struct {
 	Items    []HookRow    `json:"items"`
@@ -10096,17 +10144,23 @@ func (s *OverviewSetting) SetValue(val string) {
 
 // Ref: #/components/schemas/PackageHook
 type PackageHook struct {
-	Name              string   `json:"name"`
-	Event             string   `json:"event"`
-	Digest            string   `json:"digest"`
-	Version           int64    `json:"version"`
-	Enabled           bool     `json:"enabled"`
-	ManifestProviders []string `json:"manifest_providers"`
-	ManifestMatcher   string   `json:"manifest_matcher"`
-	ManifestTimeout   int      `json:"manifest_timeout"`
-	Providers         []string `json:"providers"`
-	Matcher           string   `json:"matcher"`
-	TimeoutSeconds    int      `json:"timeout_seconds"`
+	Recent            []HookOutcome `json:"recent"`
+	Name              string        `json:"name"`
+	Event             string        `json:"event"`
+	Digest            string        `json:"digest"`
+	Version           int64         `json:"version"`
+	Enabled           bool          `json:"enabled"`
+	ManifestProviders []string      `json:"manifest_providers"`
+	ManifestMatcher   string        `json:"manifest_matcher"`
+	ManifestTimeout   int           `json:"manifest_timeout"`
+	Providers         []string      `json:"providers"`
+	Matcher           string        `json:"matcher"`
+	TimeoutSeconds    int           `json:"timeout_seconds"`
+}
+
+// GetRecent returns the value of Recent.
+func (s *PackageHook) GetRecent() []HookOutcome {
+	return s.Recent
 }
 
 // GetName returns the value of Name.
@@ -10162,6 +10216,11 @@ func (s *PackageHook) GetMatcher() string {
 // GetTimeoutSeconds returns the value of TimeoutSeconds.
 func (s *PackageHook) GetTimeoutSeconds() int {
 	return s.TimeoutSeconds
+}
+
+// SetRecent sets the value of Recent.
+func (s *PackageHook) SetRecent(val []HookOutcome) {
+	s.Recent = val
 }
 
 // SetName sets the value of Name.

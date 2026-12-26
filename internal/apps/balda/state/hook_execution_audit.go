@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/hookcmd"
+	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
 )
 
 func validAttempt(a hookcmd.Attempt) bool {
@@ -139,4 +140,27 @@ func (s *sqlPluginManagementStore) RecoverHookExecutions(ctx context.Context) er
 		return hookcmd.ErrUnavailable
 	}
 	return nil
+}
+
+// RecentHookOutcomes excludes payloads, correlation hashes and process output.
+func (s *sqlPluginManagementStore) RecentHookOutcomes(ctx context.Context, key HookKey) ([]plugincmd.HookOutcome, error) {
+	rows, err := s.users.db.QueryContext(ctx, s.users.bind(`SELECT started_at,source_kind,outcome,duration_bucket
+ FROM balda_hook_execution_audit WHERE effective_id=? AND revision_id=?
+ ORDER BY started_at DESC,id DESC LIMIT 5`), "plugin/"+key.PluginID+"/"+key.Name, key.RevisionID)
+	if err != nil {
+		return nil, hookcmd.ErrUnavailable
+	}
+	defer func() { _ = rows.Close() }()
+	var result []plugincmd.HookOutcome
+	for rows.Next() {
+		var item plugincmd.HookOutcome
+		if err := rows.Scan(&item.StartedAt, &item.Source, &item.Outcome, &item.Duration); err != nil {
+			return nil, hookcmd.ErrUnavailable
+		}
+		result = append(result, item)
+	}
+	if rows.Err() != nil {
+		return nil, hookcmd.ErrUnavailable
+	}
+	return result, nil
 }

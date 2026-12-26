@@ -4340,10 +4340,19 @@ components:
         contributions: {type: array, items: {$ref: "#/components/schemas/PluginContributionTable"}}
         diagnostics: {type: array, items: {type: string}}
         hooks: {type: array, items: {$ref: "#/components/schemas/PackageHook"}}
+    HookOutcome:
+      type: object
+      required: [started_at, source, outcome, duration]
+      properties:
+        started_at: {type: string}
+        source: {type: string}
+        outcome: {type: string}
+        duration: {type: string}
     PackageHook:
       type: object
-      required: [name, event, digest, version, enabled, manifest_providers, manifest_matcher, manifest_timeout, providers, matcher, timeout_seconds]
+      required: [name, event, digest, version, enabled, manifest_providers, manifest_matcher, manifest_timeout, providers, matcher, timeout_seconds, recent]
       properties:
+        recent: {type: array, items: {$ref: "#/components/schemas/HookOutcome"}}
         name: {type: string}
         event: {type: string}
         digest: {type: string}

@@ -14,6 +14,7 @@ import (
 
 // PackageHookStore persists revision approvals independently of package discovery.
 type PackageHookStore interface {
+	RecentHookOutcomes(ctx context.Context, key HookKey) ([]plugincmd.HookOutcome, error)
 	HookActivation(ctx context.Context, key HookKey) (HookActivation, error)
 	CommitHookActivation(ctx context.Context, mutation HookActivationMutation) error
 	EligibleHooks(ctx context.Context) ([]HookActivation, error)

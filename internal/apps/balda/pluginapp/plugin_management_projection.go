@@ -149,7 +149,12 @@ func (s *Service) detailLocked(ctx context.Context, name string) (plugincmd.Plug
 			if approval.Version != 0 && approval.Digest != digest {
 				return plugincmd.PluginDetail{}, plugincmd.ErrConflict
 			}
+			recent, err := s.management.RecentHookOutcomes(ctx, key)
+			if err != nil {
+				return plugincmd.PluginDetail{}, plugincmd.ErrUnavailable
+			}
 			detail.Hooks = append(detail.Hooks, plugincmd.PackageHook{
+				Recent: recent,
 				Name: descriptor.Name, Event: descriptor.Event, Digest: digest,
 				ManifestProviders: descriptor.Providers, ManifestMatcher: descriptor.Matcher, ManifestTimeout: descriptor.TimeoutSeconds,
 				Version: approval.Version, Enabled: approval.Enabled, Providers: approval.Providers,
