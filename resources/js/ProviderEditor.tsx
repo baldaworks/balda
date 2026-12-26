@@ -116,39 +116,41 @@ export default function ProviderEditor({ driver, version, provider }: { driver: 
             {({ processing }) => <>
                 <input type="hidden" name="type" value={driver.type} />
                 <input type="hidden" name="expected_version" value={version} />
-                <div className="card-body row g-3">
-                    {!provider && error && <div className="col-12"><p className="alert alert-danger mb-0" role="alert">{error}</p></div>}
-                    <div className="col-md-6">
-                        <label className="form-label" htmlFor="provider-id">Provider ID</label>
-                        <input id="provider-id" name="id" className="form-control" readOnly={!!provider}
-                            defaultValue={provider?.row.id} required />
-                    </div>
-                    {(acp || hosted) && <Field name="model" title="Model" value={settings?.model} required={hosted} />}
-                    {driver.show_reasoning && <Field name="reasoning_effort" title="Reasoning effort" value={settings?.reasoning_effort} />}
-                    {driver.show_timeout && <Field name="timeout" title="Timeout" value={settings?.timeout} />}
-                    {acp && <>
-                        <Field name="mode" title="Mode" value={settings?.mode} />
-                        <Field name="model_config_id" title="Model config ID" value={settings?.model_config_id} />
-                        <Field name="reasoning_effort_config_id" title="Reasoning effort config ID" value={settings?.reasoning_effort_config_id} />
+                <div className="card-body">
+                    <div className="row g-3">
+                        {!provider && error && <div className="col-12"><p className="alert alert-danger mb-0" role="alert">{error}</p></div>}
                         <div className="col-md-6">
-                            <label className="form-label" htmlFor="provider-inherit-env">Inherit environment</label>
-                            <select className="form-select" name="inherit_env" id="provider-inherit-env" defaultValue={settings?.inherit_env || 'default'}>
-                                <option value="default">Default</option><option value="yes">Yes</option><option value="no">No</option>
-                            </select>
+                            <label className="form-label" htmlFor="provider-id">Provider ID</label>
+                            <input id="provider-id" name="id" className="form-control" readOnly={!!provider}
+                                defaultValue={provider?.row.id} required />
                         </div>
-                        <Field name="extra_args" title="Extra arguments" value={settings?.extra_args} lines={3} />
-                    </>}
-                    {driver.show_bridge_version && <Field name="bridge_version" title="Bridge version" value={settings?.bridge_version} />}
-                    {driver.show_registry_id && <Field name="registry_id" title="Registry ID" value={settings?.registry_id} />}
-                    {driver.driver_class === 'pool' && <Field name="pool_members" title="Pool members" value={settings?.pool_members} lines={3} required />}
-                    <Field name="mcp_servers" title="MCP servers" value={settings?.mcp_servers} lines={3} />
-                    <Field name="system_instructions" title="System instructions" value={settings?.system_instructions} lines={4} />
-                    <ProtectedFields driver={driver} provider={provider} />
+                        {(acp || hosted) && <Field name="model" title="Model" value={settings?.model} required={hosted} />}
+                        {driver.show_reasoning && <Field name="reasoning_effort" title="Reasoning effort" value={settings?.reasoning_effort} />}
+                        {driver.show_timeout && <Field name="timeout" title="Timeout" value={settings?.timeout} />}
+                        {acp && <>
+                            <Field name="mode" title="Mode" value={settings?.mode} />
+                            <Field name="model_config_id" title="Model config ID" value={settings?.model_config_id} />
+                            <Field name="reasoning_effort_config_id" title="Reasoning effort config ID" value={settings?.reasoning_effort_config_id} />
+                            <div className="col-md-6">
+                                <label className="form-label" htmlFor="provider-inherit-env">Inherit environment</label>
+                                <select className="form-select" name="inherit_env" id="provider-inherit-env" defaultValue={settings?.inherit_env || 'default'}>
+                                    <option value="default">Default</option><option value="yes">Yes</option><option value="no">No</option>
+                                </select>
+                            </div>
+                            <Field name="extra_args" title="Extra arguments" value={settings?.extra_args} lines={3} />
+                        </>}
+                        {driver.show_bridge_version && <Field name="bridge_version" title="Bridge version" value={settings?.bridge_version} />}
+                        {driver.show_registry_id && <Field name="registry_id" title="Registry ID" value={settings?.registry_id} />}
+                        {driver.driver_class === 'pool' && <Field name="pool_members" title="Pool members" value={settings?.pool_members} lines={3} required />}
+                        <Field name="mcp_servers" title="MCP servers" value={settings?.mcp_servers} lines={3} />
+                        <Field name="system_instructions" title="System instructions" value={settings?.system_instructions} lines={4} />
+                        <ProtectedFields driver={driver} provider={provider} />
+                    </div>
+                    <div className="form-actions">
+                        <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>
+                        <Link href="/providers" className="btn btn-outline-secondary">Cancel</Link>
+                    </div>
                 </div>
-                <footer className="card-footer action-row justify-content-end">
-                    <Link href="/providers" className="btn btn-outline-secondary">Cancel</Link>
-                    <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>
-                </footer>
             </>}
         </Form>
     );

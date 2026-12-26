@@ -33,10 +33,10 @@ export default function AccessUser({ user, own, channels, sessions, nextSession,
                                         {own ? 'Confirm resetting your password and signing out.' : 'Confirm resetting the password and revoking this user’s sessions.'}
                                     </label>
                                 </div>
+                                <div className="form-actions">
+                                    <button type="submit" className="btn btn-outline-danger" disabled={processing}>Reset password</button>
+                                </div>
                             </div>
-                            <footer className="card-footer action-row justify-content-end">
-                                <button type="submit" className="btn btn-outline-danger" disabled={processing}>Reset password</button>
-                            </footer>
                         </>}
                     </Form>
                 </section>

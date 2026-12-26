@@ -1,28 +1,7 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import ProviderEditor, { type Provider as ProviderData } from '../ProviderEditor';
-
-function ConfirmProviderAction({ path, version, title, danger = false, enabled }: {
-    path: string; version: string; title: string; danger?: boolean; enabled?: boolean;
-}) {
-    return (
-        <Form action={path} method="post">
-            {({ processing }) => <>
-                <input type="hidden" name="expected_version" value={version} />
-                {enabled !== undefined && <input type="hidden" name="enabled" value={String(enabled)} />}
-                <div className="form-check mb-2">
-                    <label className="form-check-label">
-                        <input className="form-check-input" name="confirm" type="checkbox" value="true" required />
-                        Confirm {title.toLowerCase()}
-                    </label>
-                </div>
-                <button type="submit" className={'btn ' + (danger ? 'btn-outline-danger' : 'btn-outline-primary')} disabled={processing}>
-                    {title}
-                </button>
-            </>}
-        </Form>
-    );
-}
 
 export default function Provider({ provider, list }: { provider: ProviderData; list: string }) {
     const { row, driver, settings, capabilities } = provider;
@@ -68,9 +47,13 @@ export default function Provider({ provider, list }: { provider: ProviderData; l
                 <section className="card">
                     <header className="card-header"><h2 className="card-title">Availability</h2></header>
                     <div className="card-body action-row">
-                        <ConfirmProviderAction path={path + '/selection'} version={row.version}
-                            title={row.enabled ? 'Disable provider' : 'Enable provider'} enabled={!row.enabled} />
-                        <ConfirmProviderAction path={path + '/delete'} version={row.version} title="Delete provider" danger />
+                        <ConfirmAction action={path + '/selection'} data={{ confirm: 'true', expected_version: row.version, enabled: String(!row.enabled) }}
+                            label={row.enabled ? 'Disable provider' : 'Enable provider'}>
+                            {row.enabled ? 'Disable' : 'Enable'} provider <strong>{row.id}</strong>?
+                        </ConfirmAction>
+                        <ConfirmAction action={path + '/delete'} data={{ confirm: 'true', expected_version: row.version }} label="Delete provider" danger>
+                            Delete provider <strong>{row.id}</strong>?
+                        </ConfirmAction>
                     </div>
                 </section>
             </>}

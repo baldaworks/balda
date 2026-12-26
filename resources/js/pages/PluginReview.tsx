@@ -26,7 +26,7 @@ function InstallChoices({ selection, markets, candidates }: {
                 {candidates.map(item => <option key={item.name} value={item.name}>{item.name} · {item.version}</option>)}
             </select>
         </>}
-        <button type="submit" className="btn btn-outline-primary">Review selection</button>
+        <button type="submit" className="btn btn-primary">Review selection</button>
     </Form>;
 }
 
@@ -44,10 +44,10 @@ export default function PluginReview({ upgrade, selection, markets = [], candida
                 <p className="mb-0">{error}</p>
                 {conflict && <a href={window.location.pathname + window.location.search}>Reopen review</a>}
             </div>}
-            <section className="card">
+            {(!upgrade || candidate) && <section className="card">
                 <header className="card-header"><h2 className="card-title">{upgrade ? 'Selected revision' : 'Review installation'}</h2></header>
                 <div className="card-body">
-                    {selection && <InstallChoices key={selection.marketplace + '/' + selection.plugin} selection={selection} markets={markets} candidates={candidates} />}
+                    {!!markets.length && selection && <InstallChoices key={selection.marketplace + '/' + selection.plugin} selection={selection} markets={markets} candidates={candidates} />}
                     {!upgrade && !markets.length && <p className="mt-3">No marketplaces available. <Link href={marketplacesPath + '/new'}>Add marketplace</Link>.</p>}
                     {marketPath && <p className="mt-3"><Link href={marketPath}>Open marketplace to refresh discovery</Link></p>}
                     {existing && <p>This plugin is already installed. <Link href={existing}>Open installed plugin</Link>.</p>}
@@ -59,7 +59,7 @@ export default function PluginReview({ upgrade, selection, markets = [], candida
                         </dl>
                         {candidate.description && <p className="text-break">{candidate.description}</p>}
                         {!!candidate.diagnostics.length && <ul>{candidate.diagnostics.map((label, i) => <li key={i}>{label}</li>)}</ul>}
-                        <Form method="post" action={action} className="action-row">
+                        <Form method="post" action={action} className="form-actions">
                             {({ processing }) => <>
                                 <input type="hidden" name="expected_state" value={candidate.expected_state} />
                                 <input type="hidden" name="candidate_token" value={candidate.candidate_token} />
@@ -71,7 +71,7 @@ export default function PluginReview({ upgrade, selection, markets = [], candida
                         </Form>
                     </div>}
                 </div>
-            </section>
+            </section>}
         </div>
     </Layout>;
 }

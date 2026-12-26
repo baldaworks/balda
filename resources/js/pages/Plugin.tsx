@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import { PluginTabs } from './Marketplaces';
 import type { InstalledPlugin } from './Plugins';
@@ -22,14 +23,16 @@ type Detail = {
 function PluginAction({ action, expected, label, confirm, revision, danger, conflict }: {
     action: string; expected: string; label: string; confirm?: string; revision?: string; danger?: boolean; conflict: boolean;
 }) {
+    if (confirm) {
+        return <ConfirmAction action={action} data={{ confirm: 'true', expected_state: expected, ...(revision ? { revision } : {}) }}
+            label={label} danger={danger} disabled={conflict}>
+            {confirm}. Existing sessions keep their retained revisions.
+        </ConfirmAction>;
+    }
     return <Form action={action} method="post">
         {({ processing }) => <>
             <input type="hidden" name="expected_state" value={expected} />
             {revision && <input type="hidden" name="revision" value={revision} />}
-            {confirm && <label className="form-check mb-2">
-                <input name="confirm" type="checkbox" className="form-check-input" value="true" required />
-                <span className="form-check-label">{confirm}</span>
-            </label>}
             <button className={'btn ' + (danger ? 'btn-outline-danger' : 'btn-outline-primary')} type="submit" disabled={processing || conflict}>{label}</button>
         </>}
     </Form>;
@@ -125,13 +128,13 @@ export default function Plugin({ detail, list }: { detail: Detail; list: string 
                     {!!detail.diagnostics.length && <><h3 className="h6">Diagnostics</h3><ul>{detail.diagnostics.map((label, i) => <li key={i}>{label}</li>)}</ul></>}
                     <p className="form-text">Changes apply to new sessions. Existing and restored sessions keep their snapshot until an explicit normal Reset.</p>
                     {row.recovery_pending && <PluginAction action={path + '/recover-publication'} expected={expected} label="Recover publication" conflict={!!conflict} />}
-                    {mutable && <>
-                        {detail.origin_available && <Link className="btn btn-outline-primary mb-3" href={path + '/upgrade'}>Review upgrade</Link>}
+                    {mutable && <div className="action-row">
+                        {detail.origin_available && <Link className="btn btn-outline-primary" href={path + '/upgrade'}>Review upgrade</Link>}
                         {(row.enabled || detail.can_enable) && <PluginAction action={path + (row.enabled ? '/disable' : '/enable')} expected={expected}
                             label={row.enabled ? 'Disable plugin' : 'Enable plugin'} confirm={row.enabled ? 'Confirm disabling this plugin' : undefined}
                             conflict={!!conflict} />}
                         {!row.enabled && !detail.can_enable && <p>The selected revision is unavailable for enabling.</p>}
-                    </>}
+                    </div>}
                 </div>
             </section>
             {detail.contributions.map((table, index) => <section className="card mb-4" key={table.label}>
@@ -150,23 +153,25 @@ export default function Plugin({ detail, list }: { detail: Detail; list: string 
                 <header className="card-header"><h2 className="card-title" id="retained-revisions">Retained revisions</h2></header>
                 <p className="card-body mb-0">Rollback preserves the Enabled state.</p>
                 <div className="table-responsive" role="region" aria-labelledby="retained-revisions" tabIndex={0}>
-                    <table className="table plugins-revisions-table mb-0">
+                    <table className="table plugins-revisions-table record-table mb-0">
                         <thead><tr><th scope="col">Version</th><th scope="col">Revision</th><th scope="col">Retained at</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
                         <tbody>{detail.revisions.map(item => <tr key={item.revision}>
-                            <td>{item.version}</td><td className="text-break">{item.revision}</td><td>{item.retained_at || '—'}</td>
-                            <td>{item.current ? 'Selected' : item.available ? 'Available' : 'Unavailable'}</td>
-                            <td>{mutable && item.available && !item.current ? <PluginAction action={path + '/rollback'} expected={expected}
+                            <td><span className="d-md-none record-label">Version</span>{item.version}</td>
+                            <td className="text-break"><span className="d-md-none record-label">Revision</span>{item.revision}</td>
+                            <td><span className="d-md-none record-label">Retained at</span>{item.retained_at || '—'}</td>
+                            <td><span className="d-md-none record-label">Status</span>{item.current ? 'Selected' : item.available ? 'Available' : 'Unavailable'}</td>
+                            <td><span className="d-md-none record-label">Actions</span>{mutable && item.available && !item.current ? <PluginAction action={path + '/rollback'} expected={expected}
                                 label="Rollback" confirm={'Confirm rollback to ' + item.version} revision={item.revision} conflict={!!conflict} /> : '—'}</td>
                         </tr>)}
                         {!detail.revisions.length && <tr><td colSpan={5}>No retained revisions.</td></tr>}</tbody>
                     </table>
                 </div>
             </section>
-            {mutable && <section className="card">
+            {mutable && <section className="card danger-zone">
                 <header className="card-header"><h2 className="card-title">Remove plugin</h2></header>
                 <div className="card-body">
                     <p>Remove {row.name} from new session catalogs. Existing sessions keep their retained revisions and data.</p>
-                    <PluginAction action={path + '/remove'} expected={expected} label="Remove plugin" confirm="Confirm removal" danger conflict={!!conflict} />
+                    <PluginAction action={path + '/remove'} expected={expected} label="Remove plugin" confirm={'Remove plugin ' + row.name} danger conflict={!!conflict} />
                 </div>
             </section>}
         </div>

@@ -1,3 +1,4 @@
+import ConfirmAction from '../ConfirmAction';
 import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 import { PluginTabs, type MarketplaceRow } from './Marketplaces';
@@ -52,7 +53,7 @@ export default function Marketplace({ detail, draft, list, formPath, refreshPath
                                     <p className="form-text" id="market-sparse-help">Optional Git checkout paths, one per line.</p>
                                 </div>
                             </div>
-                            <div className="action-row mt-3"><button type="submit" className="btn btn-primary" disabled={processing}>Add marketplace</button>
+                            <div className="form-actions"><button type="submit" className="btn btn-primary" disabled={processing}>Add marketplace</button>
                                 <Link href={list} className="btn btn-outline-secondary">Cancel</Link></div>
                         </>}
                     </Form>
@@ -92,12 +93,14 @@ function MarketplaceDefinition({ detail, list, refreshPath, removePath, conflict
             <header className="card-header"><h2 id="discovered-plugins" className="card-title">Discovered plugins</h2></header>
             {diagnostics && <p className="alert alert-warning m-3">{diagnostics}</p>}
             <div className="table-responsive" role="region" aria-labelledby="discovered-plugins" tabIndex={0}>
-                <table className="table table-hover plugins-discovery-table mb-0">
+                <table className="table table-hover plugins-discovery-table record-table mb-0">
                     <thead><tr><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Description</th><th scope="col">Revision</th><th scope="col">Review</th></tr></thead>
                     <tbody>
                         {candidates.map(candidate => <tr key={candidate.name}>
                             <td className="text-break">{candidate.name}{candidate.declares_balda_extension && <span className="badge text-bg-secondary ms-2">Balda extension</span>}</td>
-                            <td>{candidate.version}</td><td className="text-break">{candidate.description}</td><td className="text-break">{candidate.revision}</td>
+                            <td><span className="d-md-none record-label">Version</span>{candidate.version}</td>
+                            <td className="text-break"><span className="d-md-none record-label">Description</span>{candidate.description}</td>
+                            <td className="text-break"><span className="d-md-none record-label">Revision</span>{candidate.revision}</td>
                             <td>{candidate.installed
                                 ? <Link href={candidate.installed_path}>Open installed plugin</Link>
                                 : candidate.reviewable && !conflict
@@ -111,19 +114,14 @@ function MarketplaceDefinition({ detail, list, refreshPath, removePath, conflict
                 </table>
             </div>
         </section>
-        <section className="card">
+        <section className="card danger-zone">
             <header className="card-header"><h2 className="card-title">Remove marketplace</h2></header>
             <div className="card-body">
                 <p>Remove this definition from future discovery. Installed plugins and their retained revisions remain available.</p>
-                <Form method="post" action={removePath}>
-                    {({ processing }) => <>
-                        <input name="expected_state" type="hidden" value={row.expected_state} />
-                        <label className="form-check mb-3"><input className="form-check-input" type="checkbox" name="confirm" value="true" required />
-                            <span className="form-check-label">Confirm removal</span></label>
-                        <div className="action-row"><button className="btn btn-outline-danger" type="submit" disabled={processing || conflict}>Remove marketplace</button>
-                            <Link href={list} className="btn btn-outline-secondary">Cancel</Link></div>
-                    </>}
-                </Form>
+                <ConfirmAction action={removePath} data={{ confirm: 'true', expected_state: row.expected_state }}
+                    label="Remove marketplace" danger disabled={!!conflict}>
+                    Remove <strong>{row.name}</strong> from discovery? Installed plugins will remain available.
+                </ConfirmAction>
             </div>
         </section>
     </>;

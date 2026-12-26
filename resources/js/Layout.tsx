@@ -15,6 +15,8 @@ export default function Layout({ title, description, action, children }: {
 }) {
     const { url, props: { viewer, serviceAccount } } = usePage<{ viewer?: Viewer; serviceAccount?: boolean }>();
     const currentPath = url.split('?')[0].replace(/\/$/, '') || '/';
+    const matches = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(href + '/'));
+    const section = viewer?.navigation.find(group => group.items.some(item => matches(item.href)));
     const desktop = '(min-width: 992px)';
     const [wide, setWide] = useState(() => window.matchMedia(desktop).matches);
     const [expanded, setExpanded] = useState(wide);
@@ -109,10 +111,11 @@ export default function Layout({ title, description, action, children }: {
                             <img className="brand-logo" src="/theme/baldaworks-logo.png" alt="" />
                             <span className="brand-text">Balda</span>
                         </Link>
+                        {drawerOpen && <button type="button" className="btn btn-link text-white me-2"
+                            aria-label="Close navigation" onClick={dismiss}>
+                            <i aria-hidden="true" className="bi bi-x-lg" />
+                        </button>}
                     </div>
-                    {drawerOpen && <button type="button" className="btn btn-link text-white visually-hidden-focusable" onClick={dismiss}>
-                        Close navigation
-                    </button>}
                     <div className="sidebar-wrapper">
                         <nav aria-label="Primary navigation">
                             <ul className="nav sidebar-menu flex-column">
@@ -121,8 +124,7 @@ export default function Layout({ title, description, action, children }: {
                                         <h2 className="nav-section-title">{group.label}</h2>
                                         <ul className="nav flex-column">
                                             {group.items.map(item => {
-                                                const active = currentPath === item.href ||
-                                                    (item.href !== '/' && currentPath.startsWith(item.href + '/'));
+                                                const active = matches(item.href);
                                                 return (
                                                     <li className="nav-item" key={item.href}>
                                                         <Link href={item.href}
@@ -156,6 +158,7 @@ export default function Layout({ title, description, action, children }: {
                         <div className="container-fluid">
                             <header className="content-header">
                                 <div>
+                                    {section && <p className="section-kicker">{section.label}</p>}
                                     <h1>{title}</h1>
                                     {description && <p>{description}</p>}
                                 </div>

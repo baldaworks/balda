@@ -72,7 +72,7 @@ export default function Schedule({ schedule, list, edit, remove, selection, runN
                 </div>
             </section>}
             <ScheduleHistory {...history} />
-            {remove && <section className="card mt-4" aria-labelledby="delete-title">
+            {remove && <section className="card danger-zone mt-4" aria-labelledby="delete-title">
                 <header className="card-header">
                     <h2 className="card-title" id="delete-title">Delete schedule</h2>
                 </header>

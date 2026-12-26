@@ -13,10 +13,10 @@ export default function ChatTranscript({ transcript }: { transcript: {
 } }) {
     const { session, messages, back_path, previous_path, next_path, older_path } = transcript;
     return <Layout title="Session chat">
-        <nav className="mb-3 action-row" aria-label="Chat session navigation">
-            <Link href={back_path}>Back to Chat sessions</Link>
-            {previous_path && <Link href={previous_path}>Previous session</Link>}
-            {next_path && <Link href={next_path}>Next session</Link>}
+        <nav className="mb-3 form-actions mt-0" aria-label="Chat session navigation">
+            <Link className="btn btn-outline-secondary" href={back_path}>Back to Chat sessions</Link>
+            {previous_path && <Link className="btn btn-outline-secondary" href={previous_path}>Previous session</Link>}
+            {next_path && <Link className="btn btn-outline-secondary" href={next_path}>Next session</Link>}
         </nav>
         <section className="card mb-4"><div className="card-body archive-metadata">
             <h2 className="h4">{session.label}</h2>

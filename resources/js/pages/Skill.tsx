@@ -1,21 +1,21 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import SkillReview, { SkillCatalogStatus, type SkillMetadata, type SkillRow } from '../SkillReview';
 
 function SkillChange({ skill, state, operation }: { skill: SkillRow; state: string; operation: 'enable' | 'disable' | 'remove' }) {
     const title = { enable: 'Enable skill', disable: 'Disable skill', remove: 'Remove skill' }[operation];
+    if (operation !== 'enable') {
+        return <ConfirmAction action={skill.detail_path + '/selection'} data={{ confirm: 'true', expected_state: state, operation }}
+            label={title} danger={operation === 'remove'}>
+            {title} <strong>{skill.name}</strong> for new and reset sessions?
+        </ConfirmAction>;
+    }
     return <Form action={skill.detail_path + '/selection'} method="post">
         {({ processing }) => <>
             <input name="expected_state" type="hidden" value={state} />
             <input name="operation" type="hidden" value={operation} />
-            {operation !== 'enable' && <div className="form-check mb-2">
-                <label className="form-check-label">
-                    <input type="checkbox" className="form-check-input" name="confirm" value="true" required />
-                    {operation === 'disable' ? 'Confirm disabling this skill' : 'Confirm removing this skill'}
-                </label>
-            </div>}
-            <button type="submit" className={'btn ' + (operation === 'remove' ? 'btn-outline-danger' : 'btn-outline-primary')}
-                disabled={processing}>{title}</button>
+            <button type="submit" className="btn btn-outline-primary" disabled={processing}>{title}</button>
         </>}
     </Form>;
 }

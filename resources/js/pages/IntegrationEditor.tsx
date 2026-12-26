@@ -154,9 +154,9 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
                 </label>
                 {checked && <div role="status" className="alert alert-success mb-0">Bot identity verified. Save to apply these settings.</div>}
             </fieldset>
-            <footer className="card-footer action-row">
+            <footer className="card-footer form-actions mt-0">
                 <button type="submit" value="check" className="btn btn-outline-secondary me-auto" disabled={blocked}>Check connection</button>
-                <Link className="btn btn-link" href={list}>Cancel</Link>
+                <Link className="btn btn-outline-secondary" href={list}>Cancel</Link>
                 <button type="submit" value="save" className="btn btn-primary" disabled={blocked}>Save integration</button>
             </footer>
         </form>

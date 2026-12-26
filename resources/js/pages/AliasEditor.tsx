@@ -1,3 +1,4 @@
+import ConfirmAction from '../ConfirmAction';
 import { Form, Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
 import { AliasDestination, type Destination } from '../Destination';
@@ -32,29 +33,24 @@ export default function AliasEditor({ alias, connections, list = '/aliases' }: {
                                 <AliasDestination key={alias?.version} initial={alias?.locator_ref ?? ''} id={alias?.integration_id ?? ''}
                                     connections={connections} invalid={!!invalid} />
                             </div>
-                            <button type="submit" className="btn btn-primary mt-3" disabled={processing || !!conflict}>
-                                {alias ? 'Save destination' : 'Create alias'}
-                            </button>
+                            <div className="form-actions">
+                                <button type="submit" className="btn btn-primary" disabled={processing || !!conflict}>
+                                    {alias ? 'Save destination' : 'Create alias'}
+                                </button>
+                                <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
+                            </div>
                         </>}
                     </Form>
                 </div>
             </section>
-            {alias && <section className="card">
+            {alias && <section className="card danger-zone">
                 <header className="card-header"><h2 className="card-title">Delete alias</h2></header>
                 <div className="card-body">
                     <p>Future requests using this name will fail until it is created again. Already accepted work keeps its selected destination.</p>
-                    <Form action={path + '/delete'} method="post" aria-describedby={describedBy}>
-                        {({ processing }) => <>
-                            <input type="hidden" name="expected_version" value={alias.version} />
-                            <div className="form-check mb-2">
-                                <label className="form-check-label">
-                                    <input className="form-check-input" name="confirm" type="checkbox" value="true" required />
-                                    Confirm deletion
-                                </label>
-                            </div>
-                            <button type="submit" className="btn btn-outline-danger" disabled={processing || !!conflict}>Delete alias</button>
-                        </>}
-                    </Form>
+                    <ConfirmAction action={path + '/delete'} data={{ confirm: 'true', expected_version: alias.version }}
+                        label="Delete alias" danger disabled={!!conflict}>
+                        Delete <strong>{alias.name}</strong>? Future requests using this alias will fail.
+                    </ConfirmAction>
                 </div>
             </section>}
         </Layout>

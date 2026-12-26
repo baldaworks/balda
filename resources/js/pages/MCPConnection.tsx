@@ -1,27 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { Fragment } from 'react';
+import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import MCPAuthorization from '../MCPAuthorization';
 import MCPForm, { transportLabels, type MCPEditor } from '../MCPForm';
-
-function Confirmation({ path, version, title, enabled, danger, conflict }: {
-    path: string; version: string; title: string; enabled: boolean; danger?: boolean; conflict: boolean;
-}) {
-    return <Form action={path} method="post">
-        {({ processing }) => <>
-            <input type="hidden" name="expected_version" value={version} />
-            <input type="hidden" name="enabled" value={String(enabled)} />
-            <div className="form-check mb-2">
-                <label className="form-check-label">
-                    <input type="checkbox" className="form-check-input" name="confirm" value="true" required />
-                    {danger ? 'Confirm deletion' : 'Confirm selection change'}
-                </label>
-            </div>
-            <button className={'btn ' + (danger ? 'btn-outline-danger' : 'btn-outline-primary')}
-                type="submit" disabled={processing || conflict}>{title}</button>
-        </>}
-    </Form>;
-}
 
 export default function MCPConnection({ connection, providerChoices, list, formPath, selectPath, deletePath, diagnosticPath, probeMessage, authorizationEnabled = false, csrf }: {
     connection?: MCPEditor; providerChoices: string[]; list: string; formPath: string; probeMessage: string; authorizationEnabled?: boolean; csrf: string;
@@ -98,9 +80,14 @@ export default function MCPConnection({ connection, providerChoices, list, formP
                 <div className="card-body">
                     <p>Changes apply to new sessions. Existing sessions retain their selected revision.</p>
                     <div className="action-row">
-                        <Confirmation path={selectPath} version={row.version} title={row.enabled ? 'Disable connection' : 'Enable connection'}
-                            enabled={!row.enabled} conflict={!!conflict} />
-                        <Confirmation path={deletePath} version={row.version} title="Delete connection" enabled={false} danger conflict={!!conflict} />
+                        <ConfirmAction action={selectPath} data={{ confirm: 'true', expected_version: row.version, enabled: String(!row.enabled) }}
+                            label={row.enabled ? 'Disable connection' : 'Enable connection'} disabled={!!conflict}>
+                            {row.enabled ? 'Disable' : 'Enable'} <strong>{row.public_id}</strong> for new sessions?
+                        </ConfirmAction>
+                        <ConfirmAction action={deletePath} data={{ confirm: 'true', expected_version: row.version, enabled: 'false' }}
+                            label="Delete connection" danger disabled={!!conflict}>
+                            Delete <strong>{row.public_id}</strong>? Existing sessions retain their selected revision.
+                        </ConfirmAction>
                     </div>
                 </div>
             </section>}

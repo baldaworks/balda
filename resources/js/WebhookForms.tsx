@@ -1,4 +1,5 @@
-import { Form, Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
+import ConfirmAction from './ConfirmAction';
 import { useEffect, useState, type FormEvent } from 'react';
 
 type DedupeSource = 'request_id' | 'body_sha256' | 'header';
@@ -134,8 +135,8 @@ export function WebhookDefinitionForm({ editor, path, list, urlPrefix, csrf, con
                             aria-describedby="webhook-report-hint" />
                         <p className="form-text" id="webhook-report-hint">Enter a public locator or alias. Leave empty to keep output in request history.</p>
                     </div>
-                    <div className="col-12 form-check ms-2">
-                        <label className="form-check-label">
+                    <div className="col-12">
+                        <label className="form-check mb-0">
                             <input className="form-check-input" type="checkbox" checked={form.data.ack_on_delivery}
                                 onChange={event => form.setData('ack_on_delivery', event.target.checked)} />
                             Wait for delivery before acknowledging the request
@@ -154,7 +155,7 @@ export function WebhookDefinitionForm({ editor, path, list, urlPrefix, csrf, con
                             onChange={event => form.setData('dedupe_header', event.target.value)} placeholder="X-Event-ID" required />
                     </div>}
                 </div>
-                <div className="action-row mt-4">
+                <div className="form-actions">
                     <button className="btn btn-primary" type="submit">{editor ? 'Save webhook' : 'Create webhook'}</button>
                     <Link className="btn btn-outline-secondary" href={list}>Cancel</Link>
                 </div>
@@ -190,18 +191,10 @@ export function WebhookSelection({ editor, path, remove, conflict }: {
 }) {
     const { version, enabled } = editor.row;
     const title = remove ? 'Delete webhook' : (enabled ? 'Disable webhook' : 'Enable webhook');
-    return <Form action={path} method="post">
-        {({ processing }) => <>
-            <input name="expected_version" type="hidden" value={version} />
-            <input name="enabled" type="hidden" value={String(!enabled)} />
-            <div className="form-check mb-2"><label className="form-check-label">
-                <input className="form-check-input" type="checkbox" name="confirm" value="true" required />
-                {remove ? 'Confirm deletion' : 'Confirm availability change'}
-            </label></div>
-            <button type="submit" className={'btn ' + (remove ? 'btn-outline-danger' : 'btn-outline-secondary')}
-                disabled={processing || conflict}>{title}</button>
-        </>}
-    </Form>;
+    return <ConfirmAction action={path} data={{ confirm: 'true', expected_version: version, enabled: String(!enabled) }}
+        label={title} danger={remove} disabled={conflict}>
+        {title} <strong>{editor.row.name}</strong>?
+    </ConfirmAction>;
 }
 
 export function WebhookTestForm({ editor, path, conflict, error }: {

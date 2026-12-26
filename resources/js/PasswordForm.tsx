@@ -16,10 +16,10 @@ export default function PasswordForm({ required = false }: { required?: boolean 
                     <label className="form-label" htmlFor="new-password">New password</label>
                     <input className="form-control" id="new-password" name="new_password" type="password"
                         autoComplete="new-password" maxLength={1024} required />
+                    <button className={'btn btn-primary mt-4' + (required ? ' w-100' : '')} type="submit" disabled={processing}>
+                        Change password
+                    </button>
                 </div>
-                <footer className="card-footer action-row justify-content-end">
-                    <button className="btn btn-primary" type="submit" disabled={processing}>Change password</button>
-                </footer>
             </>}
         </Form>
     );

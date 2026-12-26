@@ -18,12 +18,14 @@ function RequestHistory({ history, historyPath, nextHistory, detail }: {
         <section className="card mt-4">
             <header className="card-header"><h2 className="card-title" id="request-history">Request history</h2></header>
             <div className="table-responsive" role="region" aria-labelledby="request-history" tabIndex={0}>
-                <table className="table table-hover access-table mb-0">
+                <table className="table table-hover record-table mb-0">
                     <thead><tr><th scope="col">Received</th><th scope="col">Source</th><th scope="col">Execution</th><th scope="col">Delivery</th></tr></thead>
                     <tbody>
                         {history.map(row => <tr key={row.job_id}>
-                            <td><Link href={requestPath(historyPath, row.job_id)}><time dateTime={row.requested}>{row.requested}</time></Link></td>
-                            <td>{row.source}</td><td>{row.state}</td><td>{row.delivery_state}</td>
+                            <td><span className="d-md-none record-label">Received</span><Link href={requestPath(historyPath, row.job_id)}><time dateTime={row.requested}>{row.requested}</time></Link></td>
+                            <td><span className="d-md-none record-label">Source</span>{row.source}</td>
+                            <td><span className="d-md-none record-label">Execution</span>{row.state}</td>
+                            <td><span className="d-md-none record-label">Delivery</span>{row.delivery_state}</td>
                         </tr>)}
                         {!history.length && <tr><td colSpan={4} className="empty-table-message">No accepted requests yet.</td></tr>}
                     </tbody>

@@ -1,3 +1,4 @@
+import ConfirmAction from '../ConfirmAction';
 import { Form, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Layout from '../Layout';
@@ -85,7 +86,7 @@ export default function HookEditor({ definition, metadata, list = '/hooks' }: {
                                     Enable this hook
                                 </label>
                             </div>
-                            <div className="action-row">
+                            <div className="form-actions">
                                 <button type="submit" className="btn btn-primary" disabled={processing || !!conflict}>{definition ? 'Save hook' : 'Create hook'}</button>
                                 <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
                             </div>
@@ -93,22 +94,14 @@ export default function HookEditor({ definition, metadata, list = '/hooks' }: {
                     </Form>
                 </div>
             </section>
-            {definition && <section className="card">
+            {definition && <section className="card danger-zone">
                 <header className="card-header"><h2 className="card-title">Delete hook</h2></header>
                 <div className="card-body">
                     <p>Running hook invocations finish with the configuration they selected.</p>
-                    <Form action={path + '/delete'} method="post" aria-describedby={describedBy}>
-                        {({ processing }) => <>
-                            <input type="hidden" name="expected_version" value={version} />
-                            <div className="form-check mb-2">
-                                <label className="form-check-label">
-                                    <input className="form-check-input" type="checkbox" name="confirm" value="true" required />
-                                    Confirm deletion
-                                </label>
-                            </div>
-                            <button type="submit" className="btn btn-outline-danger" disabled={processing || !!conflict}>Delete hook</button>
-                        </>}
-                    </Form>
+                    <ConfirmAction action={path + '/delete'} data={{ confirm: 'true', expected_version: version }}
+                        label="Delete hook" danger disabled={!!conflict}>
+                        Delete <strong>{definition.name}</strong>? Running invocations will finish.
+                    </ConfirmAction>
                 </div>
             </section>}
         </Layout>

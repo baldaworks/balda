@@ -18,7 +18,7 @@ export default function Agent({ agent }: { agent: Agent }) {
 
     return (
         <Layout title="Agent" description="Effective agent configuration loaded at startup.">
-            <div className="card-grid">
+            <div className="card-grid align-items-start">
                 <article className="card">
                     <header className="card-header"><h2 className="card-title">Provider</h2></header>
                     <div className="card-body">

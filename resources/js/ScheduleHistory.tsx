@@ -65,7 +65,7 @@ export default function ScheduleHistory({ runs, nextHistory, historyError, runEr
                 {historyError
                     ? <div className="card-body"><p className="alert alert-warning mb-0" role="alert">{historyError}</p></div>
                     : <div className="table-responsive" role="region" aria-labelledby="run-history" tabIndex={0}>
-                        <table className="table table-hover access-table mb-0">
+                        <table className="table table-hover record-table mb-0">
                             <thead>
                                 <tr>
                                     <th scope="col">Requested (UTC)</th>
@@ -77,11 +77,11 @@ export default function ScheduleHistory({ runs, nextHistory, historyError, runEr
                             </thead>
                             <tbody>
                                 {runs?.map(run => <tr key={run.id}>
-                                    <td className="text-nowrap"><Link href={run.href}>{run.requested_at}</Link></td>
-                                    <td>{run.trigger === 'manual' ? 'Manual' : run.trigger === 'cron' ? 'Scheduled' : 'Unknown'}</td>
-                                    <td className="text-nowrap">{run.due_at || '—'}</td>
-                                    <td>{status(run)}{run.failure && <div className="text-body-secondary small">{failure(run)}</div>}</td>
-                                    <td className="text-nowrap">{run.completed_at || '—'}</td>
+                                    <td><span className="d-md-none record-label">Requested (UTC)</span><Link href={run.href}>{run.requested_at}</Link></td>
+                                    <td><span className="d-md-none record-label">Trigger</span>{run.trigger === 'manual' ? 'Manual' : run.trigger === 'cron' ? 'Scheduled' : 'Unknown'}</td>
+                                    <td><span className="d-md-none record-label">Due (UTC)</span>{run.due_at || '—'}</td>
+                                    <td><span className="d-md-none record-label">State</span>{status(run)}{run.failure && <div className="text-body-secondary small">{failure(run)}</div>}</td>
+                                    <td><span className="d-md-none record-label">Completed (UTC)</span>{run.completed_at || '—'}</td>
                                 </tr>)}
                                 {!runs?.length && <tr><td colSpan={5} className="empty-table-message">No runs yet.</td></tr>}
                             </tbody>

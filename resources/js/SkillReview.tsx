@@ -94,7 +94,7 @@ export default function SkillReview({ skill, metadata, csrf, list, blocked }: {
                     {({ processing }) => <>
                         <input type="hidden" name="handle" value={candidate.handle} />
                         {skill && <input type="hidden" name="managed_id" value={skill.managed_id} />}
-                        <div className="action-row">
+                        <div className="form-actions">
                             <button type="submit" className="btn btn-primary" disabled={processing || blocked}>
                                 {skill ? 'Accept update' : 'Install reviewed skill'}
                             </button>
@@ -121,7 +121,7 @@ export default function SkillReview({ skill, metadata, csrf, list, blocked }: {
                             <p className="form-text" id="skill-path-hint">The relative directory containing <code>SKILL.md</code>.</p>
                         </div>
                     </>}
-                    <div className="action-row">
+                    <div className="form-actions">
                         <button type="submit" className="btn btn-primary">{skill ? 'Review update' : 'Review installation'}</button>
                         {!skill && <Link href={list} className="btn btn-outline-secondary">Cancel</Link>}
                     </div>

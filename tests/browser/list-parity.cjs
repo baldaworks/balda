@@ -40,12 +40,25 @@ async function checkLists(page) {
         assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
     } else {
         await page.goto(origin + '/login');
+        const login = page.getByRole('button', { name: 'Sign in' });
+        assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
         await page.getByLabel('Username').fill('administrator');
         await page.getByLabel('Password').fill('synthetic password');
         await page.getByRole('button', { name: 'Sign in' }).click();
         await page.waitForURL(origin + '/');
     }
 
+    if (width === 390) {
+        const toggle = page.getByRole('button', { name: 'Toggle navigation' });
+        await toggle.click();
+        const drawer = page.getByRole('dialog', { name: 'Navigation' });
+        await drawer.getByRole('button', { name: 'Close navigation' }).click();
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Toggle navigation');
+        await toggle.click();
+        await drawer.waitFor();
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
+    }
     const archive = await checkFilters(page, '/chat-sessions');
     const chats = page.getByRole('region', { name: 'Chat sessions table' });
     await chats.getByRole('link', { name: 'Sample' }).waitFor();
@@ -117,8 +130,16 @@ async function checkLists(page) {
     await page.getByRole('link', { name: 'Next page' }).click();
     await page.waitForURL(url => url.searchParams.get('page') === '2');
     await page.getByRole('link', { name: 'Edit fact 1', exact: true }).click();
-    await page.getByLabel('Confirm deletion').check();
-    await page.getByRole('button', { name: 'Delete fact', exact: true }).click();
+    const remove = page.getByRole('button', { name: 'Delete fact', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Delete fact?' });
+    await remove.click();
+    await dialog.getByRole('button', { name: 'Cancel' }).waitFor();
+    assert.ok(await dialog.getByRole('button', { name: 'Cancel' }).evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await remove.evaluate(el => el === document.activeElement));
+    await remove.click();
+    await dialog.getByRole('button', { name: 'Delete fact' }).click();
     await page.waitForURL(url => url.pathname === '/memory' && url.searchParams.get('page') === '1');
     assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
         q: 'Sample fact', sort: 'desc', page: '1',
@@ -160,7 +181,7 @@ async function main() {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         }
         assert.deepEqual(pageErrors, []);
-        console.log('Login, chat and plugin filters, both filtered last-page regressions, and schedule columns passed.');
+        console.log('Login, navigation, filters, sorting, pagination, detail forms, and confirmations passed.');
     } finally {
         await browser.close();
     }

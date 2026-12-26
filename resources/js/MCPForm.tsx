@@ -35,14 +35,14 @@ function EditBindings({ kind, rows, onChange, available, savedRows }: {
             </p>
             {rows.map((row, index) => {
                 const id = `${kind}-${index}`;
-                return <div className="row g-2 mb-3" key={id}>
-                    <div className="col-md-3">
+                return <div className="row g-3 mb-3" key={id}>
+                    <div className="col-sm-6 col-xl-3">
                         <label className="form-label" htmlFor={id + '-key'}>Key</label>
                         <input id={id + '-key'} className="form-control" value={row.key}
                             readOnly={index < savedRows || !available}
                             onChange={event => update(index, { key: event.target.value })} maxLength={256} />
                     </div>
-                    <div className="col-6 col-md-2">
+                    <div className="col-sm-6 col-xl-2">
                         <label className="form-label" htmlFor={id + '-operation'}>Operation</label>
                         <select id={id + '-operation'} className="form-select" value={row.operation}
                             onChange={event => update(index, { operation: event.target.value as ValueOperation, value: '' })}>
@@ -51,7 +51,7 @@ function EditBindings({ kind, rows, onChange, available, savedRows }: {
                             <option value="remove" disabled={index >= savedRows}>Remove</option>
                         </select>
                     </div>
-                    <div className="col-6 col-md-3">
+                    <div className="col-sm-6 col-xl-4">
                         <label className="form-label" htmlFor={id + '-kind'}>Value source</label>
                         <select id={id + '-kind'} className="form-select" value={row.kind} disabled={row.operation !== 'set' || !available}
                             onChange={event => update(index, { kind: event.target.value as ValueKind, value: '' })}>
@@ -59,7 +59,7 @@ function EditBindings({ kind, rows, onChange, available, savedRows }: {
                             <option value="environment">Deployment variable</option>
                         </select>
                     </div>
-                    <div className="col-md-4">
+                    <div className="col-sm-6 col-xl-3">
                         <label className="form-label" htmlFor={id + '-value'}>Replacement value</label>
                         <input id={id + '-value'} className="form-control" type="password" autoComplete="new-password"
                             value={row.value} disabled={row.operation !== 'set' || !available}
@@ -201,7 +201,7 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
                     rows={form.data.env} savedRows={connection?.env.length ?? 0} onChange={rows => form.setData('env', rows)} />}
                 {(!local || form.data.headers.some(row => row.key)) && <EditBindings kind="header" available={!local}
                     rows={form.data.headers} savedRows={connection?.headers.length ?? 0} onChange={rows => form.setData('headers', rows)} />}
-                <div className="action-row mt-4">
+                <div className="form-actions">
                     <button type="submit" className="btn btn-primary">{connection ? 'Save definition' : 'Create server'}</button>
                     <button type="submit" className="btn btn-outline-secondary" value="probe">Probe candidate</button>
                     <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
@@ -209,7 +209,7 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
                 {!connection && !local && authorizationEnabled && <fieldset className="mt-4">
                     <legend className="h5">Worker authorization</legend>
                     <AuthorizationFields />
-                    <div className="action-row">
+                    <div className="form-actions">
                         <button className="btn btn-primary" type="submit" value="browser">Create and authorize in browser</button>
                         <button className="btn btn-outline-secondary" type="submit" value="device">Create with device code</button>
                     </div>
