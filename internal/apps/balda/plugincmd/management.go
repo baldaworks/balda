@@ -160,6 +160,7 @@ type InstalledView struct {
 // PluginDetail adds safe retained contributions and revision choices.
 type PluginDetail struct {
 	InstalledView
+	Hooks           []PackageHook
 	Commands        []Contribution
 	Skills          []Contribution
 	MCPServers      []Contribution
@@ -209,4 +210,19 @@ type MutationOutcome struct {
 	PluginName      string
 	Accepted        bool
 	RecoveryPending bool
+}
+
+// PackageHook exposes public constraints and approval identity only.
+type PackageHook struct {
+	Name              string
+	Event             string
+	Digest            string
+	Version           int64
+	Enabled           bool
+	ManifestProviders []string
+	ManifestMatcher   string
+	ManifestTimeout   int
+	Providers         []string
+	Matcher           string
+	TimeoutSeconds    int
 }

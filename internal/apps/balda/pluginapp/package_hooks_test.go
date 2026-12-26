@@ -81,9 +81,21 @@ func TestPackageHookReviewAndNarrowing(t *testing.T) {
 	if got.ID != "plugin/demo/guard" || got.Definition.TimeoutSeconds != 3 || got.Definition.Matcher != "^read" || got.AdditionalMatcher != "file$" || len(got.Providers) != 1 || got.Providers[0] != "codex" || !filepath.IsAbs(got.Definition.Command) {
 		t.Fatal("effective scope mismatch")
 	}
+	detail, err := s.ManagementDetail(ctx, "demo", auth)
+	if err != nil || len(detail.Hooks) != 1 || detail.Revision != key.RevisionID {
+		t.Fatalf("management detail: %v", err)
+	}
+	hook := detail.Hooks[0]
+	if hook.Name != key.Name || hook.Digest != a.Digest || !hook.Enabled || hook.Version <= a.Version ||
+		hook.ManifestMatcher != "^read" || hook.Matcher != "file$" || hook.ManifestTimeout != 20 || hook.TimeoutSeconds != 3 {
+		t.Fatalf("management detail lost manifest or approval scope: %+v", hook)
+	}
 	review, err = s.ReviewHook(ctx, auth, key)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if hook.Version != review.Activation.Version {
+		t.Fatal("detail version differs from approval")
 	}
 	if err := s.ChangeHook(ctx, auth, "disable", review.ExpectedState, review.Activation); err != nil {
 		t.Fatal(err)
