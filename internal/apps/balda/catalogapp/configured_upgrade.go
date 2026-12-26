@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sort"
 
@@ -83,6 +85,8 @@ func (r *Runtime) migrateConfiguredPins(ctx context.Context) error {
 		return err
 	}
 	replacements := make(map[string]string)
+	deferred := 0
+snapshots:
 	for _, id := range ids {
 		// Missing unrelated snapshots retain their normal lazy recovery path.
 		raw, found, err := r.kv.Get(ctx, snapshotKeyPrefix+id)
@@ -114,6 +118,12 @@ func (r *Runtime) migrateConfiguredPins(ctx context.Context) error {
 				return runtimecatalogcmd.ErrRevisionUnavailable
 			}
 			current, err := r.configuredUpgradeDescriptor(ctx, descriptor)
+			if errors.Is(err, runtimecatalogcmd.ErrRevisionUnavailable) {
+				// A retired or changed host declaration must not block unrelated
+				// sessions. Never publish a partially converted snapshot.
+				deferred++
+				continue snapshots
+			}
 			if err != nil {
 				return fmt.Errorf("migrate configured MCP %q: %w", descriptor.Name, err)
 			}
@@ -132,6 +142,10 @@ func (r *Runtime) migrateConfiguredPins(ctx context.Context) error {
 	}
 	if err := r.pins.MigrateSnapshotPins(ctx, replacements); err != nil {
 		return err
+	}
+	if deferred > 0 {
+		slog.WarnContext(ctx, "configured MCP snapshot migration deferred", "unavailable_snapshots", deferred)
+		return nil
 	}
 	return r.kv.Set(ctx, completed, "done")
 }

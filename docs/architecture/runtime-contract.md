@@ -199,8 +199,10 @@ Status: active
   A completion key is written only after commit. Retrying after interruption is
   safe. Normal launches resolve only exact revisions.
   Back up state and retain the matching host configuration before upgrading.
-  If a marked definition no longer matches, restore the corresponding configured
-  server and retry startup. Rollback requires the pre-upgrade database backup.
+  When a marked definition is unavailable the entire affected snapshot stays
+  pinned, and startup logs the deferred count. Unrelated snapshots migrate.
+  Restore the matching server definition and restart to retry. Until then exact
+  restore remains unavailable for that snapshot. Rollback requires the pre-upgrade database backup.
   An incomplete ADK session can still trigger the ordinary fresh-session fallback
   during a later restore.
 - Adapter boundaries are explicit: transport/use-case integrations should prefer package-local ports with composition-root adapters instead of reaching directly into concrete runtime or transport implementations.
