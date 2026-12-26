@@ -753,3 +753,41 @@ func (*staticInspectController) ValidateModel(context.Context, RuntimeSessionIde
 func (*staticInspectController) ChangeModel(context.Context, RuntimeSessionIdentity, string) RuntimeModelChange {
 	return RuntimeModelChange{}
 }
+
+func TestInspectModelRetainedControllerRecoversWithoutReset(t *testing.T) {
+	ready := agentproduct.SessionControlSnapshot{
+		Status: agentproduct.ControlReady, CurrentModel: "model-1",
+		Models: []agentproduct.ModelDescriptor{{ID: "model-1"}},
+	}
+	f := newInspectModelFixture(t, ready)
+	var log strings.Builder
+	f.manager.logger = zerolog.New(&log)
+	inspect := func() (ModelInspection, error) {
+		return f.manager.InspectModel(t.Context(), f.record.SessionID)
+	}
+	before, err := inspect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	topic := f.manager.activeTopicSession(f.record.SessionID)
+	f.runtimeManager.unpublishedRequests = nil
+	for stage, snapshot := range map[string]agentproduct.SessionControlSnapshot{
+		"controller_not_ready": {CurrentModel: "private-value"},
+		"snapshot_invalid":     {Status: agentproduct.ControlReady, CurrentModel: "private-value\ninvalid"},
+		"model_limit":          {Status: agentproduct.ControlReady, Models: make([]agentproduct.ModelDescriptor, maxInspectionModels+1)},
+	} {
+		log.Reset()
+		f.control.setSnapshot(snapshot)
+		if _, err := inspect(); !errors.Is(err, ErrRuntimeUnavailable) {
+			t.Fatalf("%s: %v", stage, err)
+		}
+		if !strings.Contains(log.String(), `"stage":"`+stage+`"`) || strings.Contains(log.String(), "private-value") {
+			t.Fatalf("unsafe or missing stage %s", stage)
+		}
+	}
+	f.control.setSnapshot(ready)
+	after, err := inspect()
+	if err != nil || !reflect.DeepEqual(before, after) || topic != f.manager.activeTopicSession(f.record.SessionID) || len(f.runtimeManager.unpublishedRequests) != 0 {
+		t.Fatalf("retained runtime changed after failed inspection: %v", err)
+	}
+}
