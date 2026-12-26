@@ -90,6 +90,7 @@ async function main() {
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
         await page.goto(origin + '/plugins/installed/demo');
+        await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
         for (const [title, action, result] of [
             ['Review and approve', 'Approve', 'Approved'],
             ['Disable for the next event', 'Disable', 'Disabled'],

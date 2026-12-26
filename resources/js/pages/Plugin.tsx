@@ -4,6 +4,7 @@ import { PluginTabs } from './Marketplaces';
 import type { InstalledPlugin } from './Plugins';
 
 type PackageHook = {
+    recent: { started_at: string; source: string; outcome: string; duration: string }[];
     name: string; event: string; digest: string; version: number; enabled: boolean;
     manifest_providers: string[]; manifest_matcher: string; manifest_timeout: number;
     providers: string[]; matcher: string; timeout_seconds: number;
@@ -49,6 +50,13 @@ function HookReview({ hook, detail, locked }: { hook: PackageHook; detail: Detai
                 <dt>{status}{!row.enabled && ' · Plugin disabled'}</dt>
                 {!!hook.version && <dd>{hook.providers.join(', ') || providers} · {[hook.manifest_matcher, hook.matcher].filter(Boolean).join(' AND ') || 'Any tool'} · {(hook.timeout_seconds || hook.manifest_timeout) ? (hook.timeout_seconds || hook.manifest_timeout) + ' s' : 'Default timeout'}</dd>}
             </dl>
+            <h3 className="h6">Recent executions</h3>
+            {hook.recent?.length ? <ul className="list-unstyled">
+                {hook.recent.map((entry, i) => <li key={i}>
+                    <time dateTime={entry.started_at}>{entry.started_at}</time> · {entry.source} · {entry.outcome}
+                    {entry.duration && ' · ' + entry.duration}
+                </li>)}
+            </ul> : <p>No executions recorded for this revision.</p>}
             <p className="form-text">Approval allows this revision to run code. Reset existing sessions to refresh native hook registrations.</p>
             {['approve', ...(hook.enabled ? ['disable'] : []), ...(hook.version ? ['revoke'] : [])].map(action =>
                 <details key={action} className="border-top py-2">

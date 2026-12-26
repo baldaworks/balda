@@ -89,6 +89,7 @@ func browserCore(t *testing.T) http.Handler {
 			ExpectedState: "state", Revisions: []coreapi.PluginRevision{}, Contributions: []coreapi.PluginContributionTable{}, Diagnostics: []string{},
 			Hooks: []coreapi.PackageHook{{
 				Name: "guard", Event: "PreToolUse", Digest: strings.Repeat("a", 64), Enabled: v == 1, Version: v,
+				Recent: []coreapi.HookOutcome{{StartedAt: "2026-10-01T10:00:00Z", Source: "adk", Outcome: "allow", Duration: "lt1s"}},
 				ManifestProviders: []string{"codex"}, ManifestTimeout: 20, Providers: []string{},
 			}},
 		})
