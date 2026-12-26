@@ -58,7 +58,6 @@ var Module = fx.Module("balda_agent_hooks",
 			management.ConfigureValidator(native)
 			return management
 		},
-		func(provider state.Provider) *hooks.Runner { return hooks.NewManagedRunner(provider.HookManagement()) },
 		func(runner *hooks.Runner) *hookadk.Adapter { return hookadk.NewAdapter(runner) },
 		func(adapter *hookadk.Adapter) baldaagent.HostPluginFactory {
 			return hostPluginFactory{adapter: adapter}

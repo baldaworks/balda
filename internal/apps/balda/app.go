@@ -987,6 +987,10 @@ func Module(
 		modelapp.Module,
 		providerapp.Module,
 		sessionturnapp.Module,
+		fx.Provide(func(provider baldastate.Provider, plugins *pluginapp.Service) *hooks.Runner {
+			managed := hooks.ManagedExecutionSnapshotReader(provider.HookManagement())
+			return hooks.NewRunner(plugins.NewHookReader(managed))
+		}),
 		hookfx.Module,
 		controlapp.Module,
 		managedTransportModule,
