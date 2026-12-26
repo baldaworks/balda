@@ -5,9 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 
-	"github.com/baldaworks/balda/internal/apps/balda/mcpruntime"
+	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalog"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
@@ -66,22 +67,77 @@ func (r *Runtime) configuredUpgradeDescriptor(ctx context.Context, descriptor ru
 	return runtimecatalogcmd.MCPServerDescriptor{}, runtimecatalogcmd.ErrRevisionUnavailable
 }
 
-// configuredUpgradeResolver translates only a validated SQL marker's launch
-// request. The outer bridge and reconciler keep the original pinned identity.
-type configuredUpgradeResolver struct {
-	catalog *Runtime
-	current mcpruntime.LaunchResolver
+// migrateConfiguredPins runs before recovery. A crash during preparation can
+// leave unreferenced content-addressed copies. Retrying produces the same IDs.
+func (r *Runtime) migrateConfiguredPins(ctx context.Context) error {
+	const completed = "runtime_catalog_migration:configured_pins_v1"
+	if value, _, err := r.kv.Get(ctx, completed); err != nil || value == "done" {
+		return err
+	}
+	markers, err := r.kv.List(ctx, configuredUpgradeKeyPrefix)
+	if err != nil || len(markers) == 0 {
+		return err
+	}
+	ids, err := r.pins.PinnedSnapshotIDs(ctx)
+	if err != nil {
+		return err
+	}
+	replacements := make(map[string]string)
+	for _, id := range ids {
+		// Missing unrelated snapshots retain their normal lazy recovery path.
+		raw, found, err := r.kv.Get(ctx, snapshotKeyPrefix+id)
+		if err != nil {
+			return err
+		}
+		if !found {
+			continue
+		}
+		var projection struct {
+			Servers []runtimecatalogcmd.MCPServerDescriptor `json:"mcp_servers"`
+		}
+		if err := json.Unmarshal([]byte(raw), &projection); err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(projection.Servers, needsConfiguredMigration) {
+			continue
+		}
+		snapshot, err := r.retainedSnapshot(ctx, runtimecatalogcmd.SnapshotID(id))
+		if err != nil {
+			return fmt.Errorf("load pinned catalog for MCP migration: %w", err)
+		}
+		for key, descriptor := range snapshot.MCPServers {
+			if !needsConfiguredMigration(descriptor) {
+				continue
+			}
+			source, ok := snapshot.Sources[key.Source]
+			if !ok || source.Revision != descriptor.Revision {
+				return runtimecatalogcmd.ErrRevisionUnavailable
+			}
+			current, err := r.configuredUpgradeDescriptor(ctx, descriptor)
+			if err != nil {
+				return fmt.Errorf("migrate configured MCP %q: %w", descriptor.Name, err)
+			}
+			source.Revision = current.Revision
+			snapshot.Sources[key.Source] = source
+			snapshot.MCPServers[key] = current
+		}
+		next, err := runtimecatalog.Reidentify(snapshot)
+		if err != nil {
+			return err
+		}
+		if err := r.persistSnapshot(ctx, next); err != nil {
+			return err
+		}
+		replacements[id] = string(next.ID)
+	}
+	if err := r.pins.MigrateSnapshotPins(ctx, replacements); err != nil {
+		return err
+	}
+	return r.kv.Set(ctx, completed, "done")
 }
 
-func (r configuredUpgradeResolver) ResolveLaunch(ctx context.Context, descriptor runtimecatalogcmd.MCPServerDescriptor) (mcpruntime.LaunchConfig, error) {
-	if !descriptor.TargetingKnown {
-		translated, err := r.catalog.configuredUpgradeDescriptor(ctx, descriptor)
-		if err != nil {
-			return mcpruntime.LaunchConfig{}, err
-		}
-		descriptor = translated
-	}
-	return r.current.ResolveLaunch(ctx, descriptor)
+func needsConfiguredMigration(d runtimecatalogcmd.MCPServerDescriptor) bool {
+	return d.ID.Source.Kind == runtimecatalogcmd.SourceKindConfiguredMCP && !d.TargetingKnown
 }
 
 func configuredUpgradeRevisions(configs map[string]agentconfig.MCPServerConfig) map[runtimecatalogcmd.ContributionID]runtimecatalogcmd.RevisionID {

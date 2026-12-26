@@ -109,6 +109,7 @@ func runProviderContract(t *testing.T, factory func(*testing.T) contractOpener) 
 		defer closeContractProvider(t, provider)
 		checkRuntimeOperationFinalizeConcurrentGenericUpsert(t, provider)
 	})
+	t.Run("SnapshotPins", func(t *testing.T) { checkSnapshotPins(t, factory(t)) })
 	t.Run("Provider_RuntimeOperationRestart", func(t *testing.T) {
 		checkRuntimeOperationRestart(t, factory(t))
 	})

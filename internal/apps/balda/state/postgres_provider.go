@@ -269,3 +269,5 @@ func (p *postgresProvider) SkillManagement() SkillManagementStore {
 }
 
 func (p *postgresProvider) ChatArchive() ChatArchiveStore { return p.archive }
+
+func (p *postgresProvider) SnapshotPins() SnapshotPinStore { return p.operations }

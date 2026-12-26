@@ -35,6 +35,17 @@ tasks:
         done
         export BALDA_TEST_POSTGRES_DSN="postgres://postgres:balda-test-only@$(docker port "$cid" 5432/tcp)/postgres?sslmode=disable"
         go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run "$STATE_TESTS" -count=1 -timeout=15m
+        if [ "${VERIFY_PIN_RESTORE:-}" = 1 ]; then
+          export BALDA_TEST_PIN_PORT=$(docker port "$cid" 5432/tcp | cut -d: -f2)
+          go test -race -tags=integration,postgres ./internal/apps/balda/catalogapp -run '^TestPostgresConfiguredPinRestore$' -count=1
+        fi
+
+  qa:snapshot-pins:
+    desc: Verify snapshot pin migration on SQLite and disposable PostgreSQL
+    env:
+      VERIFY_PIN_RESTORE: "1"
+      STATE_TESTS: 'Test(SQLite|Postgres)ProviderContract/SnapshotPins$'
+    cmds: *state_db_tests
 
   qa:transport-db:
     desc: Check the previous schemas and integration contracts against SQLite and a disposable PostgreSQL

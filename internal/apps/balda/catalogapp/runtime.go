@@ -49,6 +49,7 @@ type Runtime struct {
 	managedMCP                 baldastate.MCPStore
 	credentials                *mcpmanage.Service
 	sessions                   baldastate.SessionStore
+	pins                       baldastate.SnapshotPinStore
 	kv                         baldastate.KVStore
 	builtin                    runtimecatalogcmd.Source
 	builtinFS                  fs.FS
@@ -95,7 +96,7 @@ func NewRuntime(
 	}
 	runtime := &Runtime{
 		stateDir: stateDir, agentSkillDir: strings.TrimSpace(agentSkillDir), codexSkillDir: strings.TrimSpace(codexSkillDir), compiler: runtimecatalog.NewCompiler(), store: runtimecatalog.NewStore(),
-		loader: loader, archive: archive, reader: reader, managedSkills: provider.SkillManagement(), plugins: provider.Plugins(), managedMCP: provider.MCP(), sessions: provider.Sessions(), kv: provider.AppKV(),
+		loader: loader, archive: archive, reader: reader, managedSkills: provider.SkillManagement(), plugins: provider.Plugins(), managedMCP: provider.MCP(), sessions: provider.Sessions(), pins: provider.SnapshotPins(), kv: provider.AppKV(),
 		builtin: builtin, builtinFS: builtinFS, configuredMCP: configuredMCPSources(configured), credentials: credentials,
 		configuredUpgradeRevisions: configuredUpgradeRevisions(configured),
 	}
@@ -115,7 +116,7 @@ func NewRuntime(
 		managedResolver.Values = credentials
 	}
 	runtime.mcp, err = mcpruntime.New(
-		mcpruntime.RoutedResolver{Configured: configuredLaunchResolver{catalog: runtime, bridge: bridge, current: configuredMCPResolver(configured), fallback: mcpfx.ConfiguredResolver{Static: mcpfx.BridgeResolver{Resolver: configuredUpgradeResolver{catalog: runtime, current: configuredMCPResolver(configured)}, Bridge: bridge}, Retained: managedResolver}}, Managed: managedResolver, Plugin: pluginResolver},
+		mcpruntime.RoutedResolver{Configured: configuredLaunchResolver{catalog: runtime, bridge: bridge, current: configuredMCPResolver(configured), fallback: mcpfx.ConfiguredResolver{Static: mcpfx.BridgeResolver{Resolver: configuredMCPResolver(configured), Bridge: bridge}, Retained: managedResolver}}, Managed: managedResolver, Plugin: pluginResolver},
 		mcpfx.NewClientLauncher(), mcpfx.BridgeProjector{Projector: projector, Bridge: bridge}, mcpruntime.Limits{},
 	)
 	if err != nil {

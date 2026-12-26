@@ -139,14 +139,17 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			resolver := configuredUpgradeResolver{catalog: catalog, current: configuredMCPResolver(configs)}
-			launch, err := resolver.ResolveLaunch(t.Context(), descriptor)
+			converted, err := catalog.configuredUpgradeDescriptor(t.Context(), descriptor)
 			if !tc.want {
 				if !errors.Is(err, runtimecatalogcmd.ErrRevisionUnavailable) {
-					t.Fatalf("ResolveLaunch = %+v / %v, want revision unavailable", launch, err)
+					t.Fatalf("migration = %+v / %v, want revision unavailable", converted, err)
 				}
 				return
 			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			launch, err := configuredMCPResolver(configs).ResolveLaunch(t.Context(), converted)
 			if err != nil || launch.Command != current.Cmd[0] || launch.Env["A"] != current.Env["A"] {
 				t.Fatalf("ResolveLaunch = %+v / %v", launch, err)
 			}
@@ -156,7 +159,7 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 			current.Env["A"] = "later-change"
 			changed := map[string]agentconfig.MCPServerConfig{"worker-tools": current}
 			catalog.configuredMCP = configuredMCPSources(changed)
-			strict := configuredUpgradeResolver{catalog: catalog, current: configuredMCPResolver(changed)}
+			strict := configuredMCPResolver(changed)
 			if _, err := strict.ResolveLaunch(t.Context(), known); !errors.Is(err, runtimecatalogcmd.ErrRevisionUnavailable) {
 				t.Fatalf("known full-value pin accepted changed values: %v", err)
 			}
@@ -227,6 +230,27 @@ func TestConfiguredSessionUpgradeFreshensIncompleteADKState(t *testing.T) {
 			if err := NewLifecycle(catalog, plugins).Start(t.Context()); err != nil {
 				t.Fatal(err)
 			}
+			migrated, found, err := p.Sessions().GetBySessionID(t.Context(), record.SessionID)
+			if err != nil || !found || migrated.RuntimeSnapshotID == record.RuntimeSnapshotID {
+				t.Fatalf("missing migrated pin: %v", err)
+			}
+			converted, err := catalog.retainedSnapshot(t.Context(), runtimecatalogcmd.SnapshotID(migrated.RuntimeSnapshotID))
+			if err != nil || len(converted.MCPServers) != 1 {
+				t.Fatalf("read migrated snapshot: %v", err)
+			}
+			for _, server := range converted.MCPServers {
+				if !server.TargetingKnown || !reflect.DeepEqual(server.TargetProviderIDs, []string{"alpha"}) || server.Revision != configuredMCPRevision(config) || converted.Sources[server.ID.Source].Revision != server.Revision {
+					t.Fatal("missing exact configured revision or provider targeting")
+				}
+			}
+			if err := catalog.migrateConfiguredPins(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			gotBytes := configuredUpgradeBytes(t, path, string(snapshot.ID), record.SessionID)
+			originalBytes[1] = strings.Replace(originalBytes[1], record.RuntimeSnapshotID, migrated.RuntimeSnapshotID, 1)
+			if !reflect.DeepEqual(originalBytes, gotBytes) {
+				t.Fatal("migration changed data beyond the snapshot reference")
+			}
 			skills, err := baldaagent.NewSkillManager(catalog, catalog, baldaagent.SkillMetadataBudget{})
 			if err != nil {
 				t.Fatal(err)
@@ -290,8 +314,8 @@ func TestConfiguredSessionUpgradeFreshensIncompleteADKState(t *testing.T) {
 			}
 			// The same migrated pin must retain provider-default isolation through
 			// both hosted pools and the actual ACP transport.
-			testHostedPoolInvocationWithTools(t, catalog, registry, snapshot.ID, []string{"worker-tools"}, nil, []string{"echo"}, nil, false)
-			testACPInvocationWithServers(t, catalog, registry, snapshot.ID, []string{"worker-tools"}, nil, nil, false, false)
+			testHostedPoolInvocationWithTools(t, catalog, registry, converted.ID, []string{"worker-tools"}, nil, []string{"echo"}, nil, false)
+			testACPInvocationWithServers(t, catalog, registry, converted.ID, []string{"worker-tools"}, nil, nil, false, false)
 		})
 	}
 }
