@@ -18,6 +18,7 @@ import (
 
 type sqliteProvider struct {
 	db             *sql.DB
+	stopMonitor    func()
 	appKV          *sqliteKVStore
 	mcpKV          *sqliteKVStore
 	runtimeSession *sqliteRuntimeSessionService
@@ -193,6 +194,7 @@ func NewSQLiteProvider(ctx context.Context, path string) (Provider, error) {
 		mcp:            &sqlMCPStore{users: newSQLiteUserStore(db)},
 		providers:      newSQLiteProviderManagementStore(db),
 	}
+	provider.stopMonitor = monitorSQLitePool(db)
 	return provider, nil
 }
 
@@ -287,6 +289,9 @@ func (p *sqliteProvider) MCP() MCPStore { return p.mcp }
 func (p *sqliteProvider) Users() usercmd.Store { return p.users }
 
 func (p *sqliteProvider) Close() error {
+	if p.stopMonitor != nil {
+		p.stopMonitor()
+	}
 	return p.db.Close()
 }
 
