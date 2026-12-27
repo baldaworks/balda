@@ -62,10 +62,10 @@ var Module = fx.Module("balda_scheduled_jobs",
 		}),
 		func(jobs state.ScheduledJobStore, store state.ScheduleManagementStore,
 			runs state.ScheduleRunStore, executionJobs state.JobLifecycleStore,
-			deliveries state.DeliveryStore, sessions RunSessionCloser,
+			deliveries state.DeliveryStore,
 			scheduler *ScheduledJobScheduler) *Management {
-			return NewManagementWithResolverAndSessions(jobs, store, runs, executionJobs, deliveries,
-				scheduler.resolver, sessions)
+			return NewManagementWithResolver(jobs, store, runs, executionJobs, deliveries,
+				scheduler.resolver)
 		},
 	),
 	fx.Invoke(func(*ScheduledJobScheduler) {}),

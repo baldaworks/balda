@@ -38,7 +38,6 @@ type Management struct {
 	executionJobs state.JobLifecycleStore
 	deliveries    state.DeliveryStore
 	resolver      envelopetarget.DestinationResolver
-	sessions      RunSessionCloser
 	now           func() time.Time
 }
 
@@ -54,15 +53,6 @@ func NewManagementWithResolver(jobs state.ScheduledJobStore, store state.Schedul
 	resolver envelopetarget.DestinationResolver) *Management {
 	return &Management{jobs: jobs, store: store, runs: runs, executionJobs: executionJobs,
 		deliveries: deliveries, resolver: resolver, now: time.Now}
-}
-
-// NewManagementWithResolverAndSessions composes schedule policy with retained-session cleanup.
-func NewManagementWithResolverAndSessions(jobs state.ScheduledJobStore, store state.ScheduleManagementStore,
-	runs state.ScheduleRunStore, executionJobs state.JobLifecycleStore, deliveries state.DeliveryStore,
-	resolver envelopetarget.DestinationResolver, sessions RunSessionCloser) *Management {
-	m := NewManagementWithResolver(jobs, store, runs, executionJobs, deliveries, resolver)
-	m.sessions = sessions
-	return m
 }
 
 // RunNow admits one manual execution, including for a disabled schedule when confirmed.
@@ -341,12 +331,15 @@ func (m *Management) Create(ctx context.Context, request schedulecmd.Create) (sc
 		kind = state.ScheduleRecreate
 		expectedVersion = current.DefinitionVersion
 		record.LastRunAt = current.LastRunAt
-		if current.KeepSession {
-			cleaned, err := cleanupRetainedSession(ctx, record.JobID, current.SessionGeneration, m.executionJobs, m.sessions)
+		// Legacy tombstones can still reference a live retained run. Only
+		// check for a conflict here. Save queues cleanup upon commit.
+		if current.KeepSession && m.executionJobs != nil {
+			id := turncmd.RetainedScheduledExecutionSessionID(record.JobID, current.SessionGeneration)
+			active, err := m.executionJobs.ListActiveJobsBySession(ctx, id)
 			if err != nil {
 				return schedulecmd.Item{}, schedulecmd.ErrUnavailable
 			}
-			if !cleaned {
+			if len(active) > 0 {
 				return schedulecmd.Item{}, schedulecmd.ErrConflict
 			}
 		}
@@ -386,12 +379,8 @@ func (m *Management) Update(ctx context.Context, request schedulecmd.Update) (sc
 	record.Enabled = previous.Enabled
 	record.DefinitionVersion = previous.DefinitionVersion + 1
 	record.LastRunAt = previous.LastRunAt
-	// Provider changes retire the previous context only with a successful versioned write.
-	if previous.KeepSession && !record.KeepSession && !providerChanged {
-		if _, err := cleanupRetainedSession(ctx, record.JobID, previous.SessionGeneration, m.executionJobs, m.sessions); err != nil {
-			return schedulecmd.Item{}, schedulecmd.ErrUnavailable
-		}
-	}
+	// Save retires the old generation atomically. Pending runs can still
+	// need it before any execution job exists.
 	if err := m.store.Save(ctx, state.ScheduleMutation{Kind: state.ScheduleEdit, Record: record,
 		ExpectedVersion: request.ExpectedVersion, Authority: request.Authority,
 		Audit: scheduleAudit(record.JobID, request.Authority)}); err != nil {
@@ -436,38 +425,13 @@ func (m *Management) Delete(ctx context.Context, request schedulecmd.Delete) (sc
 	record.Enabled = false
 	record.Deleted = true
 	record.DefinitionVersion++
-	if record.KeepSession {
-		cleaned, err := cleanupRetainedSession(ctx, record.JobID, record.SessionGeneration, m.executionJobs, m.sessions)
-		if err != nil {
-			return schedulecmd.Item{}, schedulecmd.ErrUnavailable
-		}
-		record.KeepSession = !cleaned
-	}
+	record.KeepSession = false
 	if err := m.store.Save(ctx, state.ScheduleMutation{Kind: state.ScheduleDelete, Record: record,
 		ExpectedVersion: request.ExpectedVersion, Authority: request.Authority,
 		Audit: scheduleAudit(record.JobID, request.Authority)}); err != nil {
 		return schedulecmd.Item{}, err
 	}
 	return scheduleItem(record), nil
-}
-
-func cleanupRetainedSession(ctx context.Context, scheduleID string, generation int64, jobs state.JobLifecycleStore,
-	sessions RunSessionCloser) (bool, error) {
-	if jobs == nil || sessions == nil {
-		return true, nil
-	}
-	sessionID := turncmd.RetainedScheduledExecutionSessionID(scheduleID, generation)
-	active, err := jobs.ListActiveJobsBySession(ctx, sessionID)
-	if err != nil {
-		return false, err
-	}
-	if len(active) > 0 {
-		return false, nil
-	}
-	if err := sessions.CloseRunSession(ctx, sessionID, turncmd.ScheduledExecutionUserID(sessionID)); err != nil {
-		return false, err
-	}
-	return true, nil
 }
 
 func (m *Management) getManaged(ctx context.Context, id string, version uint64) (state.ScheduledJobRecord, error) {

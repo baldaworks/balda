@@ -153,3 +153,22 @@ func (f *RunFinalizer) settleRun(ctx context.Context, run state.ScheduleRunRecor
 	}
 	return f.runs.MarkClosed(ctx, run.RunID, f.now().UTC())
 }
+
+func cleanupRetainedSession(ctx context.Context, scheduleID string, generation int64, jobs state.JobLifecycleStore,
+	sessions RunSessionCloser) (bool, error) {
+	if jobs == nil || sessions == nil {
+		return true, nil
+	}
+	sessionID := turncmd.RetainedScheduledExecutionSessionID(scheduleID, generation)
+	active, err := jobs.ListActiveJobsBySession(ctx, sessionID)
+	if err != nil {
+		return false, err
+	}
+	if len(active) > 0 {
+		return false, nil
+	}
+	if err := sessions.CloseRunSession(ctx, sessionID, turncmd.ScheduledExecutionUserID(sessionID)); err != nil {
+		return false, err
+	}
+	return true, nil
+}

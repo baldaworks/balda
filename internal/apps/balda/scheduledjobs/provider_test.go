@@ -32,8 +32,8 @@ func TestScheduledProviderSwitchRetiresOnlySettledContexts(t *testing.T) {
 			t.Fatal(err)
 		}
 		db = p
-		manager = NewManagementWithResolverAndSessions(db.ScheduledJobs(), db.ScheduleManagement(),
-			db.ScheduleRuns(), db.Jobs(), db.Jobs(), nil, closer)
+		manager = NewManagement(db.ScheduledJobs(), db.ScheduleManagement(),
+			db.ScheduleRuns(), db.Jobs(), db.Jobs())
 		manager.now = func() time.Time { return now }
 		scheduler = newSchedulerForTest(t, db.ScheduledJobs(), bus, now)
 		scheduler.runStore = db.ScheduleRuns()
@@ -150,5 +150,55 @@ func TestScheduledProviderSwitchRetiresOnlySettledContexts(t *testing.T) {
 	checkCommand(3, "alpha", 2)
 	if err := finalizer.Settle(ctx, 10); err != nil || len(closer.calls) != 1 {
 		t.Fatalf("closed a newer context = %v, err=%v", closer.calls, err)
+	}
+}
+
+func TestRetireContextOnlyAfterCommittedEditAndSettledAdmissions(t *testing.T) {
+	ctx := t.Context()
+	db, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "retire.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	auth := schedulecmd.Authority{ServiceAccountDigest: strings.Repeat("5", 64), At: time.Now().UTC()}
+	if err := db.Users().CreateServiceAccount(ctx, "scheduler", usercmd.RoleAdministrator, auth.ServiceAccountDigest); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManagement(db.ScheduledJobs(), db.ScheduleManagement(), db.ScheduleRuns(), db.Jobs(), db.Jobs())
+	closer := &flakyRunCloser{}
+	settle := func() error {
+		return NewRunFinalizer(db.ScheduleRuns(), db.ScheduledJobs(), db.Jobs(), db.Jobs(), closer).Settle(ctx, 10)
+	}
+	for _, id := range []string{"clear", "delete"} {
+		item, err := m.Create(ctx, schedulecmd.Create{Authority: auth, Definition: schedulecmd.Definition{
+			ID: id, Cron: "0 9 * * *", Content: "review", KeepSession: true, ProviderID: "alpha",
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if id == "delete" {
+			if _, err := m.RunNow(ctx, schedulecmd.RunNow{ID: id, RequestKey: "pending-delete", Authority: auth}); err != nil {
+				t.Fatal(err)
+			}
+			_, err = m.Delete(ctx, schedulecmd.Delete{ID: id, ExpectedVersion: item.Version, Authority: auth})
+		} else {
+			d := item.Definition
+			d.KeepSession = false
+			_, err = m.Update(ctx, schedulecmd.Update{ID: id, Definition: d, ExpectedVersion: item.Version, Authority: auth})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	closer.failOnce = true
+	if err := settle(); err == nil {
+		t.Fatal("expected a retryable cleanup failure")
+	}
+	if err := settle(); err != nil {
+		t.Fatal(err)
+	}
+	want := turncmd.PersistentScheduledExecutionSessionID("clear")
+	if len(closer.calls) != 1 || closer.calls[0] != want+":"+turncmd.ScheduledExecutionUserID(want) {
+		t.Fatalf("only the idle generation should have been removed, got %v", closer.calls)
 	}
 }
