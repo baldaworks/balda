@@ -76,6 +76,9 @@ func renderModelAcrossTransports(
 			t.Fatalf("%s text runes=%d exceeds bound %d",
 				transport.name, utf8.RuneCountInString(got.Text), transport.maxOutput)
 		}
+		if transport.name != deliveryfmt.TransportTelegram && len(got.Text) > transport.maxOutput {
+			t.Fatalf("%s text bytes=%d exceeds bound %d", transport.name, len(got.Text), transport.maxOutput)
+		}
 		results[transport.name] = got
 	}
 	return results
@@ -362,8 +365,13 @@ func TestModelPresentationsShare64EntryMaxLengthAndAdversarialBounds(t *testing.
 				if len(lines) != 4+len(body.AvailableModels) {
 					t.Fatalf("%s line count = %d, want %d", transport, len(lines), 4+len(body.AvailableModels))
 				}
+				prefix := "  - "
+				if transport == deliveryfmt.TransportSlackAgent {
+					prefix = "  • "
+				}
 				for index, line := range lines[4:] {
-					if strings.TrimSpace(line) == "" || !strings.Contains(line, "m") {
+					entry, ok := strings.CutPrefix(line, prefix)
+					if !ok || !strings.Contains(entry, "m") {
 						t.Fatalf("%s entry line %d = %q", transport, index, line)
 					}
 					if test.blank && (strings.Contains(line, " (") || strings.Contains(line, "()")) {
@@ -383,7 +391,11 @@ func TestModelPresentationsShare64EntryMaxLengthAndAdversarialBounds(t *testing.
 						transport, strings.Count(got.Text, "[active]"), strings.Count(got.Text, "[requested]"))
 				}
 				if test.adversarial {
-					for _, forbidden := range []string{"<", ">", pattern, "@://www."} {
+					forbiddenValues := []string{"<", ">", pattern, "@://www."}
+					if transport == deliveryfmt.TransportSlackAgent {
+						forbiddenValues = append(forbiddenValues, "`")
+					}
+					for _, forbidden := range forbiddenValues {
 						if strings.Contains(got.Text, forbidden) {
 							t.Fatalf("%s leaked %q in %q", transport, forbidden, got.Text)
 						}
