@@ -179,7 +179,7 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 .audit-table { min-width: 54rem; }
 .access-table { min-width: 39rem; }
 .schedule-inventory-table { min-width: 54rem; }
-.schedule-inventory-table tbody th { min-width: 9rem; white-space: normal; overflow-wrap: anywhere; background: var(--surface); }
+.schedule-inventory-table tbody th { min-width: 9rem; white-space: normal; overflow-wrap: anywhere; background: var(--surface); font-size: inherit; letter-spacing: inherit; }
 .schedule-inventory-table td:nth-child(2) { white-space: nowrap; }
 .providers-table { min-width: 47rem; }
 .providers-table td:not(:last-child) { min-width: 7rem; }

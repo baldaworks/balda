@@ -162,6 +162,9 @@ func browserCore(t *testing.T) http.Handler {
 				continue
 			}
 			item := coreapi.Schedule{ID: fmt.Sprintf("job-%02d", i), Cron: cron, State: state}
+			if i == 10 {
+				item.ID += "-" + strings.Repeat("a", 56)
+			}
 			if i == 11 {
 				item.ReportTo.SetTo("daily-alerts")
 				item.LastRunAt.SetTo(time.Date(2026, time.December, 3, 8, 0, 0, 0, time.UTC))

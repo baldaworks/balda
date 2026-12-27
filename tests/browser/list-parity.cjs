@@ -102,7 +102,21 @@ async function checkLists(page) {
     const first = inventory.getByRole('row').filter({ hasText: 'job-11' });
     await first.getByRole('cell', { name: 'daily-alerts', exact: true }).waitFor();
     await first.getByRole('cell', { name: '2026-12-03 08:00:00 UTC', exact: true }).waitFor();
-    await inventory.getByRole('row').filter({ hasText: 'job-10' }).getByRole('cell', { name: 'None', exact: true }).waitFor();
+    const font = element => {
+        const { fontFamily, fontSize, letterSpacing } = getComputedStyle(element);
+        return { fontFamily, fontSize, letterSpacing };
+    };
+    const name = await first.getByRole('rowheader').getByRole('link').evaluate(font);
+    assert.deepEqual(name, await first.getByRole('cell', { name: 'Backoffice' }).evaluate(font));
+    assert.deepEqual(name, await first.getByRole('cell', { name: 'daily-alerts' }).evaluate(font));
+    const cron = await first.locator('.small').evaluate(font);
+    assert.ok(parseFloat(cron.fontSize) < parseFloat(name.fontSize));
+    const heading = await inventory.getByRole('columnheader', { name: 'Source' }).evaluate(font);
+    assert.ok(parseFloat(heading.fontSize) < parseFloat(name.fontSize));
+    const longRow = inventory.getByRole('row').filter({ hasText: 'job-10' });
+    await longRow.getByRole('cell', { name: 'None', exact: true }).waitFor();
+    assert.ok(await longRow.getByRole('link').evaluate(link => link.getClientRects().length > 1));
+    assert.ok(await longRow.getByRole('rowheader').evaluate(cell => cell.scrollWidth <= cell.clientWidth));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     if (width === 390) {
         await inventory.press('ArrowRight');
