@@ -40,11 +40,11 @@ async function checkLists(page) {
         assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
     } else {
         await page.goto(origin + '/login');
-        const login = page.getByRole('button', { name: 'Sign in' });
+        const login = page.getByRole('button', { name: 'Sign in', exact: true });
         assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
         await page.getByLabel('Username').fill('administrator');
         await page.getByLabel('Password').fill('synthetic password');
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await login.click();
         await page.waitForURL(origin + '/');
     }
 

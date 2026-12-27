@@ -41,6 +41,37 @@ with SQLite. To repeat it against a disposable PostgreSQL instance, run
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
 ```
 
+## Sign in with a passkey
+
+An administrator can register a discoverable passkey under **Account → Two-factor
+authentication**. Set Core's `balda.http.base_url` to the exact HTTPS origin of
+the Backoffice, including the port if needed. A local browser may use
+`http://localhost:8097`. An IP address cannot be used to register a passkey.
+
+On **Sign in**, leave both fields empty and choose **Sign in with passkey**.
+Confirm on the device. Cancel or retry without entering credentials. If an
+older key is available only after entering a username and password, sign in
+that way and choose **Replace passkey** in Account. Replacing a key signs out
+other sessions. A temporary password still requires a password change.
+
+Laravel limits passkey starts to 15 per minute per client. Core also limits
+start and finish requests by the connection peer. A throttled client can retry
+in a minute. The single-use handle stays in the server-side session.
+
+### Local passkey browser check
+
+Use only the disposable Core fixture. This check registers, replaces and
+disables a test account's key. It uses a Chromium virtual authenticator at
+1280 and 390 px. Follow the [integration browser setup](#integration-browser-suite)
+for the build, synthetic password and printed `BALDA_CORE_URL`. Use the
+following commands in three terminals and stop both servers after the check.
+
+```sh
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-browser
+APP_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=preview
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:passkey
+```
+
 ## Redis cache
 
 Set `CACHE_STORE=redis` and supply `REDIS_URL` without a database suffix.

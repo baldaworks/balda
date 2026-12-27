@@ -6,6 +6,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
@@ -15,6 +16,12 @@ func (b backend) authRoutes(router *routing.Router) {
 	router.Post("/login", b.login)
 	router.Post("/login/verify", b.verify)
 	browser := router.Middleware(web.MiddlewareFunc(browserSessionOnly))
+	browser.Post("/login/passkey/start", b.startPasskeyLogin).Middleware(middleware.ThrottlePerMinute(15).WithBucket("passkey-login"))
+	browser.Post("/login/passkey/finish", b.finishPasskeyLogin)
+	browser.Post("/login/passkey/cancel", func(r *web.Request) *web.Response {
+		r.Session().Forget(passkeyLoginKey)
+		return web.JSON(nil).WithHeader("Cache-Control", "no-store")
+	})
 	browser.Post("/logout", b.logout)
 	browser.Get("/auth/session/refresh", b.refreshSessionPage)
 	browser.Post("/auth/session/refresh", b.restoreSession)
@@ -31,7 +38,7 @@ func loginPage(r *web.Request, message string) *web.Response {
 	if raw := sessionString(r, "mfaOptions"); raw != "" {
 		options = json.RawMessage(raw)
 	}
-	return inertia.Render("Login", inertia.Props{"message": message, "options": options})
+	return inertia.Render("Login", inertia.Props{"message": message, "options": options}).WithHeader("Cache-Control", "no-store")
 }
 func finishLogin(r *web.Request, c *coreapi.SessionCredentials) *web.Response {
 	r.Session().Invalidate()
@@ -50,7 +57,7 @@ func (b backend) login(r *web.Request) *web.Response {
 	if err := r.BindInto(&input); err != nil {
 		return web.Abort(400)
 	}
-	r.Session().Forget("transaction", "mfaOptions")
+	r.Session().Forget("transaction", "mfaOptions", passkeyLoginKey)
 	client, err := b.client("")
 	if err != nil {
 		return web.Abort(503)
