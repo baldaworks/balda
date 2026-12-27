@@ -949,7 +949,7 @@ func Module(
 			return agentfactory.New(
 				normaCfg.Providers,
 				reg,
-				agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(reviewer, logger)),
+				agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(reviewer, logger)),
 				agentfactory.WithAvailabilityIndependentMCP(),
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 			)
@@ -968,7 +968,7 @@ func Module(
 		}),
 		fx.Provide(func(reg *mcpregistry.MapRegistry, reviewer *permissions.Service, native *hooknativeapp.Service) baldaagent.ScopedRuntimeFactory {
 			factory := catalogapp.NewProviderFactory(normaCfg.Providers, reg,
-				agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(reviewer, logger)),
+				agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(reviewer, logger)),
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout))
 			factory.ConfigureNativeHooks(native)
 			return factory

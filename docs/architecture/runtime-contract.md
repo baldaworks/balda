@@ -12,6 +12,11 @@ Status: active
   capability pins, conversation events and all later user/provider instructions.
   SQLite repair inspects the runtime schema first and preserves older placeholder
   tables that have no persisted ACP state.
+- ACP v3 uses the runtime agent name to select its own session state in
+  `acp_session_v3`. Existing local provider names and pool member identities
+  remain stable. The first turn after a [v2 upgrade](../reference/database.md#upgrading-acp-sessions-to-v3)
+  creates a fresh ACP conversation while retaining ADK history and the
+  original provider binding. Model inspection alone never sends a prompt.
 - Startup order stays strict: config -> bundled MCP -> runtime contribution catalog reconstruction -> session/mailbox and durable actor infrastructure -> scheduler -> checked shared HTTP listener -> enabled channel transports -> best-effort readiness notification. The selected agent provider is resolved and built only by the first provider-backed operation. Shutdown runs started lifecycle stages in reverse.
 - Base startup is provider-independent. An empty selection or an unusable
   Backoffice-managed selection does not prevent Backoffice, channel delivery,

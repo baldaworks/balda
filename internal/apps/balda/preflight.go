@@ -335,7 +335,7 @@ func PreflightRuntime(
 				return agentfactory.New(
 					normaCfg.Providers,
 					reg,
-					agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
+					agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
 					agentfactory.WithAvailabilityIndependentMCP(),
 					agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 				)
@@ -344,7 +344,7 @@ func PreflightRuntime(
 				return catalogapp.NewProviderFactory(
 					normaCfg.Providers,
 					reg,
-					agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
+					agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
 					agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 				)
 			},

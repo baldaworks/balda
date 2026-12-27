@@ -19,6 +19,7 @@ import (
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
+	acpagent "github.com/metalagman/go-adk-acpagent/v3"
 	"go.uber.org/fx"
 	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
@@ -113,7 +114,7 @@ func TestACPColdRestoredFirstTurn(t *testing.T) {
 			event := adksession.NewEvent(t.Context(), "persisted-turn")
 			event.Author = startupUserAuthor
 			event.Content = genai.NewContentFromText("exact saved history", genai.RoleUser)
-			event.Actions.StateDelta = map[string]any{"saved_value": "keep", "acp_session": map[string]any{"session_id": "fixture-session"}}
+			event.Actions.StateDelta = map[string]any{"saved_value": "keep", acpagent.SessionStateKey: map[string]any{"session_id": "fixture-session", "owner": cfg.Balda.Provider}}
 			if err := first.provider.RuntimeSessions().AppendEvent(t.Context(), saved.Session, event); err != nil {
 				t.Fatal(err)
 			}
@@ -359,7 +360,7 @@ func TestACPAttachmentKeepsShortBudget(t *testing.T) {
 					}
 					event := adksession.NewEvent(t.Context(), "remote-session")
 					event.Author = startupUserAuthor
-					event.Actions.StateDelta = map[string]any{"acp_session": map[string]any{"session_id": "fixture-session"}}
+					event.Actions.StateDelta = map[string]any{acpagent.SessionStateKey: map[string]any{"session_id": "fixture-session", "owner": cfg.Balda.Provider}}
 					if err := f.provider.RuntimeSessions().AppendEvent(t.Context(), runtime.Session, event); err != nil {
 						t.Fatal(err)
 					}

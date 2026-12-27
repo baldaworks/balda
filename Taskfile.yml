@@ -6,6 +6,11 @@ tasks:
     cmds:
       - go build -o bin/balda ./cmd/balda
 
+  qa:acp-transition:
+    desc: Exercise persisted ACP sessions across upgrade, restart and rollback on SQLite and PostgreSQL
+    cmds:
+      - bash scripts/qa/acp-transition.sh
+
   qa:integration-browser:
     desc: Serve a disposable loopback Core for the Backoffice integration browser suite
     cmds:
@@ -92,6 +97,13 @@ tasks:
     desc: Scan reachable Go code for known vulnerabilities
     cmds:
       - go tool govulncheck ./...
+
+  fmt:
+    desc: Format Go packages specified in PACKAGES
+    requires:
+      vars: [PACKAGES]
+    cmds:
+      - go fmt {{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}
 
   test:
     desc: Run Go tests with the race detector
