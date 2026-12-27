@@ -25,6 +25,7 @@ var (
 // LookupActiveManagedByName and must never be rendered in a Backoffice read model.
 type WebhookRouteRecord struct {
 	Name, Source, PromptTemplate string
+	ProviderID                   string
 	ReportToKind, ReportToKey    string
 	AckOnDelivery                bool
 	DedupeSource, DedupeHeader   string

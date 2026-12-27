@@ -31,7 +31,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 	a := WebhookRouteAuthority{UserID: base.Authority.UserID, UserVersion: base.Authority.UserVersion,
 		CredentialVersion: base.Authority.CredentialVersion, MFAVersion: base.Authority.MFAVersion,
 		SessionID: base.Authority.SessionID, SessionVersion: base.Authority.SessionVersion, At: base.Authority.At}
-	r := WebhookRouteRecord{Name: "managed", Source: WebhookRouteSourceManaged,
+	r := WebhookRouteRecord{Name: "managed", Source: WebhookRouteSourceManaged, ProviderID: "alpha",
 		PromptTemplate: "{{.Body}}", DedupeSource: "body_sha256", AuthType: "header",
 		AuthHeader: "X-Balda-Webhook-Secret", SecretVerifier: strings.Repeat("a", 64),
 		Enabled: true, Version: 1}
@@ -46,7 +46,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 	if got, found, err := s.Get(t.Context(), r.Name); err != nil || !found || got.SecretVerifier != "" {
 		t.Fatalf("read model secret = %q, found=%t, err=%v", got.SecretVerifier, found, err)
 	}
-	if got, found, err := s.LookupActiveManagedByName(t.Context(), r.Name); err != nil || !found || got.SecretVerifier != r.SecretVerifier {
+	if got, found, err := s.LookupActiveManagedByName(t.Context(), r.Name); err != nil || !found || got.SecretVerifier != r.SecretVerifier || got.ProviderID != r.ProviderID {
 		t.Fatalf("ingress verifier = %q, found=%t, err=%v", got.SecretVerifier, found, err)
 	}
 	if _, found, err := s.LookupActiveManagedByName(t.Context(), config.Name); err != nil || found {
@@ -87,6 +87,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 	}
 	m.Kind, m.ExpectedVersion, m.Record.Version, m.Audit.ID = WebhookRouteEdit, 1, 2, "webhook-edit"
 	m.Record.PromptTemplate = "edited {{.Body}}"
+	m.Record.ProviderID = "beta"
 	stale := m
 	stale.Authority.UserVersion++
 	if err := s.Save(t.Context(), stale); !errors.Is(err, ErrWebhookRouteConflict) {
@@ -108,7 +109,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 	}
 	priorReport := deliverycmd.Locator{ChannelType: "telegram", AddressKey: "123:0", AddressJSON: `{}`,
 		SessionID: "tg-123-0"}
-	priorAdmission := webhookcmd.Admission{RouteName: r.Name, DedupeKey: "webhook:managed:prior",
+	priorAdmission := webhookcmd.Admission{RouteName: r.Name, ProviderID: m.Record.ProviderID, DedupeKey: "webhook:managed:prior",
 		RequestID: "prior", Prompt: "old generation prompt", JobID: "webhook-managed-prior",
 		SessionID: "wh-managed-prior", ReportTo: &priorReport, CreatedAt: a.At}
 	if _, created, err := p.WebhookAdmissions().Create(t.Context(), priorAdmission); err != nil || !created {
@@ -146,7 +147,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, found, err := p.WebhookRoutes().Get(t.Context(), r.Name); err != nil || !found || got.PromptTemplate != "edited {{.Body}}" || got.Version != 3 {
+	if got, found, err := p.WebhookRoutes().Get(t.Context(), r.Name); err != nil || !found || got.PromptTemplate != "edited {{.Body}}" || got.Version != 3 || got.ProviderID != "beta" {
 		t.Fatalf("managed after restart = %+v, found=%t, err=%v", got, found, err)
 	}
 	s = p.WebhookRoutes()
@@ -167,6 +168,7 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 		recreates[i].Kind, recreates[i].ExpectedVersion = WebhookRouteRecreate, 4
 		recreates[i].Record.Version, recreates[i].Record.Deleted, recreates[i].Record.Enabled = 5, false, true
 		recreates[i].Record.PromptTemplate = "recreated {{.Body}}"
+		recreates[i].Record.ProviderID = ""
 		recreates[i].Record.SecretVerifier = verifier
 		recreates[i].Audit.ID = "webhook-recreate-" + string(rune('a'+i))
 	}
@@ -191,9 +193,15 @@ func checkProvider_WebhookRouteManagement(t *testing.T, open contractOpener) {
 		t.Fatalf("concurrent recreate: succeeded=%d conflicted=%d", succeeded, conflicted)
 	}
 	got, found, err := s.LookupActiveManagedByName(t.Context(), r.Name)
-	if err != nil || !found || got.Version != 5 || got.Deleted || !got.Enabled ||
+	if err != nil || !found || got.Version != 5 || got.Deleted || !got.Enabled || got.ProviderID != "" ||
 		got.SecretVerifier == strings.Repeat("b", 64) {
 		t.Fatalf("recreated managed route = %+v, found=%t, err=%v", got, found, err)
+	}
+	retry := priorAdmission
+	retry.ProviderID = got.ProviderID
+	frozen, created, err := p.WebhookAdmissions().Create(t.Context(), retry)
+	if err != nil || created || frozen.ProviderID != priorAdmission.ProviderID {
+		t.Fatalf("replayed admission provider = %q, created=%t, err=%v", frozen.ProviderID, created, err)
 	}
 	staleDelete := m
 	staleDelete.Audit.ID = "webhook-stale-delete"

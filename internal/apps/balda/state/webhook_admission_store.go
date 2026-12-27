@@ -24,7 +24,7 @@ type sqlWebhookAdmissionStore struct {
 var _ WebhookAdmissionStore = (*sqlWebhookAdmissionStore)(nil)
 
 const webhookAdmissionColumns = `route_name, dedupe_key, request_id, prompt, job_id, session_id,
-	report_locator_json, created_at, message_id, stream, sequence, raw_body, source`
+	report_locator_json, created_at, message_id, stream, sequence, raw_body, source, provider_id`
 
 func (s *sqlWebhookAdmissionStore) Get(ctx context.Context, routeName, dedupeKey string) (webhookcmd.Admission, bool, error) {
 	record, err := scanWebhookAdmission(s.db.QueryRowContext(ctx, s.bind(`SELECT `+webhookAdmissionColumns+`
@@ -70,13 +70,13 @@ func (s *sqlWebhookAdmissionStore) Create(ctx context.Context, candidate webhook
 		rawBody = []byte(*candidate.RawBody)
 	}
 	query := s.bind(`INSERT INTO balda_webhook_admissions
-		(route_name, dedupe_key, request_id, prompt, job_id, session_id, report_locator_json, created_at, raw_body, source)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		(route_name, dedupe_key, request_id, prompt, job_id, session_id, report_locator_json, created_at, raw_body, source, provider_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (route_name, dedupe_key) DO NOTHING`)
 	args := []any{
 		candidate.RouteName, candidate.DedupeKey, candidate.RequestID, candidate.Prompt,
 		candidate.JobID, candidate.SessionID, reportJSON, formatWebhookHistoryTime(candidate.CreatedAt),
-		rawBody, candidate.Source,
+		rawBody, candidate.Source, candidate.ProviderID,
 	}
 	var result sql.Result
 	var err error
@@ -232,7 +232,7 @@ func scanWebhookAdmission(row interface{ Scan(dest ...any) error }) (webhookcmd.
 	var sequence int64
 	if err := row.Scan(&record.RouteName, &record.DedupeKey, &record.RequestID, &record.Prompt,
 		&record.JobID, &record.SessionID, &reportJSON, &createdAt,
-		&record.MessageID, &record.Stream, &sequence, &rawBody, &record.Source); err != nil {
+		&record.MessageID, &record.Stream, &sequence, &rawBody, &record.Source, &record.ProviderID); err != nil {
 		return webhookcmd.Admission{}, err
 	}
 	if sequence < 0 {

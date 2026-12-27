@@ -440,6 +440,8 @@ type ScheduledJobRecord struct {
 	Enabled               bool
 	Deleted               bool
 	KeepSession           bool
+	ProviderID            string `json:",omitempty"`
+	SessionGeneration     int64  `json:",omitempty"`
 	DefinitionVersion     uint64
 	TargetKind            string
 	TargetKey             string
@@ -534,6 +536,12 @@ const (
 	ScheduleRunCanceled = "canceled"
 )
 
+// RetiredScheduleSession identifies a retained context no longer selectable for new runs.
+type RetiredScheduleSession struct {
+	ScheduleID        string
+	SessionGeneration int64
+}
+
 // ScheduleRunStore persists run intents and lists history independently of definitions.
 type ScheduleRunStore interface {
 	Create(ctx context.Context, record ScheduleRunRecord) (bool, error)
@@ -546,6 +554,8 @@ type ScheduleRunStore interface {
 	ListPending(ctx context.Context, now time.Time, limit int) ([]ScheduleRunRecord, error)
 	ListUnclosedDispatched(ctx context.Context, afterAt time.Time, afterID string, limit int) ([]ScheduleRunRecord, error)
 	MarkClosed(ctx context.Context, runID string, at time.Time) error
+	ListRetiredSessions(ctx context.Context, limit int) ([]RetiredScheduleSession, error)
+	MarkSessionCleaned(ctx context.Context, session RetiredScheduleSession) error
 }
 
 type QuestionRecord struct {

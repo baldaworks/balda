@@ -18,7 +18,7 @@ type sqlWebhookRouteStore struct{ users *sqlUserStore }
 
 var _ WebhookRouteStore = (*sqlWebhookRouteStore)(nil)
 
-const webhookRouteColumns = `name, source, prompt_template, report_to_kind, report_to_key,
+const webhookRouteColumns = `name, source, prompt_template, provider_id, report_to_kind, report_to_key,
 	ack_on_delivery, dedupe_source, dedupe_header, auth_type, auth_header,
 	enabled, deleted, definition_version, created_at, updated_at`
 
@@ -62,7 +62,7 @@ func (s *sqlWebhookRouteStore) LookupActiveManagedByName(ctx context.Context, na
 	var created, updated string
 	err := s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT `+webhookRouteColumns+`, secret_verifier
 		FROM balda_webhook_routes WHERE name = ? AND source = 'managed' AND enabled = 1 AND deleted = 0`), name).
-		Scan(&r.Name, &r.Source, &r.PromptTemplate, &r.ReportToKind, &r.ReportToKey,
+		Scan(&r.Name, &r.Source, &r.PromptTemplate, &r.ProviderID, &r.ReportToKind, &r.ReportToKey,
 			&ack, &r.DedupeSource, &r.DedupeHeader, &r.AuthType, &r.AuthHeader,
 			&enabled, &deleted, &r.Version, &created, &updated, &r.SecretVerifier)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -81,7 +81,7 @@ func scanWebhookRoute(row interface{ Scan(dest ...any) error }) (WebhookRouteRec
 	var r WebhookRouteRecord
 	var ack, enabled, deleted int
 	var created, updated string
-	err := row.Scan(&r.Name, &r.Source, &r.PromptTemplate, &r.ReportToKind, &r.ReportToKey,
+	err := row.Scan(&r.Name, &r.Source, &r.PromptTemplate, &r.ProviderID, &r.ReportToKind, &r.ReportToKey,
 		&ack, &r.DedupeSource, &r.DedupeHeader, &r.AuthType, &r.AuthHeader,
 		&enabled, &deleted, &r.Version, &created, &updated)
 	if err != nil {
@@ -128,12 +128,12 @@ func (s *sqlWebhookRouteStore) ReconcileConfig(ctx context.Context, routes []Web
 	}
 	for _, r := range routes {
 		result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_webhook_routes
-			(name, source, prompt_template, report_to_kind, report_to_key, ack_on_delivery,
+			(name, source, prompt_template, provider_id, report_to_kind, report_to_key, ack_on_delivery,
 			dedupe_source, dedupe_header, auth_type, auth_header, secret_verifier,
 			enabled, deleted, definition_version, created_at, updated_at)
-			VALUES (?, 'config', ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, 1, ?, ?)
+			VALUES (?, 'config', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, 1, ?, ?)
 			ON CONFLICT(name) DO UPDATE SET
-				prompt_template = excluded.prompt_template,
+				prompt_template = excluded.prompt_template, provider_id = excluded.provider_id,
 				report_to_kind = excluded.report_to_kind, report_to_key = excluded.report_to_key,
 				ack_on_delivery = excluded.ack_on_delivery, dedupe_source = excluded.dedupe_source,
 				dedupe_header = excluded.dedupe_header, auth_type = excluded.auth_type,
@@ -142,7 +142,7 @@ func (s *sqlWebhookRouteStore) ReconcileConfig(ctx context.Context, routes []Web
 				definition_version = balda_webhook_routes.definition_version + 1,
 				updated_at = excluded.updated_at
 			WHERE balda_webhook_routes.source = 'config'`),
-			r.Name, r.PromptTemplate, r.ReportToKind, r.ReportToKey,
+			r.Name, r.PromptTemplate, r.ProviderID, r.ReportToKind, r.ReportToKey,
 			boolInt(r.AckOnDelivery), r.DedupeSource, r.DedupeHeader, r.AuthType,
 			r.AuthHeader, boolInt(r.Enabled), now, now)
 		if err != nil {
@@ -202,30 +202,30 @@ func (s *sqlWebhookRouteStore) Save(ctx context.Context, m WebhookRouteMutation)
 	switch m.Kind {
 	case WebhookRouteCreate:
 		result, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_webhook_routes
-			(name, source, prompt_template, report_to_kind, report_to_key, ack_on_delivery,
+			(name, source, prompt_template, provider_id, report_to_kind, report_to_key, ack_on_delivery,
 			dedupe_source, dedupe_header, auth_type, auth_header, secret_verifier,
 			enabled, deleted, definition_version, created_at, updated_at)
-			VALUES (?, 'managed', ?, ?, ?, ?, ?, ?, 'header', ?, ?, 1, 0, 1, ?, ?)
-			ON CONFLICT(name) DO NOTHING`), r.Name, r.PromptTemplate,
+			VALUES (?, 'managed', ?, ?, ?, ?, ?, ?, ?, 'header', ?, ?, 1, 0, 1, ?, ?)
+			ON CONFLICT(name) DO NOTHING`), r.Name, r.PromptTemplate, r.ProviderID,
 			r.ReportToKind, r.ReportToKey, boolInt(r.AckOnDelivery), r.DedupeSource,
 			r.DedupeHeader, r.AuthHeader, r.SecretVerifier, now, now)
 	case WebhookRouteRecreate:
 		result, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_webhook_routes SET
-			prompt_template = ?, report_to_kind = ?, report_to_key = ?,
+			prompt_template = ?, provider_id = ?, report_to_kind = ?, report_to_key = ?,
 			ack_on_delivery = ?, dedupe_source = ?, dedupe_header = ?,
 			auth_type = 'header', auth_header = ?, secret_verifier = ?,
 			enabled = 1, deleted = 0, definition_version = definition_version + 1, updated_at = ?
 			WHERE name = ? AND source = 'managed' AND deleted = 1 AND definition_version = ?`),
-			r.PromptTemplate, r.ReportToKind, r.ReportToKey, boolInt(r.AckOnDelivery),
+			r.PromptTemplate, r.ProviderID, r.ReportToKind, r.ReportToKey, boolInt(r.AckOnDelivery),
 			r.DedupeSource, r.DedupeHeader, r.AuthHeader, r.SecretVerifier, now,
 			r.Name, m.ExpectedVersion)
 	case WebhookRouteEdit:
 		result, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_webhook_routes SET
-			prompt_template = ?, report_to_kind = ?, report_to_key = ?,
+			prompt_template = ?, provider_id = ?, report_to_kind = ?, report_to_key = ?,
 			ack_on_delivery = ?, dedupe_source = ?, dedupe_header = ?,
 			definition_version = definition_version + 1, updated_at = ?
 			WHERE name = ? AND source = 'managed' AND deleted = 0 AND definition_version = ?`),
-			r.PromptTemplate, r.ReportToKind, r.ReportToKey, boolInt(r.AckOnDelivery),
+			r.PromptTemplate, r.ProviderID, r.ReportToKind, r.ReportToKey, boolInt(r.AckOnDelivery),
 			r.DedupeSource, r.DedupeHeader, now, r.Name, m.ExpectedVersion)
 	case WebhookRouteSelection:
 		result, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_webhook_routes SET

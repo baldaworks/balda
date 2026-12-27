@@ -95,6 +95,7 @@ type Result struct {
 // The report locator is selected at admission; later mapping changes cannot
 // alter the job's destination or input.
 type Admission struct {
+	ProviderID    string
 	RouteName     string
 	DedupeKey     string
 	RequestID     string

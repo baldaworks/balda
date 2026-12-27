@@ -93,9 +93,9 @@ func (s *sqliteScheduledJobStore) Upsert(ctx context.Context, record ScheduledJo
 			content, schedule_spec, timezone, status,
 			max_retries, retry_count, last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 			source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id
+			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id, session_generation
 		)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(job_id) DO UPDATE SET
 			session_id = excluded.session_id,
 			channel_type = excluded.channel_type,
@@ -121,6 +121,8 @@ func (s *sqliteScheduledJobStore) Upsert(ctx context.Context, record ScheduledJo
 			enabled = excluded.enabled,
 			deleted = excluded.deleted,
 			keep_session = excluded.keep_session,
+			provider_id = excluded.provider_id,
+			session_generation = excluded.session_generation,
 			definition_version = excluded.definition_version,
 			target_kind = excluded.target_kind,
 			target_key = excluded.target_key,
@@ -166,7 +168,7 @@ func (s *sqliteScheduledJobStore) Upsert(ctx context.Context, record ScheduledJo
 		strings.TrimSpace(record.TargetKey),
 		strings.TrimSpace(record.ReportToTargetKind),
 		strings.TrimSpace(record.ReportToTargetKey),
-		record.IntegrationID, record.ReportToIntegrationID,
+		record.IntegrationID, record.ReportToIntegrationID, record.ProviderID, record.SessionGeneration,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert scheduled job %q: %w", jobID, err)
@@ -189,7 +191,7 @@ func (s *sqliteScheduledJobStore) GetByID(ctx context.Context, jobID string) (Sc
 		       content, schedule_spec, timezone, status,
 		       max_retries, retry_count, last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 			source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id
+			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id, session_generation
 		FROM balda_scheduled_jobs
 		WHERE job_id = ?`,
 		strings.TrimSpace(jobID),
@@ -209,7 +211,7 @@ func (s *sqliteScheduledJobStore) List(ctx context.Context) ([]ScheduledJobRecor
 		       content, schedule_spec, timezone, status,
 		       max_retries, retry_count, last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 			source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id
+			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id, session_generation
 		FROM balda_scheduled_jobs
 		ORDER BY job_id ASC`)
 	if err != nil {
@@ -231,7 +233,7 @@ func (s *sqliteScheduledJobStore) ListByAddress(
 		       content, schedule_spec, timezone, status,
 		       max_retries, retry_count, last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 			source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id
+			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id, session_generation
 		FROM balda_scheduled_jobs
 		WHERE channel_type = ? AND address_key = ?
 		ORDER BY next_run_at ASC`,
@@ -256,7 +258,7 @@ func (s *sqliteScheduledJobStore) ListDue(ctx context.Context, now time.Time, li
 		       content, schedule_spec, timezone, status,
 		       max_retries, retry_count, last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 			source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id
+			report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id, session_generation
 		FROM balda_scheduled_jobs
 		WHERE status = ? AND enabled = 1 AND deleted = 0 AND next_run_at <= ?
 		ORDER BY next_run_at ASC
@@ -347,7 +349,7 @@ func scanScheduledJob(scan func(dest ...any) error) (ScheduledJobRecord, bool, e
 		&record.TargetKey,
 		&record.ReportToTargetKind,
 		&record.ReportToTargetKey,
-		&record.IntegrationID, &record.ReportToIntegrationID,
+		&record.IntegrationID, &record.ReportToIntegrationID, &record.ProviderID, &record.SessionGeneration,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
