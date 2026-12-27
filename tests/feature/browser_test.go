@@ -81,6 +81,8 @@ func TestBackofficeListBrowser(t *testing.T) {
 func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
+	browserProviders(t, core)
+	browserJobProviders(t, core)
 	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.ProviderEditor{
 			Row:              coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
@@ -162,6 +164,9 @@ func browserCore(t *testing.T) http.Handler {
 				continue
 			}
 			item := coreapi.Schedule{ID: fmt.Sprintf("job-%02d", i), Cron: cron, State: state}
+			if i == 10 {
+				item.ID += "-" + strings.Repeat("a", 56)
+			}
 			if i == 11 {
 				item.ReportTo.SetTo("daily-alerts")
 				item.LastRunAt.SetTo(time.Date(2026, time.December, 3, 8, 0, 0, 0, time.UTC))

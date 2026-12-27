@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import Layout from '../Layout';
+import type { JobProvider } from '../JobProviderSelect';
 import { RotateWebhook, WebhookDefinitionForm, WebhookSelection, WebhookTestForm, type WebhookEditor } from '../WebhookForms';
 
 type HistoryRow = { job_id: string; source: string; requested: string; state: string; delivery_state: string };
@@ -52,9 +53,10 @@ function RequestHistory({ history, historyPath, nextHistory, detail }: {
     </>;
 }
 
-export default function Webhook({ editor, list, formPath, csrf, urlPrefix, missingPublicOrigin, selectPath, deletePath, rotatePath,
+export default function Webhook({ editor, providers = [], list, formPath, csrf, urlPrefix, missingPublicOrigin, selectPath, deletePath, rotatePath,
     testPath, history = [], historyPath, nextHistory, historyDetail }: {
     editor?: WebhookEditor; list: string; formPath: string; csrf: string; urlPrefix: string; missingPublicOrigin: boolean;
+    providers?: JobProvider[];
     selectPath?: string; deletePath?: string; rotatePath?: string; testPath?: string;
     history?: HistoryRow[]; historyPath?: string; nextHistory?: string; historyDetail?: HistoryDetail;
 }) {
@@ -77,6 +79,7 @@ export default function Webhook({ editor, list, formPath, csrf, urlPrefix, missi
                     <dt>Source</dt><dd>{row?.source}{row?.read_only && ' · Read-only'}</dd>
                     <dt>State</dt><dd>{row?.state}</dd>
                     <dt>Authentication</dt><dd>{editor.auth_label}</dd>
+                    <dt>Provider</dt><dd className="text-break">{editor.provider_id || 'Automatic'}</dd>
                     <dt>Report to</dt><dd className="text-break">{row?.report_to}</dd>
                     {!editable && <>
                         <dt>Wait for delivery</dt><dd>{editor.ack_on_delivery ? 'Yes' : 'No'}</dd>
@@ -89,7 +92,7 @@ export default function Webhook({ editor, list, formPath, csrf, urlPrefix, missi
         {editable && <section className="card mb-4">
             <header className="card-header"><h2 className="card-title">Webhook definition</h2></header>
             <div className="card-body">
-                <WebhookDefinitionForm key={revision} editor={editor} path={formPath} list={list} urlPrefix={urlPrefix} csrf={csrf}
+                <WebhookDefinitionForm key={revision} editor={editor} providers={providers} path={formPath} list={list} urlPrefix={urlPrefix} csrf={csrf}
                     conflict={!!conflict} errorID={error ? 'webhook-error' : undefined} />
             </div>
         </section>}

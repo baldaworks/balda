@@ -43,6 +43,18 @@ tasks:
   deps:tidy:
     cmds:
       - go mod tidy
+  browser:job-providers:
+    desc: Check provider setup and job assignments against a disposable localhost Core
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/job-providers-live.cjs
+  browser:passkey:
+    desc: Check passkey sign-in using a disposable localhost Core and virtual authenticator
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/passkey.cjs
   browser:integrations:
     desc: Check the wizard against a disposable Core with synthetic messengers
     requires:

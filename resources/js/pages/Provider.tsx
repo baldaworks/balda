@@ -41,8 +41,7 @@ export default function Provider({ provider, list }: { provider: ProviderData; l
             </section>
             {!row.read_only && !row.deleted && <>
                 <section className="card mb-4">
-                    <header className="card-header"><h2 className="card-title">Edit provider</h2></header>
-                    <ProviderEditor driver={driver} version={row.version} provider={provider} key={row.version} />
+                    <ProviderEditor title="Edit provider" list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
                 </section>
                 <section className="card">
                     <header className="card-header"><h2 className="card-title">Availability</h2></header>

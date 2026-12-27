@@ -187,7 +187,7 @@ func (b backend) list(r *web.Request) *web.Response {
 	case *coreapi.ListSchedulesOK:
 		if r.URL.Query().Get("new") == "1" {
 			location := scheduleListPath(r.URL.Query())
-			return destinationEditor(r, client, "ScheduleEditor", inertia.Props{
+			return scheduleEditor(r, client, inertia.Props{
 				"action": schedulePath("/schedules", location), "cancel": location,
 			})
 		}

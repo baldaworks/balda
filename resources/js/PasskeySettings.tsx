@@ -73,6 +73,9 @@ export default function PasskeySettings({ status, options }: { status: PasskeySt
             <header className="card-header"><h2 className="card-title" id="passkey-heading">Two-factor authentication</h2></header>
             <div className="card-body">
                 <p>Passkey <strong>{status.enabled ? 'enabled' : 'disabled'}</strong></p>
+                {status.available && <p>{status.enabled
+                    ? 'If your key only works after entering a password, replace it to sign in with your passkey alone.'
+                    : 'Register a passkey to sign in without a username or password. Password sign-in will also require this key.'}</p>}
                 {status.created_at && <p>Registered {status.created_at}{status.last_used_at && '. Last used ' + status.last_used_at}.</p>}
                 {(error || feedback) && <p className="alert alert-danger" role="alert">{error || feedback}</p>}
                 {options ? <div className="action-row">

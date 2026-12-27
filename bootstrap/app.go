@@ -36,7 +36,7 @@ func Options() laravel.Options {
 				if _, ok := handler.(middleware.TrimStrings); !ok {
 					continue
 				}
-				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment", "prompt_template", "body"}}
+				trim := middleware.TrimStrings{Except: []string{"new_password", "temporary_password", "api_key", "environment", "prompt_template", "body", "provider_id"}}
 				m.Global[index] = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
 					if r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/mcp/connections") || r.URL.Path == "/mcp/oauth/attempts") {
 						// MCP arguments and binding values are passed verbatim.
@@ -46,6 +46,8 @@ func Options() laravel.Options {
 				})
 				break
 			}
+			// Only the literal empty provider ID selects automatic execution.
+			m.Replace(middleware.ConvertEmptyStrings{Except: []string{"provider_id"}})
 			m.Replace(middleware.EncryptCookies{Except: []string{routes.MCPOAuthCallbackCookie}})
 			serializeSessions(&m.Web)
 			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})

@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import ConfirmAction from './ConfirmAction';
+import JobProviderSelect, { type JobProvider, unavailableProvider } from './JobProviderSelect';
 import { useEffect, useState, type FormEvent } from 'react';
 
 type DedupeSource = 'request_id' | 'body_sha256' | 'header';
@@ -9,6 +10,7 @@ export type WebhookRow = {
 };
 export type WebhookEditor = {
     row: WebhookRow; name: string; url_prefix: string; prompt_template: string; report_to: string;
+    provider_id?: string;
     ack_on_delivery: boolean; dedupe_source: DedupeSource; dedupe_header: string; auth_label: string; test_key: string;
 };
 type Secret = { secret: string; url: string; path: string };
@@ -83,18 +85,21 @@ function SecretResult({ result }: { result: ReturnType<typeof useSecretReveal> }
     </>;
 }
 
-export function WebhookDefinitionForm({ editor, path, list, urlPrefix, csrf, conflict, errorID }: {
+export function WebhookDefinitionForm({ editor, providers, path, list, urlPrefix, csrf, conflict, errorID }: {
     editor?: WebhookEditor; path: string; list: string; urlPrefix: string; csrf: string; conflict: boolean; errorID?: string;
+    providers: JobProvider[];
 }) {
     const form = useForm({
         name: editor?.name ?? '', expected_version: editor?.row.version ?? '0', prompt_template: editor?.prompt_template ?? '',
+        provider_id: editor?.provider_id ?? '',
         report_to: editor?.report_to ?? '', ack_on_delivery: editor?.ack_on_delivery ?? false,
         dedupe_source: editor?.dedupe_source ?? 'request_id', dedupe_header: editor?.dedupe_header ?? '',
     });
     const secret = useSecretReveal(csrf);
+    const unavailable = unavailableProvider(providers, form.data.provider_id);
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (form.processing || conflict) return;
+        if (form.processing || secret.busy || conflict || unavailable) return;
         const fields = {
             ...form.data,
             dedupe_header: form.data.dedupe_source === 'header' ? form.data.dedupe_header : '',
@@ -121,19 +126,24 @@ export function WebhookDefinitionForm({ editor, path, list, urlPrefix, csrf, con
                         <label className="form-label" htmlFor="webhook-url">Webhook URL</label>
                         <input className="form-control" id="webhook-url" value={urlPrefix + form.data.name} readOnly />
                     </div>
-                    <div className="col-12">
-                        <label className="form-label" htmlFor="webhook-prompt">Prompt template</label>
-                        <textarea className="form-control" id="webhook-prompt" value={form.data.prompt_template}
-                            onChange={event => form.setData('prompt_template', event.target.value)} rows={6}
-                            placeholder="{{.RawBody}}" maxLength={16384} required aria-describedby="webhook-prompt-hint" />
-                        <p className="form-text" id="webhook-prompt-hint">Use <code>{'{{.RawBody}}'}</code> to include the exact request body.</p>
-                    </div>
+                    <JobProviderSelect providers={providers} value={form.data.provider_id} unavailable={unavailable} error={form.errors.provider_id}
+                        onChange={id => {
+                            form.clearErrors('provider_id');
+                            form.setData('provider_id', id);
+                        }} />
                     <div className="col-12">
                         <label className="form-label" htmlFor="webhook-report">Report to</label>
                         <input className="form-control" id="webhook-report" value={form.data.report_to} maxLength={512}
                             onChange={event => form.setData('report_to', event.target.value)} placeholder="telegram:123456:0 or main_chat"
                             aria-describedby="webhook-report-hint" />
                         <p className="form-text" id="webhook-report-hint">Enter a public locator or alias. Leave empty to keep output in request history.</p>
+                    </div>
+                    <div className="col-12">
+                        <label className="form-label" htmlFor="webhook-prompt">Prompt template</label>
+                        <textarea className="form-control" id="webhook-prompt" value={form.data.prompt_template}
+                            onChange={event => form.setData('prompt_template', event.target.value)} rows={6}
+                            placeholder="{{.RawBody}}" maxLength={16384} required aria-describedby="webhook-prompt-hint" />
+                        <p className="form-text" id="webhook-prompt-hint">Use <code>{'{{.RawBody}}'}</code> to include the exact request body.</p>
                     </div>
                     <div className="col-12">
                         <label className="form-check mb-0">
@@ -156,7 +166,7 @@ export function WebhookDefinitionForm({ editor, path, list, urlPrefix, csrf, con
                     </div>}
                 </div>
                 <div className="form-actions">
-                    <button className="btn btn-primary" type="submit">{editor ? 'Save webhook' : 'Create webhook'}</button>
+                    <button className="btn btn-primary" type="submit" disabled={unavailable}>{editor ? 'Save webhook' : 'Create webhook'}</button>
                     <Link className="btn btn-outline-secondary" href={list}>Cancel</Link>
                 </div>
             </fieldset>
