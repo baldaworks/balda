@@ -12,17 +12,10 @@ import (
 
 func projectProviderRow(item providers.Item, version providers.StateVersion) projection.ProviderRow {
 	row := projection.ProviderRow{ID: item.Record.ID, Source: string(item.Source), Type: item.Revision.DriverType,
-		Revision: item.Revision.ID, Reproducible: item.Revision.Definition.Reproducible,
+		SSHConnectionID: item.Revision.Definition.SSHConnectionID,
+		Revision:        item.Revision.ID, Reproducible: item.Revision.Definition.Reproducible,
 		ReadOnly: item.Source == providers.SourceConfigured, Deleted: item.Record.Deleted,
 		Enabled: item.Record.Enabled, DetailPath: "/providers/" + url.PathEscape(item.Record.ID), Version: uint64(version)}
-	resolved, err := agentconfig.NormalizeConfig(item.Revision.Definition.Config, "")
-	if err == nil {
-		row.ModelOrMode = resolved.Model
-		if row.ModelOrMode == "" {
-			row.ModelOrMode = resolved.Mode
-		}
-		row.Members = strings.Join(resolved.PoolMembers, ", ")
-	}
 	switch {
 	case row.Deleted:
 		row.State = deletedLabel
@@ -30,6 +23,17 @@ func projectProviderRow(item providers.Item, version providers.StateVersion) pro
 		row.State = "Enabled"
 	default:
 		row.State = "Disabled"
+	}
+	if row.SSHConnectionID != "" {
+		return row
+	}
+	resolved, err := agentconfig.NormalizeConfig(item.Revision.Definition.Config, "")
+	if err == nil {
+		row.ModelOrMode = resolved.Model
+		if row.ModelOrMode == "" {
+			row.ModelOrMode = resolved.Mode
+		}
+		row.Members = strings.Join(resolved.PoolMembers, ", ")
 	}
 	return row
 }
@@ -53,6 +57,11 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 		cfg.Type = selectedType
 	}
 	editor.Type = cfg.Type
+	if row.SSHConnectionID != "" {
+		// The installed agent owns its model and launch settings.
+		editor.DriverClass = string(agentconfig.DriverClassACP)
+		return editor
+	}
 	editor.SystemInstructions = cfg.SystemInstructions
 	editor.MCPServers = strings.Join(cfg.MCPServers, "\n")
 	if cfg.PoolConfig != nil {

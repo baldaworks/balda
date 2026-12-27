@@ -13,28 +13,29 @@ import (
 type Location string
 
 const (
-	LocationLogin       Location = "/login"
-	LocationOverview    Location = "/overview"
-	LocationAgent       Location = "/agent"
-	LocationAccess      Location = "/access"
-	LocationAccount     Location = "/account"
-	LocationAudit       Location = "/audit"
-	LocationMCP         Location = "/mcp"
-	LocationProviders   Location = "/providers"
-	LocationSkills      Location = "/skills"
-	LocationPlugins     Location = "/plugins"
-	LocationSchedules   Location = "/schedules"
-	LocationWebhooks    Location = "/webhooks"
-	LocationAliases     Location = "/aliases"
-	LocationHooks       Location = "/hooks"
-	LocationChatArchive Location = "/chat-sessions"
-	LocationFactMemory  Location = "/memory"
+	LocationLogin          Location = "/login"
+	LocationOverview       Location = "/overview"
+	LocationAgent          Location = "/agent"
+	LocationAccess         Location = "/access"
+	LocationAccount        Location = "/account"
+	LocationAudit          Location = "/audit"
+	LocationMCP            Location = "/mcp"
+	LocationProviders      Location = "/providers"
+	LocationSSHConnections Location = "/ssh-connections"
+	LocationSkills         Location = "/skills"
+	LocationPlugins        Location = "/plugins"
+	LocationSchedules      Location = "/schedules"
+	LocationWebhooks       Location = "/webhooks"
+	LocationAliases        Location = "/aliases"
+	LocationHooks          Location = "/hooks"
+	LocationChatArchive    Location = "/chat-sessions"
+	LocationFactMemory     Location = "/memory"
 )
 
 // Valid reports whether a location can be emitted by server navigation.
 func (l Location) Valid() bool {
 	switch l {
-	case LocationChatArchive, LocationSkills, LocationHooks, LocationLogin, LocationOverview, LocationAgent, LocationAccess, LocationAccount, LocationAudit, LocationMCP, LocationProviders, LocationSchedules, LocationWebhooks, LocationAliases, LocationFactMemory, LocationPlugins:
+	case LocationChatArchive, LocationSkills, LocationHooks, LocationLogin, LocationOverview, LocationAgent, LocationAccess, LocationAccount, LocationAudit, LocationMCP, LocationProviders, LocationSSHConnections, LocationSchedules, LocationWebhooks, LocationAliases, LocationFactMemory, LocationPlugins:
 		return true
 	default:
 		return false
@@ -135,7 +136,7 @@ func AuditActionOptions() []AuditFilterOption {
 		usercmd.AuditActionBindingClaimCreated, usercmd.AuditActionInvitationIssued, usercmd.AuditActionInvitationRevoked, usercmd.AuditActionBindingAttached, usercmd.AuditActionBindingDetached, usercmd.AuditActionUserMigrated,
 		usercmd.AuditActionLoginSucceeded, usercmd.AuditActionPasskeyLoginSucceeded, usercmd.AuditActionRefreshSucceeded, usercmd.AuditActionRefreshReplay, usercmd.AuditActionSessionRevoked, usercmd.AuditActionMFAVerified, usercmd.AuditActionMFAEnabled, usercmd.AuditActionMFAReplaced, usercmd.AuditActionMFADisabled, usercmd.AuditActionMFARecovered, usercmd.AuditActionLogout,
 		usercmd.AuditActionMCPDefinitionChanged, usercmd.AuditActionMCPAuthorizationChanged, usercmd.AuditActionMCPCredentialsRenewed, usercmd.AuditActionScheduleDefinitionChanged, usercmd.AuditActionScheduleRunRequested,
-		usercmd.AuditActionProviderChanged, usercmd.AuditActionWebhookRouteChanged, usercmd.AuditActionWebhookTestRequested,
+		usercmd.AuditActionProviderChanged, usercmd.AuditActionSSHConnectionChanged, usercmd.AuditActionWebhookRouteChanged, usercmd.AuditActionWebhookTestRequested,
 		usercmd.AuditActionPluginInstalled, usercmd.AuditActionPluginUpgraded, usercmd.AuditActionPluginEnabled, usercmd.AuditActionPluginDisabled, usercmd.AuditActionPluginRolledBack, usercmd.AuditActionPluginRemoved, usercmd.AuditActionPluginRevisionPurged, usercmd.AuditActionPluginMarketplaceAdded, usercmd.AuditActionPluginMarketplaceRefreshed, usercmd.AuditActionPluginMarketplaceRefreshFailed, usercmd.AuditActionPluginOriginAdopted, usercmd.AuditActionPluginMarketplaceRemoved,
 		usercmd.AuditActionSkillChanged, usercmd.AuditActionHookChanged, usercmd.AuditActionMemoryFactCreated, usercmd.AuditActionMemoryFactEdited, usercmd.AuditActionMemoryFactDeleted, usercmd.AuditActionAliasCreated, usercmd.AuditActionAliasRetargeted, usercmd.AuditActionAliasDeleted,
 	}
@@ -148,7 +149,7 @@ func AuditActionOptions() []AuditFilterOption {
 
 // AuditTargetOptions returns every target accepted by the audit query contract.
 func AuditTargetOptions() []AuditFilterOption {
-	targets := []usercmd.AuditTargetType{usercmd.AuditTargetUser, usercmd.AuditTargetSession, usercmd.AuditTargetBinding, usercmd.AuditTargetSystem, usercmd.AuditTargetMigration, usercmd.AuditTargetMCP, usercmd.AuditTargetSchedule, usercmd.AuditTargetProvider, usercmd.AuditTargetWebhookRoute, usercmd.AuditTargetPlugin, usercmd.AuditTargetPluginMarketplace, usercmd.AuditTargetSkill, usercmd.AuditTargetHook, usercmd.AuditTargetMemoryFact, usercmd.AuditTargetAlias}
+	targets := []usercmd.AuditTargetType{usercmd.AuditTargetUser, usercmd.AuditTargetSession, usercmd.AuditTargetBinding, usercmd.AuditTargetSystem, usercmd.AuditTargetMigration, usercmd.AuditTargetMCP, usercmd.AuditTargetSchedule, usercmd.AuditTargetProvider, usercmd.AuditTargetSSHConnection, usercmd.AuditTargetWebhookRoute, usercmd.AuditTargetPlugin, usercmd.AuditTargetPluginMarketplace, usercmd.AuditTargetSkill, usercmd.AuditTargetHook, usercmd.AuditTargetMemoryFact, usercmd.AuditTargetAlias}
 	options := make([]AuditFilterOption, 0, len(targets))
 	for _, target := range targets {
 		options = append(options, AuditFilterOption{Value: string(target), Label: auditTargetLabel(target)})
@@ -202,6 +203,7 @@ func Navigation(capabilities usercmd.BackofficeCapabilities, current Location) [
 	var administration []NavItem
 	if capabilities.ManageProviders {
 		administration = append(administration, item("Providers", LocationProviders, "bi-cpu"))
+		administration = append(administration, item("SSH Connections", LocationSSHConnections, "bi-terminal"))
 	}
 	if capabilities.ManageUsers {
 		administration = append(administration, item("Access", LocationAccess, "bi-people"))
@@ -317,6 +319,8 @@ func auditActionLabel(action usercmd.AuditAction) string {
 		return "Requested schedule run"
 	case usercmd.AuditActionProviderChanged:
 		return "Changed provider"
+	case usercmd.AuditActionSSHConnectionChanged:
+		return "Changed SSH connection"
 	case usercmd.AuditActionWebhookRouteChanged:
 		return "Changed webhook route"
 	case usercmd.AuditActionWebhookTestRequested:
@@ -390,6 +394,8 @@ func auditTargetLabel(target usercmd.AuditTargetType) string {
 		return "Schedule"
 	case usercmd.AuditTargetProvider:
 		return "Provider"
+	case usercmd.AuditTargetSSHConnection:
+		return "SSH connection"
 	case usercmd.AuditTargetWebhookRoute:
 		return "Webhook route"
 	case usercmd.AuditTargetPlugin:

@@ -17,6 +17,12 @@ var (
 	ErrAuthFailed      = errors.New("SSH authentication failed")
 )
 
+// FieldError identifies the invalid input without retaining its value.
+type FieldError struct{ Field string }
+
+func (e FieldError) Error() string { return ErrInvalid.Error() + ": " + e.Field }
+func (FieldError) Unwrap() error   { return ErrInvalid }
+
 // InUseError reports providers that still require this connection. A live
 // lease can also block deletion after the last durable reference is gone.
 type InUseError struct {
@@ -71,9 +77,16 @@ type Mutation struct {
 	Audit           usercmd.AuditEvent
 }
 
+// Usage reports retained providers and transient key leases at read time.
+// Deletion rechecks both under the same transaction as the mutation.
+type Usage struct {
+	ProviderIDs []string
+	InUse       bool
+}
+
 // Store reads active connections and commits changes with optimistic locking.
 type Store interface {
-	References(ctx context.Context, id string) ([]string, error)
+	Usage(ctx context.Context, ids []string) (map[string]Usage, error)
 	// Acquire prevents deletion until the returned release function is called.
 	Acquire(ctx context.Context, id string) (Record, func(), error)
 	List(ctx context.Context) ([]Record, error)

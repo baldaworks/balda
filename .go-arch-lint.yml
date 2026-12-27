@@ -1175,6 +1175,7 @@ deps:
       - storage
       - infrastructure
       - providers
+      - ssh_connections
       - backoffice_application
       - backoffice_access
       - backoffice_audit

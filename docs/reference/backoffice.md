@@ -410,6 +410,66 @@ select a fallback provider. Retained encrypted-state integrity is an earlier
 startup boundary: a missing or mismatched `balda.security.key` blocks startup
 rather than exposing Backoffice against unreadable historical secrets.
 
+## SSH Connections
+
+Administration → SSH Connections uses the existing `ManageProviders`
+permission. Administrators can reuse one connection for several managed
+providers. Operators cannot read, change or check a connection. The same
+rules apply to service accounts.
+
+The Core resource is `/api/core/v1/ssh-connections`. Send credentials only
+in a JSON request body over a trusted connection. The [Core OpenAPI
+contract](../../api/core/openapi.yaml) defines the request and response types.
+
+- `POST` requires a name, host, port (1–65535), SSH user, independently
+  confirmed SHA256 host key fingerprint and an unencrypted private key.
+  Confirm the fingerprint with the host administrator before saving.
+  A successful write returns the opaque ID and decimal version string.
+- `GET` returns a page of active connections. Use `q` for a case-insensitive
+  name, host or user search, `sort=asc|desc` for name order, `page` starting
+  at 1 and `per_page` from 1 to 100 (default 10). `GET /{id}` returns one
+  connection. Both expose the endpoint, fingerprint, key presence and
+  provider IDs. The `in_use` flag includes active key leases even when no
+  provider ID remains. Neither view returns the private key.
+- `PUT /{id}` takes the name, `expected_version` and an optional replacement
+  private key. An empty or omitted key keeps the existing one. A replacement
+  takes effect on the next login. Create a new connection to change the host,
+  port, user or fingerprint, then explicitly reassign the providers.
+- `DELETE /{id}` requires `expected_version` and `confirm` set to true.
+  A successful deletion returns 204, discards the protected key and retires
+  the ID. A 409 `in_use` response lists providers retaining the connection.
+  This includes disabled providers, active session bindings and pending
+  runtime changes. A live SSH operation may temporarily block deletion even
+  with no remaining provider IDs. See [key protection and
+  recovery](../architecture/application-encryption.md#ssh-connection-keys).
+- `POST /{id}/check` takes only `expected_version`. It authenticates the
+  saved login with a ten-second budget and returns 204 on success. It runs
+  no agent or remote command. Check the host key independently on 502
+  `host_key_mismatch`. Verify the login and public key on 502 `auth_failed`.
+  A 503 `unavailable` or 504 `timeout` indicates a failed attempt. Each Core
+  process admits up to six authorized checks per rolling minute, including
+  attempts with stale versions. Additional checks return 429 `rate_limited`.
+
+Reads, validation and saving use no SSH network access. Reload after
+409 `version_conflict`. A 422 `invalid` response names the field without
+echoing its value. Mutation audit events use `ssh.connection.changed` and
+the connection ID.
+
+### Assigning an SSH connection
+
+The provider inventory advertises `supports_ssh` for `codex_acp` and
+`opencode_acp`. Send a provider ID, one of these types, the provider
+inventory's `expected_version` and a nonempty `ssh_connection_id` to select
+SSH. Changing the connection creates a new revision. Always send the ID
+when editing an SSH provider. Omitting it fails the edit, preventing old
+clients from implicitly selecting local execution. Local provider forms
+omit the field.
+
+Provider rows and settings refer to the connection by ID. Read the current
+name from the connection resource. Provider pages skip live inspection of
+SSH providers. Use `/model` in the session for the live model selection.
+See [remote ACP provider prerequisites](configuration.md#remote-acp-providers).
+
 ## Browser application
 
 Use the standalone Backoffice for page and form changes. The [Core OpenAPI

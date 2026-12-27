@@ -2195,6 +2195,55 @@ type CheckIntegrationUnprocessableEntity IntegrationProblem
 
 func (*CheckIntegrationUnprocessableEntity) checkIntegrationRes() {}
 
+type CheckSSHConnectionBadGateway SSHConnectionProblem
+
+func (*CheckSSHConnectionBadGateway) checkSSHConnectionRes() {}
+
+// CheckSSHConnectionBadRequest is response for CheckSSHConnection operation.
+type CheckSSHConnectionBadRequest struct{}
+
+func (*CheckSSHConnectionBadRequest) checkSSHConnectionRes() {}
+
+type CheckSSHConnectionConflict SSHConnectionProblem
+
+func (*CheckSSHConnectionConflict) checkSSHConnectionRes() {}
+
+// CheckSSHConnectionForbidden is response for CheckSSHConnection operation.
+type CheckSSHConnectionForbidden struct{}
+
+func (*CheckSSHConnectionForbidden) checkSSHConnectionRes() {}
+
+type CheckSSHConnectionGatewayTimeout SSHConnectionProblem
+
+func (*CheckSSHConnectionGatewayTimeout) checkSSHConnectionRes() {}
+
+// CheckSSHConnectionNoContent is response for CheckSSHConnection operation.
+type CheckSSHConnectionNoContent struct{}
+
+func (*CheckSSHConnectionNoContent) checkSSHConnectionRes() {}
+
+// CheckSSHConnectionNotFound is response for CheckSSHConnection operation.
+type CheckSSHConnectionNotFound struct{}
+
+func (*CheckSSHConnectionNotFound) checkSSHConnectionRes() {}
+
+type CheckSSHConnectionServiceUnavailable SSHConnectionProblem
+
+func (*CheckSSHConnectionServiceUnavailable) checkSSHConnectionRes() {}
+
+type CheckSSHConnectionTooManyRequests SSHConnectionProblem
+
+func (*CheckSSHConnectionTooManyRequests) checkSSHConnectionRes() {}
+
+// CheckSSHConnectionUnauthorized is response for CheckSSHConnection operation.
+type CheckSSHConnectionUnauthorized struct{}
+
+func (*CheckSSHConnectionUnauthorized) checkSSHConnectionRes() {}
+
+type CheckSSHConnectionUnprocessableEntity SSHConnectionProblem
+
+func (*CheckSSHConnectionUnprocessableEntity) checkSSHConnectionRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -2516,6 +2565,33 @@ func (*CreateProviderServiceUnavailable) createProviderRes() {}
 type CreateProviderUnauthorized struct{}
 
 func (*CreateProviderUnauthorized) createProviderRes() {}
+
+// CreateSSHConnectionBadRequest is response for CreateSSHConnection operation.
+type CreateSSHConnectionBadRequest struct{}
+
+func (*CreateSSHConnectionBadRequest) createSSHConnectionRes() {}
+
+type CreateSSHConnectionConflict SSHConnectionProblem
+
+func (*CreateSSHConnectionConflict) createSSHConnectionRes() {}
+
+// CreateSSHConnectionForbidden is response for CreateSSHConnection operation.
+type CreateSSHConnectionForbidden struct{}
+
+func (*CreateSSHConnectionForbidden) createSSHConnectionRes() {}
+
+type CreateSSHConnectionServiceUnavailable SSHConnectionProblem
+
+func (*CreateSSHConnectionServiceUnavailable) createSSHConnectionRes() {}
+
+// CreateSSHConnectionUnauthorized is response for CreateSSHConnection operation.
+type CreateSSHConnectionUnauthorized struct{}
+
+func (*CreateSSHConnectionUnauthorized) createSSHConnectionRes() {}
+
+type CreateSSHConnectionUnprocessableEntity SSHConnectionProblem
+
+func (*CreateSSHConnectionUnprocessableEntity) createSSHConnectionRes() {}
 
 // CreateScheduleBadRequest is response for CreateSchedule operation.
 type CreateScheduleBadRequest struct{}
@@ -2876,6 +2952,43 @@ func (*DeleteProviderServiceUnavailable) deleteProviderRes() {}
 type DeleteProviderUnauthorized struct{}
 
 func (*DeleteProviderUnauthorized) deleteProviderRes() {}
+
+// DeleteSSHConnectionBadRequest is response for DeleteSSHConnection operation.
+type DeleteSSHConnectionBadRequest struct{}
+
+func (*DeleteSSHConnectionBadRequest) deleteSSHConnectionRes() {}
+
+type DeleteSSHConnectionConflict SSHConnectionProblem
+
+func (*DeleteSSHConnectionConflict) deleteSSHConnectionRes() {}
+
+// DeleteSSHConnectionForbidden is response for DeleteSSHConnection operation.
+type DeleteSSHConnectionForbidden struct{}
+
+func (*DeleteSSHConnectionForbidden) deleteSSHConnectionRes() {}
+
+// DeleteSSHConnectionNoContent is response for DeleteSSHConnection operation.
+type DeleteSSHConnectionNoContent struct{}
+
+func (*DeleteSSHConnectionNoContent) deleteSSHConnectionRes() {}
+
+// DeleteSSHConnectionNotFound is response for DeleteSSHConnection operation.
+type DeleteSSHConnectionNotFound struct{}
+
+func (*DeleteSSHConnectionNotFound) deleteSSHConnectionRes() {}
+
+type DeleteSSHConnectionServiceUnavailable SSHConnectionProblem
+
+func (*DeleteSSHConnectionServiceUnavailable) deleteSSHConnectionRes() {}
+
+// DeleteSSHConnectionUnauthorized is response for DeleteSSHConnection operation.
+type DeleteSSHConnectionUnauthorized struct{}
+
+func (*DeleteSSHConnectionUnauthorized) deleteSSHConnectionRes() {}
+
+type DeleteSSHConnectionUnprocessableEntity SSHConnectionProblem
+
+func (*DeleteSSHConnectionUnprocessableEntity) deleteSSHConnectionRes() {}
 
 // DeleteScheduleBadRequest is response for DeleteSchedule operation.
 type DeleteScheduleBadRequest struct{}
@@ -3670,6 +3783,26 @@ func (*GetProviderServiceUnavailable) getProviderRes() {}
 type GetProviderUnauthorized struct{}
 
 func (*GetProviderUnauthorized) getProviderRes() {}
+
+// GetSSHConnectionBadRequest is response for GetSSHConnection operation.
+type GetSSHConnectionBadRequest struct{}
+
+func (*GetSSHConnectionBadRequest) getSSHConnectionRes() {}
+
+// GetSSHConnectionForbidden is response for GetSSHConnection operation.
+type GetSSHConnectionForbidden struct{}
+
+func (*GetSSHConnectionForbidden) getSSHConnectionRes() {}
+
+// GetSSHConnectionNotFound is response for GetSSHConnection operation.
+type GetSSHConnectionNotFound struct{}
+
+func (*GetSSHConnectionNotFound) getSSHConnectionRes() {}
+
+// GetSSHConnectionUnauthorized is response for GetSSHConnection operation.
+type GetSSHConnectionUnauthorized struct{}
+
+func (*GetSSHConnectionUnauthorized) getSSHConnectionRes() {}
 
 // GetScheduleBadRequest is response for GetSchedule operation.
 type GetScheduleBadRequest struct{}
@@ -6134,6 +6267,62 @@ func (s *ListProvidersSort) UnmarshalText(data []byte) error {
 type ListProvidersUnauthorized struct{}
 
 func (*ListProvidersUnauthorized) listProvidersRes() {}
+
+// ListSSHConnectionsBadRequest is response for ListSSHConnections operation.
+type ListSSHConnectionsBadRequest struct{}
+
+func (*ListSSHConnectionsBadRequest) listSSHConnectionsRes() {}
+
+// ListSSHConnectionsForbidden is response for ListSSHConnections operation.
+type ListSSHConnectionsForbidden struct{}
+
+func (*ListSSHConnectionsForbidden) listSSHConnectionsRes() {}
+
+type ListSSHConnectionsSort string
+
+const (
+	ListSSHConnectionsSortAsc  ListSSHConnectionsSort = "asc"
+	ListSSHConnectionsSortDesc ListSSHConnectionsSort = "desc"
+)
+
+// AllValues returns all ListSSHConnectionsSort values.
+func (ListSSHConnectionsSort) AllValues() []ListSSHConnectionsSort {
+	return []ListSSHConnectionsSort{
+		ListSSHConnectionsSortAsc,
+		ListSSHConnectionsSortDesc,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListSSHConnectionsSort) MarshalText() ([]byte, error) {
+	switch s {
+	case ListSSHConnectionsSortAsc:
+		return []byte(s), nil
+	case ListSSHConnectionsSortDesc:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListSSHConnectionsSort) UnmarshalText(data []byte) error {
+	switch ListSSHConnectionsSort(data) {
+	case ListSSHConnectionsSortAsc:
+		*s = ListSSHConnectionsSortAsc
+		return nil
+	case ListSSHConnectionsSortDesc:
+		*s = ListSSHConnectionsSortDesc
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// ListSSHConnectionsUnauthorized is response for ListSSHConnections operation.
+type ListSSHConnectionsUnauthorized struct{}
+
+func (*ListSSHConnectionsUnauthorized) listSSHConnectionsRes() {}
 
 // ListScheduleRunsBadRequest is response for ListScheduleRuns operation.
 type ListScheduleRunsBadRequest struct{}
@@ -9265,6 +9454,52 @@ func (o OptListProvidersSort) Or(d ListProvidersSort) ListProvidersSort {
 	return d
 }
 
+// NewOptListSSHConnectionsSort returns new OptListSSHConnectionsSort with value set to v.
+func NewOptListSSHConnectionsSort(v ListSSHConnectionsSort) OptListSSHConnectionsSort {
+	return OptListSSHConnectionsSort{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListSSHConnectionsSort is optional ListSSHConnectionsSort.
+type OptListSSHConnectionsSort struct {
+	Value ListSSHConnectionsSort
+	Set   bool
+}
+
+// IsSet returns true if OptListSSHConnectionsSort was set.
+func (o OptListSSHConnectionsSort) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListSSHConnectionsSort) Reset() {
+	var v ListSSHConnectionsSort
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListSSHConnectionsSort) SetTo(v ListSSHConnectionsSort) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListSSHConnectionsSort) Get() (v ListSSHConnectionsSort, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListSSHConnectionsSort) Or(d ListSSHConnectionsSort) ListSSHConnectionsSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptListSchedulesLifecycle returns new OptListSchedulesLifecycle with value set to v.
 func NewOptListSchedulesLifecycle(v ListSchedulesLifecycle) OptListSchedulesLifecycle {
 	return OptListSchedulesLifecycle{
@@ -11557,6 +11792,7 @@ func (*ProviderEditor) getProviderRes() {}
 
 // Ref: #/components/schemas/ProviderForm
 type ProviderForm struct {
+	SSHConnectionID         OptString                        `json:"ssh_connection_id"`
 	ID                      string                           `json:"id"`
 	Type                    string                           `json:"type"`
 	ExpectedVersion         ProviderVersion                  `json:"expected_version"`
@@ -11577,6 +11813,11 @@ type ProviderForm struct {
 	APIKey                  OptString                        `json:"api_key"`
 	EnvironmentAction       OptProviderFormEnvironmentAction `json:"environment_action"`
 	Environment             OptString                        `json:"environment"`
+}
+
+// GetSSHConnectionID returns the value of SSHConnectionID.
+func (s *ProviderForm) GetSSHConnectionID() OptString {
+	return s.SSHConnectionID
 }
 
 // GetID returns the value of ID.
@@ -11677,6 +11918,11 @@ func (s *ProviderForm) GetEnvironmentAction() OptProviderFormEnvironmentAction {
 // GetEnvironment returns the value of Environment.
 func (s *ProviderForm) GetEnvironment() OptString {
 	return s.Environment
+}
+
+// SetSSHConnectionID sets the value of SSHConnectionID.
+func (s *ProviderForm) SetSSHConnectionID(val OptString) {
+	s.SSHConnectionID = val
 }
 
 // SetID sets the value of ID.
@@ -11927,18 +12173,24 @@ func (*ProviderPage) listProvidersRes() {}
 
 // Ref: #/components/schemas/ProviderRow
 type ProviderRow struct {
-	ID           string          `json:"id"`
-	Source       string          `json:"source"`
-	Type         string          `json:"type"`
-	ModelOrMode  string          `json:"model_or_mode"`
-	Members      string          `json:"members"`
-	State        string          `json:"state"`
-	Revision     string          `json:"revision"`
-	Reproducible bool            `json:"reproducible"`
-	ReadOnly     bool            `json:"read_only"`
-	Deleted      bool            `json:"deleted"`
-	Enabled      bool            `json:"enabled"`
-	Version      ProviderVersion `json:"version"`
+	SSHConnectionID OptString       `json:"ssh_connection_id"`
+	ID              string          `json:"id"`
+	Source          string          `json:"source"`
+	Type            string          `json:"type"`
+	ModelOrMode     string          `json:"model_or_mode"`
+	Members         string          `json:"members"`
+	State           string          `json:"state"`
+	Revision        string          `json:"revision"`
+	Reproducible    bool            `json:"reproducible"`
+	ReadOnly        bool            `json:"read_only"`
+	Deleted         bool            `json:"deleted"`
+	Enabled         bool            `json:"enabled"`
+	Version         ProviderVersion `json:"version"`
+}
+
+// GetSSHConnectionID returns the value of SSHConnectionID.
+func (s *ProviderRow) GetSSHConnectionID() OptString {
+	return s.SSHConnectionID
 }
 
 // GetID returns the value of ID.
@@ -11999,6 +12251,11 @@ func (s *ProviderRow) GetEnabled() bool {
 // GetVersion returns the value of Version.
 func (s *ProviderRow) GetVersion() ProviderVersion {
 	return s.Version
+}
+
+// SetSSHConnectionID sets the value of SSHConnectionID.
+func (s *ProviderRow) SetSSHConnectionID(val OptString) {
+	s.SSHConnectionID = val
 }
 
 // SetID sets the value of ID.
@@ -12100,19 +12357,25 @@ func (s *ProviderSelectRequest) SetEnabled(val bool) {
 
 // Ref: #/components/schemas/ProviderSettings
 type ProviderSettings struct {
-	Model                   string `json:"model"`
-	ReasoningEffort         string `json:"reasoning_effort"`
-	Mode                    string `json:"mode"`
-	Timeout                 string `json:"timeout"`
-	BridgeVersion           string `json:"bridge_version"`
-	RegistryID              string `json:"registry_id"`
-	ModelConfigID           string `json:"model_config_id"`
-	ReasoningEffortConfigID string `json:"reasoning_effort_config_id"`
-	ExtraArgs               string `json:"extra_args"`
-	InheritEnv              string `json:"inherit_env"`
-	PoolMembers             string `json:"pool_members"`
-	McpServers              string `json:"mcp_servers"`
-	SystemInstructions      string `json:"system_instructions"`
+	SSHConnectionID         OptString `json:"ssh_connection_id"`
+	Model                   string    `json:"model"`
+	ReasoningEffort         string    `json:"reasoning_effort"`
+	Mode                    string    `json:"mode"`
+	Timeout                 string    `json:"timeout"`
+	BridgeVersion           string    `json:"bridge_version"`
+	RegistryID              string    `json:"registry_id"`
+	ModelConfigID           string    `json:"model_config_id"`
+	ReasoningEffortConfigID string    `json:"reasoning_effort_config_id"`
+	ExtraArgs               string    `json:"extra_args"`
+	InheritEnv              string    `json:"inherit_env"`
+	PoolMembers             string    `json:"pool_members"`
+	McpServers              string    `json:"mcp_servers"`
+	SystemInstructions      string    `json:"system_instructions"`
+}
+
+// GetSSHConnectionID returns the value of SSHConnectionID.
+func (s *ProviderSettings) GetSSHConnectionID() OptString {
+	return s.SSHConnectionID
 }
 
 // GetModel returns the value of Model.
@@ -12178,6 +12441,11 @@ func (s *ProviderSettings) GetMcpServers() string {
 // GetSystemInstructions returns the value of SystemInstructions.
 func (s *ProviderSettings) GetSystemInstructions() string {
 	return s.SystemInstructions
+}
+
+// SetSSHConnectionID sets the value of SSHConnectionID.
+func (s *ProviderSettings) SetSSHConnectionID(val OptString) {
+	s.SSHConnectionID = val
 }
 
 // SetModel sets the value of Model.
@@ -12247,6 +12515,7 @@ func (s *ProviderSettings) SetSystemInstructions(val string) {
 
 // Ref: #/components/schemas/ProviderType
 type ProviderType struct {
+	SupportsSSH       bool   `json:"supports_ssh"`
 	Type              string `json:"type"`
 	DriverClass       string `json:"driver_class"`
 	ShowAPIKey        bool   `json:"show_api_key"`
@@ -12256,6 +12525,11 @@ type ProviderType struct {
 	ShowTimeout       bool   `json:"show_timeout"`
 	ShowBridgeVersion bool   `json:"show_bridge_version"`
 	ShowRegistryID    bool   `json:"show_registry_id"`
+}
+
+// GetSupportsSSH returns the value of SupportsSSH.
+func (s *ProviderType) GetSupportsSSH() bool {
+	return s.SupportsSSH
 }
 
 // GetType returns the value of Type.
@@ -12301,6 +12575,11 @@ func (s *ProviderType) GetShowBridgeVersion() bool {
 // GetShowRegistryID returns the value of ShowRegistryID.
 func (s *ProviderType) GetShowRegistryID() bool {
 	return s.ShowRegistryID
+}
+
+// SetSupportsSSH sets the value of SupportsSSH.
+func (s *ProviderType) SetSupportsSSH(val bool) {
+	s.SupportsSSH = val
 }
 
 // SetType sets the value of Type.
@@ -13055,6 +13334,454 @@ func (*RunScheduleServiceUnavailable) runScheduleRes() {}
 type RunScheduleUnauthorized struct{}
 
 func (*RunScheduleUnauthorized) runScheduleRes() {}
+
+// Ref: #/components/schemas/SSHConnection
+type SSHConnection struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	User          string `json:"user"`
+	Fingerprint   string `json:"fingerprint"`
+	Version       string `json:"version"`
+	HasPrivateKey bool   `json:"has_private_key"`
+	// A provider reference or live key lease blocks deletion.
+	InUse bool `json:"in_use"`
+	// Providers retaining this connection, including inactive providers and retained revisions.
+	ProviderIds []string `json:"provider_ids"`
+}
+
+// GetID returns the value of ID.
+func (s *SSHConnection) GetID() string {
+	return s.ID
+}
+
+// GetName returns the value of Name.
+func (s *SSHConnection) GetName() string {
+	return s.Name
+}
+
+// GetHost returns the value of Host.
+func (s *SSHConnection) GetHost() string {
+	return s.Host
+}
+
+// GetPort returns the value of Port.
+func (s *SSHConnection) GetPort() int {
+	return s.Port
+}
+
+// GetUser returns the value of User.
+func (s *SSHConnection) GetUser() string {
+	return s.User
+}
+
+// GetFingerprint returns the value of Fingerprint.
+func (s *SSHConnection) GetFingerprint() string {
+	return s.Fingerprint
+}
+
+// GetVersion returns the value of Version.
+func (s *SSHConnection) GetVersion() string {
+	return s.Version
+}
+
+// GetHasPrivateKey returns the value of HasPrivateKey.
+func (s *SSHConnection) GetHasPrivateKey() bool {
+	return s.HasPrivateKey
+}
+
+// GetInUse returns the value of InUse.
+func (s *SSHConnection) GetInUse() bool {
+	return s.InUse
+}
+
+// GetProviderIds returns the value of ProviderIds.
+func (s *SSHConnection) GetProviderIds() []string {
+	return s.ProviderIds
+}
+
+// SetID sets the value of ID.
+func (s *SSHConnection) SetID(val string) {
+	s.ID = val
+}
+
+// SetName sets the value of Name.
+func (s *SSHConnection) SetName(val string) {
+	s.Name = val
+}
+
+// SetHost sets the value of Host.
+func (s *SSHConnection) SetHost(val string) {
+	s.Host = val
+}
+
+// SetPort sets the value of Port.
+func (s *SSHConnection) SetPort(val int) {
+	s.Port = val
+}
+
+// SetUser sets the value of User.
+func (s *SSHConnection) SetUser(val string) {
+	s.User = val
+}
+
+// SetFingerprint sets the value of Fingerprint.
+func (s *SSHConnection) SetFingerprint(val string) {
+	s.Fingerprint = val
+}
+
+// SetVersion sets the value of Version.
+func (s *SSHConnection) SetVersion(val string) {
+	s.Version = val
+}
+
+// SetHasPrivateKey sets the value of HasPrivateKey.
+func (s *SSHConnection) SetHasPrivateKey(val bool) {
+	s.HasPrivateKey = val
+}
+
+// SetInUse sets the value of InUse.
+func (s *SSHConnection) SetInUse(val bool) {
+	s.InUse = val
+}
+
+// SetProviderIds sets the value of ProviderIds.
+func (s *SSHConnection) SetProviderIds(val []string) {
+	s.ProviderIds = val
+}
+
+func (*SSHConnection) getSSHConnectionRes() {}
+
+// Ref: #/components/schemas/SSHConnectionCheck
+type SSHConnectionCheck struct {
+	ExpectedVersion string `json:"expected_version"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *SSHConnectionCheck) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *SSHConnectionCheck) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// Ref: #/components/schemas/SSHConnectionCreate
+type SSHConnectionCreate struct {
+	Name string `json:"name"`
+	Host string `json:"host"`
+	Port int    `json:"port"`
+	User string `json:"user"`
+	// SHA256 host key fingerprint confirmed out of band.
+	Fingerprint string `json:"fingerprint"`
+	PrivateKey  string `json:"private_key"`
+}
+
+// GetName returns the value of Name.
+func (s *SSHConnectionCreate) GetName() string {
+	return s.Name
+}
+
+// GetHost returns the value of Host.
+func (s *SSHConnectionCreate) GetHost() string {
+	return s.Host
+}
+
+// GetPort returns the value of Port.
+func (s *SSHConnectionCreate) GetPort() int {
+	return s.Port
+}
+
+// GetUser returns the value of User.
+func (s *SSHConnectionCreate) GetUser() string {
+	return s.User
+}
+
+// GetFingerprint returns the value of Fingerprint.
+func (s *SSHConnectionCreate) GetFingerprint() string {
+	return s.Fingerprint
+}
+
+// GetPrivateKey returns the value of PrivateKey.
+func (s *SSHConnectionCreate) GetPrivateKey() string {
+	return s.PrivateKey
+}
+
+// SetName sets the value of Name.
+func (s *SSHConnectionCreate) SetName(val string) {
+	s.Name = val
+}
+
+// SetHost sets the value of Host.
+func (s *SSHConnectionCreate) SetHost(val string) {
+	s.Host = val
+}
+
+// SetPort sets the value of Port.
+func (s *SSHConnectionCreate) SetPort(val int) {
+	s.Port = val
+}
+
+// SetUser sets the value of User.
+func (s *SSHConnectionCreate) SetUser(val string) {
+	s.User = val
+}
+
+// SetFingerprint sets the value of Fingerprint.
+func (s *SSHConnectionCreate) SetFingerprint(val string) {
+	s.Fingerprint = val
+}
+
+// SetPrivateKey sets the value of PrivateKey.
+func (s *SSHConnectionCreate) SetPrivateKey(val string) {
+	s.PrivateKey = val
+}
+
+// Ref: #/components/schemas/SSHConnectionDelete
+type SSHConnectionDelete struct {
+	ExpectedVersion string `json:"expected_version"`
+	Confirm         bool   `json:"confirm"`
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *SSHConnectionDelete) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// GetConfirm returns the value of Confirm.
+func (s *SSHConnectionDelete) GetConfirm() bool {
+	return s.Confirm
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *SSHConnectionDelete) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirm sets the value of Confirm.
+func (s *SSHConnectionDelete) SetConfirm(val bool) {
+	s.Confirm = val
+}
+
+// Ref: #/components/schemas/SSHConnectionPage
+type SSHConnectionPage struct {
+	Items []SSHConnection `json:"items"`
+	Total int             `json:"total"`
+}
+
+// GetItems returns the value of Items.
+func (s *SSHConnectionPage) GetItems() []SSHConnection {
+	return s.Items
+}
+
+// GetTotal returns the value of Total.
+func (s *SSHConnectionPage) GetTotal() int {
+	return s.Total
+}
+
+// SetItems sets the value of Items.
+func (s *SSHConnectionPage) SetItems(val []SSHConnection) {
+	s.Items = val
+}
+
+// SetTotal sets the value of Total.
+func (s *SSHConnectionPage) SetTotal(val int) {
+	s.Total = val
+}
+
+func (*SSHConnectionPage) listSSHConnectionsRes() {}
+
+// Ref: #/components/schemas/SSHConnectionProblem
+type SSHConnectionProblem struct {
+	Code        SSHConnectionProblemCode `json:"code"`
+	Field       OptString                `json:"field"`
+	ProviderIds []string                 `json:"provider_ids"`
+}
+
+// GetCode returns the value of Code.
+func (s *SSHConnectionProblem) GetCode() SSHConnectionProblemCode {
+	return s.Code
+}
+
+// GetField returns the value of Field.
+func (s *SSHConnectionProblem) GetField() OptString {
+	return s.Field
+}
+
+// GetProviderIds returns the value of ProviderIds.
+func (s *SSHConnectionProblem) GetProviderIds() []string {
+	return s.ProviderIds
+}
+
+// SetCode sets the value of Code.
+func (s *SSHConnectionProblem) SetCode(val SSHConnectionProblemCode) {
+	s.Code = val
+}
+
+// SetField sets the value of Field.
+func (s *SSHConnectionProblem) SetField(val OptString) {
+	s.Field = val
+}
+
+// SetProviderIds sets the value of ProviderIds.
+func (s *SSHConnectionProblem) SetProviderIds(val []string) {
+	s.ProviderIds = val
+}
+
+func (*SSHConnectionProblem) getSSHConnectionRes()   {}
+func (*SSHConnectionProblem) listSSHConnectionsRes() {}
+
+type SSHConnectionProblemCode string
+
+const (
+	SSHConnectionProblemCodeInvalid         SSHConnectionProblemCode = "invalid"
+	SSHConnectionProblemCodeVersionConflict SSHConnectionProblemCode = "version_conflict"
+	SSHConnectionProblemCodeInUse           SSHConnectionProblemCode = "in_use"
+	SSHConnectionProblemCodeRateLimited     SSHConnectionProblemCode = "rate_limited"
+	SSHConnectionProblemCodeHostKeyMismatch SSHConnectionProblemCode = "host_key_mismatch"
+	SSHConnectionProblemCodeAuthFailed      SSHConnectionProblemCode = "auth_failed"
+	SSHConnectionProblemCodeUnavailable     SSHConnectionProblemCode = "unavailable"
+	SSHConnectionProblemCodeTimeout         SSHConnectionProblemCode = "timeout"
+)
+
+// AllValues returns all SSHConnectionProblemCode values.
+func (SSHConnectionProblemCode) AllValues() []SSHConnectionProblemCode {
+	return []SSHConnectionProblemCode{
+		SSHConnectionProblemCodeInvalid,
+		SSHConnectionProblemCodeVersionConflict,
+		SSHConnectionProblemCodeInUse,
+		SSHConnectionProblemCodeRateLimited,
+		SSHConnectionProblemCodeHostKeyMismatch,
+		SSHConnectionProblemCodeAuthFailed,
+		SSHConnectionProblemCodeUnavailable,
+		SSHConnectionProblemCodeTimeout,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SSHConnectionProblemCode) MarshalText() ([]byte, error) {
+	switch s {
+	case SSHConnectionProblemCodeInvalid:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeVersionConflict:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeInUse:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeRateLimited:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeHostKeyMismatch:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeAuthFailed:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeUnavailable:
+		return []byte(s), nil
+	case SSHConnectionProblemCodeTimeout:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SSHConnectionProblemCode) UnmarshalText(data []byte) error {
+	switch SSHConnectionProblemCode(data) {
+	case SSHConnectionProblemCodeInvalid:
+		*s = SSHConnectionProblemCodeInvalid
+		return nil
+	case SSHConnectionProblemCodeVersionConflict:
+		*s = SSHConnectionProblemCodeVersionConflict
+		return nil
+	case SSHConnectionProblemCodeInUse:
+		*s = SSHConnectionProblemCodeInUse
+		return nil
+	case SSHConnectionProblemCodeRateLimited:
+		*s = SSHConnectionProblemCodeRateLimited
+		return nil
+	case SSHConnectionProblemCodeHostKeyMismatch:
+		*s = SSHConnectionProblemCodeHostKeyMismatch
+		return nil
+	case SSHConnectionProblemCodeAuthFailed:
+		*s = SSHConnectionProblemCodeAuthFailed
+		return nil
+	case SSHConnectionProblemCodeUnavailable:
+		*s = SSHConnectionProblemCodeUnavailable
+		return nil
+	case SSHConnectionProblemCodeTimeout:
+		*s = SSHConnectionProblemCodeTimeout
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/SSHConnectionUpdate
+type SSHConnectionUpdate struct {
+	Name            string `json:"name"`
+	ExpectedVersion string `json:"expected_version"`
+	// Omit or leave empty to retain the current private key.
+	PrivateKey OptString `json:"private_key"`
+}
+
+// GetName returns the value of Name.
+func (s *SSHConnectionUpdate) GetName() string {
+	return s.Name
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *SSHConnectionUpdate) GetExpectedVersion() string {
+	return s.ExpectedVersion
+}
+
+// GetPrivateKey returns the value of PrivateKey.
+func (s *SSHConnectionUpdate) GetPrivateKey() OptString {
+	return s.PrivateKey
+}
+
+// SetName sets the value of Name.
+func (s *SSHConnectionUpdate) SetName(val string) {
+	s.Name = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *SSHConnectionUpdate) SetExpectedVersion(val string) {
+	s.ExpectedVersion = val
+}
+
+// SetPrivateKey sets the value of PrivateKey.
+func (s *SSHConnectionUpdate) SetPrivateKey(val OptString) {
+	s.PrivateKey = val
+}
+
+// Ref: #/components/schemas/SSHConnectionWriteResult
+type SSHConnectionWriteResult struct {
+	ID      string `json:"id"`
+	Version string `json:"version"`
+}
+
+// GetID returns the value of ID.
+func (s *SSHConnectionWriteResult) GetID() string {
+	return s.ID
+}
+
+// GetVersion returns the value of Version.
+func (s *SSHConnectionWriteResult) GetVersion() string {
+	return s.Version
+}
+
+// SetID sets the value of ID.
+func (s *SSHConnectionWriteResult) SetID(val string) {
+	s.ID = val
+}
+
+// SetVersion sets the value of Version.
+func (s *SSHConnectionWriteResult) SetVersion(val string) {
+	s.Version = val
+}
+
+func (*SSHConnectionWriteResult) createSSHConnectionRes() {}
+func (*SSHConnectionWriteResult) updateSSHConnectionRes() {}
 
 // Ref: #/components/schemas/Schedule
 type Schedule struct {
@@ -14685,6 +15412,38 @@ func (*UpdateProviderServiceUnavailable) updateProviderRes() {}
 type UpdateProviderUnauthorized struct{}
 
 func (*UpdateProviderUnauthorized) updateProviderRes() {}
+
+// UpdateSSHConnectionBadRequest is response for UpdateSSHConnection operation.
+type UpdateSSHConnectionBadRequest struct{}
+
+func (*UpdateSSHConnectionBadRequest) updateSSHConnectionRes() {}
+
+type UpdateSSHConnectionConflict SSHConnectionProblem
+
+func (*UpdateSSHConnectionConflict) updateSSHConnectionRes() {}
+
+// UpdateSSHConnectionForbidden is response for UpdateSSHConnection operation.
+type UpdateSSHConnectionForbidden struct{}
+
+func (*UpdateSSHConnectionForbidden) updateSSHConnectionRes() {}
+
+// UpdateSSHConnectionNotFound is response for UpdateSSHConnection operation.
+type UpdateSSHConnectionNotFound struct{}
+
+func (*UpdateSSHConnectionNotFound) updateSSHConnectionRes() {}
+
+type UpdateSSHConnectionServiceUnavailable SSHConnectionProblem
+
+func (*UpdateSSHConnectionServiceUnavailable) updateSSHConnectionRes() {}
+
+// UpdateSSHConnectionUnauthorized is response for UpdateSSHConnection operation.
+type UpdateSSHConnectionUnauthorized struct{}
+
+func (*UpdateSSHConnectionUnauthorized) updateSSHConnectionRes() {}
+
+type UpdateSSHConnectionUnprocessableEntity SSHConnectionProblem
+
+func (*UpdateSSHConnectionUnprocessableEntity) updateSSHConnectionRes() {}
 
 // UpdateScheduleBadRequest is response for UpdateSchedule operation.
 type UpdateScheduleBadRequest struct{}

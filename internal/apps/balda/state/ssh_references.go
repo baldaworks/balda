@@ -78,13 +78,16 @@ func requireSSHBindings(ctx context.Context, tx *sql.Tx, bind func(string) strin
 	return nil
 }
 
-func (s *sqlSSHConnectionStore) References(ctx context.Context, id string) ([]string, error) {
+func (s *sqlSSHConnectionStore) Usage(ctx context.Context, ids []string) (map[string]sshconnections.Usage, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
 	tx, err := s.users.begin(ctx)
 	if err != nil {
 		return nil, sshconnections.ErrUnavailable
 	}
 	defer func() { _ = tx.Rollback() }()
-	refs, err := s.references(ctx, tx, id)
+	refs, err := s.usage(ctx, tx, ids)
 	if err != nil || tx.Commit() != nil {
 		return nil, sshconnections.ErrUnavailable
 	}
@@ -93,7 +96,7 @@ func (s *sqlSSHConnectionStore) References(ctx context.Context, id string) ([]st
 
 // Current revisions (including disabled providers) and exact retained pins
 // block deletion. An immutable historical revision alone does not.
-func (s *sqlSSHConnectionStore) references(ctx context.Context, tx *sql.Tx, id string) ([]string, error) {
+func (s *sqlSSHConnectionStore) usage(ctx context.Context, tx *sql.Tx, ids []string) (map[string]sshconnections.Usage, error) {
 	rows, err := tx.QueryContext(ctx, s.users.bind(`
 		SELECT r.provider_id,r.revision_id,r.definition_json,
 			(p.deleted = 0 AND p.current_revision_id = r.revision_id)
@@ -103,8 +106,11 @@ func (s *sqlSSHConnectionStore) references(ctx context.Context, tx *sql.Tx, id s
 		return nil, sshconnections.ErrUnavailable
 	}
 	defer func() { _ = rows.Close() }()
-	active := make(map[string]struct{})
-	historical := make(map[providers.RevisionRef]struct{})
+	active := make(map[string]map[string]struct{}, len(ids))
+	for _, id := range ids {
+		active[id] = make(map[string]struct{})
+	}
+	historical := make(map[providers.RevisionRef]string)
 	for rows.Next() {
 		var ref providers.RevisionRef
 		var definition string
@@ -114,13 +120,14 @@ func (s *sqlSSHConnectionStore) references(ctx context.Context, tx *sql.Tx, id s
 			json.Unmarshal([]byte(definition), &d) != nil || d.SSHConnectionID == "" {
 			return nil, sshconnections.ErrUnavailable
 		}
-		if d.SSHConnectionID != id {
+		owners, ok := active[d.SSHConnectionID]
+		if !ok {
 			continue
 		}
 		if current {
-			active[ref.ProviderID] = struct{}{}
+			owners[ref.ProviderID] = struct{}{}
 		} else {
-			historical[ref] = struct{}{}
+			historical[ref] = d.SSHConnectionID
 		}
 	}
 	if rows.Err() != nil {
@@ -131,10 +138,22 @@ func (s *sqlSSHConnectionStore) references(ctx context.Context, tx *sql.Tx, id s
 			return nil, err
 		}
 	}
-	return slices.Sorted(maps.Keys(active)), nil
+	usage := make(map[string]sshconnections.Usage, len(ids))
+	for id, owners := range active {
+		usage[id] = sshconnections.Usage{ProviderIDs: slices.Sorted(maps.Keys(owners)), InUse: len(owners) != 0}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, item := range usage {
+		if s.inUse[id] > 0 {
+			item.InUse = true
+			usage[id] = item
+		}
+	}
+	return usage, nil
 }
 
-func addPinnedSSHProviders(ctx context.Context, tx *sql.Tx, historical map[providers.RevisionRef]struct{}, active map[string]struct{}) error {
+func addPinnedSSHProviders(ctx context.Context, tx *sql.Tx, historical map[providers.RevisionRef]string, active map[string]map[string]struct{}) error {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT provider_binding_json FROM balda_session_metadata WHERE status='active' AND provider_binding_json <> ''
 		UNION ALL SELECT target_provider_binding_json FROM balda_runtime_operations WHERE state IN ('prepared','applying')
@@ -153,8 +172,8 @@ func addPinnedSSHProviders(ctx context.Context, tx *sql.Tx, historical map[provi
 			return sshconnections.ErrUnavailable
 		}
 		for _, ref := range refs {
-			if _, ok := historical[ref]; ok {
-				active[ref.ProviderID] = struct{}{}
+			if id, ok := historical[ref]; ok {
+				active[id][ref.ProviderID] = struct{}{}
 			}
 		}
 	}

@@ -3084,6 +3084,234 @@ paths:
           description: Administrator access required
         '503':
           description: Provider catalog unavailable
+  /ssh-connections:
+    get:
+      operationId: listSSHConnections
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 100}
+        - name: sort
+          in: query
+          schema: {type: string, enum: [asc, desc], default: asc}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+        - name: per_page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 10}
+      responses:
+        '200':
+          description: SSH connection operation completed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionPage'}
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+    post:
+      operationId: createSSHConnection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SSHConnectionCreate'}
+      responses:
+        '200':
+          description: SSH connection operation completed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionWriteResult'}
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '409':
+          description: Connection changed or still in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '422':
+          description: Invalid field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+  /ssh-connections/{id}:
+    get:
+      operationId: getSSHConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      responses:
+        '200':
+          description: SSH connection operation completed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnection'}
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '404':
+          description: No active connection with this ID
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+    put:
+      operationId: updateSSHConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SSHConnectionUpdate'}
+      responses:
+        '200':
+          description: SSH connection operation completed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionWriteResult'}
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '404':
+          description: No active connection with this ID
+        '409':
+          description: Connection changed or still in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '422':
+          description: Invalid field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+    delete:
+      operationId: deleteSSHConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SSHConnectionDelete'}
+      responses:
+        '204':
+          description: SSH connection operation completed
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '404':
+          description: No active connection with this ID
+        '409':
+          description: Connection changed or still in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '422':
+          description: Invalid field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+  /ssh-connections/{id}/check:
+    post:
+      operationId: checkSSHConnection
+      summary: Verify the saved SSH login without starting an agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, minLength: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SSHConnectionCheck'}
+      responses:
+        '204':
+          description: SSH connection operation completed
+        '400':
+          description: Malformed request
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: ManageProviders required
+        '404':
+          description: No active connection with this ID
+        '409':
+          description: Connection changed or still in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '422':
+          description: Invalid field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '429':
+          description: Too many login checks
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '502':
+          description: Host key mismatch or login refused
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '503':
+          description: Connection unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+        '504':
+          description: SSH login timed out
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
   /providers:
     get:
       operationId: listProviders
@@ -5337,10 +5565,92 @@ components:
           $ref: '#/components/schemas/AliasVersion'
         confirm:
           type: boolean
+    SSHConnectionWriteResult:
+      type: object
+      required: [id, version]
+      properties:
+        id: {type: string}
+        version: {type: string}
+    SSHConnection:
+      type: object
+      required: [id, name, host, port, user, fingerprint, version, has_private_key, in_use, provider_ids]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        host: {type: string}
+        port: {type: integer}
+        user: {type: string}
+        fingerprint: {type: string}
+        version: {type: string}
+        has_private_key: {type: boolean}
+        in_use:
+          type: boolean
+          description: A provider reference or live key lease blocks deletion.
+        provider_ids:
+          type: array
+          description: Providers retaining this connection, including inactive providers and retained revisions.
+          items: {type: string}
+    SSHConnectionPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SSHConnection'}
+        total: {type: integer}
+    SSHConnectionCreate:
+      type: object
+      additionalProperties: false
+      required: [name, host, port, user, fingerprint, private_key]
+      properties:
+        name: {type: string}
+        host: {type: string}
+        port: {type: integer}
+        user: {type: string}
+        fingerprint:
+          type: string
+          description: SHA256 host key fingerprint confirmed out of band.
+        private_key: {type: string, writeOnly: true}
+    SSHConnectionUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, expected_version]
+      properties:
+        name: {type: string}
+        expected_version: {type: string}
+        private_key:
+          type: string
+          writeOnly: true
+          description: Omit or leave empty to retain the current private key.
+    SSHConnectionCheck:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: {type: string}
+    SSHConnectionDelete:
+      type: object
+      additionalProperties: false
+      required: [expected_version, confirm]
+      properties:
+        expected_version: {type: string}
+        confirm: {type: boolean}
+    SSHConnectionProblem:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [invalid, version_conflict, in_use, rate_limited, host_key_mismatch, auth_failed, unavailable, timeout]
+        field: {type: string}
+        provider_ids:
+          type: array
+          items: {type: string}
     ProviderRow:
       type: object
       required: [id, source, type, model_or_mode, members, state, revision, reproducible, read_only, deleted, enabled, version]
       properties:
+        ssh_connection_id: {type: string, minLength: 1}
         id:
           type: string
         source:
@@ -5383,8 +5693,9 @@ components:
           type: string
     ProviderType:
       type: object
-      required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id]
+      required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id, supports_ssh]
       properties:
+        supports_ssh: {type: boolean}
         type:
           type: string
         driver_class:
@@ -5431,6 +5742,7 @@ components:
       type: object
       required: [model, reasoning_effort, mode, timeout, bridge_version, registry_id, model_config_id, reasoning_effort_config_id, extra_args, inherit_env, pool_members, mcp_servers, system_instructions]
       properties:
+        ssh_connection_id: {type: string, minLength: 1}
         model:
           type: string
         reasoning_effort:
@@ -5476,8 +5788,10 @@ components:
             $ref: '#/components/schemas/ProviderType'
     ProviderForm:
       type: object
+      additionalProperties: false
       required: [id, type, expected_version]
       properties:
+        ssh_connection_id: {type: string, minLength: 1}
         id:
           type: string
         type:

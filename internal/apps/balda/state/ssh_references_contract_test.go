@@ -55,8 +55,9 @@ func sshBinding(t *testing.T, svc *providers.Service, id string) (providers.Bind
 
 func requireSSHRefs(t *testing.T, svc *sshconnections.Service, c sshconnections.Connection, want ...string) {
 	t.Helper()
-	got, err := svc.References(t.Context(), c.ID)
-	if err != nil || !slices.Equal(got, want) {
+	usages, err := svc.Usage(t.Context(), []string{c.ID})
+	got := usages[c.ID].ProviderIDs
+	if err != nil || usages[c.ID].InUse != (len(want) > 0) || !slices.Equal(got, want) {
 		t.Fatalf("provider references = %v, %v, want %v", got, err, want)
 	}
 	if len(want) == 0 {

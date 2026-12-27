@@ -29,6 +29,10 @@ type CheckIntegrationRes interface {
 	checkIntegrationRes()
 }
 
+type CheckSSHConnectionRes interface {
+	checkSSHConnectionRes()
+}
+
 type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
@@ -61,6 +65,10 @@ type CreateProviderRes interface {
 	createProviderRes()
 }
 
+type CreateSSHConnectionRes interface {
+	createSSHConnectionRes()
+}
+
 type CreateScheduleRes interface {
 	createScheduleRes()
 }
@@ -91,6 +99,10 @@ type DeleteMemoryFactRes interface {
 
 type DeleteProviderRes interface {
 	deleteProviderRes()
+}
+
+type DeleteSSHConnectionRes interface {
+	deleteSSHConnectionRes()
 }
 
 type DeleteScheduleRes interface {
@@ -185,6 +197,10 @@ type GetProviderRes interface {
 	getProviderRes()
 }
 
+type GetSSHConnectionRes interface {
+	getSSHConnectionRes()
+}
+
 type GetScheduleRes interface {
 	getScheduleRes()
 }
@@ -259,6 +275,10 @@ type ListPluginMarketplacesRes interface {
 
 type ListProvidersRes interface {
 	listProvidersRes()
+}
+
+type ListSSHConnectionsRes interface {
+	listSSHConnectionsRes()
 }
 
 type ListScheduleRunsRes interface {
@@ -411,6 +431,10 @@ type UpdateMCPConnectionRes interface {
 
 type UpdateProviderRes interface {
 	updateProviderRes()
+}
+
+type UpdateSSHConnectionRes interface {
+	updateSSHConnectionRes()
 }
 
 type UpdateScheduleRes interface {

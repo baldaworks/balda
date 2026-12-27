@@ -36,7 +36,7 @@ func (s *memoryStore) Get(_ context.Context, id string) (Record, error) {
 	return s.Record, nil
 }
 
-func (*memoryStore) References(context.Context, string) ([]string, error) {
+func (*memoryStore) Usage(context.Context, []string) (map[string]Usage, error) {
 	return nil, nil
 }
 

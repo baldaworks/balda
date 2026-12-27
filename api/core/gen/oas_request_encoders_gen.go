@@ -94,6 +94,20 @@ func encodeCheckIntegrationRequest(
 	return nil
 }
 
+func encodeCheckSSHConnectionRequest(
+	req *SSHConnectionCheck,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateAccessUserRequest(
 	req *CreateAccessUserRequest,
 	r *http.Request,
@@ -206,6 +220,20 @@ func encodeCreateProviderRequest(
 	return nil
 }
 
+func encodeCreateSSHConnectionRequest(
+	req *SSHConnectionCreate,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeCreateScheduleRequest(
 	req *CreateScheduleRequest,
 	r *http.Request,
@@ -306,6 +334,20 @@ func encodeDeleteMemoryFactRequest(
 
 func encodeDeleteProviderRequest(
 	req *ProviderDeleteRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeDeleteSSHConnectionRequest(
+	req *SSHConnectionDelete,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"
@@ -810,6 +852,20 @@ func encodeUpdateMCPConnectionRequest(
 
 func encodeUpdateProviderRequest(
 	req *ProviderForm,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUpdateSSHConnectionRequest(
+	req *SSHConnectionUpdate,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

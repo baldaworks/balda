@@ -2,6 +2,7 @@ package sshconnections
 
 import (
 	"context"
+	"errors"
 	"io"
 	"sync"
 	"time"
@@ -85,6 +86,13 @@ func (s *Service) acquire(ctx context.Context, id string, expected int64) (acces
 	}
 	r, release, err := s.store.Acquire(ctx, id)
 	if err != nil {
+		// Only the versioned administration check distinguishes a retired
+		// connection. Runtime key acquisition intentionally hides this detail.
+		if expected > 0 && errors.Is(err, ErrUnavailable) && ctx.Err() == nil {
+			if _, lookupErr := s.Get(ctx, id); errors.Is(lookupErr, ErrNotFound) {
+				return access{}, ErrNotFound
+			}
+		}
 		if ctx.Err() != nil {
 			return access{}, ctx.Err()
 		}

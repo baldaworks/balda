@@ -155,15 +155,12 @@ func (s *sqlSSHConnectionStore) write(ctx context.Context, tx *sql.Tx, m sshconn
 		if r.KeyVersion != prior.KeyVersion {
 			return nil, sshconnections.ErrInvalid
 		}
-		refs, err := s.references(ctx, tx, r.ID)
+		usages, err := s.usage(ctx, tx, []string{r.ID})
 		if err != nil {
 			return nil, err
 		}
-		s.mu.Lock()
-		held := s.inUse[r.ID] > 0
-		s.mu.Unlock()
-		if held || len(refs) != 0 {
-			return nil, &sshconnections.InUseError{ProviderIDs: refs}
+		if item := usages[r.ID]; item.InUse {
+			return nil, &sshconnections.InUseError{ProviderIDs: item.ProviderIDs}
 		}
 		return exec(`UPDATE balda_ssh_connections SET deleted = 1, version = ?, encrypted_key = NULL
 			WHERE id = ? AND version = ? AND deleted = 0`, r.Version, r.ID, prior.Version)

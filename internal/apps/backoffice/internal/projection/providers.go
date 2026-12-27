@@ -2,19 +2,20 @@ package projection
 
 // ProviderRow is a secret-free provider summary.
 type ProviderRow struct {
-	ID           string
-	Source       string
-	Type         string
-	ModelOrMode  string
-	Members      string
-	State        string
-	Revision     string
-	Reproducible bool
-	ReadOnly     bool
-	Deleted      bool
-	Enabled      bool
-	DetailPath   string
-	Version      uint64
+	ID              string
+	Source          string
+	Type            string
+	SSHConnectionID string
+	ModelOrMode     string
+	Members         string
+	State           string
+	Revision        string
+	Reproducible    bool
+	ReadOnly        bool
+	Deleted         bool
+	Enabled         bool
+	DetailPath      string
+	Version         uint64
 }
 
 type ProviderTypeOption struct {

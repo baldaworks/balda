@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"math"
 	"net/netip"
 	"regexp"
@@ -52,9 +51,9 @@ func (s *Service) Get(ctx context.Context, id string) (Connection, error) {
 	return r.Connection, nil
 }
 
-// References lists provider IDs holding the connection, including disabled providers.
-func (s *Service) References(ctx context.Context, id string) ([]string, error) {
-	return s.store.References(ctx, id)
+// Usage lists deletion blockers for one page of connections in a single read.
+func (s *Service) Usage(ctx context.Context, ids []string) (map[string]Usage, error) {
+	return s.store.Usage(ctx, ids)
 }
 
 // Create requires the operator to supply the independently verified fingerprint.
@@ -171,10 +170,10 @@ func (s *Service) signer(r Record) (ssh.Signer, error) {
 
 func (s *Service) seal(r *Record, key []byte) error {
 	if len(key) == 0 || len(key) > 64<<10 {
-		return fmt.Errorf("%w: private key", ErrInvalid)
+		return FieldError{Field: "private_key"}
 	}
 	if _, err := ssh.ParsePrivateKey(key); err != nil {
-		return fmt.Errorf("%w: private key", ErrInvalid)
+		return FieldError{Field: "private_key"}
 	}
 	payload, err := s.protector.Seal(key, keyAAD(*r))
 	if err != nil {
@@ -199,18 +198,18 @@ var (
 func validate(c Connection) error {
 	switch {
 	case c.Name == "" || len(c.Name) > 128 || !utf8.ValidString(c.Name) || strings.IndexFunc(c.Name, unicode.IsControl) >= 0:
-		return fmt.Errorf("%w: name", ErrInvalid)
+		return FieldError{Field: "name"}
 	case !validHost(c.Host):
-		return fmt.Errorf("%w: host", ErrInvalid)
+		return FieldError{Field: "host"}
 	case c.Port < 1 || c.Port > 65535:
-		return fmt.Errorf("%w: port", ErrInvalid)
+		return FieldError{Field: "port"}
 	case !userName.MatchString(c.User):
-		return fmt.Errorf("%w: user", ErrInvalid)
+		return FieldError{Field: "user"}
 	}
 	digest, ok := strings.CutPrefix(c.Fingerprint, "SHA256:")
 	raw, err := base64.RawStdEncoding.Strict().DecodeString(digest)
 	if !ok || len(digest) != 43 || err != nil || len(raw) != 32 {
-		return fmt.Errorf("%w: fingerprint", ErrInvalid)
+		return FieldError{Field: "fingerprint"}
 	}
 	return nil
 }

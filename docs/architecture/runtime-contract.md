@@ -35,6 +35,11 @@ Status: active
 - Core uses `sshtransport.Client` for SSH. Each login checks the pinned
   SHA256 host key before user authentication. An explicit connection check
   takes at most ten seconds and runs no command. It does not test ACP.
+  [Core administration](../reference/backoffice.md#ssh-connections) checks
+  `ManageProviders` before SSH access. One runtime-wide limit applies to
+  all administrators and service accounts. The administration port exposes
+  public connection data, versioned mutations and explicit login checks.
+  It gives the HTTP layer no signer, agent dialer or raw stored record.
 - To prepare remote ACP, discover the login directory with `pwd -P` and
   disconnect. Accept a single absolute UTF-8 POSIX path of at most 4096
   bytes followed by LF. Preserve spaces. On each dial, log in again and

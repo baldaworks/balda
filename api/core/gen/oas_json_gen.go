@@ -5250,6 +5250,234 @@ func (s *CheckIntegrationUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes CheckSSHConnectionBadGateway as json.
+func (s *CheckSSHConnectionBadGateway) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionBadGateway from json.
+func (s *CheckSSHConnectionBadGateway) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionBadGateway to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionBadGateway(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionBadGateway) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionBadGateway) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CheckSSHConnectionConflict as json.
+func (s *CheckSSHConnectionConflict) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionConflict from json.
+func (s *CheckSSHConnectionConflict) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionConflict to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionConflict(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionConflict) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionConflict) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CheckSSHConnectionGatewayTimeout as json.
+func (s *CheckSSHConnectionGatewayTimeout) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionGatewayTimeout from json.
+func (s *CheckSSHConnectionGatewayTimeout) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionGatewayTimeout to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionGatewayTimeout(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionGatewayTimeout) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionGatewayTimeout) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CheckSSHConnectionServiceUnavailable as json.
+func (s *CheckSSHConnectionServiceUnavailable) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionServiceUnavailable from json.
+func (s *CheckSSHConnectionServiceUnavailable) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionServiceUnavailable to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionServiceUnavailable(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionServiceUnavailable) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionServiceUnavailable) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CheckSSHConnectionTooManyRequests as json.
+func (s *CheckSSHConnectionTooManyRequests) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionTooManyRequests from json.
+func (s *CheckSSHConnectionTooManyRequests) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionTooManyRequests to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionTooManyRequests(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionTooManyRequests) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionTooManyRequests) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CheckSSHConnectionUnprocessableEntity as json.
+func (s *CheckSSHConnectionUnprocessableEntity) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CheckSSHConnectionUnprocessableEntity from json.
+func (s *CheckSSHConnectionUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CheckSSHConnectionUnprocessableEntity to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CheckSSHConnectionUnprocessableEntity(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CheckSSHConnectionUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CheckSSHConnectionUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *CreateAccessUserRequest) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -5482,6 +5710,120 @@ func (s *CreateIntegrationUnprocessableEntity) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *CreateIntegrationUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CreateSSHConnectionConflict as json.
+func (s *CreateSSHConnectionConflict) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CreateSSHConnectionConflict from json.
+func (s *CreateSSHConnectionConflict) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CreateSSHConnectionConflict to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CreateSSHConnectionConflict(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CreateSSHConnectionConflict) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CreateSSHConnectionConflict) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CreateSSHConnectionServiceUnavailable as json.
+func (s *CreateSSHConnectionServiceUnavailable) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CreateSSHConnectionServiceUnavailable from json.
+func (s *CreateSSHConnectionServiceUnavailable) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CreateSSHConnectionServiceUnavailable to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CreateSSHConnectionServiceUnavailable(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CreateSSHConnectionServiceUnavailable) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CreateSSHConnectionServiceUnavailable) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes CreateSSHConnectionUnprocessableEntity as json.
+func (s *CreateSSHConnectionUnprocessableEntity) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes CreateSSHConnectionUnprocessableEntity from json.
+func (s *CreateSSHConnectionUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode CreateSSHConnectionUnprocessableEntity to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = CreateSSHConnectionUnprocessableEntity(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *CreateSSHConnectionUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *CreateSSHConnectionUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -5756,6 +6098,120 @@ func (s *DeleteIntegrationUnprocessableEntity) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *DeleteIntegrationUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes DeleteSSHConnectionConflict as json.
+func (s *DeleteSSHConnectionConflict) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes DeleteSSHConnectionConflict from json.
+func (s *DeleteSSHConnectionConflict) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode DeleteSSHConnectionConflict to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = DeleteSSHConnectionConflict(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *DeleteSSHConnectionConflict) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *DeleteSSHConnectionConflict) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes DeleteSSHConnectionServiceUnavailable as json.
+func (s *DeleteSSHConnectionServiceUnavailable) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes DeleteSSHConnectionServiceUnavailable from json.
+func (s *DeleteSSHConnectionServiceUnavailable) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode DeleteSSHConnectionServiceUnavailable to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = DeleteSSHConnectionServiceUnavailable(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *DeleteSSHConnectionServiceUnavailable) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *DeleteSSHConnectionServiceUnavailable) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes DeleteSSHConnectionUnprocessableEntity as json.
+func (s *DeleteSSHConnectionUnprocessableEntity) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes DeleteSSHConnectionUnprocessableEntity from json.
+func (s *DeleteSSHConnectionUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode DeleteSSHConnectionUnprocessableEntity to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = DeleteSSHConnectionUnprocessableEntity(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *DeleteSSHConnectionUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *DeleteSSHConnectionUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -19152,6 +19608,12 @@ func (s *ProviderForm) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProviderForm) encodeFields(e *jx.Encoder) {
 	{
+		if s.SSHConnectionID.Set {
+			e.FieldStart("ssh_connection_id")
+			s.SSHConnectionID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("id")
 		e.Str(s.ID)
 	}
@@ -19267,27 +19729,28 @@ func (s *ProviderForm) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderForm = [20]string{
-	0:  "id",
-	1:  "type",
-	2:  "expected_version",
-	3:  "model",
-	4:  "reasoning_effort",
-	5:  "mode",
-	6:  "timeout",
-	7:  "bridge_version",
-	8:  "registry_id",
-	9:  "model_config_id",
-	10: "reasoning_effort_config_id",
-	11: "extra_args",
-	12: "inherit_env",
-	13: "pool_members",
-	14: "mcp_servers",
-	15: "system_instructions",
-	16: "api_key_action",
-	17: "api_key",
-	18: "environment_action",
-	19: "environment",
+var jsonFieldsNameOfProviderForm = [21]string{
+	0:  "ssh_connection_id",
+	1:  "id",
+	2:  "type",
+	3:  "expected_version",
+	4:  "model",
+	5:  "reasoning_effort",
+	6:  "mode",
+	7:  "timeout",
+	8:  "bridge_version",
+	9:  "registry_id",
+	10: "model_config_id",
+	11: "reasoning_effort_config_id",
+	12: "extra_args",
+	13: "inherit_env",
+	14: "pool_members",
+	15: "mcp_servers",
+	16: "system_instructions",
+	17: "api_key_action",
+	18: "api_key",
+	19: "environment_action",
+	20: "environment",
 }
 
 // Decode decodes ProviderForm from json.
@@ -19299,8 +19762,18 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "ssh_connection_id":
+			if err := func() error {
+				s.SSHConnectionID.Reset()
+				if err := s.SSHConnectionID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
+			}
 		case "id":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -19312,7 +19785,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "type":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -19324,7 +19797,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "expected_version":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				if err := s.ExpectedVersion.Decode(d); err != nil {
 					return err
@@ -19504,7 +19977,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"environment\"")
 			}
 		default:
-			return d.Skip()
+			return errors.Errorf("unexpected field %q", k)
 		}
 		return nil
 	}); err != nil {
@@ -19513,7 +19986,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [3]uint8{
-		0b00000111,
+		0b00001110,
 		0b00000000,
 		0b00000000,
 	} {
@@ -19820,6 +20293,12 @@ func (s *ProviderRow) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProviderRow) encodeFields(e *jx.Encoder) {
 	{
+		if s.SSHConnectionID.Set {
+			e.FieldStart("ssh_connection_id")
+			s.SSHConnectionID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("id")
 		e.Str(s.ID)
 	}
@@ -19869,19 +20348,20 @@ func (s *ProviderRow) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderRow = [12]string{
-	0:  "id",
-	1:  "source",
-	2:  "type",
-	3:  "model_or_mode",
-	4:  "members",
-	5:  "state",
-	6:  "revision",
-	7:  "reproducible",
-	8:  "read_only",
-	9:  "deleted",
-	10: "enabled",
-	11: "version",
+var jsonFieldsNameOfProviderRow = [13]string{
+	0:  "ssh_connection_id",
+	1:  "id",
+	2:  "source",
+	3:  "type",
+	4:  "model_or_mode",
+	5:  "members",
+	6:  "state",
+	7:  "revision",
+	8:  "reproducible",
+	9:  "read_only",
+	10: "deleted",
+	11: "enabled",
+	12: "version",
 }
 
 // Decode decodes ProviderRow from json.
@@ -19893,8 +20373,18 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "ssh_connection_id":
+			if err := func() error {
+				s.SSHConnectionID.Reset()
+				if err := s.SSHConnectionID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
+			}
 		case "id":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -19906,7 +20396,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "source":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Source = string(v)
@@ -19918,7 +20408,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"source\"")
 			}
 		case "type":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -19930,7 +20420,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "model_or_mode":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ModelOrMode = string(v)
@@ -19942,7 +20432,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"model_or_mode\"")
 			}
 		case "members":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.Members = string(v)
@@ -19954,7 +20444,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"members\"")
 			}
 		case "state":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.State = string(v)
@@ -19966,7 +20456,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"state\"")
 			}
 		case "revision":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.Revision = string(v)
@@ -19978,7 +20468,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"revision\"")
 			}
 		case "reproducible":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.Reproducible = bool(v)
@@ -19990,7 +20480,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"reproducible\"")
 			}
 		case "read_only":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.ReadOnly = bool(v)
@@ -20002,7 +20492,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"read_only\"")
 			}
 		case "deleted":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.Deleted = bool(v)
@@ -20014,7 +20504,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"deleted\"")
 			}
 		case "enabled":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.Enabled = bool(v)
@@ -20026,7 +20516,7 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"enabled\"")
 			}
 		case "version":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				if err := s.Version.Decode(d); err != nil {
 					return err
@@ -20045,8 +20535,8 @@ func (s *ProviderRow) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11111111,
-		0b00001111,
+		0b11111110,
+		0b00011111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -20230,6 +20720,12 @@ func (s *ProviderSettings) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProviderSettings) encodeFields(e *jx.Encoder) {
 	{
+		if s.SSHConnectionID.Set {
+			e.FieldStart("ssh_connection_id")
+			s.SSHConnectionID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("model")
 		e.Str(s.Model)
 	}
@@ -20283,20 +20779,21 @@ func (s *ProviderSettings) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderSettings = [13]string{
-	0:  "model",
-	1:  "reasoning_effort",
-	2:  "mode",
-	3:  "timeout",
-	4:  "bridge_version",
-	5:  "registry_id",
-	6:  "model_config_id",
-	7:  "reasoning_effort_config_id",
-	8:  "extra_args",
-	9:  "inherit_env",
-	10: "pool_members",
-	11: "mcp_servers",
-	12: "system_instructions",
+var jsonFieldsNameOfProviderSettings = [14]string{
+	0:  "ssh_connection_id",
+	1:  "model",
+	2:  "reasoning_effort",
+	3:  "mode",
+	4:  "timeout",
+	5:  "bridge_version",
+	6:  "registry_id",
+	7:  "model_config_id",
+	8:  "reasoning_effort_config_id",
+	9:  "extra_args",
+	10: "inherit_env",
+	11: "pool_members",
+	12: "mcp_servers",
+	13: "system_instructions",
 }
 
 // Decode decodes ProviderSettings from json.
@@ -20308,8 +20805,18 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "ssh_connection_id":
+			if err := func() error {
+				s.SSHConnectionID.Reset()
+				if err := s.SSHConnectionID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
+			}
 		case "model":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.Model = string(v)
@@ -20321,7 +20828,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"model\"")
 			}
 		case "reasoning_effort":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.ReasoningEffort = string(v)
@@ -20333,7 +20840,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"reasoning_effort\"")
 			}
 		case "mode":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Mode = string(v)
@@ -20345,7 +20852,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"mode\"")
 			}
 		case "timeout":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.Timeout = string(v)
@@ -20357,7 +20864,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"timeout\"")
 			}
 		case "bridge_version":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.BridgeVersion = string(v)
@@ -20369,7 +20876,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"bridge_version\"")
 			}
 		case "registry_id":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.RegistryID = string(v)
@@ -20381,7 +20888,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"registry_id\"")
 			}
 		case "model_config_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.ModelConfigID = string(v)
@@ -20393,7 +20900,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"model_config_id\"")
 			}
 		case "reasoning_effort_config_id":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.ReasoningEffortConfigID = string(v)
@@ -20405,7 +20912,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"reasoning_effort_config_id\"")
 			}
 		case "extra_args":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ExtraArgs = string(v)
@@ -20417,7 +20924,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"extra_args\"")
 			}
 		case "inherit_env":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.InheritEnv = string(v)
@@ -20429,7 +20936,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"inherit_env\"")
 			}
 		case "pool_members":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.PoolMembers = string(v)
@@ -20441,7 +20948,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"pool_members\"")
 			}
 		case "mcp_servers":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.McpServers = string(v)
@@ -20453,7 +20960,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"mcp_servers\"")
 			}
 		case "system_instructions":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.SystemInstructions = string(v)
@@ -20474,8 +20981,8 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11111111,
-		0b00011111,
+		0b11111110,
+		0b00111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -20531,6 +21038,10 @@ func (s *ProviderType) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProviderType) encodeFields(e *jx.Encoder) {
 	{
+		e.FieldStart("supports_ssh")
+		e.Bool(s.SupportsSSH)
+	}
+	{
 		e.FieldStart("type")
 		e.Str(s.Type)
 	}
@@ -20568,16 +21079,17 @@ func (s *ProviderType) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderType = [9]string{
-	0: "type",
-	1: "driver_class",
-	2: "show_api_key",
-	3: "require_api_key",
-	4: "show_environment",
-	5: "show_reasoning",
-	6: "show_timeout",
-	7: "show_bridge_version",
-	8: "show_registry_id",
+var jsonFieldsNameOfProviderType = [10]string{
+	0: "supports_ssh",
+	1: "type",
+	2: "driver_class",
+	3: "show_api_key",
+	4: "require_api_key",
+	5: "show_environment",
+	6: "show_reasoning",
+	7: "show_timeout",
+	8: "show_bridge_version",
+	9: "show_registry_id",
 }
 
 // Decode decodes ProviderType from json.
@@ -20589,8 +21101,20 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
-		case "type":
+		case "supports_ssh":
 			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Bool()
+				s.SupportsSSH = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"supports_ssh\"")
+			}
+		case "type":
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -20602,7 +21126,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "driver_class":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.DriverClass = string(v)
@@ -20614,7 +21138,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"driver_class\"")
 			}
 		case "show_api_key":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowAPIKey = bool(v)
@@ -20626,7 +21150,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_api_key\"")
 			}
 		case "require_api_key":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Bool()
 				s.RequireAPIKey = bool(v)
@@ -20638,7 +21162,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"require_api_key\"")
 			}
 		case "show_environment":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowEnvironment = bool(v)
@@ -20650,7 +21174,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_environment\"")
 			}
 		case "show_reasoning":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowReasoning = bool(v)
@@ -20662,7 +21186,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_reasoning\"")
 			}
 		case "show_timeout":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowTimeout = bool(v)
@@ -20674,7 +21198,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_timeout\"")
 			}
 		case "show_bridge_version":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowBridgeVersion = bool(v)
@@ -20686,7 +21210,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_bridge_version\"")
 			}
 		case "show_registry_id":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowRegistryID = bool(v)
@@ -20708,7 +21232,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b11111111,
-		0b00000001,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -21425,6 +21949,1217 @@ func (s *RevokeAccountSessionRequest) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *RevokeAccountSessionRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnection) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnection) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("id")
+		e.Str(s.ID)
+	}
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		e.FieldStart("host")
+		e.Str(s.Host)
+	}
+	{
+		e.FieldStart("port")
+		e.Int(s.Port)
+	}
+	{
+		e.FieldStart("user")
+		e.Str(s.User)
+	}
+	{
+		e.FieldStart("fingerprint")
+		e.Str(s.Fingerprint)
+	}
+	{
+		e.FieldStart("version")
+		e.Str(s.Version)
+	}
+	{
+		e.FieldStart("has_private_key")
+		e.Bool(s.HasPrivateKey)
+	}
+	{
+		e.FieldStart("in_use")
+		e.Bool(s.InUse)
+	}
+	{
+		e.FieldStart("provider_ids")
+		e.ArrStart()
+		for _, elem := range s.ProviderIds {
+			e.Str(elem)
+		}
+		e.ArrEnd()
+	}
+}
+
+var jsonFieldsNameOfSSHConnection = [10]string{
+	0: "id",
+	1: "name",
+	2: "host",
+	3: "port",
+	4: "user",
+	5: "fingerprint",
+	6: "version",
+	7: "has_private_key",
+	8: "in_use",
+	9: "provider_ids",
+}
+
+// Decode decodes SSHConnection from json.
+func (s *SSHConnection) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnection to nil")
+	}
+	var requiredBitSet [2]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ID = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"id\"")
+			}
+		case "name":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "host":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.Host = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"host\"")
+			}
+		case "port":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Int()
+				s.Port = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"port\"")
+			}
+		case "user":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.User = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user\"")
+			}
+		case "fingerprint":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.Fingerprint = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"fingerprint\"")
+			}
+		case "version":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				v, err := d.Str()
+				s.Version = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"version\"")
+			}
+		case "has_private_key":
+			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				v, err := d.Bool()
+				s.HasPrivateKey = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"has_private_key\"")
+			}
+		case "in_use":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := d.Bool()
+				s.InUse = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"in_use\"")
+			}
+		case "provider_ids":
+			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				s.ProviderIds = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.ProviderIds = append(s.ProviderIds, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_ids\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnection")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b11111111,
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnection) {
+					name = jsonFieldsNameOfSSHConnection[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnection) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnection) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionCheck) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionCheck) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("expected_version")
+		e.Str(s.ExpectedVersion)
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionCheck = [1]string{
+	0: "expected_version",
+}
+
+// Decode decodes SSHConnectionCheck from json.
+func (s *SSHConnectionCheck) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionCheck to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "expected_version":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ExpectedVersion = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"expected_version\"")
+			}
+		default:
+			return errors.Errorf("unexpected field %q", k)
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionCheck")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionCheck) {
+					name = jsonFieldsNameOfSSHConnectionCheck[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionCheck) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionCheck) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionCreate) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionCreate) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		e.FieldStart("host")
+		e.Str(s.Host)
+	}
+	{
+		e.FieldStart("port")
+		e.Int(s.Port)
+	}
+	{
+		e.FieldStart("user")
+		e.Str(s.User)
+	}
+	{
+		e.FieldStart("fingerprint")
+		e.Str(s.Fingerprint)
+	}
+	{
+		e.FieldStart("private_key")
+		e.Str(s.PrivateKey)
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionCreate = [6]string{
+	0: "name",
+	1: "host",
+	2: "port",
+	3: "user",
+	4: "fingerprint",
+	5: "private_key",
+}
+
+// Decode decodes SSHConnectionCreate from json.
+func (s *SSHConnectionCreate) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionCreate to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "host":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Host = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"host\"")
+			}
+		case "port":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Int()
+				s.Port = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"port\"")
+			}
+		case "user":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.User = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"user\"")
+			}
+		case "fingerprint":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.Fingerprint = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"fingerprint\"")
+			}
+		case "private_key":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.PrivateKey = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"private_key\"")
+			}
+		default:
+			return errors.Errorf("unexpected field %q", k)
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionCreate")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00111111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionCreate) {
+					name = jsonFieldsNameOfSSHConnectionCreate[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionCreate) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionCreate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionDelete) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionDelete) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("expected_version")
+		e.Str(s.ExpectedVersion)
+	}
+	{
+		e.FieldStart("confirm")
+		e.Bool(s.Confirm)
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionDelete = [2]string{
+	0: "expected_version",
+	1: "confirm",
+}
+
+// Decode decodes SSHConnectionDelete from json.
+func (s *SSHConnectionDelete) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionDelete to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "expected_version":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ExpectedVersion = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"expected_version\"")
+			}
+		case "confirm":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Bool()
+				s.Confirm = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"confirm\"")
+			}
+		default:
+			return errors.Errorf("unexpected field %q", k)
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionDelete")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionDelete) {
+					name = jsonFieldsNameOfSSHConnectionDelete[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionDelete) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionDelete) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionPage) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionPage) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("items")
+		e.ArrStart()
+		for _, elem := range s.Items {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+	{
+		e.FieldStart("total")
+		e.Int(s.Total)
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionPage = [2]string{
+	0: "items",
+	1: "total",
+}
+
+// Decode decodes SSHConnectionPage from json.
+func (s *SSHConnectionPage) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionPage to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "items":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.Items = make([]SSHConnection, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem SSHConnection
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Items = append(s.Items, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"items\"")
+			}
+		case "total":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Int()
+				s.Total = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"total\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionPage")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionPage) {
+					name = jsonFieldsNameOfSSHConnectionPage[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionPage) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionPage) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionProblem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionProblem) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("code")
+		s.Code.Encode(e)
+	}
+	{
+		if s.Field.Set {
+			e.FieldStart("field")
+			s.Field.Encode(e)
+		}
+	}
+	{
+		if s.ProviderIds != nil {
+			e.FieldStart("provider_ids")
+			e.ArrStart()
+			for _, elem := range s.ProviderIds {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionProblem = [3]string{
+	0: "code",
+	1: "field",
+	2: "provider_ids",
+}
+
+// Decode decodes SSHConnectionProblem from json.
+func (s *SSHConnectionProblem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionProblem to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "code":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Code.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code\"")
+			}
+		case "field":
+			if err := func() error {
+				s.Field.Reset()
+				if err := s.Field.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"field\"")
+			}
+		case "provider_ids":
+			if err := func() error {
+				s.ProviderIds = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.ProviderIds = append(s.ProviderIds, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_ids\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionProblem")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionProblem) {
+					name = jsonFieldsNameOfSSHConnectionProblem[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionProblem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionProblem) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes SSHConnectionProblemCode as json.
+func (s SSHConnectionProblemCode) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes SSHConnectionProblemCode from json.
+func (s *SSHConnectionProblemCode) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionProblemCode to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch SSHConnectionProblemCode(v) {
+	case SSHConnectionProblemCodeInvalid:
+		*s = SSHConnectionProblemCodeInvalid
+	case SSHConnectionProblemCodeVersionConflict:
+		*s = SSHConnectionProblemCodeVersionConflict
+	case SSHConnectionProblemCodeInUse:
+		*s = SSHConnectionProblemCodeInUse
+	case SSHConnectionProblemCodeRateLimited:
+		*s = SSHConnectionProblemCodeRateLimited
+	case SSHConnectionProblemCodeHostKeyMismatch:
+		*s = SSHConnectionProblemCodeHostKeyMismatch
+	case SSHConnectionProblemCodeAuthFailed:
+		*s = SSHConnectionProblemCodeAuthFailed
+	case SSHConnectionProblemCodeUnavailable:
+		*s = SSHConnectionProblemCodeUnavailable
+	case SSHConnectionProblemCodeTimeout:
+		*s = SSHConnectionProblemCodeTimeout
+	default:
+		*s = SSHConnectionProblemCode(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s SSHConnectionProblemCode) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionProblemCode) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionUpdate) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionUpdate) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		e.FieldStart("expected_version")
+		e.Str(s.ExpectedVersion)
+	}
+	{
+		if s.PrivateKey.Set {
+			e.FieldStart("private_key")
+			s.PrivateKey.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionUpdate = [3]string{
+	0: "name",
+	1: "expected_version",
+	2: "private_key",
+}
+
+// Decode decodes SSHConnectionUpdate from json.
+func (s *SSHConnectionUpdate) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionUpdate to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "name":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "expected_version":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.ExpectedVersion = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"expected_version\"")
+			}
+		case "private_key":
+			if err := func() error {
+				s.PrivateKey.Reset()
+				if err := s.PrivateKey.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"private_key\"")
+			}
+		default:
+			return errors.Errorf("unexpected field %q", k)
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionUpdate")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionUpdate) {
+					name = jsonFieldsNameOfSSHConnectionUpdate[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionUpdate) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionUpdate) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *SSHConnectionWriteResult) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *SSHConnectionWriteResult) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("id")
+		e.Str(s.ID)
+	}
+	{
+		e.FieldStart("version")
+		e.Str(s.Version)
+	}
+}
+
+var jsonFieldsNameOfSSHConnectionWriteResult = [2]string{
+	0: "id",
+	1: "version",
+}
+
+// Decode decodes SSHConnectionWriteResult from json.
+func (s *SSHConnectionWriteResult) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode SSHConnectionWriteResult to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ID = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"id\"")
+			}
+		case "version":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Version = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"version\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode SSHConnectionWriteResult")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfSSHConnectionWriteResult) {
+					name = jsonFieldsNameOfSSHConnectionWriteResult[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *SSHConnectionWriteResult) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *SSHConnectionWriteResult) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -24915,6 +26650,120 @@ func (s *UpdateIntegrationUnprocessableEntity) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *UpdateIntegrationUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateSSHConnectionConflict as json.
+func (s *UpdateSSHConnectionConflict) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UpdateSSHConnectionConflict from json.
+func (s *UpdateSSHConnectionConflict) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateSSHConnectionConflict to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateSSHConnectionConflict(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UpdateSSHConnectionConflict) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateSSHConnectionConflict) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateSSHConnectionServiceUnavailable as json.
+func (s *UpdateSSHConnectionServiceUnavailable) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UpdateSSHConnectionServiceUnavailable from json.
+func (s *UpdateSSHConnectionServiceUnavailable) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateSSHConnectionServiceUnavailable to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateSSHConnectionServiceUnavailable(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UpdateSSHConnectionServiceUnavailable) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateSSHConnectionServiceUnavailable) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes UpdateSSHConnectionUnprocessableEntity as json.
+func (s *UpdateSSHConnectionUnprocessableEntity) Encode(e *jx.Encoder) {
+	unwrapped := (*SSHConnectionProblem)(s)
+
+	unwrapped.Encode(e)
+}
+
+// Decode decodes UpdateSSHConnectionUnprocessableEntity from json.
+func (s *UpdateSSHConnectionUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode UpdateSSHConnectionUnprocessableEntity to nil")
+	}
+	var unwrapped SSHConnectionProblem
+	if err := func() error {
+		if err := unwrapped.Decode(d); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = UpdateSSHConnectionUnprocessableEntity(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *UpdateSSHConnectionUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *UpdateSSHConnectionUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

@@ -62,6 +62,15 @@ func (UnimplementedHandler) CheckIntegration(ctx context.Context, req *Integrati
 	return r, ht.ErrNotImplemented
 }
 
+// CheckSSHConnection implements checkSSHConnection operation.
+//
+// Verify the saved SSH login without starting an agent.
+//
+// POST /ssh-connections/{id}/check
+func (UnimplementedHandler) CheckSSHConnection(ctx context.Context, req *SSHConnectionCheck, params CheckSSHConnectionParams) (r CheckSSHConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateAccessUser implements createAccessUser operation.
 //
 // POST /access/users
@@ -118,6 +127,13 @@ func (UnimplementedHandler) CreateProvider(ctx context.Context, req *ProviderFor
 	return r, ht.ErrNotImplemented
 }
 
+// CreateSSHConnection implements createSSHConnection operation.
+//
+// POST /ssh-connections
+func (UnimplementedHandler) CreateSSHConnection(ctx context.Context, req *SSHConnectionCreate) (r CreateSSHConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateSchedule implements createSchedule operation.
 //
 // POST /schedules
@@ -171,6 +187,13 @@ func (UnimplementedHandler) DeleteMemoryFact(ctx context.Context, req *MemoryFac
 //
 // DELETE /providers/{id}
 func (UnimplementedHandler) DeleteProvider(ctx context.Context, req *ProviderDeleteRequest, params DeleteProviderParams) (r DeleteProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DeleteSSHConnection implements deleteSSHConnection operation.
+//
+// DELETE /ssh-connections/{id}
+func (UnimplementedHandler) DeleteSSHConnection(ctx context.Context, req *SSHConnectionDelete, params DeleteSSHConnectionParams) (r DeleteSSHConnectionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -337,6 +360,13 @@ func (UnimplementedHandler) GetProvider(ctx context.Context, params GetProviderP
 	return r, ht.ErrNotImplemented
 }
 
+// GetSSHConnection implements getSSHConnection operation.
+//
+// GET /ssh-connections/{id}
+func (UnimplementedHandler) GetSSHConnection(ctx context.Context, params GetSSHConnectionParams) (r GetSSHConnectionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSchedule implements getSchedule operation.
 //
 // GET /schedules/{id}
@@ -469,6 +499,13 @@ func (UnimplementedHandler) ListPluginMarketplaces(ctx context.Context, params L
 //
 // GET /providers
 func (UnimplementedHandler) ListProviders(ctx context.Context, params ListProvidersParams) (r ListProvidersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListSSHConnections implements listSSHConnections operation.
+//
+// GET /ssh-connections
+func (UnimplementedHandler) ListSSHConnections(ctx context.Context, params ListSSHConnectionsParams) (r ListSSHConnectionsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -743,6 +780,13 @@ func (UnimplementedHandler) UpdateMCPConnection(ctx context.Context, req *MCPCon
 //
 // PUT /providers/{id}
 func (UnimplementedHandler) UpdateProvider(ctx context.Context, req *ProviderForm, params UpdateProviderParams) (r UpdateProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateSSHConnection implements updateSSHConnection operation.
+//
+// PUT /ssh-connections/{id}
+func (UnimplementedHandler) UpdateSSHConnection(ctx context.Context, req *SSHConnectionUpdate, params UpdateSSHConnectionParams) (r UpdateSSHConnectionRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
