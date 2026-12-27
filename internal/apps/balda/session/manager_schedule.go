@@ -32,22 +32,17 @@ func (m *Manager) CloseRunSession(ctx context.Context, sessionID, userID string)
 		runtimeDeleted = removed
 	}
 	if !runtimeDeleted {
-		if m.runtimeManager == nil {
-			return fmt.Errorf("balda runtime manager is required")
+		// After restart, deleting persisted run state must work even when
+		// the default provider cannot start.
+		var service adksession.Service
+		if local, ok := m.agentBuilder.(runtimeSessionServiceProvider); ok {
+			service = local.RuntimeSessionService()
 		}
-		runtime, err := m.runtimeManager.Runtime(ctx)
-		if err != nil {
-			return err
-		}
-		if runtime == nil || runtime.SessionSvc == nil {
+		if service == nil {
 			return fmt.Errorf("session service is required")
 		}
-		appName := strings.TrimSpace(runtime.AppName)
-		if appName == "" {
-			appName = baldaRuntimeAppName
-		}
-		if err := runtime.SessionSvc.Delete(ctx, &adksession.DeleteRequest{
-			AppName: appName, UserID: userID, SessionID: sessionID,
+		if err := service.Delete(ctx, &adksession.DeleteRequest{
+			AppName: baldaRuntimeAppName, UserID: userID, SessionID: sessionID,
 		}); err != nil {
 			return err
 		}
