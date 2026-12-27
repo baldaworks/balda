@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package main
 
 import (
@@ -15,13 +17,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-type baldaTestConfigDocument struct {
-	Runtime appconfig.RuntimeConfig `mapstructure:"runtime"`
-	Balda   baldaapp.BaldaConfig    `mapstructure:"balda"`
-}
-
 const testBaldaDefaultProfile = "default"
-const testBaldaProvider = "balda_agent"
 
 func TestLoadConfigDocument_AppliesProfileBaldaOverrides(t *testing.T) {
 	workingDir := t.TempDir()
@@ -630,70 +626,6 @@ func TestNormalizeExecuteError(t *testing.T) {
 	})
 }
 
-func writeFile(path, content string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(path, []byte(content), 0o600)
-}
-
-func TestValidateCommandRunsValidationWithMattermostTransport(t *testing.T) {
-	workingDir := t.TempDir()
-	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
-  providers:
-    balda_agent:
-      type: opencode_acp
-      opencode_acp:
-        model: opencode/big-pickle
-balda:
-  provider: balda_agent
-  mattermost:
-    enabled: true
-    server_url: "https://mm.example.com"
-    token: "mattermost-bot-token"
-    bot_user_id: "bot-user-id"
-    bot_username: "balda-bot"
-`); err != nil {
-		t.Fatalf("write balda config: %v", err)
-	}
-	originalWD, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("Getwd: %v", err)
-	}
-	if err := os.Chdir(workingDir); err != nil {
-		t.Fatalf("Chdir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(originalWD) })
-
-	prepared, err := loadBaldaCommandConfig()
-	if err != nil {
-		t.Fatalf("loadBaldaCommandConfig: %v", err)
-	}
-	if mm := prepared.baldaCfg.Balda.Mattermost; mm.Enabled || mm.Token != "" {
-		t.Fatal("previous transport reached runtime config")
-	}
-	var legacy baldaConfigDocument
-	if err := prepared.previous.decode(&legacy); err != nil {
-		t.Fatal(err)
-	}
-	mm := legacy.Balda.Mattermost
-	if !mm.Enabled {
-		t.Fatal("mattermost transport not enabled in loaded config")
-	}
-	if mm.ServerURL != "https://mm.example.com" {
-		t.Fatalf("mattermost.server_url = %q, want https://mm.example.com", mm.ServerURL)
-	}
-	if mm.Token != "mattermost-bot-token" {
-		t.Fatalf("mattermost.token = %q, want mattermost-bot-token", mm.Token)
-	}
-	if mm.BotUserID != "bot-user-id" {
-		t.Fatalf("mattermost.bot_user_id = %q, want bot-user-id", mm.BotUserID)
-	}
-	if err := validateBaldaApplication(prepared); err != nil {
-		t.Fatalf("validateBaldaApplication with Mattermost transport: %v", err)
-	}
-}
-
 func TestValidateCommandRunsValidation(t *testing.T) {
 	workingDir := t.TempDir()
 	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
@@ -759,137 +691,6 @@ balda:
 	}
 }
 
-func TestPreflightCommandRunsRuntimeCheck(t *testing.T) {
-	workingDir := t.TempDir()
-	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
-  providers:
-    balda_agent:
-      type: opencode_acp
-      opencode_acp:
-        model: opencode/big-pickle
-balda:
-  provider: balda_agent
-  telegram:
-    token: test-token
-`); err != nil {
-		t.Fatalf("write balda config: %v", err)
-	}
-	originalWD, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("Getwd: %v", err)
-	}
-	if err := os.Chdir(workingDir); err != nil {
-		t.Fatalf("Chdir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(originalWD) })
-
-	originalValidate := validateBaldaApplicationFn
-	originalPreflight := preflightBaldaRuntimeFn
-	t.Cleanup(func() {
-		validateBaldaApplicationFn = originalValidate
-		preflightBaldaRuntimeFn = originalPreflight
-	})
-
-	validated := false
-	preflighted := false
-	validateBaldaApplicationFn = func(prepared preparedBaldaCommand) error {
-		validated = prepared.baldaCfg.Balda.Provider == testBaldaProvider
-		return nil
-	}
-	preflightBaldaRuntimeFn = func(_ context.Context, prepared preparedBaldaCommand) error {
-		preflighted = prepared.baldaCfg.Balda.Provider == testBaldaProvider
-		return nil
-	}
-
-	cmd, err := newRootCommand()
-	if err != nil {
-		t.Fatalf("newRootCommand: %v", err)
-	}
-	var out bytes.Buffer
-	cmd.SetOut(&out)
-	cmd.SetErr(&out)
-	cmd.SetArgs([]string{"preflight"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("Execute(preflight): %v", err)
-	}
-	if !validated {
-		t.Fatal("preflight command did not validate the app first")
-	}
-	if !preflighted {
-		t.Fatal("preflight command did not invoke runtime preflight hook")
-	}
-	if got := out.String(); !strings.Contains(got, "balda preflight: ok") {
-		t.Fatalf("preflight output = %q, want success message", got)
-	}
-}
-
-func TestDoctorCommandRunsValidationAndRuntimeCheck(t *testing.T) {
-	workingDir := t.TempDir()
-	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
-  providers:
-    balda_agent:
-      type: opencode_acp
-      opencode_acp:
-        model: opencode/big-pickle
-balda:
-  provider: balda_agent
-  telegram:
-    token: test-token
-`); err != nil {
-		t.Fatalf("write balda config: %v", err)
-	}
-	originalWD, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("Getwd: %v", err)
-	}
-	if err := os.Chdir(workingDir); err != nil {
-		t.Fatalf("Chdir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(originalWD) })
-
-	originalValidate := validateBaldaApplicationFn
-	originalPreflight := preflightBaldaRuntimeFn
-	t.Cleanup(func() {
-		validateBaldaApplicationFn = originalValidate
-		preflightBaldaRuntimeFn = originalPreflight
-	})
-
-	validated := false
-	preflighted := false
-	validateBaldaApplicationFn = func(prepared preparedBaldaCommand) error {
-		validated = prepared.baldaCfg.Balda.Provider == testBaldaProvider
-		return nil
-	}
-	preflightBaldaRuntimeFn = func(_ context.Context, prepared preparedBaldaCommand) error {
-		preflighted = prepared.baldaCfg.Balda.Provider == testBaldaProvider
-		return nil
-	}
-
-	cmd, err := newRootCommand()
-	if err != nil {
-		t.Fatalf("newRootCommand: %v", err)
-	}
-	var out bytes.Buffer
-	cmd.SetOut(&out)
-	cmd.SetErr(&out)
-	cmd.SetArgs([]string{"doctor"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("Execute(doctor): %v", err)
-	}
-	if !validated {
-		t.Fatal("doctor command did not invoke validation hook")
-	}
-	if !preflighted {
-		t.Fatal("doctor command did not invoke runtime preflight hook")
-	}
-	got := out.String()
-	for _, want := range []string{"doctor: validate ok", "doctor: preflight ok", "balda doctor: ok"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("doctor output = %q, want marker %q", got, want)
-		}
-	}
-}
-
 // Decode legacy fixtures to check pre-upgrade profile and environment precedence.
 func loadBaldaDocument(runtime appconfig.RuntimeLoadOptions, opts appconfig.AppLoadOptions, doc *baldaConfigDocument) (string, error) {
 	profile, previous, err := loadBaldaInfrastructure(runtime, opts, doc)
@@ -900,4 +701,61 @@ func loadBaldaDocument(runtime appconfig.RuntimeLoadOptions, opts appconfig.AppL
 		return "", err
 	}
 	return profile, nil
+}
+
+func TestValidateCommandRunsValidationWithMattermostTransport(t *testing.T) {
+	workingDir := t.TempDir()
+	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
+  providers:
+    balda_agent:
+      type: opencode_acp
+      opencode_acp:
+        model: opencode/big-pickle
+balda:
+  provider: balda_agent
+  mattermost:
+    enabled: true
+    server_url: "https://mm.example.com"
+    token: "mattermost-bot-token"
+    bot_user_id: "bot-user-id"
+    bot_username: "balda-bot"
+`); err != nil {
+		t.Fatalf("write balda config: %v", err)
+	}
+	originalWD, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd: %v", err)
+	}
+	if err := os.Chdir(workingDir); err != nil {
+		t.Fatalf("Chdir: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(originalWD) })
+
+	prepared, err := loadBaldaCommandConfig()
+	if err != nil {
+		t.Fatalf("loadBaldaCommandConfig: %v", err)
+	}
+	if mm := prepared.baldaCfg.Balda.Mattermost; mm.Enabled || mm.Token != "" {
+		t.Fatal("previous transport reached runtime config")
+	}
+	var legacy baldaConfigDocument
+	if err := prepared.previous.decode(&legacy); err != nil {
+		t.Fatal(err)
+	}
+	mm := legacy.Balda.Mattermost
+	if !mm.Enabled {
+		t.Fatal("mattermost transport not enabled in loaded config")
+	}
+	if mm.ServerURL != "https://mm.example.com" {
+		t.Fatalf("mattermost.server_url = %q, want https://mm.example.com", mm.ServerURL)
+	}
+	if mm.Token != "mattermost-bot-token" {
+		t.Fatalf("mattermost.token = %q, want mattermost-bot-token", mm.Token)
+	}
+	if mm.BotUserID != "bot-user-id" {
+		t.Fatalf("mattermost.bot_user_id = %q, want bot-user-id", mm.BotUserID)
+	}
+	if err := validateBaldaApplication(prepared); err != nil {
+		t.Fatalf("validateBaldaApplication with Mattermost transport: %v", err)
+	}
 }

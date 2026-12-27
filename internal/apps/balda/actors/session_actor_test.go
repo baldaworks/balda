@@ -1,10 +1,10 @@
+//go:build unit || (!integration && !e2e)
+
 package actors
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -15,159 +15,9 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
-	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
 )
-
-type actorScheduleModeFixture struct{ oneShot bool }
-
-type immediateTurnQueue struct{}
-
-func (immediateTurnQueue) Enqueue(ctx context.Context, task TurnTask) (<-chan error, int, error) {
-	result := make(chan error, 1)
-	result <- task.Run(ctx)
-	return result, 0, nil
-}
-
-func (immediateTurnQueue) CancelSession(baldasession.SessionLocator, bool) (bool, int, error) {
-	return false, 0, nil
-}
-
-func TestWebhookClaimWriteFailureKeepsUnstartedTurnRetryable(t *testing.T) {
-	ctx := t.Context()
-	provider, bus, dispatcher, tasks, allocator := newTaskActorRuntimeServices(t, ctx)
-	_ = provider
-	_ = bus
-	_ = allocator
-	const jobID = "webhook-route-retry"
-	if created, err := tasks.Create(ctx, baldastate.JobRecord{
-		ID: jobID, SessionID: "wh-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Objective: "input",
-		Status: baldastate.JobStatusRunning, PrivateRunKind: baldastate.PrivateRunKindWebhook,
-	}, "job.actor", nil); err != nil || !created {
-		t.Fatalf("create webhook job = %t, %v", created, err)
-	}
-	payload := SessionTurnPayload{JobID: jobID, Source: turncmd.SourceWebhook,
-		Locator: baldasession.SessionLocator{SessionID: "wh-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			ChannelType: "webhook", AddressKey: "wh-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", AddressJSON: "{}"},
-		Text: "input", DedupeKey: jobID + ":session"}
-	env, err := turncmd.SessionTurnEnvelope(payload)
-	if err != nil {
-		t.Fatal(err)
-	}
-	actor := NewSessionActor(SessionActorConfig{Turns: immediateTurnQueue{}, Tasks: tasks,
-		Dispatcher: dispatcher, Runner: callbackSessionTurnRunner{runFn: func(context.Context, SessionTurnPayload) error {
-			return turncmd.ErrWebhookTurnClaimUnavailable
-		}}})
-	if err := actor.Handle(ctx, env); err == nil || !actorlayer.IsRetryableError(err) {
-		t.Fatalf("unstarted turn error = %v, want retryable", err)
-	}
-	actor.runner = callbackSessionTurnRunner{runFn: func(context.Context, SessionTurnPayload) error {
-		return &turncmd.PreparationError{Cause: errors.New("restore private session failed")}
-	}}
-	if err := actor.Handle(ctx, env); err == nil || !actorlayer.IsRetryableError(err) {
-		t.Fatalf("private session preparation error = %v, want retryable", err)
-	}
-	job, found, err := tasks.Get(ctx, jobID)
-	if err != nil || !found || job.Status != baldastate.JobStatusRunning || job.Result != "" {
-		t.Fatalf("unstarted turn changed job: %+v, found=%t err=%v", job, found, err)
-	}
-}
-
-func TestWebhookInterruptedClaimRecordsIndeterminateFailure(t *testing.T) {
-	ctx := t.Context()
-	provider, bus, dispatcher, tasks, allocator := newTaskActorRuntimeServices(t, ctx)
-	_ = provider
-	_ = bus
-	_ = allocator
-	const jobID = "webhook-route-interrupted"
-	if created, err := tasks.Create(ctx, baldastate.JobRecord{
-		ID: jobID, SessionID: "wh-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", Objective: "input",
-		Status: baldastate.JobStatusRunning, PrivateRunKind: baldastate.PrivateRunKindWebhook,
-	}, "job.actor", nil); err != nil || !created {
-		t.Fatalf("create webhook job = %t, %v", created, err)
-	}
-	payload := SessionTurnPayload{JobID: jobID, Source: turncmd.SourceWebhook,
-		Locator: baldasession.SessionLocator{SessionID: "wh-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-			ChannelType: "webhook", AddressKey: "wh-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", AddressJSON: "{}"},
-		Text: "input", DedupeKey: jobID + ":session"}
-	env, err := turncmd.SessionTurnEnvelope(payload)
-	if err != nil {
-		t.Fatal(err)
-	}
-	env.MaxAttempts = 3
-	actor := NewSessionActor(SessionActorConfig{Turns: immediateTurnQueue{}, Tasks: tasks,
-		Dispatcher: dispatcher, Runner: callbackSessionTurnRunner{runFn: func(context.Context, SessionTurnPayload) error {
-			return turncmd.ErrWebhookTurnAlreadyClaimed
-		}}})
-	if err := actor.Handle(ctx, env); err == nil || !actorlayer.IsRetryableError(err) {
-		t.Fatalf("possibly active turn error = %v, want retryable", err)
-	}
-	job, found, err := tasks.Get(ctx, jobID)
-	if err != nil || !found || job.Status != baldastate.JobStatusRunning || job.Result != "" {
-		t.Fatalf("possibly active turn changed job: %+v, found=%t err=%v", job, found, err)
-	}
-	env.Attempt = 2
-	if err := actor.Handle(ctx, env); err != nil {
-		t.Fatalf("ambiguous turn was not settled: %v", err)
-	}
-	job, found, err = tasks.Get(ctx, jobID)
-	if err != nil || !found || job.Status != baldastate.JobStatusFailed ||
-		job.Result != webhookFailureMessage || !strings.Contains(job.Error, "outcome unknown") {
-		t.Fatalf("ambiguous turn outcome = %+v, found=%t err=%v", job, found, err)
-	}
-}
-
-func (f actorScheduleModeFixture) IsOneShot(context.Context, string) (bool, error) {
-	return f.oneShot, nil
-}
-
-func TestSessionActorRedirectsOldRecurringTurnBeforeChatQueue(t *testing.T) {
-	ctx := t.Context()
-	_, bus, dispatcher, tasks, _ := newTaskActorRuntimeServices(t, ctx)
-	recipient := baldasession.SessionLocator{SessionID: "tg-9001-0", ChannelType: "telegram",
-		AddressKey: "9001:0", AddressJSON: `{"chat_id":9001,"topic_id":0}`}
-	jobID := "scheduled-daily-old"
-	if created, err := tasks.Create(ctx, baldastate.JobRecord{ID: jobID, SessionID: recipient.SessionID,
-		Objective: "review", Status: baldastate.JobStatusRunning, AssignedActor: "session:" + recipient.SessionID},
-		"job.actor", map[string]any{"source": "old-wire"}); err != nil || !created {
-		t.Fatalf("create pre-upgrade job = %t, %v", created, err)
-	}
-	env, err := turncmd.SessionTurnEnvelope(turncmd.SessionTurnPayload{
-		JobID: jobID, ScheduledJobID: "daily", Source: turncmd.SourceSchedule,
-		Locator: recipient, UserID: "tg-101", Text: "review", Deliver: false,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	actor := NewSessionActor(SessionActorConfig{Dispatcher: dispatcher, Tasks: tasks, Modes: actorScheduleModeFixture{}})
-	if err := actor.enqueueTurn(t.Context(), env); err != nil {
-		t.Fatal(err)
-	}
-	if len(bus.commands) != 1 {
-		t.Fatalf("redirected commands = %d", len(bus.commands))
-	}
-	privateID := turncmd.ScheduledExecutionSessionID(jobID)
-	if bus.commands[0].To.Key != privateID {
-		t.Fatalf("redirect destination = %+v", bus.commands[0].To)
-	}
-	var redirected turncmd.SessionTurnPayload
-	if err := actorlayer.UnmarshalPayload(bus.commands[0].Payload, &redirected); err != nil {
-		t.Fatal(err)
-	}
-	if redirected.Locator.SessionID != privateID || redirected.ReportTo != nil || redirected.Deliver ||
-		redirected.ScheduleOneShot == nil || *redirected.ScheduleOneShot {
-		t.Fatalf("redirected turn = %+v", redirected)
-	}
-	job, found, err := tasks.Get(ctx, jobID)
-	if err != nil || !found || job.SessionID != privateID || job.AssignedActor != "session:"+privateID {
-		t.Fatalf("pre-upgrade job still scoped to chat: %+v, %t, %v", job, found, err)
-	}
-	canceled, err := tasks.CancelBySession(ctx, recipient.SessionID, "control.actor", "chat canceled")
-	if err != nil || len(canceled) != 0 {
-		t.Fatalf("chat cancel affected schedule: %v, %v", canceled, err)
-	}
-}
 
 func TestNewSessionActorWiresRuntimeStateUpdater(t *testing.T) {
 	t.Parallel()
@@ -242,95 +92,6 @@ func TestSessionActorRejectsMismatchedEnvelopeAndPayloadJobID(t *testing.T) {
 	}
 	if got, want := actorlayer.ClassifyError(err), actorlayer.ErrorKindPolicy; got != want {
 		t.Fatalf("enqueueTurn() error kind = %q, want %q (err=%v)", got, want, err)
-	}
-}
-
-func TestSessionActorSettleSessionTurnResultMarksTaskFailedWithoutRetry(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	provider, bus, dispatcher, tasks, allocator := newTaskActorRuntimeServices(t, ctx)
-	_ = provider
-	_ = bus
-	_ = dispatcher
-	_ = allocator
-	created, err := tasks.Create(ctx, baldastate.JobRecord{
-		ID:        "task-session-failed",
-		SessionID: "tg-9001-77",
-		Objective: "run session task",
-		Status:    baldastate.JobStatusRunning,
-	}, "test", nil)
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-	if !created {
-		t.Fatal("Create() created = false, want true")
-	}
-
-	exec := &sessionActorExecutor{tasks: tasks}
-	runErr := errors.New("runner failed")
-	env := testSessionTurnEnvelopeWithJobID(t, nil, "task-session-failed", sessionTurnSourceWebhook)
-	env.Namespace = baldaexecution.NamespaceWebhookInbound
-	payload := SessionTurnPayload{JobID: "task-session-failed", Source: sessionTurnSourceWebhook}
-	settlement := newSessionSettlementCoordinator(exec.tasks, exec.scheduler)
-
-	if err := settlement.settle(ctx, env, payload, runErr); err != nil {
-		t.Fatalf("settle() error = %v, want nil after recording task failure", err)
-	}
-
-	task, ok, err := tasks.Get(ctx, baldaexecution.EnvelopeJobID(env))
-	if err != nil {
-		t.Fatalf("Get() error = %v", err)
-	}
-	if !ok {
-		t.Fatalf("Get() found = false for task %q", baldaexecution.EnvelopeJobID(env))
-	}
-	if task.Status != baldastate.JobStatusFailed {
-		t.Fatalf("task status = %q, want %q", task.Status, baldastate.JobStatusFailed)
-	}
-}
-
-func TestSessionActorSettleSessionTurnResultMarksTaskCanceledWithoutRetry(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	provider, bus, dispatcher, tasks, allocator := newTaskActorRuntimeServices(t, ctx)
-	_ = provider
-	_ = bus
-	_ = dispatcher
-	_ = allocator
-	created, err := tasks.Create(ctx, baldastate.JobRecord{
-		ID:        "task-session-canceled",
-		SessionID: "tg-9001-77",
-		Objective: "run session task",
-		Status:    baldastate.JobStatusRunning,
-	}, "test", nil)
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-	if !created {
-		t.Fatal("Create() created = false, want true")
-	}
-
-	exec := &sessionActorExecutor{tasks: tasks}
-	env := testSessionTurnEnvelopeWithJobID(t, nil, "task-session-canceled", sessionTurnSourceWebhook)
-	env.Namespace = baldaexecution.NamespaceWebhookInbound
-	payload := SessionTurnPayload{JobID: "task-session-canceled", Source: sessionTurnSourceWebhook}
-	settlement := newSessionSettlementCoordinator(exec.tasks, exec.scheduler)
-
-	if err := settlement.settle(ctx, env, payload, context.Canceled); err != nil {
-		t.Fatalf("settle() error = %v, want nil after recording task cancellation", err)
-	}
-
-	task, ok, err := tasks.Get(ctx, baldaexecution.EnvelopeJobID(env))
-	if err != nil {
-		t.Fatalf("Get() error = %v", err)
-	}
-	if !ok {
-		t.Fatalf("Get() found = false for task %q", baldaexecution.EnvelopeJobID(env))
-	}
-	if task.Status != baldastate.JobStatusCanceled {
-		t.Fatalf("task status = %q, want %q", task.Status, baldastate.JobStatusCanceled)
 	}
 }
 
@@ -463,108 +224,6 @@ func (f *fakeQuestionStoreForTimeout) MarkQuestionTimedOut(_ context.Context, qu
 	return f.record, true, nil
 }
 
-func TestSessionActorEnqueueTurnSkipsDeadLetteredTask(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	provider, bus, dispatcher, tasks, allocator := newTaskActorRuntimeServices(t, ctx)
-	_ = provider
-	_ = bus
-	_ = dispatcher
-	_ = allocator
-	if _, err := tasks.Create(ctx, baldastate.JobRecord{
-		ID:        "task-session-deadlettered",
-		SessionID: "tg-9001-77",
-		Objective: "run session task",
-		Status:    baldastate.JobStatusDeadLettered,
-	}, "test", nil); err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-
-	turns := &fakeTurnDispatcher{}
-	exec := &sessionActorExecutor{
-		turns:  turns,
-		runner: fakeSessionTurnRunner{},
-		tasks:  tasks,
-	}
-	env := testSessionTurnEnvelopeWithJobID(t, nil, "task-session-deadlettered", sessionTurnSourceWebhook)
-	env.Namespace = baldaexecution.NamespaceWebhookInbound
-
-	if err := exec.enqueueTurn(ctx, env); err != nil {
-		t.Fatalf("enqueueTurn() error = %v, want nil noop for deadlettered task", err)
-	}
-	if len(turns.enqueueCalls) != 0 {
-		t.Fatalf("Enqueue calls = %d, want 0 for deadlettered task", len(turns.enqueueCalls))
-	}
-}
-
-func testSessionTurnEnvelope(t *testing.T, meta map[string]string) actorlayer.Envelope {
-	t.Helper()
-
-	locator := baldasession.SessionLocator{
-		ChannelType: "telegram",
-		AddressKey:  "tg-9001-77",
-		AddressJSON: `{"chat_id":9001,"topic_id":77}`,
-		SessionID:   "tg-9001-77",
-	}
-	payload, err := json.Marshal(SessionTurnPayload{
-		Text:    "run this",
-		Locator: locator,
-		Deliver: false,
-		Source:  sessionTurnSourceTelegram,
-	})
-	if err != nil {
-		t.Fatalf("Marshal(SessionTurnPayload) error = %v", err)
-	}
-	return actorlayer.Envelope{
-		ID:        "session-command-1",
-		Namespace: baldaexecution.NamespaceHumanInbound,
-		Kind:      baldaexecution.KindMessage,
-		From:      actorlayer.ActorAddress{Target: "telegram", Key: "101"},
-		To:        actorlayer.ActorAddress{Target: baldaexecution.ActorTypeSession, Key: locator.SessionID},
-		Payload: actorlayer.Payload{
-			Encoding: actorlayer.EncodingJSON,
-			Data:     payload,
-		},
-		Meta: baldaexecution.WithSessionIDMeta(meta, locator.SessionID),
-	}
-}
-
-func testSessionTurnEnvelopeWithJobID(t *testing.T, meta map[string]string, jobID string, source string) actorlayer.Envelope {
-	t.Helper()
-	env := testSessionTurnEnvelope(t, meta)
-	var payload SessionTurnPayload
-	if err := actorlayer.UnmarshalPayload(env.Payload, &payload); err != nil {
-		t.Fatalf("Unmarshal(SessionTurnPayload) error = %v", err)
-	}
-	payload.JobID = jobID
-	env.Meta = baldaexecution.WithJobIDMeta(env.Meta, jobID)
-	if strings.TrimSpace(source) != "" {
-		payload.Source = source
-	}
-	data, err := json.Marshal(payload)
-	if err != nil {
-		t.Fatalf("Marshal(SessionTurnPayload with JobID) error = %v", err)
-	}
-	env.Payload = actorlayer.Payload{
-		Encoding: actorlayer.EncodingJSON,
-		Data:     data,
-	}
-	return env
-}
-
-type fakeSessionTurnRunner struct{}
-
-func (fakeSessionTurnRunner) RunSessionTurnPayload(context.Context, SessionTurnPayload) error {
-	return nil
-}
-
-type fakeScheduledJobRecorder struct {
-	successes []string
-	failures  []scheduledJobFailure
-	keys      []string
-}
-
 func TestManualScheduleSettlementPassesRunKey(t *testing.T) {
 	recorder := &fakeScheduledJobRecorder{}
 	coordinator := newSessionSettlementCoordinator(nil, recorder)
@@ -579,32 +238,6 @@ func TestManualScheduleSettlementPassesRunKey(t *testing.T) {
 		len(recorder.keys) != 2 || recorder.keys[0] != payload.DedupeKey || recorder.keys[1] != payload.DedupeKey {
 		t.Fatalf("manual run key was not forwarded: %+v", recorder)
 	}
-}
-
-type scheduledJobFailure struct {
-	jobID string
-	cause error
-}
-
-func (f *fakeScheduledJobRecorder) RecordExecution(_ context.Context, jobID, key string, cause error) error {
-	f.keys = append(f.keys, key)
-	if cause != nil {
-		f.failures = append(f.failures, scheduledJobFailure{jobID: jobID, cause: cause})
-		return nil
-	}
-	f.successes = append(f.successes, jobID)
-	return nil
-}
-
-type callbackSessionTurnRunner struct {
-	runFn func(context.Context, SessionTurnPayload) error
-}
-
-func (c callbackSessionTurnRunner) RunSessionTurnPayload(ctx context.Context, payload SessionTurnPayload) error {
-	if c.runFn != nil {
-		return c.runFn(ctx, payload)
-	}
-	return nil
 }
 
 func testSessionSteeringEnvelope(t *testing.T, sessionID string, messageID int, replyToMessageID int, dedupeKey string, text string) actorlayer.Envelope {

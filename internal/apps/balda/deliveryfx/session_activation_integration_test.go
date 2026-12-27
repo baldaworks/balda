@@ -1,3 +1,5 @@
+//go:build integration
+
 package deliveryfx_test
 
 import (

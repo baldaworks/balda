@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package agent
 
 import (
@@ -375,7 +377,7 @@ func TestRuntimeManagerBuildsTargetProviderPreservingSnapshotAndRejectingOverrid
 	override := "carried-override"
 	if _, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
 		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
-		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		UserID:  "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
 		TargetProviderID: "provider-b", ModelOverride: &override,
 	}); err == nil {
 		t.Fatal("BuildUnpublishedSessionRuntime() with TargetProviderID and ModelOverride succeeded, want error")
@@ -383,7 +385,7 @@ func TestRuntimeManagerBuildsTargetProviderPreservingSnapshotAndRejectingOverrid
 
 	if _, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
 		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
-		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		UserID:  "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
 		TargetProviderID: "provider-b", ProviderBindingJSON: `{"RootProviderID":"provider-a"}`,
 	}); err == nil {
 		t.Fatal("BuildUnpublishedSessionRuntime() with TargetProviderID and ProviderBindingJSON succeeded, want error")
@@ -391,7 +393,7 @@ func TestRuntimeManagerBuildsTargetProviderPreservingSnapshotAndRejectingOverrid
 
 	candidate, err := manager.BuildUnpublishedSessionRuntime(t.Context(), SessionRuntimeRequest{
 		Locator: deliverycmd.Locator{ChannelType: "telegram", AddressKey: "1:0", SessionID: "tg-1-0"},
-		UserID: "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
+		UserID:  "telegram:1", AgentSessionID: "tg-1-0", RuntimeSnapshotID: "snapshot-keep",
 		TargetProviderID: "provider-b",
 	})
 	if err != nil {

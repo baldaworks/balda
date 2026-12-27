@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package skillmcp
 
 import (

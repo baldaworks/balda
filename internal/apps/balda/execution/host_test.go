@@ -1,133 +1,18 @@
+//go:build unit || (!integration && !e2e)
+
 package execution
 
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/go-actorlayer"
-	"github.com/baldaworks/go-actorlayer/dispatch"
 	actorengine "github.com/baldaworks/go-actorlayer/engine"
-	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 )
-
-type testActor struct {
-	address string
-	err     error
-	calls   int
-	run     func(context.Context, actorlayer.Envelope) error
-}
-
-func (a *testActor) Address() string { return a.address }
-func (a *testActor) Handle(ctx context.Context, env actorlayer.Envelope) error {
-	a.calls++
-	if a.run != nil {
-		return a.run(ctx, env)
-	}
-	return a.err
-}
-
-type testDelivery struct {
-	env           actorlayer.Envelope
-	numDelivered  int
-	maxDeliveries int
-	inProgress    func(context.Context) error
-	ack           func(context.Context) error
-	retry         func(context.Context, time.Duration, string) error
-	deadletter    func(context.Context, string) error
-}
-
-func (m testDelivery) Envelope() actorengine.Envelope { return m.env }
-func (m testDelivery) InProgress(ctx context.Context) error {
-	if m.inProgress != nil {
-		return m.inProgress(ctx)
-	}
-	return nil
-}
-func (m testDelivery) Attempt() int {
-	if m.numDelivered <= 0 {
-		return 1
-	}
-	return m.numDelivered
-}
-func (m testDelivery) MaxAttempts() int { return m.maxDeliveries }
-func (m testDelivery) Ack(ctx context.Context) error {
-	if m.ack != nil {
-		return m.ack(ctx)
-	}
-	return nil
-}
-
-func (m testDelivery) Retry(ctx context.Context, delay time.Duration, reason string) error {
-	if m.retry != nil {
-		return m.retry(ctx, delay, reason)
-	}
-	return nil
-}
-
-func (m testDelivery) DeadLetter(ctx context.Context, reason string) error {
-	if m.deadletter != nil {
-		return m.deadletter(ctx, reason)
-	}
-	return nil
-}
-
-type deadLetterRecorderFunc func(context.Context, string, string, string, string) error
-
-func (f deadLetterRecorderFunc) DeadLetter(ctx context.Context, jobID string, actor string, messageID string, reason string) error {
-	return f(ctx, jobID, actor, messageID, reason)
-}
-
-type recordingCommandBus struct {
-	events   []string
-	runCalls int
-	mu       sync.Mutex
-}
-
-func (b *recordingCommandBus) PublishEvent(_ context.Context, subject string, _ actorlayer.Envelope) error {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.events = append(b.events, subject)
-	return nil
-}
-func (b *recordingCommandBus) Run(ctx context.Context, _ actorengine.Handler) error {
-	b.runCalls++
-	<-ctx.Done()
-	return ctx.Err()
-}
-
-func (b *recordingCommandBus) hasEvent(subject string) bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	for _, event := range b.events {
-		if event == subject {
-			return true
-		}
-	}
-	return false
-}
-
-func (b *recordingCommandBus) eventsSnapshot() []string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return append([]string(nil), b.events...)
-}
-
-func newTestRegistry(t *testing.T, actors ...dispatch.Actor) dispatch.Registry {
-	t.Helper()
-	registry := dispatch.NewMemoryRegistry()
-	for _, actor := range actors {
-		if err := registry.Register(actor); err != nil {
-			t.Fatalf("register actors error = %v", err)
-		}
-	}
-	return registry
-}
 
 func TestRuntime_HandleCommandDispatchesActor(t *testing.T) {
 	bus := &recordingCommandBus{}
@@ -274,55 +159,6 @@ func TestRuntime_ActorErrorRequestsRetry(t *testing.T) {
 	}
 }
 
-func TestRuntime_RetryExhaustionMarksTaskDeadlettered(t *testing.T) {
-	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatalf("NewSQLiteProvider() error = %v", err)
-	}
-	t.Cleanup(func() { _ = provider.Close() })
-	_, err = provider.Jobs().CreateJob(ctx, baldastate.JobRecord{
-		ID:        "task-retry",
-		SessionID: "s-1",
-		Objective: "retry",
-		Status:    baldastate.JobStatusRunning,
-	})
-	if err != nil {
-		t.Fatalf("CreateJob() error = %v", err)
-	}
-	actor := &testActor{address: actorlayer.WildcardAddress(ActorTypeSession), err: actorlayer.TransientError(fmt.Errorf("temporary"))}
-	registry := newTestRegistry(t, actor)
-	runtime := newRuntimeForTest(&recordingCommandBus{}, registry)
-	runtime.jobs = deadLetterRecorderFunc(func(ctx context.Context, jobID string, actor string, messageID string, reason string) error {
-		return provider.Jobs().UpdateJobStatus(ctx, jobID, baldastate.JobStatusDeadLettered, reason)
-	})
-	env := runtimeTestEnvelope("retry-exhausted", actorlayer.ActorAddress{Target: ActorTypeSession, Key: "s-1"})
-	env.Meta = WithJobIDMeta(env.Meta, "task-retry")
-	var deadletterCalled bool
-	err = handleRuntimeDelivery(runtime, ctx, testDelivery{
-		env:           env,
-		numDelivered:  5,
-		maxDeliveries: 5,
-		deadletter: func(context.Context, string) error {
-			deadletterCalled = true
-			return nil
-		},
-	})
-	if err != nil {
-		t.Fatalf("handleDelivery() error = %v", err)
-	}
-	if !deadletterCalled {
-		t.Fatal("DeadLetter() was not called")
-	}
-	task, ok, err := provider.Jobs().GetJob(ctx, "task-retry")
-	if err != nil {
-		t.Fatalf("Get task: %v", err)
-	}
-	if !ok || task.Status != baldastate.JobStatusDeadLettered {
-		t.Fatalf("task = %+v found=%v, want deadlettered", task, ok)
-	}
-}
-
 func TestRuntime_LongRunningCommandSendsInProgressHeartbeat(t *testing.T) {
 	bus := &recordingCommandBus{}
 	started := make(chan struct{})
@@ -374,49 +210,5 @@ func TestRuntime_LongRunningCommandSendsInProgressHeartbeat(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("timed out waiting for long-running command completion")
-	}
-}
-
-func newRuntimeForTest(bus *recordingCommandBus, registry dispatch.Registry) *ActorHost {
-	rt := &ActorHost{source: bus, events: bus, heartbeatTick: heartbeatInterval}
-	engine, err := actorengine.NewDispatchRuntime(actorengine.RuntimeConfig{
-		Registry:  registry,
-		AddressOf: executionAddressOf,
-		LaneKey:   actorLaneKeyFromEnvelope,
-		Sink:      rt,
-		Retry: actorengine.RetryPolicy{
-			IsRetryable:    actorlayer.IsRetryableError,
-			Backoff:        actorlayer.RetryDelay,
-			RetryExhausted: retryExhaustedDelivery,
-		},
-	})
-	if err != nil {
-		panic(err)
-	}
-	rt.engine = engine
-	return rt
-}
-
-func handleRuntimeDelivery(runtime *ActorHost, ctx context.Context, delivery actorengine.Delivery) error {
-	executionCtx, stop, prepared := runtime.prepareDelivery(ctx, delivery)
-	defer stop()
-	if runtime.engine == nil {
-		return nil
-	}
-	return runtime.engine.Handle(executionCtx, prepared)
-}
-
-func runtimeTestEnvelope(id string, to actorlayer.ActorAddress) actorlayer.Envelope {
-	return actorlayer.Envelope{
-		ID:        id,
-		Namespace: NamespaceHumanInbound,
-		Kind:      KindMessage,
-		From:      actorlayer.ActorAddress{Target: "test", Key: "source"},
-		To:        to,
-		Meta:      WithSessionIDMeta(nil, to.Key),
-		Payload: actorlayer.Payload{
-			Encoding: actorlayer.EncodingJSON,
-			Data:     []byte(`{"ok":true}`),
-		},
 	}
 }

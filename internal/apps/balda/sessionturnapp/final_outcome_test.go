@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package sessionturnapp
 
 import (
@@ -9,8 +11,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/automode"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
-	"github.com/baldaworks/go-actorlayer"
-	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 	"google.golang.org/genai"
@@ -43,19 +43,6 @@ func TestFinalPublicationFailurePropagates(t *testing.T) {
 			}
 		})
 	}
-}
-
-type finalOutcomeDispatcher struct {
-	err       error
-	envelopes []actorlayer.Envelope
-}
-
-func (d *finalOutcomeDispatcher) Dispatch(_ context.Context, env actorlayer.Envelope) (*actortransport.DispatchReceipt, error) {
-	if d.err != nil {
-		return nil, d.err
-	}
-	d.envelopes = append(d.envelopes, env)
-	return &actortransport.DispatchReceipt{}, nil
 }
 
 func TestFinalAcceptedBeforeBookkeepingFailure(t *testing.T) {

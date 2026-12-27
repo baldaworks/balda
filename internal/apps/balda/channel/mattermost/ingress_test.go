@@ -1,85 +1,19 @@
+//go:build unit || (!integration && !e2e)
+
 package mattermost
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
-	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog"
 )
-
-// recordingProcessor captures everything the ingress hands to the processor.
-type recordingProcessor struct {
-	mu                sync.Mutex
-	inbound           []InboundMessage
-	commands          []InboundCommand
-	unsupported       []InboundCommand
-	inboundResult     turncmd.InboundSettlement
-	inboundErr        error
-	inboundRetryCount int
-	inboundAttempts   int
-	inboundDone       chan struct{}
-}
-
-func (p *recordingProcessor) ProcessInbound(_ context.Context, msg InboundMessage) (turncmd.InboundSettlement, error) {
-	p.mu.Lock()
-	p.inbound = append(p.inbound, msg)
-	p.inboundAttempts++
-	attempt := p.inboundAttempts
-	p.mu.Unlock()
-	if p.inboundDone != nil {
-		select {
-		case p.inboundDone <- struct{}{}:
-		default:
-		}
-	}
-	if attempt <= p.inboundRetryCount {
-		return turncmd.InboundSettlement{Outcome: turncmd.InboundRetry}, errors.New("transient processing failure")
-	}
-	return p.inboundResult, p.inboundErr
-}
-
-func (p *recordingProcessor) HandleCommand(_ context.Context, cmd InboundCommand) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.commands = append(p.commands, cmd)
-	return nil
-}
-
-func (p *recordingProcessor) HandleUnsupportedCommand(_ context.Context, cmd InboundCommand) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.unsupported = append(p.unsupported, cmd)
-	return nil
-}
-
-func (p *recordingProcessor) inboundMessages() []InboundMessage {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundMessage(nil), p.inbound...)
-}
-
-func (p *recordingProcessor) commandInvocations() []InboundCommand {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundCommand(nil), p.commands...)
-}
-
-func (p *recordingProcessor) unsupportedInvocations() []InboundCommand {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundCommand(nil), p.unsupported...)
-}
 
 // postedEventPayload builds a websocket "posted" frame whose data payload mirrors
 // Mattermost: the post itself is a JSON-encoded string under "post".
@@ -103,26 +37,6 @@ func postedEventPayload(t *testing.T, post Post, channelType, senderName string)
 		t.Fatalf("marshal frame: %v", err)
 	}
 	return frame
-}
-
-func newTestIngress(processor InboundProcessor, botUserID, botUsername string) *Ingress {
-	ingress := NewIngress(IngressParams{
-		Processor: processor,
-		Client:    NewClient("http://localhost:8065", "token", botUserID),
-		Commands: commandcmd.NewRegistryWithAdvertisements([]commandcmd.Advertisement{{
-			Transport: ChannelType,
-			Enabled:   true,
-			Names:     []string{"locator", "reset", "new", "usage", "auto", "cancel", "goalkeeper", "topic", "close", "start", "user", "skill"},
-		}}),
-		Enabled:     true,
-		BotUserID:   botUserID,
-		BotUsername: botUsername,
-		Logger:      zerolog.Nop(),
-	})
-	ingress.threadLookup = func(context.Context, string) (PostThread, error) {
-		return PostThread{Posts: map[string]Post{"bot-reply": {UserID: botUserID}}}, nil
-	}
-	return ingress
 }
 
 func TestHandleFrameDispatchesChannelMentionToProcessor(t *testing.T) {
@@ -519,66 +433,6 @@ func TestNextSeqIsSafeForConcurrentUse(t *testing.T) {
 	if _, ok := seen[0]; ok {
 		t.Fatal("nextSeq() returned 0, which Mattermost rejects as an invalid sequence")
 	}
-}
-
-func TestWriteEventAlwaysIncludesSeqAndAction(t *testing.T) {
-	// This is the regression guard for the "bad_seq" defect: Mattermost stops
-	// pushing events (without closing the socket) if any client frame omits seq.
-	upgrader := websocket.Upgrader{}
-	received := make(chan map[string]any, 8)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			return
-		}
-		defer func() { _ = conn.Close() }()
-		for {
-			var frame map[string]any
-			if err := conn.ReadJSON(&frame); err != nil {
-				return
-			}
-			received <- frame
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	client, _, err := websocket.DefaultDialer.Dial(wsURL(server.URL), nil)
-	if err != nil {
-		t.Fatalf("dial websocket: %v", err)
-	}
-	t.Cleanup(func() { _ = client.Close() })
-
-	ingress := newTestIngress(nil, "bot-1", "balda")
-	if err := ingress.writeEvent(client, websocketActionPing, nil); err != nil {
-		t.Fatalf("writeEvent(ping) error = %v", err)
-	}
-	if err := ingress.writeEvent(client, "custom_action", map[string]string{"k": "v"}); err != nil {
-		t.Fatalf("writeEvent(custom) error = %v", err)
-	}
-
-	var previous float64
-	for i := 0; i < 2; i++ {
-		select {
-		case frame := <-received:
-			seq, ok := frame["seq"].(float64)
-			if !ok {
-				t.Fatalf("frame %d has no numeric seq field: %+v", i, frame)
-			}
-			if seq <= previous {
-				t.Fatalf("frame %d seq = %v, want it greater than %v", i, seq, previous)
-			}
-			previous = seq
-			if _, ok := frame["action"].(string); !ok {
-				t.Fatalf("frame %d has no action field: %+v", i, frame)
-			}
-		case <-time.After(2 * time.Second):
-			t.Fatalf("only %d of 2 frames arrived; writeEvent must always emit seq", i)
-		}
-	}
-}
-
-func wsURL(httpURL string) string {
-	return "ws" + strings.TrimPrefix(httpURL, "http")
 }
 
 func TestAcquireSlotBoundsConcurrency(t *testing.T) {

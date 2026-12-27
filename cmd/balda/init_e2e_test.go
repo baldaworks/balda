@@ -1,0 +1,626 @@
+//go:build e2e
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/baldaworks/balda/internal/apps/balda/paths"
+	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
+	"github.com/baldaworks/runtime/v2/appconfig"
+	"gopkg.in/yaml.v3"
+)
+
+const (
+	testBaldaProviderCodex    = "codex"
+	testBaldaProviderOpencode = "opencode"
+	testBaldaProviderCopilot  = "copilot"
+	testBaldaTokenMyToken     = "my-token"
+)
+
+func TestInitCommand_NonInteractiveAutoSelectsRootAndGeneratesDetectedAgents(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "codex", "opencode", "copilot", "gemini", "claude")
+	setDetectedBaseBranch(t, "main", nil)
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if strings.TrimSpace(token) == "" {
+			return botIdentity{}, fmt.Errorf("missing token")
+		}
+		return botIdentity{username: "BaldaBot", name: "Balda"}, nil
+	})
+	setBaldaOwnerTokenGenerator(t, "owner-token-init")
+	setBaldaAdminPasswordGenerator(t, "generated-admin-password-for-init")
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+
+	baldaInitInput = strings.NewReader("tg-token\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return false }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	assertBaldaInitArtifacts(t, workingDir)
+
+	doc := mustReadBaldaDoc(t, workingDir)
+	baldaSection := mustMap(t, doc, "balda")
+	runtimeSection := mustMap(t, doc, "runtime")
+	profiles := mustMap(t, doc, "profiles")
+
+	if got := baldaSection["provider"]; got != testBaldaProviderCodex {
+		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderCodex)
+	}
+	slackSection := mustMap(t, baldaSection, "slack")
+	for _, key := range []string{"enabled", "listen_addr", "events_path", "commands_path"} {
+		if _, exists := slackSection[key]; exists {
+			t.Fatalf("generated balda.slack contains compatibility-only key %q", key)
+		}
+	}
+	slackAgentSection := mustMap(t, slackSection, "agent")
+	for _, key := range []string{"listen_addr", "events_path"} {
+		if _, exists := slackAgentSection[key]; exists {
+			t.Fatalf("generated balda.slack.agent contains compatibility-only key %q", key)
+		}
+	}
+	telegramSection, ok := toStringAnyMap(baldaSection["telegram"])
+	if !ok {
+		t.Fatal("balda.telegram section missing in generated config")
+	}
+	if got := telegramSection["token"]; got != "" {
+		t.Fatalf("balda.telegram.token = %#v, want empty string when stored in .env", got)
+	}
+	rawBaldaMCPServers, ok := baldaSection["mcp_servers"].([]any)
+	if !ok {
+		t.Fatalf("balda.mcp_servers type = %T, want []any", baldaSection["mcp_servers"])
+	}
+	if len(rawBaldaMCPServers) != 0 {
+		t.Fatalf("balda.mcp_servers = %#v, want empty", rawBaldaMCPServers)
+	}
+	workspaceSection, ok := toStringAnyMap(baldaSection["workspace"])
+	if !ok {
+		t.Fatal("balda.workspace section missing in generated config")
+	}
+	if got := workspaceSection["base_branch"]; got != "main" {
+		t.Fatalf("balda.workspace.base_branch = %#v, want main", got)
+	}
+	assertBaldaGlobalInstructionExample(t, baldaSection)
+
+	assertMapHasOnlyKeys(t, runtimeSection, []string{"providers", "mcp_servers"})
+	providers, ok := toStringAnyMap(runtimeSection["providers"])
+	if !ok {
+		t.Fatal("runtime.providers missing in generated config")
+	}
+	mcpServers, ok := toStringAnyMap(runtimeSection["mcp_servers"])
+	if !ok {
+		t.Fatal("runtime.mcp_servers missing in generated config")
+	}
+	if len(mcpServers) != 0 {
+		t.Fatalf("runtime.mcp_servers = %#v, want empty map", mcpServers)
+	}
+	assertMapHasOnlyKeys(t, providers, []string{"codex", "opencode", "copilot", "gemini", "claude_code", "pool"})
+	assertAgentModel(t, providers, "codex", "codex_acp", baldaInitCodexModel)
+	assertAgentModel(t, providers, "claude_code", "claude_code_acp", baldaInitClaudeCodeModel)
+
+	poolMembers := readPoolMembers(t, providers)
+	wantMembers := []string{"codex", "opencode", "copilot", "gemini", "claude_code"}
+	if !reflect.DeepEqual(poolMembers, wantMembers) {
+		t.Fatalf("pool.members = %#v, want %#v", poolMembers, wantMembers)
+	}
+
+	assertMapHasOnlyKeys(t, profiles, []string{"codex", "opencode", "copilot", "gemini", "claude_code"})
+	assertProfileRoot(t, profiles, "codex", "codex")
+	assertProfileRoot(t, profiles, "opencode", "opencode")
+	assertProfileRoot(t, profiles, "copilot", "copilot")
+	assertProfileRoot(t, profiles, "gemini", "gemini")
+	assertProfileRoot(t, profiles, "claude_code", "claude_code")
+
+	assertBaldaOwnerTokenStored(t, workingDir, "owner-token-init")
+	assertDotEnvTokenValue(t, workingDir, "tg-token")
+
+	out := baldaInitOutput.(*bytes.Buffer).String()
+	if !strings.Contains(out, "start command: balda start") {
+		t.Fatalf("init output missing start command: %q", out)
+	}
+	if !strings.Contains(out, "auth command: /start owner=owner-token-init") {
+		t.Fatalf("init output missing auth command: %q", out)
+	}
+	if !strings.Contains(out, "auth link: https://t.me/BaldaBot?start=owner_owner-token-init") {
+		t.Fatalf("init output missing auth link: %q", out)
+	}
+	if !strings.Contains(out, "Backoffice password: generated-admin-password-for-init") {
+		t.Fatalf("init output missing generated administrator password: %q", out)
+	}
+	if !strings.Contains(out, "Backoffice administrator: superuser") {
+		t.Fatalf("init output missing primary administrator username: %q", out)
+	}
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = provider.Close() }()
+	page, err := provider.Users().ListUsers(t.Context(), usercmd.PageRequest{Limit: 1})
+	if err != nil || len(page.Users) != 1 || !page.Users[0].Primary || page.Users[0].Username != "superuser" || page.Users[0].DisplayName != "superuser" {
+		t.Fatalf("initial administrator = %+v, error = %v", page, err)
+	}
+	secret, found, err := provider.Users().GetCredentialSecret(t.Context(), page.Users[0].ID)
+	if err != nil || !found || !userpassword.Verify(secret.PasswordHash, []byte("generated-admin-password-for-init")) {
+		t.Fatalf("initial administrator password verification: found=%t error=%v", found, err)
+	}
+	tokenPath, err := filepath.EvalSymlinks(filepath.Join(workingDir, ".env"))
+	if err != nil {
+		t.Fatalf("resolve token storage path: %v", err)
+	}
+	if !strings.Contains(out, "telegram token stored in: "+tokenPath) {
+		t.Fatalf("init output missing token storage path: %q", out)
+	}
+}
+
+func TestInitCommand_InteractiveSelectionAndToken(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "codex", "opencode", "gemini")
+	setDetectedBaseBranch(t, "", fmt.Errorf("not a git repo"))
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if token != testBaldaTokenMyToken {
+			return botIdentity{}, fmt.Errorf("invalid token")
+		}
+		return botIdentity{username: "BaldaBot"}, nil
+	})
+	setBaldaOwnerTokenGenerator(t, "owner-token-interactive")
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+
+	baldaInitInput = strings.NewReader("2\n" + testBaldaTokenMyToken + "\n2\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return true }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	doc := mustReadBaldaDoc(t, workingDir)
+	baldaSection := mustMap(t, doc, "balda")
+	if got := baldaSection["provider"]; got != testBaldaProviderOpencode {
+		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderOpencode)
+	}
+	assertBaldaGlobalInstructionExample(t, baldaSection)
+	telegramSection := mustMap(t, baldaSection, "telegram")
+	if got := telegramSection["token"]; got != testBaldaTokenMyToken {
+		t.Fatalf("balda.telegram.token = %#v, want %s", got, testBaldaTokenMyToken)
+	}
+	assertDotEnvTokenMissing(t, workingDir)
+	profiles := mustMap(t, doc, "profiles")
+	if _, ok := profiles["default"]; ok {
+		t.Fatal("profiles.default must not be generated")
+	}
+	assertProfileRoot(t, profiles, "opencode", "opencode")
+	assertBaldaOwnerTokenStored(t, workingDir, "owner-token-interactive")
+}
+
+func TestInitCommand_InteractiveDefaultPrioritizesCopilotBeforeGemini(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "copilot", "gemini")
+	setDetectedBaseBranch(t, "", fmt.Errorf("not a git repo"))
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if token != testBaldaTokenMyToken {
+			return botIdentity{}, fmt.Errorf("invalid token")
+		}
+		return botIdentity{username: "BaldaBot"}, nil
+	})
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+
+	baldaInitInput = strings.NewReader("\n" + testBaldaTokenMyToken + "\n\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return true }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	doc := mustReadBaldaDoc(t, workingDir)
+	baldaSection := mustMap(t, doc, "balda")
+	if got := baldaSection["provider"]; got != testBaldaProviderCopilot {
+		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderCopilot)
+	}
+	telegramSection := mustMap(t, baldaSection, "telegram")
+	if got := telegramSection["token"]; got != "" {
+		t.Fatalf("balda.telegram.token = %#v, want empty string when stored in .env", got)
+	}
+	assertDotEnvTokenValue(t, workingDir, testBaldaTokenMyToken)
+	assertBaldaGlobalInstructionExample(t, baldaSection)
+}
+
+func TestInitCommand_PreservesExistingConfigGitignore(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "codex")
+	setDetectedBaseBranch(t, "main", nil)
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if strings.TrimSpace(token) == "" {
+			return botIdentity{}, fmt.Errorf("missing token")
+		}
+		return botIdentity{username: "BaldaBot", name: "Balda"}, nil
+	})
+
+	customGitignore := "# keep local state files for this repo\n*\n!.gitignore\n"
+	gitignorePath := filepath.Join(workingDir, baldaConfigRelDir, ".gitignore")
+	if err := os.MkdirAll(filepath.Dir(gitignorePath), 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(gitignorePath, []byte(customGitignore), 0o600); err != nil {
+		t.Fatalf("write existing .gitignore: %v", err)
+	}
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+
+	baldaInitInput = strings.NewReader("tg-token\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return false }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	content, err := os.ReadFile(gitignorePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", gitignorePath, err)
+	}
+	if got := string(content); got != customGitignore {
+		t.Fatalf("%s content = %q, want %q", gitignorePath, got, customGitignore)
+	}
+}
+
+func TestInitCommand_GeneratedConfigLoadableByBaldaLoader(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "codex")
+	setDetectedBaseBranch(t, "main", nil)
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if strings.TrimSpace(token) == "" {
+			return botIdentity{}, fmt.Errorf("missing token")
+		}
+		return botIdentity{username: "BaldaBot"}, nil
+	})
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+	baldaInitInput = strings.NewReader("tg-token\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return false }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	var doc baldaTestConfigDocument
+	selectedProfile, err := appconfig.LoadConfigDocument(
+		appconfig.RuntimeLoadOptions{WorkingDir: workingDir},
+		appconfig.AppLoadOptions{
+			AppName:            "balda",
+			DefaultsYAML:       defaultBaldaConfig,
+			UseDotConfigAppDir: true,
+		},
+		&doc,
+	)
+	if err != nil {
+		t.Fatalf("LoadConfigDocument: %v", err)
+	}
+	if selectedProfile != "default" {
+		t.Fatalf("selected profile = %q, want default", selectedProfile)
+	}
+	if got := doc.Balda.Provider; got != testBaldaProviderCodex {
+		t.Fatalf("doc.Balda.Provider = %q, want %s", got, testBaldaProviderCodex)
+	}
+	if got := doc.Balda.Sessions.Persistence; got != "sqlite" {
+		t.Fatalf("doc.Balda.Sessions.Persistence = %q, want sqlite", got)
+	}
+}
+
+func TestInitCommand_NonInteractiveUpsertsExistingDotEnvToken(t *testing.T) {
+	workingDir := setWorkingDir(t)
+	setDetectedBinaries(t, "codex")
+	setDetectedBaseBranch(t, "main", nil)
+	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
+		if token != "fresh-token" {
+			return botIdentity{}, fmt.Errorf("invalid token")
+		}
+		return botIdentity{username: "BaldaBot"}, nil
+	})
+
+	if err := os.WriteFile(
+		filepath.Join(workingDir, ".env"),
+		[]byte("EXTRA=1\nBALDA_TELEGRAM_TOKEN=previous-token\nANOTHER=2\n"),
+		0o600,
+	); err != nil {
+		t.Fatalf("write .env: %v", err)
+	}
+
+	prevInput := baldaInitInput
+	prevOutput := baldaInitOutput
+	prevInteractive := baldaInitIsInteractive
+	t.Cleanup(func() {
+		baldaInitInput = prevInput
+		baldaInitOutput = prevOutput
+		baldaInitIsInteractive = prevInteractive
+	})
+
+	baldaInitInput = strings.NewReader("fresh-token\n")
+	baldaInitOutput = &bytes.Buffer{}
+	baldaInitIsInteractive = func() bool { return false }
+
+	cmd := initCommand()
+	cmd.SetArgs([]string{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("init command failed: %v", err)
+	}
+
+	content, err := os.ReadFile(filepath.Join(workingDir, ".env"))
+	if err != nil {
+		t.Fatalf("read .env: %v", err)
+	}
+	got := string(content)
+	if !strings.Contains(got, "EXTRA=1") || !strings.Contains(got, "ANOTHER=2") {
+		t.Fatalf("existing .env entries were not preserved: %q", got)
+	}
+	if strings.Count(got, "BALDA_TELEGRAM_TOKEN=") != 1 {
+		t.Fatalf("expected single BALDA_TELEGRAM_TOKEN entry, got: %q", got)
+	}
+	if !strings.Contains(got, "BALDA_TELEGRAM_TOKEN=fresh-token") {
+		t.Fatalf("updated token missing from .env: %q", got)
+	}
+}
+
+func setBaldaOwnerTokenGenerator(t *testing.T, token string) {
+	t.Helper()
+	prev := baldaGenerateOwnerToken
+	t.Cleanup(func() {
+		baldaGenerateOwnerToken = prev
+	})
+	baldaGenerateOwnerToken = func() (string, error) {
+		return token, nil
+	}
+}
+
+func mustReadBaldaDoc(t *testing.T, workingDir string) map[string]any {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(workingDir, baldaConfigRelDir, baldaConfigFileName))
+	if err != nil {
+		t.Fatalf("read config: %v", err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(content, &doc); err != nil {
+		t.Fatalf("unmarshal config: %v", err)
+	}
+	return doc
+}
+
+func assertBaldaInitArtifacts(t *testing.T, workingDir string) {
+	t.Helper()
+
+	gitignorePath := filepath.Join(workingDir, baldaConfigRelDir, ".gitignore")
+	content, err := os.ReadFile(gitignorePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", gitignorePath, err)
+	}
+	if got, want := string(content), baldaConfigGitignoreContent; got != want {
+		t.Fatalf("%s content = %q, want %q", gitignorePath, got, want)
+	}
+
+	stateDir := filepath.Join(workingDir, baldaRuntimeStatePath)
+	info, err := os.Stat(stateDir)
+	if err != nil {
+		t.Fatalf("stat %s: %v", stateDir, err)
+	}
+	if !info.IsDir() {
+		t.Fatalf("%s is not a directory", stateDir)
+	}
+
+	dbPath := paths.StateDBPath(stateDir)
+	if _, err := os.Stat(dbPath); err != nil {
+		t.Fatalf("stat %s: %v", dbPath, err)
+	}
+}
+
+func assertBaldaOwnerTokenStored(t *testing.T, workingDir string, want string) {
+	t.Helper()
+
+	dbPath := paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath))
+	provider, err := baldastate.NewSQLiteProvider(context.Background(), dbPath)
+	if err != nil {
+		t.Fatalf("open provider: %v", err)
+	}
+	defer func() { _ = provider.Close() }()
+
+	got, ok, err := provider.AppKV().Get(context.Background(), baldaOwnerAuthTokenKV)
+	if err != nil {
+		t.Fatalf("read owner token: %v", err)
+	}
+	if !ok {
+		t.Fatal("owner auth token missing from state")
+	}
+	if got != want {
+		t.Fatalf("owner auth token = %q, want %q", got, want)
+	}
+}
+
+func assertDotEnvTokenValue(t *testing.T, workingDir, want string) {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(workingDir, ".env"))
+	if err != nil {
+		t.Fatalf("read .env: %v", err)
+	}
+	if !strings.Contains(string(content), "BALDA_TELEGRAM_TOKEN="+want) {
+		t.Fatalf(".env missing token value %q: %q", want, string(content))
+	}
+}
+
+func assertDotEnvTokenMissing(t *testing.T, workingDir string) {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(workingDir, ".env"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return
+		}
+		t.Fatalf("read .env: %v", err)
+	}
+	if strings.Contains(string(content), "BALDA_TELEGRAM_TOKEN=") {
+		t.Fatalf(".env unexpectedly contains BALDA_TELEGRAM_TOKEN: %q", string(content))
+	}
+}
+
+func mustMap(t *testing.T, parent map[string]any, key string) map[string]any {
+	t.Helper()
+	raw, ok := parent[key]
+	if !ok {
+		t.Fatalf("missing key %q", key)
+	}
+	m, ok := toStringAnyMap(raw)
+	if !ok {
+		t.Fatalf("%s is not a map", key)
+	}
+	return m
+}
+
+func assertMapHasOnlyKeys(t *testing.T, m map[string]any, expected []string) {
+	t.Helper()
+	want := make(map[string]struct{}, len(expected))
+	for _, key := range expected {
+		want[key] = struct{}{}
+	}
+	if len(m) != len(expected) {
+		t.Fatalf("map keys = %v, want %v", sortedKeys(m), expected)
+	}
+	for key := range m {
+		if _, ok := want[key]; !ok {
+			t.Fatalf("unexpected key %q in map; keys=%v", key, sortedKeys(m))
+		}
+	}
+}
+
+func assertAgentModel(t *testing.T, providers map[string]any, id, typeName, wantModel string) {
+	t.Helper()
+	agent := mustMap(t, providers, id)
+	if got := agent["type"]; got != typeName {
+		t.Fatalf("runtime.providers.%s.type = %#v, want %s", id, got, typeName)
+	}
+	typeBlock := mustMap(t, agent, typeName)
+	if got := typeBlock["model"]; got != wantModel {
+		t.Fatalf("runtime.providers.%s.%s.model = %#v, want %s", id, typeName, got, wantModel)
+	}
+}
+
+func readPoolMembers(t *testing.T, providers map[string]any) []string {
+	t.Helper()
+	poolAgent := mustMap(t, providers, "pool")
+	if got := poolAgent["type"]; got != "pool" {
+		t.Fatalf("runtime.providers.pool.type = %#v, want pool", got)
+	}
+	poolCfg := mustMap(t, poolAgent, "pool")
+	rawMembers, ok := poolCfg["members"].([]any)
+	if !ok {
+		t.Fatalf("runtime.providers.pool.pool.members type = %T, want []any", poolCfg["members"])
+	}
+	members := make([]string, 0, len(rawMembers))
+	for _, raw := range rawMembers {
+		member, ok := raw.(string)
+		if !ok {
+			t.Fatalf("pool member type = %T, want string", raw)
+		}
+		members = append(members, member)
+	}
+	return members
+}
+
+func assertProfileRoot(t *testing.T, profiles map[string]any, profileName, wantRoot string) {
+	t.Helper()
+	profile := mustMap(t, profiles, profileName)
+	baldaProfile := mustMap(t, profile, "balda")
+	if got := baldaProfile["provider"]; got != wantRoot {
+		t.Fatalf("profiles.%s.balda.provider = %#v, want %s", profileName, got, wantRoot)
+	}
+}
+
+func assertBaldaGlobalInstructionExample(t *testing.T, baldaSection map[string]any) {
+	t.Helper()
+	rawPrompt, ok := baldaSection["global_instruction"]
+	if !ok {
+		t.Fatalf("balda.global_instruction key is missing")
+	}
+	prompt, ok := rawPrompt.(string)
+	if !ok {
+		t.Fatalf("balda.global_instruction type = %T, want string", rawPrompt)
+	}
+	if strings.TrimSpace(prompt) == "" {
+		t.Fatalf("balda.global_instruction is empty")
+	}
+	if prompt != baldaInitGlobalInstructionExample {
+		t.Fatalf("balda.global_instruction = %q, want %q", prompt, baldaInitGlobalInstructionExample)
+	}
+}
+
+func sortedKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	for i := 0; i < len(keys)-1; i++ {
+		for j := i + 1; j < len(keys); j++ {
+			if keys[j] < keys[i] {
+				keys[i], keys[j] = keys[j], keys[i]
+			}
+		}
+	}
+	return keys
+}

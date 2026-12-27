@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package goaldelivery
 
 import (
@@ -39,7 +41,6 @@ func TestRenderGoalStepMessageMarkdownFormatsHeaderAndPreservesBody(t *testing.T
 	}
 }
 
-
 func TestRenderGoalStartedMessageMarkdownUsesBlockSafeLayout(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +58,6 @@ func TestRenderGoalStartedMessageMarkdownUsesBlockSafeLayout(t *testing.T) {
 		t.Fatalf("RenderStartedMessage() = %q, objective collapsed onto max iterations", got)
 	}
 }
-
 
 func TestRenderGoalStatusMessageUnknownModeFallsBackToPlain(t *testing.T) {
 	t.Parallel()

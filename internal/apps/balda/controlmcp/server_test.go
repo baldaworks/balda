@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package controlmcp
 
 import (
@@ -7,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.uber.org/fx"
 )
 

@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package main
 
 import (
@@ -55,6 +57,80 @@ balda:
 	want := []string{"CODEX_HOME=/state/providers/isolated", "EMPTY_VALUE="}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("Environment.Resolve() = %q, want %q", got, want)
+	}
+}
+
+func TestLoadBaldaCommandACPStartupEnvWithNullFile(t *testing.T) {
+	for _, tt := range []struct {
+		name, env string
+		want      time.Duration
+		invalid   bool
+	}{
+		{name: "nonempty", env: "30s", want: 30 * time.Second},
+		{name: "empty", want: time.Minute},
+		{name: "invalid", env: "0s", invalid: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Chdir(dir)
+			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", tt.env)
+			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), acpTestRuntime+`balda:
+  acp_startup_timeout: null
+`); err != nil {
+				t.Fatal(err)
+			}
+			prepared, err := loadBaldaCommandConfig()
+			if tt.invalid {
+				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
+					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := prepared.baldaCfg.Balda.ResolveACPStartupTimeout()
+			if err != nil || got != tt.want {
+				t.Fatalf("command startup timeout = %s, %v; want %s", got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestCommandsRejectInvalidACPStartupBeforeStartup(t *testing.T) {
+	for _, newCommand := range []func() *cobra.Command{startCommand, validateCommand, preflightCommand, doctorCommand} {
+		cmd := newCommand()
+		t.Run(cmd.Name(), func(t *testing.T) {
+			dir := t.TempDir()
+			t.Chdir(dir)
+			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", "0s")
+			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), acpTestRuntime+`balda:
+  telegram:
+    token: test-token
+  state_dir: state
+`); err != nil {
+				t.Fatal(err)
+			}
+			oldValidate, oldPreflight := validateBaldaApplicationFn, preflightBaldaRuntimeFn
+			t.Cleanup(func() {
+				validateBaldaApplicationFn, preflightBaldaRuntimeFn = oldValidate, oldPreflight
+			})
+			validateBaldaApplicationFn = func(preparedBaldaCommand) error {
+				t.Fatal("application wiring validation called with invalid startup timeout")
+				return nil
+			}
+			preflightBaldaRuntimeFn = func(_ context.Context, _ preparedBaldaCommand) error {
+				t.Fatal("provider preflight called with invalid startup timeout")
+				return nil
+			}
+			err := cmd.Execute()
+			if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
+				t.Fatalf("command error = %v, want balda.acp_startup_timeout validation", err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "state")); !os.IsNotExist(err) {
+				t.Fatalf("state directory exists after invalid configuration: %v", err)
+			}
+		})
 	}
 }
 
@@ -137,85 +213,3 @@ func TestLoadACPStartupTimeout(t *testing.T) {
 		})
 	}
 }
-
-func TestLoadBaldaCommandACPStartupEnvWithNullFile(t *testing.T) {
-	for _, tt := range []struct {
-		name, env string
-		want      time.Duration
-		invalid   bool
-	}{
-		{name: "nonempty", env: "30s", want: 30 * time.Second},
-		{name: "empty", want: time.Minute},
-		{name: "invalid", env: "0s", invalid: true},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			t.Chdir(dir)
-			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", tt.env)
-			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), acpTestRuntime+`balda:
-  acp_startup_timeout: null
-`); err != nil {
-				t.Fatal(err)
-			}
-			prepared, err := loadBaldaCommandConfig()
-			if tt.invalid {
-				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
-					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := prepared.baldaCfg.Balda.ResolveACPStartupTimeout()
-			if err != nil || got != tt.want {
-				t.Fatalf("command startup timeout = %s, %v; want %s", got, err, tt.want)
-			}
-		})
-	}
-}
-
-func TestCommandsRejectInvalidACPStartupBeforeStartup(t *testing.T) {
-	for _, newCommand := range []func() *cobra.Command{startCommand, validateCommand, preflightCommand, doctorCommand} {
-		cmd := newCommand()
-		t.Run(cmd.Name(), func(t *testing.T) {
-			dir := t.TempDir()
-			t.Chdir(dir)
-			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", "0s")
-			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), acpTestRuntime+`balda:
-  telegram:
-    token: test-token
-  state_dir: state
-`); err != nil {
-				t.Fatal(err)
-			}
-			oldValidate, oldPreflight := validateBaldaApplicationFn, preflightBaldaRuntimeFn
-			t.Cleanup(func() {
-				validateBaldaApplicationFn, preflightBaldaRuntimeFn = oldValidate, oldPreflight
-			})
-			validateBaldaApplicationFn = func(preparedBaldaCommand) error {
-				t.Fatal("application wiring validation called with invalid startup timeout")
-				return nil
-			}
-			preflightBaldaRuntimeFn = func(_ context.Context, _ preparedBaldaCommand) error {
-				t.Fatal("provider preflight called with invalid startup timeout")
-				return nil
-			}
-			err := cmd.Execute()
-			if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
-				t.Fatalf("command error = %v, want balda.acp_startup_timeout validation", err)
-			}
-			if _, err := os.Stat(filepath.Join(dir, "state")); !os.IsNotExist(err) {
-				t.Fatalf("state directory exists after invalid configuration: %v", err)
-			}
-		})
-	}
-}
-
-const acpTestRuntime = `runtime:
-  providers:
-    test-provider:
-      type: opencode_acp
-      opencode_acp:
-        model: opencode/big-pickle
-`
