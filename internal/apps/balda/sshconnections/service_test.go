@@ -63,7 +63,7 @@ func testService(t *testing.T, store Store, value byte) *Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewService(store, protector)
+	return NewService(store, protector, nil)
 }
 
 func testInput(t *testing.T, value byte) CreateInput {

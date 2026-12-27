@@ -80,8 +80,15 @@ active session bindings and both sides of pending runtime operations block
 deletion. An unbound historical revision alone does not block deletion.
 
 Within a Core process, acquiring access also holds the connection until its
-release. The store holds no SQL transaction or mutex over network I/O. If
-rolling back to a binary without SSH support, stop assigning remote providers
+release. The store holds no SQL transaction or mutex over network I/O.
+For every login `sshconnections` authenticates the current key against its
+endpoint, parses a signer and clears the decrypted key buffer before giving
+the signer to the SSH transport. Login checks and directory probes release
+access on return. An ACP stream holds access until its owner calls Close.
+The transport reports fixed public errors for a host key mismatch, rejected
+login and unavailable connection. It discards remote diagnostics.
+
+If rolling back to a binary without SSH support, stop assigning remote providers
 first and restore a consistent pre-SSH snapshot with its application key.
 
 ## Adding a scope

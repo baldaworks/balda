@@ -61,7 +61,7 @@ func sshContractService(t *testing.T, p Provider, marker byte) *sshconnections.S
 	if err != nil {
 		t.Fatal(err)
 	}
-	return sshconnections.NewService(p.SSHConnections(), protector)
+	return sshconnections.NewService(p.SSHConnections(), protector, nil)
 }
 
 func sshContractKey(t *testing.T) []byte {

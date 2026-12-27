@@ -34,6 +34,10 @@ vendors:
     in:
       - github.com/baldaworks/runtime/v2/agentconfig
 
+  ssh_runtime:
+    in:
+      - golang.org/x/crypto/ssh
+
   uuid_dependency:
     in:
       - github.com/google/uuid
@@ -490,6 +494,10 @@ components:
   ssh_connections:
     in:
       - internal/apps/balda/sshconnections
+
+  ssh_transport:
+    in:
+      - internal/apps/balda/sshtransport
 
   # Managed provider policy and exact provider graph bindings.
   providers:
@@ -1320,7 +1328,19 @@ deps:
       - secret_protection
       - user_contracts
     deepScan: false
-    anyVendorDeps: true
+    anyVendorDeps: false
+    canUse:
+      - ssh_runtime
+      - uuid_dependency
+
+  ssh_transport:
+    mayDependOn:
+      - ssh_connections
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - ssh_runtime
+      - native_hook_provider_config
 
   providers:
     mayDependOn:
@@ -1733,6 +1753,7 @@ deps:
       - mcp_contracts
       - providers
       - ssh_connections
+      - ssh_transport
       - secret_protection
       - backoffice_application
       - contracts

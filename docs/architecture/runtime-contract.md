@@ -32,6 +32,21 @@ Status: active
   fallback chain. Configured and local providers never infer SSH access from
   an ID or a driver name. Invalid transport data fails before agent launch.
   See [SSH key protection and retention](application-encryption.md#ssh-connection-keys).
+- Core uses `sshtransport.Client` for SSH. Each login checks the pinned
+  SHA256 host key before user authentication. An explicit connection check
+  takes at most ten seconds and runs no command. It does not test ACP.
+- To prepare remote ACP, discover the login directory with `pwd -P` and
+  disconnect. Accept a single absolute UTF-8 POSIX path of at most 4096
+  bytes followed by LF. Preserve spaces. On each dial, log in again and
+  confirm the same physical path before requesting a second SSH channel for
+  `opencode acp` or `codex-acp`. Both commands must be preinstalled and
+  authenticated on their respective hosts. No user input enters the command.
+  An equal path on another host does not establish project workspace access.
+- The caller bounds preparation and dial with its opening context. After
+  handoff the ACP owner must close the stream, including after EOF. Close
+  interrupts both directions and waits for the SSH session. SSH stderr is
+  drained separately and discarded. No automatic retry, forwarding, PTY,
+  local SSH executable or file transfer is involved.
 - Startup order stays strict: config -> bundled MCP -> runtime contribution catalog reconstruction -> session/mailbox and durable actor infrastructure -> scheduler -> checked shared HTTP listener -> enabled channel transports -> best-effort readiness notification. The selected agent provider is resolved and built only by the first provider-backed operation. Shutdown runs started lifecycle stages in reverse.
 - Base startup is provider-independent. An empty selection or an unusable
   Backoffice-managed selection does not prevent Backoffice, channel delivery,

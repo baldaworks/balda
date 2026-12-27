@@ -22,11 +22,12 @@ import (
 type Service struct {
 	store     Store
 	protector *secrets.Protector
+	transport Transport
 }
 
 // NewService uses only the SSH key protector supplied by the application.
-func NewService(store Store, protector *secrets.Protector) *Service {
-	return &Service{store: store, protector: protector}
+func NewService(store Store, protector *secrets.Protector, transport Transport) *Service {
+	return &Service{store: store, protector: protector, transport: transport}
 }
 
 // List returns public active connections. Reading never opens a private key.
@@ -145,17 +146,27 @@ func (s *Service) ValidateCredentials(ctx context.Context) error {
 		return err
 	}
 	for _, r := range records {
-		key, err := s.protector.Open(r.Ciphertext, keyAAD(r))
-		if err != nil {
-			return ErrUnavailable
-		}
-		_, parseErr := ssh.ParsePrivateKey(key)
-		clear(key)
-		if parseErr != nil || validate(r.Connection) != nil || r.KeyVersion < 1 || r.KeyVersion > r.Version {
-			return ErrUnavailable
+		if _, err := s.signer(r); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func (s *Service) signer(r Record) (ssh.Signer, error) {
+	if r.Deleted || validate(r.Connection) != nil || r.KeyVersion < 1 || r.KeyVersion > r.Version {
+		return nil, ErrUnavailable
+	}
+	key, err := s.protector.Open(r.Ciphertext, keyAAD(r))
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	defer clear(key)
+	signer, err := ssh.ParsePrivateKey(key)
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	return signer, nil
 }
 
 func (s *Service) seal(r *Record, key []byte) error {

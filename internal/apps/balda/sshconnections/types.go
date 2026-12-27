@@ -9,10 +9,12 @@ import (
 )
 
 var (
-	ErrInvalid     = errors.New("invalid SSH connection")
-	ErrNotFound    = errors.New("SSH connection not found")
-	ErrConflict    = errors.New("SSH connection changed or in use")
-	ErrUnavailable = errors.New("SSH credentials unavailable")
+	ErrInvalid         = errors.New("invalid SSH connection")
+	ErrNotFound        = errors.New("SSH connection not found")
+	ErrConflict        = errors.New("SSH connection changed or in use")
+	ErrUnavailable     = errors.New("SSH connection unavailable")
+	ErrHostKeyMismatch = errors.New("SSH host key mismatch")
+	ErrAuthFailed      = errors.New("SSH authentication failed")
 )
 
 // InUseError reports providers that still require this connection. A live
