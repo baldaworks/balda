@@ -689,6 +689,7 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		sessionRuntime, err = m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
 			Locator: locator, UserID: userID, AgentSessionID: agentSessionID,
 			WorkspaceDir: workspaceDir, TargetProviderID: target,
+			ProjectWorkspace: m.projectWorkspace(branchName),
 		})
 		if err == nil {
 			if transient {
@@ -858,6 +859,18 @@ func (m *Manager) resolveExecutionContext(sessionCtx SessionContext) (SessionCon
 	return sessionCtx, nil
 }
 
+// A session can retain a local worktree after workspace mode is disabled.
+// A working directory alone is normal for plain chats.
+func (m *Manager) projectWorkspace(branchName string) bool {
+	return m.workspaceEnabled || strings.TrimSpace(branchName) != ""
+}
+
+// With workspaces disabled, only the configured working directory is
+// trusted. Do not mount a saved checkout or reset it to the default path.
+func (m *Manager) unavailableProject(record baldastate.SessionRecord) bool {
+	return !m.workspaceEnabled && strings.TrimSpace(record.BranchName) != "" && record.WorkspaceDir != m.workingDir
+}
+
 func (m *Manager) prepareSessionWorkspace(
 	ctx context.Context,
 	sessionID string,
@@ -865,6 +878,12 @@ func (m *Manager) prepareSessionWorkspace(
 ) (branchName, workspaceDir, startupNotice string, created bool, err error) {
 	workspaceDir = m.workingDir
 	if !m.workspaceEnabled {
+		if persisted != nil && strings.TrimSpace(persisted.BranchName) != "" {
+			if m.unavailableProject(*persisted) {
+				return "", "", "", false, ErrRuntimeUnavailable
+			}
+			return persisted.BranchName, workspaceDir, "", false, nil
+		}
 		return "", workspaceDir, "", false, nil
 	}
 
@@ -908,7 +927,7 @@ func (m *Manager) bindSessionRuntime(
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
 	request := SessionRuntimeRequest{
-		ProjectWorkspace: strings.TrimSpace(branchName) != "",
+		ProjectWorkspace: m.projectWorkspace(branchName),
 		Locator:          locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
 		RuntimeSnapshotID: strings.TrimSpace(snapshotID), ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
 		ModelOverride: cloneOptionalModel(modelOverride),
@@ -1009,6 +1028,9 @@ func (m *Manager) restoreRuntimeSession(
 		}
 		closeBuiltRuntime(exactRuntime)
 	}
+	if !m.workspaceEnabled && strings.TrimSpace(record.BranchName) != "" {
+		return nil, nil, false, nil, fmt.Errorf("restore retained project: %w", restoreErr)
+	}
 	if replay, _ := ctx.Value(archiveReplayRestoreKey{}).(bool); replay {
 		return nil, nil, false, nil, fmt.Errorf("restore committed-final lifetime: %w", restoreErr)
 	}
@@ -1028,7 +1050,7 @@ func (m *Manager) restoreRuntimeSession(
 
 	currentRuntime, err := m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
 		Locator: locator, UserID: userID, AgentSessionID: sessionID, WorkspaceDir: workspaceDir,
-		ProjectWorkspace:    strings.TrimSpace(record.BranchName) != "",
+		ProjectWorkspace:    m.projectWorkspace(record.BranchName),
 		FallbackFromBinding: &record.ProviderBindingJSON, ModelOverride: cloneOptionalModel(record.RequestedModel),
 	})
 	if err != nil {

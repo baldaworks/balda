@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -447,7 +448,7 @@ func TestArchiveFailureDoesNotActivate(t *testing.T) {
 	}
 }
 func TestArchiveRecoveryRequiresReadyMatchingEpoch(t *testing.T) {
-	for _, key := range []string{chatarchivecmd.EpochStateKey, chatarchivecmd.ReadyStateKey} {
+	for _, key := range []string{chatarchivecmd.EpochStateKey, chatarchivecmd.ReadyStateKey, chatarchivecmd.BindingStateKey} {
 		t.Run(key, func(t *testing.T) {
 			f := newArchiveFixture(t)
 			hooks := &archiveHooks{}
@@ -464,6 +465,19 @@ func TestArchiveRecoveryRequiresReadyMatchingEpoch(t *testing.T) {
 			event := adksession.NewEvent(t.Context(), "contradiction")
 			event.Author = archiveStateAuthor
 			event.Actions.StateDelta = map[string]any{key: "unproven"}
+			if key == chatarchivecmd.BindingStateKey {
+				var live baldastate.SessionRecord
+				if err := json.Unmarshal([]byte(archiveStateString(runtime.Session, key)), &live); err != nil {
+					t.Fatal(err)
+				}
+				live.BranchName = "private/worktree"
+				live.WorkspaceDir = t.TempDir()
+				receipt, err := json.Marshal(live)
+				if err != nil {
+					t.Fatal(err)
+				}
+				event.Actions.StateDelta[key] = string(receipt)
+			}
 			if err := f.runtime.SessionSvc.AppendEvent(t.Context(), runtime.Session, event); err != nil {
 				t.Fatal(err)
 			}

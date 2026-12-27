@@ -271,6 +271,13 @@ a definitive unsupported result does it automatically fall back to a fresh empty
 archive epoch while preserving the predecessor capability snapshot, explicitly
 reporting that conversation context was reset (`context_reset`).
 
+SSH ACP targets declare context transfer unsupported locally. Switching an
+ordinary chat to such a target opens a fresh epoch and reports the reset.
+A timeout, cancellation or ambiguous transfer never authorizes a reset.
+Project chats cannot move to SSH, even if both hosts use the same directory
+name. A saved worktree branch still protects the chat when workspace mode
+is disabled. The switch never copies files or mounts a remote directory.
+
 ## Model
 
 ### `/model [model-id]` and `/balda model [model-id]`
@@ -325,6 +332,12 @@ listing and model change. Supported alternates can therefore be selected
 before any ordinary message. Validation or provider rejection leaves the
 model metadata unchanged; opening the exact runtime does not reset the session
 or its history.
+
+In an empty SSH chat the ACP client can open a remote session to list models
+without sending a prompt. Archive readiness records are retained
+in ADK and do not count as chat turns. In an existing conversation ACP
+needs a matching v3 session identity. For example, after upgrading a v2 chat,
+model control can be unavailable until the first ordinary message.
 
 After a model change crosses the provider boundary, an unresolved `applying`
 operation fences new runtime admission. Restart recovery inspects the existing

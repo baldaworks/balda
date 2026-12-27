@@ -145,6 +145,7 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		UserID:            value.userID,
 		AgentSessionID:    value.sessionID,
 		WorkspaceDir:      topic.workspaceDir,
+		ProjectWorkspace:  m.projectWorkspace(topic.branchName),
 		RuntimeSnapshotID: value.runtime.RuntimeSnapshotID,
 		TargetProviderID:  request.TargetProviderID,
 	})
@@ -182,6 +183,9 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 		UserID: value.userID, SessionID: value.sessionID,
 	}
 	ffEval := evaluateProviderFastForward(ctx, targetRT, targetSess, incumbentIdentity)
+	if ctx.Err() != nil && ffEval.status == agentproduct.ContextUnsupported {
+		return unavailableProviderResult(topic)
+	}
 	switch ffEval.status {
 	case agentproduct.ContextReady, agentproduct.ContextSucceeded:
 		intent := providerOperationIntent(request, value, value.archiveID, targetRT, m.currentTime())
@@ -194,9 +198,10 @@ func (m *Manager) SwitchProvider(ctx context.Context, request ProviderSwitchRequ
 	case agentproduct.ContextUnsupported:
 		// Definitive unsupported: abort same-epoch candidate and automatically
 		// execute fresh-epoch fallback in the same queued operation.
+		expectedBinding := targetRT.ProviderBindingJSON
 		_ = candidate.Abort(context.WithoutCancel(ctx))
 		candidateOwned = false
-		return m.executeProviderResetFallback(ctx, topic, incumbent, value, scoped, request)
+		return m.executeProviderResetFallback(ctx, topic, incumbent, value, scoped, request, expectedBinding)
 
 	case agentproduct.ContextAmbiguous:
 		// Ambiguous fast-forward: fence admission and NEVER fall back to reset.
@@ -287,6 +292,11 @@ func evaluateProviderFastForward(
 	incumbentIdentity RuntimeSessionIdentity,
 ) providerFastForwardEvaluation {
 	if targetRT == nil || targetRT.SessionControl == nil {
+		return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported}
+	}
+	// Some products know this up front. Inspect may otherwise open a
+	// remote session solely to discover that context transfer is impossible.
+	if control, ok := targetRT.SessionControl.(interface{ FastForwardUnsupported() bool }); ok && control.FastForwardUnsupported() {
 		return providerFastForwardEvaluation{status: agentproduct.ContextUnsupported}
 	}
 	snap := targetRT.SessionControl.Inspect(ctx, targetSess)
@@ -423,6 +433,7 @@ func (m *Manager) executeProviderResetFallback(
 	value runtimeSlotValue,
 	scoped UnpublishedSessionRuntimeManager,
 	request ProviderSwitchRequest,
+	expectedBinding string,
 ) (ProviderSwitchResult, error) {
 	if m.archive == nil || m.agentBuilder == nil {
 		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_missing_dependencies", nil)
@@ -437,6 +448,7 @@ func (m *Manager) executeProviderResetFallback(
 		UserID:            value.userID,
 		AgentSessionID:    targetArchiveID,
 		WorkspaceDir:      topic.workspaceDir,
+		ProjectWorkspace:  m.projectWorkspace(topic.branchName),
 		RuntimeSnapshotID: value.runtime.RuntimeSnapshotID,
 		TargetProviderID:  request.TargetProviderID,
 	})
@@ -453,7 +465,8 @@ func (m *Manager) executeProviderResetFallback(
 
 	targetRT := candidate.Runtime()
 	if strings.TrimSpace(targetRT.ProviderID) != request.TargetProviderID ||
-		targetRT.RuntimeSnapshotID != value.runtime.RuntimeSnapshotID {
+		targetRT.RuntimeSnapshotID != value.runtime.RuntimeSnapshotID ||
+		targetRT.ProviderBindingJSON != expectedBinding || ctx.Err() != nil {
 		m.logProviderSwitchUnavailable(request.SessionID, request.TargetProviderID, "fallback_target_binding_mismatch", nil)
 		return unavailableProviderResult(topic)
 	}

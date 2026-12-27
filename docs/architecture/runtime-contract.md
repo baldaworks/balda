@@ -59,6 +59,23 @@ Status: active
   an ADK session view. The persisted local working directory remains unchanged.
   A new owner can recover its own parked ACP session ID. Foreign instructions
   and arbitrary ACP metadata never become remote session settings.
+- Session preparation propagates project mode and any retained branch to
+  both provider switch candidates and to cold admission and recovery.
+  The SSH product also checks the ADK session branch before every operation.
+  After workspace mode is disabled, a retained project may only open in
+  its original directory when it matches the configured working directory.
+  A different checkout requires restoring workspace mode. Balda preserves
+  its history and files until then.
+  A working directory alone does not imply a project. A product that cannot
+  fast-forward can declare this without opening a connection for inspection.
+- SSH model control treats a sequence of ADK archive activation receipts from
+  the same epoch as zero turns. Each receipt is checked independently.
+  The system event must have no content. Its invocation must match the ready
+  token. The last receipt must match ADK state. Each delta must contain
+  exactly the committed epoch, token and binding.
+  The binding must match the user, stable session and epoch.
+  Missing or inconsistent evidence leaves the history visible. This view
+  never modifies stored events. Local model control keeps the full history.
 - `catalogapp` uses the `hookcmd` event contract to recognize tool hooks
   in a retained snapshot. The native hook service also checks live policy
   before opening or reusing the remote client. The network adapter never

@@ -163,7 +163,8 @@ Keep secrets and host-only paths out of it. The only supported template
 field is `{cwd}`, which resolves to the remote login directory. Other
 braces, including literal JSON such as `{"mode":"review"}`, prevent SSH
 startup because the ACP client interprets braces as possible reads from
-session state or artifacts. The local Balda prompt and local provider
+session state or artifacts. This safety check also applies to braces in
+the remote directory name. The local Balda prompt and local provider
 instructions are excluded.
 
 ### ACP startup timeout

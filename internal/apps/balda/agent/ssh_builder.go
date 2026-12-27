@@ -109,6 +109,12 @@ func (b *Builder) buildSSHRuntime(providerID string, modelOverride *string) (*Bu
 		return b.sshRuntime.Access.WorkingDirectory(ctx, t.ConnectionID)
 	}
 	build := func(lifetime context.Context, cwd string, remaining time.Duration, wrapDial func(acpagent.DialFunc) acpagent.DialFunc, confirmed string) (*RuntimeProduct, error) {
+		// ACP control attaches new sessions with literal instructions. Resolve
+		// the trusted placeholder here for both model reads and turns, and
+		// prevent the turn path from interpreting the path as another template.
+		if strings.ContainsAny(cwd, "{}") {
+			return nil, ErrSSHLocalPolicy
+		}
 		desired := modelOverride
 		if confirmed != "" {
 			desired = &confirmed
@@ -121,8 +127,10 @@ func (b *Builder) buildSSHRuntime(providerID string, modelOverride *string) (*Bu
 		})
 		return s.factory.BuildSSHProduct(lifetime, agentfactory.BuildRequest{
 			AgentID: t.ProviderID, Name: name, Description: description,
-			Instruction: instruction, GlobalInstruction: b.baldaGlobalInstruction, WorkingDirectory: cwd,
-			ACPDial: dial, ModelOverride: desired,
+			Instruction:       strings.ReplaceAll(instruction, "{cwd}", cwd),
+			GlobalInstruction: strings.ReplaceAll(b.baldaGlobalInstruction, "{cwd}", cwd),
+			WorkingDirectory:  cwd,
+			ACPDial:           dial, ModelOverride: desired,
 		}, t.DriverType, remaining)
 	}
 	product, err := newSSHProduct(name, description, b.sshRuntime.StartupTimeout, s.verify, directory, build)

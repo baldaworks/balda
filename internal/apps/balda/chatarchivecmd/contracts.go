@@ -121,9 +121,10 @@ const (
 
 // Runtime state keys bind an ADK lifetime and successful activation readiness.
 const (
-	EpochStateKey   = "balda_archive_epoch"
-	ReadyStateKey   = "balda_archive_ready"
-	BindingStateKey = "balda_archive_binding"
+	ReadyStateAuthor = "system"
+	EpochStateKey    = "balda_archive_epoch"
+	ReadyStateKey    = "balda_archive_ready"
+	BindingStateKey  = "balda_archive_binding"
 )
 
 // Audience and subdivision values describe independent location dimensions.

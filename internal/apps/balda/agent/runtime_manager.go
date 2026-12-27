@@ -811,6 +811,9 @@ func (m *RuntimeManager) AdoptPromotedSessionRuntime(sessionID string, incumbent
 		candidate.runtime.RecipeModel != strings.TrimSpace(request.ExpectedRecipeModel) {
 		return nil, false
 	}
+	if candidate.base.builder != nil && candidate.base.builder.ssh != nil && (m.workspaceEnabled || request.ProjectWorkspace) {
+		return nil, false
+	}
 	return candidate, true
 }
 
@@ -1184,10 +1187,7 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 	}
 	var boundBuilder *Builder
 	if transport, remote := compiled.SSH(compiled.Binding.RootProviderID); remote {
-		if request.ProjectWorkspace {
-			return nil, "", "", ErrSSHWorkspace
-		}
-		if m.workspaceEnabled {
+		if m.workspaceEnabled || request.ProjectWorkspace {
 			return nil, "", "", ErrSSHWorkspace
 		}
 		for _, id := range m.baldaMCPServerIDs {

@@ -147,7 +147,7 @@ func TestSSHRuntimePinsIdentityWithoutLocalCapabilities(t *testing.T) {
 		t.Fatal("expected one cold inspection")
 	}
 	r := factory.builds[0]
-	if r.ACPDial == nil || r.WorkingDirectory != "/remote/home" || r.AgentID != "alpha" || r.Name != first.Agent.Name() || r.GlobalInstruction != "Use {cwd}" || len(r.MCPServerIDs) > 0 || strings.Contains(r.Instruction, "secret") || !strings.Contains(r.Instruction, "{cwd}") {
+	if r.ACPDial == nil || r.WorkingDirectory != "/remote/home" || r.AgentID != "alpha" || r.Name != first.Agent.Name() || r.GlobalInstruction != "Use /remote/home" || len(r.MCPServerIDs) > 0 || strings.Contains(r.Instruction, "secret") || !strings.Contains(r.Instruction, "/remote/home") {
 		t.Fatal("wrong SSH build request")
 	}
 	store.active = false

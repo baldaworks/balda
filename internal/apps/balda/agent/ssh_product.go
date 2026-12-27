@@ -84,6 +84,15 @@ func (p *sshProduct) acquire(ctx context.Context, sess session.Session) (*sshIns
 	if ctx == nil || sess == nil {
 		return nil, errSSHUnavailable
 	}
+	// Check the persisted ADK session again on every turn and control call.
+	// Legacy sessions can still carry a branch after workspace mode changes.
+	branch, err := sess.State().Get(BaldaSessionBranchStateKey)
+	if err != nil && !errors.Is(err, session.ErrStateKeyNotExist) {
+		return nil, ErrSSHWorkspace
+	}
+	if err == nil && branch != "" && branch != workspaceBranchNA {
+		return nil, ErrSSHWorkspace
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -227,7 +236,7 @@ func (p *sshProduct) Inspect(ctx context.Context, sess session.Session) agentpro
 	if err != nil {
 		return agentproduct.SessionControlSnapshot{Status: agentproduct.ControlFailed, Reason: agentproduct.ReasonPreDispatch}
 	}
-	return s.product.Control.Inspect(ctx, sshSession{Session: sess, cwd: s.cwd, owner: p.name})
+	return s.product.Control.Inspect(ctx, sshSession{Session: sshModelSessionView(sess), cwd: s.cwd, owner: p.name})
 }
 
 func (p *sshProduct) ValidateModel(ctx context.Context, sess session.Session, model string) agentproduct.ModelValidation {
@@ -238,7 +247,7 @@ func (p *sshProduct) ValidateModel(ctx context.Context, sess session.Session, mo
 	if err != nil {
 		return agentproduct.ModelValidation{Status: agentproduct.ModelFailed, Reason: agentproduct.ReasonPreDispatch}
 	}
-	return s.product.Control.ValidateModel(ctx, sshSession{Session: sess, cwd: s.cwd, owner: p.name}, model)
+	return s.product.Control.ValidateModel(ctx, sshSession{Session: sshModelSessionView(sess), cwd: s.cwd, owner: p.name}, model)
 }
 
 func (p *sshProduct) ChangeModel(ctx context.Context, sess session.Session, model string) agentproduct.ModelChange {
@@ -249,7 +258,7 @@ func (p *sshProduct) ChangeModel(ctx context.Context, sess session.Session, mode
 	if err != nil {
 		return agentproduct.ModelChange{Status: agentproduct.ModelChangeFailed, Reason: agentproduct.ReasonPreDispatch}
 	}
-	change := s.product.Control.ChangeModel(ctx, sshSession{Session: sess, cwd: s.cwd, owner: p.name}, model)
+	change := s.product.Control.ChangeModel(ctx, sshSession{Session: sshModelSessionView(sess), cwd: s.cwd, owner: p.name}, model)
 	if change.Status == agentproduct.ModelApplied {
 		p.mu.Lock()
 		if p.current == s {
@@ -259,6 +268,8 @@ func (p *sshProduct) ChangeModel(ctx context.Context, sess session.Session, mode
 	}
 	return change
 }
+
+func (*sshProduct) FastForwardUnsupported() bool { return true }
 
 func (*sshProduct) FastForward(context.Context, session.Session, agentproduct.ContextPackage) agentproduct.ContextChange {
 	return agentproduct.UnsupportedFastForward()

@@ -18,7 +18,7 @@ func (m *Manager) openExactModelRuntime(
 	modelOverride *string,
 	recoveryRequired bool,
 ) (*TopicSession, error) {
-	if m.runtimeManager == nil || m.agentBuilder == nil || m.archive == nil {
+	if m.runtimeManager == nil || m.agentBuilder == nil || m.archive == nil || m.unavailableProject(record) {
 		return nil, ErrRuntimeUnavailable
 	}
 	scoped, ok := m.runtimeManager.(UnpublishedSessionRuntimeManager)
@@ -42,8 +42,12 @@ func (m *Manager) openExactModelRuntime(
 	request := SessionRuntimeRequest{
 		Locator: locator, UserID: record.UserID, AgentSessionID: archived.RuntimeID,
 		WorkspaceDir: workspaceDir, RuntimeSnapshotID: snapshotID,
+		ProjectWorkspace:    m.projectWorkspace(record.BranchName),
 		ProviderBindingJSON: providerBindingJSON, ModelOverride: cloneOptionalModel(modelOverride),
 		RecoveryFence: recoveryRequired,
+	}
+	if strings.TrimSpace(providerBindingJSON) == "" {
+		request.FallbackFromBinding = &record.ProviderBindingJSON
 	}
 	if recoveryRequired && scoped.FenceSessionRuntimeBase(record.SessionID) != nil {
 		return nil, ErrRuntimeRecoveryRequired

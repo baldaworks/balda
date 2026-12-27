@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"iter"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -12,7 +14,10 @@ import (
 	"time"
 
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
+	"github.com/baldaworks/balda/internal/apps/balda/appports"
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
+	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
+	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
@@ -68,8 +73,8 @@ func (c *managedProviderCandidate) Promote() error {
 	}
 	return nil
 }
-func (*managedProviderCandidate) MarkPublished()             {}
-func (*managedProviderCandidate) CompletePublication() error { return nil }
+func (*managedProviderCandidate) MarkPublished()              {}
+func (*managedProviderCandidate) CompletePublication() error  { return nil }
 func (*managedProviderCandidate) Abort(context.Context) error { return nil }
 
 type managedProviderRuntimeManager struct {
@@ -152,8 +157,10 @@ func (*managedProviderRuntimeManager) DescribeSessionConfiguration(context.Conte
 	return sessioncmd.ConfigurationSummary{ProviderID: "opencode", ProviderType: "opencode_acp"}, nil
 }
 
-func (*managedProviderRuntimeManager) FenceSessionRuntimeBase(string) error                { return nil }
-func (*managedProviderRuntimeManager) CompleteSessionRuntimeRecovery(string, uint64) error { return nil }
+func (*managedProviderRuntimeManager) FenceSessionRuntimeBase(string) error { return nil }
+func (*managedProviderRuntimeManager) CompleteSessionRuntimeRecovery(string, uint64) error {
+	return nil
+}
 func (*managedProviderRuntimeManager) AdoptPromotedSessionRuntime(string, uint64, baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, bool) {
 	return nil, false
 }
@@ -371,6 +378,200 @@ func (b *realSwitchCapabilityBinder) BindSessionCapabilities(context.Context, st
 		SnapshotID: id,
 		Skills:     baldaagent.SkillMetadataProjection{Snapshot: id},
 	}, nil
+}
+
+func TestSSHSwitchProviderQueuedAfterModelChange(t *testing.T) {
+	c := newSSHChats(t, "east")
+	chat := c.create(t, "first")
+	before := c.record(t, "first")
+	started, release := make(chan struct{}), make(chan struct{})
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	_, _, err := c.queue.Enqueue(ctx, appports.TurnTask{SessionID: "first", Run: func(ctx context.Context) error {
+		close(started)
+		select {
+		case <-release:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-started
+	change, position, err := c.models.Submit(ctx, modelapp.Request{OperationID: uuid.NewString(), SessionID: "first", Model: "beta"})
+	if err != nil || position != 1 {
+		t.Fatalf("model queue position %d: %v", position, err)
+	}
+	switchDone, position, err := c.providers.Submit(ctx, providerapp.Request{OperationID: uuid.NewString(), SessionID: "first", ProviderID: "west"})
+	if err != nil || position != 2 {
+		t.Fatalf("provider queue position %d: %v", position, err)
+	}
+	if c.hosts.log() != "" {
+		t.Fatalf("network ahead of FIFO: %s", c.hosts.log())
+	}
+	close(release)
+	if completion := <-change; completion.Err != nil || completion.Result.Status != baldasession.ModelChangeChangedLive {
+		t.Fatalf("queued model change: %+v", completion)
+	}
+	switched := <-switchDone
+	if switched.Err != nil || switched.Result.Status != baldasession.ProviderSwitchSwitchedReset || switched.Result.ArchiveID == before.ArchiveID || switched.Result.ProviderID != "west" {
+		t.Fatalf("provider switch: %+v", switched)
+	}
+	if trace := c.hosts.log(); strings.Contains(trace, sshWest) || !strings.Contains(trace, sshEast+" session/set_config_option") {
+		t.Fatalf("wrong host or non-local capability check: %s", trace)
+	}
+	after := c.record(t, "first")
+	if after.RequestedModel != nil || after.WorkspaceDir != c.dir || after.ArchiveID != switched.Result.ArchiveID {
+		t.Fatalf("switched record: %+v", after)
+	}
+	if answer, err := c.run(t, chat); err != nil || !strings.Contains(answer, sshWest) {
+		t.Fatalf("run after switch: %q %v %s", answer, err, c.hosts.log())
+	}
+	if trace := c.hosts.log(); !strings.Contains(trace, sshWest+" session/new /srv/west") || strings.Contains(trace, sshWest+" session/resume") {
+		t.Fatalf("foreign owner resumed: %s", trace)
+	}
+}
+
+func TestSSHSwitchProviderProtectsProjects(t *testing.T) {
+	for _, test := range []struct {
+		name                    string
+		enabled, pinned, active bool
+	}{
+		{"workspaces", true, false, false}, {"legacy-cold", false, true, false}, {"legacy-active", false, true, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			c := newSSHChats(t, "local")
+			if test.enabled {
+				for _, args := range [][]string{{"init", "-b", "main"}, {"-c", "user.name=Balda Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-m", "fixture"}} {
+					cmd := exec.CommandContext(t.Context(), "git", args...)
+					cmd.Dir = c.dir
+					if out, err := cmd.CombinedOutput(); err != nil {
+						t.Fatalf("git fixture: %v %s", err, out)
+					}
+				}
+				c.start(t, "local", true)
+			}
+			chat := c.create(t, "project")
+			workspace := c.record(t, "project").WorkspaceDir
+			if test.enabled && workspace == c.dir {
+				t.Fatal("no Git worktree created")
+			}
+			c.hosts.directories[sshEast] = workspace
+			file := filepath.Join(workspace, "unsaved.txt")
+			if err := os.WriteFile(file, []byte("unsaved"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if test.pinned {
+				record := c.record(t, "project")
+				record.BranchName = "feature/unsaved"
+				if err := c.manager.UpdateRuntimeState(t.Context(), chat.Locator, map[string]any{baldaagent.BaldaSessionBranchStateKey: record.BranchName}); err != nil {
+					t.Fatal(err)
+				}
+				if err := c.db.Sessions().Upsert(t.Context(), record); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !test.enabled {
+				c.start(t, "local", false)
+			}
+			before := c.record(t, "project")
+			if test.pinned && before.BranchName == "" {
+				t.Fatal("missing saved project branch")
+			}
+			if test.active {
+				if _, err := c.manager.RestoreSession(t.Context(), chat); err != nil {
+					t.Fatal(err)
+				}
+			}
+			attempted := c.switchProvider(t, "project", "east")
+			if attempted.Status != baldasession.ProviderSwitchUnavailable {
+				t.Fatalf("project switch = %+v", attempted)
+			}
+			after := c.record(t, "project")
+			if before.ProviderBindingJSON != after.ProviderBindingJSON || before.RuntimeGeneration != after.RuntimeGeneration || before.ArchiveID != after.ArchiveID || before.BranchName != after.BranchName || after.WorkspaceDir != workspace {
+				t.Fatalf("project changed: %+v -> %+v", before, after)
+			}
+			data, err := os.ReadFile(file)
+			if err != nil || string(data) != "unsaved" || c.hosts.log() != "" {
+				t.Fatalf("local file or network changed: %q %v %s", data, err, c.hosts.log())
+			}
+			if test.active {
+				// A subsequent restart with another configured directory must not
+				// reopen the old checkout, clear the epoch or repoint the session.
+				c.dir = t.TempDir()
+				c.start(t, "local", false)
+				if _, err := c.manager.RestoreSession(t.Context(), chat); err == nil {
+					t.Fatal("restored an untrusted checkout")
+				}
+				after = c.record(t, "project")
+				data, err = os.ReadFile(file)
+				if err != nil || string(data) != "unsaved" || after.ArchiveID != before.ArchiveID || after.WorkspaceDir != before.WorkspaceDir || after.ProviderBindingJSON != before.ProviderBindingJSON || c.hosts.log() != "" {
+					t.Fatalf("workspace fallback changed chat: %+v, %v", after, err)
+				}
+			}
+		})
+	}
+}
+
+func TestSSHStoredBranchBlocksColdOperations(t *testing.T) {
+	c := newSSHChats(t, "east")
+	chat := c.create(t, "project")
+	record := c.record(t, "project")
+	record.BranchName = "feature/checkout"
+	if err := c.manager.UpdateRuntimeState(t.Context(), chat.Locator, map[string]any{baldaagent.BaldaSessionBranchStateKey: record.BranchName}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.db.Sessions().Upsert(t.Context(), record); err != nil {
+		t.Fatal(err)
+	}
+	c.start(t, "local", false)
+	if _, err := c.models.Inspect(t.Context(), "project"); err == nil {
+		t.Fatal("model inspection bypassed saved project")
+	}
+	if result := c.switchProvider(t, "project", "west"); result.Status != baldasession.ProviderSwitchUnavailable {
+		t.Fatalf("cross-host switch = %+v", result)
+	}
+	if _, err := c.manager.RestoreSession(t.Context(), chat); err == nil {
+		t.Fatal("restored a remote project")
+	}
+	if current := c.record(t, "project"); current.ArchiveID != record.ArchiveID || current.ProviderBindingJSON != record.ProviderBindingJSON || current.BranchName != record.BranchName || c.hosts.log() != "" {
+		t.Fatalf("failed restore changed project: %+v %s", current, c.hosts.log())
+	}
+}
+
+func TestSSHDefaultCannotAdoptColdLegacyChat(t *testing.T) {
+	c := newSSHChats(t, "local")
+	c.create(t, "legacy")
+	record := c.record(t, "legacy")
+	record.ProviderBindingJSON = ""
+	if err := c.db.Sessions().DeleteBySessionID(t.Context(), "legacy"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.db.Sessions().Upsert(t.Context(), record); err != nil {
+		t.Fatal(err)
+	}
+	c.start(t, "east", false)
+	if c.record(t, "legacy").ProviderBindingJSON != "" {
+		t.Fatal("expected unbound legacy chat")
+	}
+	if _, err := c.models.Inspect(t.Context(), "legacy"); err == nil {
+		t.Fatal("inspected a legacy binding with an SSH default")
+	}
+	change, _, err := c.models.Submit(t.Context(), modelapp.Request{OperationID: uuid.NewString(), SessionID: "legacy", Model: "beta"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := <-change; result.Result.Status != baldasession.ModelChangeUnavailable {
+		t.Fatalf("changed legacy provider: %+v", result)
+	}
+	if result := c.switchProvider(t, "legacy", "west"); result.Status != baldasession.ProviderSwitchUnavailable {
+		t.Fatalf("adopted SSH default in provider switch: %+v", result)
+	}
+	if current := c.record(t, "legacy"); current.ArchiveID != record.ArchiveID || current.ProviderBindingJSON != "" || c.hosts.log() != "" {
+		t.Fatalf("mutated or contacted legacy chat: %+v %s", current, c.hosts.log())
+	}
 }
 
 func TestSwitchProviderThroughRealRuntimeManagerAdapterDoesNotFenceRecovery(t *testing.T) {
