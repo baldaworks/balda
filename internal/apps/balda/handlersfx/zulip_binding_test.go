@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,6 +15,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	"github.com/baldaworks/balda/internal/apps/balda/channel/zulip"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/rs/zerolog"
 )
@@ -24,7 +24,7 @@ func TestZulipBackofficeInvitationVerifiedWebhook(t *testing.T) {
 	for _, role := range []usercmd.Role{usercmd.RoleOperator, usercmd.RoleAdministrator} {
 		for _, route := range []string{"dm", commandStart} {
 			t.Run(string(role)+"/"+route, func(t *testing.T) {
-				p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: filepath.Join(t.TempDir(), "state.db")}})
+				p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: statetest.TempSQLite(t)}})
 				if err != nil {
 					t.Fatal(err)
 				}

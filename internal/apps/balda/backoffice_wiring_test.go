@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -23,12 +22,41 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/appconfig"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
+	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const sharedTestBasePath = "/balda"
+
+// These HTTP fixtures need a ready administrator. Login and password policy
+// have separate coverage in Backoffice and userpassword.
+func seedBackofficeAdmin(t *testing.T, provider state.Provider) string {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte("correct horse battery staple"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	user := usercmd.User{
+		ID: uuid.NewString(), DisplayName: usercmd.PrimaryUsername, Username: usercmd.PrimaryUsername,
+		NormalizedUsername: usercmd.PrimaryUsername, Status: usercmd.StatusActive, Role: usercmd.RoleAdministrator,
+		Credential: usercmd.Credential{State: usercmd.CredentialStateActive, Version: 1},
+		Primary:    true, Version: 1, CreatedAt: now, UpdatedAt: now,
+	}
+	audit := usercmd.AuditEvent{
+		ID: uuid.NewString(), Action: usercmd.AuditActionCredentialChanged, Outcome: usercmd.AuditOutcomeSucceeded,
+		TargetType: usercmd.AuditTargetUser, TargetID: user.ID, Source: "test", OccurredAt: now,
+	}
+	secret := usercmd.CredentialSecret{UserID: user.ID, PasswordHash: string(hash)}
+	if err := provider.Users().CreateUser(t.Context(), user, secret, audit); err != nil {
+		t.Fatal(err)
+	}
+	return user.ID
+}
 
 func TestBackofficeSharedHandlerContribution(t *testing.T) {
 	started := time.Now()
@@ -37,7 +65,7 @@ func TestBackofficeSharedHandlerContribution(t *testing.T) {
 		Backoffice: backoffice.ServerConfig{ListenAddr: "127.0.0.1:19095", PublicURL: "https://legacy.example.test", BasePath: "/old"},
 		HTTP:       HTTPConfig{ListenAddr: testHTTPListenAddr, BaseURL: "https://balda.example.com", BasePath: &basePath},
 	}
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,9 +78,7 @@ func TestBackofficeSharedHandlerContribution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{Username: "superuser", Password: []byte("correct horse battery staple")}); err != nil {
-		t.Fatal(err)
-	}
+	seedBackofficeAdmin(t, provider)
 	handler, err := backofficeSharedHandler(t.Context(), runtime, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +123,7 @@ func TestBackofficeRuntimeConfigRejectsInvalidSharedHTTPBeforeStartup(t *testing
 func TestSharedBackofficeMCPBrowserOAuthUsesSharedCallback(t *testing.T) {
 	issuer := newBackofficeOAuthIssuer(t, "http")
 	t.Cleanup(issuer.server.Close)
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,9 +176,7 @@ func TestSharedBackofficeMCPBrowserOAuthUsesSharedCallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{Username: "superuser", Password: []byte("correct horse battery staple")}); err != nil {
-		t.Fatal(err)
-	}
+	seedBackofficeAdmin(t, provider)
 	if err := runtime.ConfigureMCPOperations(sharedMCP); err != nil {
 		t.Fatal(err)
 	}

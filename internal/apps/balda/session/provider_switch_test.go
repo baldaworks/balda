@@ -13,6 +13,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -174,7 +175,7 @@ type providerSwitchTestEnv struct {
 
 func newProviderSwitchTestEnv(t *testing.T, controls map[string]agentproduct.SessionControl) *providerSwitchTestEnv {
 	t.Helper()
-	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), t.TempDir()+"/state.db")
+	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider: %v", err)
 	}

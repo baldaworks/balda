@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -59,9 +60,10 @@ func TestEncryptionInventoryMatchesProductionSources(t *testing.T) {
 	root := repositoryRoot(t)
 	entries := readInventory(t, filepath.Join(root, "internal/apps/balda/secrets/testdata/encryption-inventory.tsv"))
 	exclusions := readExclusions(t, filepath.Join(root, "internal/apps/balda/secrets/testdata/crypto-exclusions.tsv"))
-	imports := discoverCryptoImports(t, root)
-	sealOwners := discoverProtectorOperationOwners(t, root)
-	rootConstructors := discoverSecretsConstructors(t, root)
+	sources := repositorySources(t)
+	imports := discoverCryptoImports(t, sources)
+	sealOwners := discoverProtectorOperationOwners(t, sources)
+	rootConstructors := discoverSecretsConstructors(t, sources)
 	if err := validateInventory(root, entries, exclusions, imports, sealOwners, rootConstructors); err != nil {
 		t.Fatal(err)
 	}
@@ -71,9 +73,10 @@ func TestEncryptionInventoryRejectsMissingOverlappingAndStaleOwnership(t *testin
 	root := repositoryRoot(t)
 	entries := readInventory(t, filepath.Join(root, "internal/apps/balda/secrets/testdata/encryption-inventory.tsv"))
 	exclusions := readExclusions(t, filepath.Join(root, "internal/apps/balda/secrets/testdata/crypto-exclusions.tsv"))
-	imports := discoverCryptoImports(t, root)
-	sealOwners := discoverProtectorOperationOwners(t, root)
-	rootConstructors := discoverSecretsConstructors(t, root)
+	sources := repositorySources(t)
+	imports := discoverCryptoImports(t, sources)
+	sealOwners := discoverProtectorOperationOwners(t, sources)
+	rootConstructors := discoverSecretsConstructors(t, sources)
 
 	tests := []struct {
 		name       string
@@ -116,8 +119,7 @@ func TestEncryptionInventoryIgnoresRepositoryBuildArtifacts(t *testing.T) {
 }
 
 func TestConfiguredEncryptionRootsArePinnedToApplicationSecurityKey(t *testing.T) {
-	root := repositoryRoot(t)
-	fields, envNames := discoverConfiguredEncryptionRoots(t, root)
+	fields, envNames := discoverConfiguredEncryptionRoots(t, repositorySources(t))
 	wantFields := []string{
 		"internal/apps/balda/config.go:MCPManagementConfig.CredentialKey:credential_key",
 		"internal/apps/balda/config.go:SecurityConfig.Key:key",
@@ -342,11 +344,11 @@ func validateSymbolEvidence(root, evidence string) error {
 	return nil
 }
 
-func discoverProtectorOperationOwners(t *testing.T, root string) []string {
+func discoverProtectorOperationOwners(t *testing.T, sources productionSources) []string {
 	t.Helper()
 	const secretsImport = "github.com/baldaworks/balda/internal/apps/balda/secrets"
 	packageProtectors := make(map[string]map[string]bool)
-	err := walkProductionGo(root, func(_ string, rel string, file *ast.File) error {
+	err := sources.walk(func(rel string, file *ast.File) error {
 		aliases := make(map[string]bool)
 		for _, spec := range file.Imports {
 			path, err := strconv.Unquote(spec.Path.Value)
@@ -391,7 +393,7 @@ func discoverProtectorOperationOwners(t *testing.T, root string) []string {
 		t.Fatal(err)
 	}
 	var owners []string
-	err = walkProductionGo(root, func(_ string, rel string, file *ast.File) error {
+	err = sources.walk(func(rel string, file *ast.File) error {
 		protectors := packageProtectors[filepath.ToSlash(filepath.Dir(rel))]
 		if len(protectors) == 0 {
 			return nil
@@ -442,10 +444,10 @@ func isProtectorType(expression ast.Expr, aliases map[string]bool) bool {
 	return ok && aliases[identifier.Name]
 }
 
-func discoverSecretsConstructors(t *testing.T, root string) []string {
+func discoverSecretsConstructors(t *testing.T, sources productionSources) []string {
 	t.Helper()
 	const secretsImport = "github.com/baldaworks/balda/internal/apps/balda/secrets"
-	return discoverSourceOwners(t, root, func(file *ast.File) bool {
+	return discoverSourceOwners(t, sources, func(file *ast.File) bool {
 		aliases := make(map[string]bool)
 		for _, spec := range file.Imports {
 			path, err := strconv.Unquote(spec.Path.Value)
@@ -478,10 +480,10 @@ func discoverSecretsConstructors(t *testing.T, root string) []string {
 	})
 }
 
-func discoverSourceOwners(t *testing.T, root string, matches func(*ast.File) bool) []string {
+func discoverSourceOwners(t *testing.T, sources productionSources, matches func(*ast.File) bool) []string {
 	t.Helper()
 	var owners []string
-	err := walkProductionGo(root, func(path, rel string, file *ast.File) error {
+	err := sources.walk(func(rel string, file *ast.File) error {
 		if matches(file) {
 			owners = append(owners, rel)
 		}
@@ -494,10 +496,10 @@ func discoverSourceOwners(t *testing.T, root string, matches func(*ast.File) boo
 	return owners
 }
 
-func discoverCryptoImports(t *testing.T, root string) []cryptoImport {
+func discoverCryptoImports(t *testing.T, sources productionSources) []cryptoImport {
 	t.Helper()
 	var found []cryptoImport
-	err := walkProductionGo(root, func(_ string, rel string, file *ast.File) error {
+	err := sources.walk(func(rel string, file *ast.File) error {
 		for _, spec := range file.Imports {
 			importPath, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
@@ -521,10 +523,10 @@ func discoverCryptoImports(t *testing.T, root string) []cryptoImport {
 	return found
 }
 
-func discoverConfiguredEncryptionRoots(t *testing.T, root string) ([]string, []string) {
+func discoverConfiguredEncryptionRoots(t *testing.T, sources productionSources) ([]string, []string) {
 	t.Helper()
 	var fields, envNames []string
-	err := walkProductionGo(root, func(_ string, rel string, file *ast.File) error {
+	err := sources.walk(func(rel string, file *ast.File) error {
 		for _, declaration := range file.Decls {
 			general, ok := declaration.(*ast.GenDecl)
 			if !ok || general.Tok != token.TYPE {
@@ -593,8 +595,44 @@ func rootKeyLike(value string) bool {
 	return false
 }
 
-func walkProductionGo(root string, visit func(path, rel string, file *ast.File) error) error {
-	return filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
+// The inventory checks only read these trees. Each check still builds its
+// own sets of imports, owners and evidence, including all negative cases.
+type productionSources []productionSource
+
+type productionSource struct {
+	rel  string
+	file *ast.File
+}
+
+func (sources productionSources) walk(visit func(string, *ast.File) error) error {
+	for _, source := range sources {
+		if err := visit(source.rel, source.file); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var inventorySourceCache struct {
+	once    sync.Once
+	sources productionSources
+	err     error
+}
+
+func repositorySources(t *testing.T) productionSources {
+	t.Helper()
+	root := repositoryRoot(t)
+	c := &inventorySourceCache
+	c.once.Do(func() { c.sources, c.err = parseProductionGo(root) })
+	if c.err != nil {
+		t.Fatal(c.err)
+	}
+	return c.sources
+}
+
+func parseProductionGo(root string) (productionSources, error) {
+	var sources productionSources
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -616,8 +654,10 @@ func walkProductionGo(root string, visit func(path, rel string, file *ast.File) 
 		if err != nil {
 			return err
 		}
-		return visit(path, rel, file)
+		sources = append(sources, productionSource{rel, file})
+		return nil
 	})
+	return sources, err
 }
 
 func skipProductionDirectory(rel string) bool {

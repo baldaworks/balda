@@ -13,6 +13,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/rs/zerolog"
 )
 
@@ -827,7 +828,7 @@ func TestReconcileConfiguredScheduleRetainsCleanupIntentAfterFailure(t *testing.
 		{name: "remove schedule", wantDeleted: true},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+			provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -936,7 +937,7 @@ func newOwnerStoreForTest(t *testing.T, userID int64, chatID int64) *auth.OwnerS
 func newSchedulerJobStore(t *testing.T) baldastate.ScheduledJobStore {
 	t.Helper()
 
-	dbPath := filepath.Join(t.TempDir(), "state.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "state.db"))
 	provider, err := baldastate.NewSQLiteProvider(context.Background(), dbPath)
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)

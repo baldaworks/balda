@@ -39,6 +39,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemoryapp"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemorycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/tgbotkit"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
@@ -369,7 +370,7 @@ func checkManagedCancellation(t *testing.T, a, b deliverycmd.Locator) {
 
 func TestManagedPipeline(t *testing.T) {
 	ctx := t.Context()
-	file := filepath.Join(t.TempDir(), "sessions.db")
+	file := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "sessions.db"))
 	var pairs [][2]*managedPeer
 	for i, kind := range []string{telegram.ChannelType, slackagent.ChannelType, mattermost.ChannelType, zulip.ChannelType} {
 		pairs = append(pairs, [2]*managedPeer{newManagedPeer(t, kind, 21+2*i), newManagedPeer(t, kind, 22+2*i)})

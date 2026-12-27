@@ -2,7 +2,6 @@ package handlersfx
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +9,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	baldatelegram "github.com/baldaworks/balda/internal/apps/balda/channel/telegram"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/telegramref"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/rs/zerolog"
@@ -27,7 +27,7 @@ func TestTelegramBackofficeInvitations(t *testing.T) {
 	}{{bindingPrimaryUserID, usercmd.RoleAdministrator, true}, {"secondary", usercmd.RoleAdministrator, false}, {"operator", usercmd.RoleOperator, false}} {
 		for _, route := range []string{commandStart, "dm"} {
 			t.Run(target.id+"/"+route, func(t *testing.T) {
-				p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: filepath.Join(t.TempDir(), "state.db")}})
+				p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: statetest.TempSQLite(t)}})
 				if err != nil {
 					t.Fatal(err)
 				}

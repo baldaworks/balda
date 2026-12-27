@@ -24,6 +24,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
@@ -697,7 +698,7 @@ func hybridCatalogFixtureWithDatabase(t *testing.T, databasePath string) (state.
 	dir := t.TempDir()
 	t.Cleanup(func() { makeWritable(dir) })
 	if databasePath == "" {
-		databasePath = filepath.Join(dir, "state.db")
+		databasePath = statetest.SeedSQLite(t, filepath.Join(dir, "state.db"))
 	}
 	p, err := state.NewSQLiteProvider(t.Context(), databasePath)
 	if err != nil {

@@ -28,6 +28,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
@@ -47,6 +48,9 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 	// This literal is SHA-256 of the independently checked 4685c92a producer
 	// projection: {"type":"stdio","cmd":["/usr/bin/upgrade-tools","--stdio"],"args":["a b"],"working_dir":"/workspace","env_keys":["A","Z"]}.
 	pin := runtimecatalogcmd.MCPServerDescriptor{ID: runtimecatalogcmd.ContributionID{Source: runtimecatalogcmd.SourceID{Kind: runtimecatalogcmd.SourceKindConfiguredMCP, Name: "worker-tools"}, Kind: runtimecatalogcmd.ContributionKindMCPServer, Name: "worker-tools"}, Revision: "4a70d3342f69d9a0e3f8e528bbb6d9c0d53f14ef8ac2f70ea3f8574b52e721ea", Name: "worker-tools", Transport: "stdio"}
+	// Only the saved pin varies before the real version 49 upgrade. All
+	// descriptor and configuration changes are evaluated on private copies.
+	upgraded := make(map[bool]statetest.SQLiteSnapshot)
 	for _, tc := range []struct {
 		name    string
 		change  func(*agentconfig.MCPServerConfig, *runtimecatalogcmd.MCPServerDescriptor)
@@ -109,18 +113,12 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 			}
 			dir := t.TempDir()
 			t.Cleanup(func() { makeWritable(dir) })
-			path := filepath.Join(dir, "state.db")
-			db := prepareConfiguredUpgradeDatabase(t, path)
-			if tc.marked {
-				snapshot, err := runtimecatalog.NewCompiler().CompileApplication([]runtimecatalogcmd.Source{{Descriptor: runtimecatalogcmd.SourceDescriptor{ID: pin.ID.Source, Revision: pin.Revision}, MCPServers: []runtimecatalogcmd.MCPServerDescriptor{pin}}})
-				if err != nil {
-					t.Fatal(err)
-				}
-				persistUpgradeSnapshot(t, db, snapshot)
+			template, ok := upgraded[tc.marked]
+			if !ok {
+				template = upgradeConfiguredPin(t, pin, tc.marked)
+				upgraded[tc.marked] = template
 			}
-			if err := db.Close(); err != nil {
-				t.Fatal(err)
-			}
+			path := template.Seed(t, filepath.Join(dir, "state.db"))
 			p, err := state.NewSQLiteProvider(t.Context(), path)
 			if err != nil {
 				t.Fatal(err)
@@ -165,6 +163,34 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 			}
 		})
 	}
+}
+
+func upgradeConfiguredPin(t *testing.T, pin runtimecatalogcmd.MCPServerDescriptor, marked bool) statetest.SQLiteSnapshot {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "state.db")
+	db := prepareConfiguredUpgradeDatabase(t, path)
+	if marked {
+		snapshot, err := runtimecatalog.NewCompiler().CompileApplication([]runtimecatalogcmd.Source{{Descriptor: runtimecatalogcmd.SourceDescriptor{ID: pin.ID.Source, Revision: pin.Revision}, MCPServers: []runtimecatalogcmd.MCPServerDescriptor{pin}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		persistUpgradeSnapshot(t, db, snapshot)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	p, err := state.NewSQLiteProvider(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, found, err := p.AppKV().GetJSON(t.Context(), "runtime_catalog_configured_upgrade:worker-tools:"+string(pin.Revision))
+	if closeErr := p.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil || found != marked {
+		t.Fatalf("marker immediately after upgrade = %t, %v, want %t", found, err, marked)
+	}
+	return statetest.SnapshotSQLite(t, path)
 }
 
 // This exercises the supported upgrade path: provider-open migrations retain
@@ -462,7 +488,7 @@ func persistUpgradeSnapshot(t *testing.T, db *sql.DB, snapshot runtimecatalogcmd
 // starts at version 49 rather than downgrading a current database.
 func registerConfiguredUpgradeFixtureMigrations(t *testing.T) {
 	t.Helper()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "migration-registration.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

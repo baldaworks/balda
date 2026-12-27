@@ -11,6 +11,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryworkflow"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
@@ -271,7 +272,7 @@ func TestPreparationFailureDeliverySurvivesRestartWithoutDuplicate(t *testing.T)
 	if delivery.Locator != payload.Locator {
 		t.Fatal("conversational failure did not use the exact originating locator")
 	}
-	path := filepath.Join(t.TempDir(), "delivery.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	store, err := baldastate.NewSQLiteProvider(ctx, path)
 	if err != nil {
 		t.Fatal(err)

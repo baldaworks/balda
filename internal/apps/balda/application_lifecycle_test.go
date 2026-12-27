@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"net"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -19,6 +18,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 )
@@ -217,7 +217,7 @@ func TestApplicationLifecycleStagesStartQuestionProjectorAfterTransport(t *testi
 }
 
 func TestBackofficeReadinessAndSharedIngressRollback(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +316,8 @@ func TestApplicationLifecycleRollsBackStartedStages(t *testing.T) {
 }
 
 func TestManagedLifecyclePreparesBeforeRecoveryAndSkipsSingletons(t *testing.T) {
-	p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: filepath.Join(t.TempDir(), "state.db")}})
+	path := statetest.TempSQLite(t)
+	p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: path}})
 	require.NoError(t, err)
 	defer func() { _ = p.Close() }()
 	m, err := integrationruntime.New(p.Integrations(), newTransportFactories(transportParams{}))

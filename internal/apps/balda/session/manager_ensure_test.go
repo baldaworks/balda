@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -12,6 +11,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 )
@@ -107,7 +107,7 @@ func (m *mutationRecordingWorkspace) EnsureWorkspace(context.Context, string, st
 }
 
 func TestEnsureSessionAttachesTypedWorkspaceWarning(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func (a *mutationRecordingArchive) Get(context.Context, string) (chatarchivecmd.
 }
 
 func TestEnsureSessionRestoresSQLiteHistoryAfterRestart(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestEnsureSessionRejectsMetadataFailure(t *testing.T) {
 }
 
 func TestEnsureSessionConcurrentSQLiteCreation(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +306,7 @@ func TestEnsureSessionConcurrentSQLiteCreation(t *testing.T) {
 }
 
 func TestEnsureSessionRecoversFailedSQLiteRestore(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

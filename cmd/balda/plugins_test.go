@@ -19,9 +19,17 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/stateowner"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func pluginCLIFixture(t *testing.T) (string, string) {
+	t.Helper()
+	dir, root := pluginCLIWorkspace(t)
+	statetest.SeedSQLite(t, filepath.Join(dir, "state.db"))
+	return dir, root
+}
+
+func pluginCLIWorkspace(t *testing.T) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
 	t.Cleanup(func() {
@@ -123,7 +131,7 @@ func TestPluginCLIOwnerProcessFixture(t *testing.T) {
 }
 
 func TestPluginCLIRejectsActiveOwnerBeforeOpeningState(t *testing.T) {
-	dir, root := pluginCLIFixture(t)
+	dir, root := pluginCLIWorkspace(t)
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)

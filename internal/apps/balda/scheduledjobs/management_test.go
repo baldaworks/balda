@@ -11,6 +11,7 @@ import (
 	baldatelegram "github.com/baldaworks/balda/internal/apps/balda/channel/telegram"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 )
 
@@ -42,7 +43,7 @@ func (s *recordingScheduleManagementStore) AdmitManualRun(ctx context.Context, a
 }
 
 func TestManagementManualRunIsIdempotentAndHistoryIsSafe(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +114,7 @@ func TestManagementManualRunIsIdempotentAndHistoryIsSafe(t *testing.T) {
 }
 
 func TestManagedScheduleManualRunFreezesAliasAndDuplicateSelection(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +153,7 @@ func TestManagedScheduleManualRunFreezesAliasAndDuplicateSelection(t *testing.T)
 }
 
 func TestManualRunWithMissingAliasRecordsFailureWithoutChangingCron(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +335,7 @@ func TestManagementCreatesScheduleWithoutReportLocator(t *testing.T) {
 }
 
 func TestManagementRejectsRecreatingLegacyTombstoneWithActiveRun(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +389,7 @@ func TestManagementPreservesRetainedSessionOnFailedSave(t *testing.T) {
 		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+			provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -472,7 +473,7 @@ func TestManagementValidatesSuppliedPublicReportLocator(t *testing.T) {
 
 func TestManualRunRequiresBoundConnectionBeforeAdmission(t *testing.T) {
 	ctx := t.Context()
-	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	p, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +507,7 @@ func TestManualRunRequiresBoundConnectionBeforeAdmission(t *testing.T) {
 
 func TestManagementProviderSelectionPreservesDestinationAndGuardsRetainedContext(t *testing.T) {
 	ctx := t.Context()
-	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "schedule.db"))
+	p, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "schedule.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/gorilla/websocket"
@@ -31,7 +31,7 @@ func TestMattermostBackofficeInvitationTrustedIngress(t *testing.T) {
 		for _, channelType := range []string{"D", "G"} {
 			for _, route := range []string{"websocket", "slash"} {
 				t.Run(string(role)+"/"+channelType+"/"+route, func(t *testing.T) {
-					p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: filepath.Join(t.TempDir(), "state.db")}})
+					p, err := state.Open(t.Context(), state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: statetest.TempSQLite(t)}})
 					if err != nil {
 						t.Fatal(err)
 					}

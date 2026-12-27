@@ -1,16 +1,16 @@
 package backoffice
 
 import (
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func newHTTPAppTestState(t *testing.T) (state.Provider, ResolvedConfig) {
 	t.Helper()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

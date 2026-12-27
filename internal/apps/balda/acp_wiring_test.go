@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemoryapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
@@ -59,6 +60,7 @@ func TestProductionACPStartupFactoryBudgets(t *testing.T) {
 	for _, path := range []string{"direct", "scoped", "goal"} {
 		t.Run(path, func(t *testing.T) {
 			cfg, norma, trace := acpWiringConfig(t, "300ms", "30s")
+			statetest.SeedSQLite(t, filepath.Join(cfg.Balda.StateDir, "state.db"))
 			var direct *agentfactory.Factory
 			var scoped baldaagent.ScopedRuntimeFactory
 			var builder *baldaagent.Builder

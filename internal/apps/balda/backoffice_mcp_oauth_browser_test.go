@@ -36,6 +36,7 @@ import (
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpbridge"
@@ -482,7 +483,7 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 					return os.Chmod(path, 0600)
 				})
 			})
-			p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+			p, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(dir, "state.db")))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -565,11 +566,7 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 			if err := runtime.ConfigureMCPAuthorizations(operations); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{
-				Username: "superuser", Password: []byte("correct-horse-battery"),
-			}); err != nil {
-				t.Fatal(err)
-			}
+			seedBackofficeAdmin(t, p)
 			handler, err := runtime.Handler(t.Context(), configured)
 			if err != nil {
 				t.Fatal(err)

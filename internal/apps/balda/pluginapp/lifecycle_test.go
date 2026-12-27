@@ -12,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalog"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
 
@@ -455,7 +456,7 @@ func newManagedTestService(
 	ctx := context.Background()
 	stateDir := t.TempDir()
 	t.Cleanup(func() { _ = makeTreeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
