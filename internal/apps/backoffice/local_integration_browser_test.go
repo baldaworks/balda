@@ -24,9 +24,14 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
+	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookmanagement"
+	"github.com/baldaworks/balda/internal/apps/balda/webhookroutefx"
+	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/stretchr/testify/require"
 )
 
@@ -105,7 +110,22 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 	scheduleService := scheduledjobs.NewManagementWithResolver(provider.ScheduledJobs(), provider.ScheduleManagement(), provider.ScheduleRuns(), nil, nil, aliasfx.NewDestinationResolver(nil, provider, aliasService))
 	invites, err := auth.NewBindingInvitations(provider.Users().(usercmd.InvitationStore))
 	require.NoError(t, err)
-	rt := Runtime{bindingChannels: channels, invitations: invites, chatArchive: chatarchivebackofficeapp.New(chatarchiveapp.NewReader(provider.ChatArchive())), config: cfg, provider: provider, aliases: aliasService, schedules: scheduleService}
+	// Exercise the real editor endpoints without starting a provider or delivering reports.
+	keys, err := newProviderProtector(base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)))
+	require.NoError(t, err)
+	configured := map[string]agentconfig.Config{
+		"alpha": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{}},
+		"beta":  {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{}},
+	}
+	base, public := "/webhooks", "https://gateway.example.test"
+	cfg.Server.WebhookURLBasePath, cfg.Server.WebhookPublicOrigin = &base, &public
+	routes := webhookmanagement.New(webhookroutefx.NewStore(provider))
+	rt := Runtime{
+		providers:       providers.New(configured, provider.ProviderManagement(), keys),
+		webhooks:        webhookbackofficeapp.New(routes, nil, provider.WebhookAdmissions()),
+		bindingChannels: channels, invitations: invites, chatArchive: chatarchivebackofficeapp.New(chatarchiveapp.NewReader(provider.ChatArchive())),
+		config: cfg, provider: provider, aliases: aliasService, schedules: scheduleService,
+	}
 	require.NoError(t, rt.ConfigureIntegrations(port))
 	api, err := rt.CoreHandler()
 	require.NoError(t, err)

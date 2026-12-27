@@ -35,16 +35,24 @@ listener on a private network or behind a trusted HTTPS gateway.
 ## Create a webhook
 
 1. Open **Operations → Webhooks** in Backoffice.
-2. Select **Create webhook**.
+2. Select **Add webhook**.
 3. Enter a stable lowercase route name. It may contain letters, digits, `_`,
    and `-`, and cannot be renamed later.
 4. Write a nonempty Go `text/template` in **Prompt template**.
-5. Optionally configure **Report to** with a locator or managed alias.
-6. Choose how duplicate requests are detected.
-7. Optionally enable **Wait for report delivery before acknowledging the
+5. Choose an enabled **Provider** or leave **Automatic** selected.
+6. Optionally configure **Report to** with a locator or managed alias.
+7. Choose how duplicate requests are detected.
+8. Optionally enable **Wait for report delivery before acknowledging the
    POST**. This requires a report destination.
-8. Save the route and copy the generated secret immediately. It is shown only
+9. Save the route and copy the generated secret immediately. It is shown only
    once.
+
+The route controls which provider handles each new event or test request.
+A retry of an accepted request keeps the original selection, including
+after a restart. Neither the POST body nor its headers can select a different
+provider. If a selected provider is unavailable, check request history and
+edit the route before submitting a new event. **Report to** only controls
+where the result is delivered.
 
 The route starts enabled and receives requests at:
 

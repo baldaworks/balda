@@ -338,9 +338,9 @@ raw User-Agent and token values are never displayed.
 - For changes to pages and forms, use the
   [Backoffice UI review guide](backoffice-ui-review.md), including the
   authenticated browser check against Core.
-- Username/password remains the browser sign-in provider. Administrators can
-  optionally enable a WebAuthn passkey as their second factor in Account; it is
-  off by default for each user. OIDC remains deferred.
+- Password sign-in is available to all users. Administrators can also enable
+  a WebAuthn passkey in Account. Once enrolled, password sign-in requires that
+  key as a second factor. A discoverable key also supports direct sign-in.
 
 ## Providers management
 
@@ -423,7 +423,7 @@ revision in the deployment configuration. A rollback to a Core release that
 still includes the embedded UI must also restore that release's redirect
 setting. Keep the existing database when reverting this UI removal.
 
-## Optional administrator passkey 2FA
+## Administrator passkeys and two-factor authentication
 
 2FA is off by default, including after automatic upgrades. Each administrator
 can enable it in **Account → Two-factor authentication**; operators continue
@@ -433,7 +433,7 @@ and an authenticator that supports user verification (PIN or biometric).
 Password-only accounts also use the JavaScript-enabled Backoffice browser.
 
 Set `balda.http.base_url` to the exact HTTPS origin, for example
-`https://lab.example.org`, or `http://localhost:8095` for local development.
+`https://lab.example.org`, or `http://localhost:8097` for the local Backoffice preview.
 `balda.http.base_path: /balda` remains a separate setting. The RP ID is the
 origin's hostname;
 only that exact origin is accepted. IP origins, including the existing default
@@ -453,15 +453,23 @@ balda:
 ```
 
 `ceremony_ttl` must be positive and at most 15 minutes. Its environment
-override is `BALDA_BACKOFFICE_CEREMONY_TTL`. Ceremony state is one-use, expiring and
-bound to its browser, CSRF token, purpose, user and current authority.
+override is `BALDA_BACKOFFICE_CEREMONY_TTL`. Challenges expire after one use or
+when their TTL elapses. Core binds them to the browser, CSRF token and purpose.
+Password and enrollment challenges also identify the account at the start.
+For direct sign-in, Core resolves the account during verification and checks
+that the credential is still active and belongs to the current administrator.
 
 - **Enable:** confirm the current password, then register and verify a passkey.
   The setting becomes enabled only after successful completion. Old browser
   sessions are revoked and the current browser receives verified access.
-- **Sign in:** submit the password, then verify the passkey. Until verification
-  finishes, the browser has no usable access or refresh credentials. Temporary
-  passwords still require password replacement after both factors succeed.
+- Select **Sign in with passkey** on the empty login form. Select your key
+  and verify with your PIN or biometrics. Core handles the challenge through
+  `/api/core/v1/auth/passkey/start` and `/api/core/v1/auth/passkey/finish`.
+  Cancelling lets you retry or switch to password sign-in.
+- For a key that does not appear in the picker, sign in with your username
+  and password and then verify the existing key. Use **Replace** in Account
+  to register a discoverable key. Both paths require verification before
+  issuing a session and enforce any pending temporary password change.
 - **Authenticated session:** after the sign-in assertion, Account, Access, Audit,
   MCP and other authorized routes use the current session. Refresh rotates access
   authority without another passkey challenge. Normal session expiry, revocation,
@@ -840,6 +848,36 @@ the database backup. The credential key is the application-wide
 No tokens, client secrets or local bridge capabilities belong
 in logs, URLs used for recovery, exported read models or browser history caches.
 
+## Provider selection for jobs
+
+For a managed schedule or webhook, **Provider** selects the executor.
+**Report to** controls delivery independently. **Automatic** uses the existing
+default selection rules. Existing jobs and queued records need no edits.
+An unavailable explicit provider causes a visible failure. Choose an enabled
+provider or **Automatic** before saving a route with an unavailable selection.
+
+The administrator endpoint `GET /api/core/v1/job-providers` returns the complete
+list of enabled IDs and labels without credentials. On create, an absent or
+empty `provider_id` selects **Automatic**. On update, an omitted field preserves
+the saved selection for older clients. Send an empty string to clear it.
+Details omit the field in automatic mode. A change to a schedule that already
+keeps its session requires `confirm_session_reset: true` and the current version.
+Cancelling or losing a version race leaves the context intact. An accepted run
+finishes with its original selection. The next run starts a fresh context,
+including when switching back to a previous ID. Earlier results remain visible.
+
+Webhook admission records the route's selection. Retrying the same accepted
+event uses that selection even after a route edit or restart. External payloads
+and headers cannot override it. New events and test requests use the updated route.
+
+### Upgrade and rollback
+
+Upgrade Core and all workers first. Startup applies the additive SQLite or
+PostgreSQL migrations. Retire old workers before enabling explicit selections
+or deploying Backoffice with the matching generated client. To roll back,
+revert the UI first. Stop new assignments and drain accepted work before
+downgrading Core. Keep the extra columns, challenge table and saved snapshots.
+
 ## Schedules management
 
 For the user-facing workflow, see [Schedules](../features/schedules.md).
@@ -870,11 +908,11 @@ retained record for a removed configuration entry, remain reserved.
 `/schedules?new=1` creates a Backoffice-owned schedule. IDs use lowercase
 letters, digits, `_` and `-`, start with a letter or digit, and are fixed after
 creation. The ID must be unique across sources. The form uses a five-field UTC
-cron expression, content, a **Keep session between runs** checkbox, and one optional **Report to** field. Leave it empty
+cron expression, content, a **Provider** selector, a **Keep session across runs** checkbox, and one optional **Report to** field. Leave it empty
 for no delivery, or enter a public `<channel_type>:<address_key>` locator
 (including a direct-message locator) or a managed alias such as `main_chat`.
 The form does not ask for a destination type. Each run starts in a new private
-session independent of that destination unless **Keep session between runs** is
+session independent of that destination unless **Keep session across runs** is
 selected. The retained mode serializes cron and manual runs through one
 schedule-private model context and workspace; it never reuses the destination
 chat session. A supplied locator is checked for
