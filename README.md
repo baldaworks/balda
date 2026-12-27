@@ -18,6 +18,26 @@ when rotating a key or supplying the full new environment. After an error,
 re-enter any replacement secret. If another editor saved first, reopen the
 provider and review the current settings.
 
+## Providers for schedules and webhooks
+
+In **Operations → Schedules** or **Webhooks**, choose a **Provider** when
+creating or editing a managed job. **Automatic** keeps the existing default
+behavior. **Report to** controls where results go. A provider that becomes
+unavailable remains visible in the editor. Select a replacement or choose
+**Automatic**. A run with an unavailable explicit provider fails.
+
+When **Keep session across runs** is enabled, saving a different provider
+requires confirmation. Cancel to keep the current session or confirm to
+start the next run with a clean context. Accepted work finishes with its
+previous selection. Earlier results remain in history. Editing only the
+schedule or instruction preserves the context. A webhook retry keeps the
+original selection even after an edit or restart.
+
+Upgrade Core and all workers to the matching revision before deploying this
+UI. Older clients that omit the selection preserve existing assignments.
+To roll back, revert Backoffice first and drain accepted work before
+downgrading Core. Keep the additive database migrations in place.
+
 ## Run locally
 
 From the Baldaworks workspace, build and run the application with a reachable Core instance.
@@ -86,6 +106,18 @@ following commands in three terminals and stop both servers after the check.
 BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-browser
 APP_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=preview
 BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:passkey
+```
+
+### Local provider and job browser check
+
+Use the same disposable Core and preview as the passkey check. Run the
+suites sequentially. The job check creates and reopens an OpenCode provider,
+a retained schedule and a webhook at both widths. It checks cancellation,
+confirmation and explicit reset with the fixture providers `alpha` and `beta`.
+It does not invoke external providers or messengers.
+
+```sh
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:job-providers
 ```
 
 ## Redis cache
