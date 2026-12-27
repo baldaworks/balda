@@ -9,12 +9,12 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookapp"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
@@ -62,7 +62,7 @@ func (a *historyAcceptor) Accept(ctx context.Context, req webhookcmd.Request) (w
 }
 
 func TestReceiver_AuthRequestIDCannotEnterHistory(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestReceiver_AuthRequestIDCannotEnterHistory(t *testing.T) {
 }
 
 func TestReceiver_LegacyCredentialDedupePreservesDeliveredAdmission(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

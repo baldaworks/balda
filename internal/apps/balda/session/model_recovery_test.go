@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
@@ -665,7 +665,7 @@ func newPersistedModelRecoveryFixtureWithIntent(
 	modifyIntent func(*baldastate.RuntimeOperationRecord),
 ) persistedModelRecoveryFixture {
 	t.Helper()
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -729,7 +729,7 @@ func newLegacyModelRecoveryFixtureWithRecord(
 	modifyRecord func(*baldastate.SessionRecord),
 ) persistedModelRecoveryFixture {
 	t.Helper()
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

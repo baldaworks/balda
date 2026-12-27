@@ -16,6 +16,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -35,7 +36,7 @@ func TestLifecycleMigratesLegacyPluginAndReconstructsCatalog(t *testing.T) {
 }`)
 	writeFile(t, filepath.Join(stateDir, "plugins", "release-tools", "skills", "deploy", "SKILL.md"), "---\nname: deploy\ndescription: Deploy safely.\n---\n# Secret body\n")
 
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +124,7 @@ func TestRuntimeBuildsIsolatedWorkspaceOverlayAndReadsPinnedSkill(t *testing.T) 
 	ctx := context.Background()
 	stateDir := t.TempDir()
 	t.Cleanup(func() { makeWritable(stateDir) })
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +223,7 @@ func TestRuntimeDiscoversGlobalSkills(t *testing.T) {
 	globalSkillPath := filepath.Join(codexSkillDir, "go-senior-developer", "SKILL.md")
 	writeFile(t, globalSkillPath, "---\nname: go-senior-developer\ndescription: Review Go projects.\n---\n# Original global instructions\n")
 
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +331,7 @@ func TestRuntimeIsolatesUnsafeGlobalSkill(t *testing.T) {
 	if err := os.Symlink(t.TempDir(), filepath.Join(globalSkillDir, "unsafe")); err != nil {
 		t.Fatal(err)
 	}
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +382,7 @@ func TestRuntimeGlobalSkillRootFallbacks(t *testing.T) {
 			stateDir := t.TempDir()
 			t.Cleanup(func() { makeWritable(stateDir) })
 			writeFile(t, filepath.Join(stateDir, "skills", "review", "SKILL.md"), "---\nname: review\ndescription: Review changes.\n---\n")
-			provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+			provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -457,7 +458,7 @@ func TestSessionCapabilityBinderUsesExactRetainedSnapshot(t *testing.T) {
 	ctx := context.Background()
 	stateDir := t.TempDir()
 	t.Cleanup(func() { makeWritable(stateDir) })
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -602,7 +603,7 @@ func TestCurrentSessionSnapshotRetainsWorkspaceCatalogWithoutMCPAcquisition(t *t
 	ctx := t.Context()
 	stateDir := t.TempDir()
 	t.Cleanup(func() { makeWritable(stateDir) })
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

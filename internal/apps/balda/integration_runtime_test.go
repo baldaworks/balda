@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -37,7 +38,7 @@ func (d *integrationTestDelivery) Deliver(_ context.Context, loc deliverycmd.Loc
 
 func TestManagedTransportRecoveryAndLiveDispatch(t *testing.T) {
 	ctx := t.Context()
-	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "integration.db"))
+	p, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "integration.db")))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = p.Close() })
 	const id = "02c6074d-6a2e-4ade-afd1-52ce2d229ed0"
@@ -102,7 +103,7 @@ func TestManagedTransportRecoveryAndLiveDispatch(t *testing.T) {
 
 func TestManagedFactoriesUseOnlyActiveRevisionCredentials(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "clients.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "clients.db")))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Close() })
 	root, err := secrets.NewRoot(base64.StdEncoding.EncodeToString(make([]byte, 32)))

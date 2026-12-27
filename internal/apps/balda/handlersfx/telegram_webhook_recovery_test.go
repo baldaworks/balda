@@ -26,6 +26,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/tgbotkit"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -166,7 +167,7 @@ func TestTelegramWebhookSingleUpdateRecoversAnswerWithoutRedelivery(t *testing.T
 				}
 				adapter := baldatelegram.NewAdapter(baldatelegram.AdapterParams{TGClient: api, Messenger: baldatelegram.NewMessenger(api, zerolog.Nop()), Logger: zerolog.Nop()})
 				bus := &webhookRecoveryBus{delivery: deliveryfx.NewChannelDispatcher(baldachannel.NewRouter(map[string]deliverycmd.Adapter{"telegram": adapter}))}
-				path := filepath.Join(t.TempDir(), "state.db")
+				path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "state.db"))
 				provider, err := state.NewSQLiteProvider(ctx, path)
 				if err != nil {
 					t.Fatal(err)

@@ -28,6 +28,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookfx"
 	"github.com/baldaworks/runtime/v2/agentconfig"
@@ -223,7 +224,7 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 						t.Error(err)
 					}
 				})
-				provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+				provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -240,10 +241,7 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 				if err != nil {
 					t.Fatal(err)
 				}
-				admin, err := management.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{Username: "superuser", Password: []byte("correct horse battery staple")})
-				if err != nil {
-					t.Fatal(err)
-				}
+				adminID := seedBackofficeAdmin(t, provider)
 				credentials, err := newMCPService(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 				if err != nil {
 					t.Fatal(err)
@@ -278,7 +276,7 @@ func TestUnavailableMCPStartupKeepsManagementRunningAndDefersProviderBuild(t *te
 						config.Providers["alpha"].GenericACP.Cmd = nil
 					}
 				}
-				installPendingStartupOAuth(t, provider, credentials, admin.UserID, upstream.URL+"/auth")
+				installPendingStartupOAuth(t, provider, credentials, adminID, upstream.URL+"/auth")
 				var catalog *catalogapp.Runtime
 				var lifecycle *catalogapp.Lifecycle
 				var binder baldaagent.SessionCapabilityBinder

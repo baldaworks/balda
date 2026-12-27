@@ -11,13 +11,14 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalog"
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 )
 
 func TestPluginPreparationRetainsExplicitUncommittedRevision(t *testing.T) {
 	dir := t.TempDir()
 	t.Cleanup(func() { makeWritable(dir) })
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(dir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +102,7 @@ func TestPluginPreparationRetainsExplicitUncommittedRevision(t *testing.T) {
 
 func TestPluginRetainedDataRootIsContainedExistingDirectory(t *testing.T) {
 	dir := t.TempDir()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(dir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

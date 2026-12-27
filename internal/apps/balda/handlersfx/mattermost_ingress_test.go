@@ -491,10 +491,6 @@ func TestMattermostHandlerNilHandlerIsSafe(t *testing.T) {
 	}
 }
 
-func TestMattermostHandlerImplementsInboundProcessor(t *testing.T) {
-	var _ mattermost.InboundProcessor = (*mattermostInboundHandler)(nil)
-}
-
 func TestNewMattermostInboundHandlerWiresCanonicalChatHandler(t *testing.T) {
 	chat := &recordingMattermostChatHandler{}
 	processor := newMattermostInboundHandler(mattermostInboundHandlerParams{

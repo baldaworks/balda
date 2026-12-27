@@ -7,12 +7,13 @@ import (
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func TestMaintenanceRuntimeLoadsReadModelWithoutPersistence(t *testing.T) {
 	stateDir := t.TempDir()
 	t.Cleanup(func() { makeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

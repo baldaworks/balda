@@ -12,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemorymcp"
 	"github.com/baldaworks/balda/internal/apps/balda/skillmcp"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -24,7 +25,7 @@ func TestSkillLoaderExecutesThroughHostedACPAndPoolProviders(t *testing.T) {
 		makeWritable(skillRoot)
 	})
 	writeFile(t, filepath.Join(skillRoot, "provider-skill", "SKILL.md"), "---\nname: provider-skill\ndescription: Provider execution fixture.\n---\nloaded by provider\n")
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

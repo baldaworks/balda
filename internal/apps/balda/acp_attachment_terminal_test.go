@@ -27,7 +27,7 @@ import (
 // The composition owns the concrete provider; the actor/executor consumes only
 // the existing generic Agent/event and delivery-acceptance contracts.
 func TestACPIndeterminateAttachmentSettlesOrdinaryTurn(t *testing.T) {
-	cfg, norma, trace := startupRegressionConfig(t, "60s", "hang-session/new")
+	cfg, norma, trace := startupRegressionConfig(t, buildStartupFixture(t), "60s", "hang-session/new")
 	fallbackTrace := filepath.Join(t.TempDir(), "fallback.jsonl")
 	fallback := norma.Providers["fixture"]
 	fallback.GenericACP = &agentconfig.ACPConfig{Cmd: append([]string(nil), fallback.GenericACP.Cmd...)}

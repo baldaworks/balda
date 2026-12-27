@@ -13,6 +13,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 )
 
@@ -46,7 +47,7 @@ func (r *mutableScheduleAliasResolver) ResolveManagedAlias(_ context.Context, na
 }
 
 func TestCronAliasBackendFailureUsesBoundedRetryPolicy(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +83,7 @@ func TestCronAliasBackendFailureUsesBoundedRetryPolicy(t *testing.T) {
 }
 
 func TestCronReportAliasFreezesBeforePublicationRetry(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +145,7 @@ func TestCronReportAliasFreezesBeforePublicationRetry(t *testing.T) {
 }
 
 func TestMissingCronReportAliasFailsOnlySelectedSlot(t *testing.T) {
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +189,7 @@ func TestMissingCronReportAliasFailsOnlySelectedSlot(t *testing.T) {
 
 func TestDurableCronRunRetriesWithSameExecutionKey(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +239,7 @@ func TestDurableCronRunRetriesWithSameExecutionKey(t *testing.T) {
 
 func TestRetainedScheduleRunUsesStableExecutionSession(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +267,7 @@ func TestRetainedScheduleRunUsesStableExecutionSession(t *testing.T) {
 
 func TestManualIntentDispatchDoesNotMoveCronCursor(t *testing.T) {
 	ctx := context.Background()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +310,7 @@ func TestManualIntentDispatchDoesNotMoveCronCursor(t *testing.T) {
 
 func TestPendingRunSurvivesRestartAndScheduleArchive(t *testing.T) {
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "state.db"))
 	provider, err := state.NewSQLiteProvider(ctx, path)
 	if err != nil {
 		t.Fatal(err)
@@ -361,7 +362,7 @@ func TestPendingRunSurvivesRestartAndScheduleArchive(t *testing.T) {
 
 func TestClaimedCronRunCannotUndoDisableBeforePublish(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -403,7 +404,7 @@ func TestClaimedCronRunCannotUndoDisableBeforePublish(t *testing.T) {
 
 func TestPendingCronRunIsCanceledAfterDisable(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +451,7 @@ func TestPendingCronRunIsCanceledAfterDisable(t *testing.T) {
 func TestLateCronSettlementCannotChangeNewerSelection(t *testing.T) {
 	const newKey = "new-key"
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -505,7 +506,7 @@ func TestLateCronSettlementCannotChangeNewerSelection(t *testing.T) {
 
 func TestPublishedCronClaimRecoversAfterDisableAndCrash(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

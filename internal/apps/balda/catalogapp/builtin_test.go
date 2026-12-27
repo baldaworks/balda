@@ -13,13 +13,14 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/skillcliapp"
 	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 )
 
 func TestBuiltinSystemSkillIsCatalogMetadataAndLoadsFromRetainedRevision(t *testing.T) {
 	stateDir := t.TempDir()
 	t.Cleanup(func() { makeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +145,7 @@ func TestBuiltinSystemSkillIsCatalogMetadataAndLoadsFromRetainedRevision(t *test
 
 func TestPublishCandidateRejectsMissingBuiltinSystemSkill(t *testing.T) {
 	stateDir := t.TempDir()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +166,7 @@ func TestPublishCandidateRejectsMissingBuiltinSystemSkill(t *testing.T) {
 
 func TestPublishCandidateRejectsExtraBuiltinContribution(t *testing.T) {
 	stateDir := t.TempDir()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

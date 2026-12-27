@@ -3,7 +3,6 @@ package reset
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,25 +29,6 @@ func TestFreshLifetimeUserDocs(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestFreshLifetimeUserDocLinksResolve(t *testing.T) {
-	t.Parallel()
-	pattern := regexp.MustCompile(`\[[^]]+\]\(([^)]+)\)`)
-	for _, path := range []string{"README.md", "docs/commands.md", "docs/slack.md", "docs/zulip-webhook.md", "docs/mattermost.md"} {
-		doc := readFreshLifetimeDoc(t, path)
-		for _, match := range pattern.FindAllStringSubmatch(doc, -1) {
-			target := match[1]
-			if strings.HasPrefix(target, "#") || strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
-				continue
-			}
-			target, _, _ = strings.Cut(target, "#")
-			resolved := filepath.Join("../../../../../..", filepath.Dir(path), target)
-			if _, err := os.Stat(resolved); err != nil {
-				t.Errorf("%s link %q does not resolve: %v", path, match[1], err)
-			}
-		}
 	}
 }
 

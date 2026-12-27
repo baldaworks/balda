@@ -11,6 +11,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 const (
@@ -23,7 +24,7 @@ func TestServiceMarketplaceAndAvailableInstallFlow(t *testing.T) {
 
 	stateDir := t.TempDir()
 	t.Cleanup(func() { _ = makeTreeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(context.Background(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(context.Background(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -139,7 +140,7 @@ func TestServiceMarketplaceGitSourceFlow(t *testing.T) {
 
 	stateDir := t.TempDir()
 	t.Cleanup(func() { _ = makeTreeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(context.Background(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(context.Background(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -233,7 +234,7 @@ func TestServiceMarketplaceReadsManifestPath(t *testing.T) {
 
 	stateDir := t.TempDir()
 	t.Cleanup(func() { _ = makeTreeWritable(stateDir) })
-	provider, err := state.NewSQLiteProvider(context.Background(), filepath.Join(stateDir, "state.db"))
+	provider, err := state.NewSQLiteProvider(context.Background(), statetest.SeedSQLite(t, filepath.Join(stateDir, "state.db")))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

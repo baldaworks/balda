@@ -10,7 +10,6 @@ import (
 	"iter"
 	"net"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -32,6 +31,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/locatorref"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturnapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookapp"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookroutecmd"
@@ -123,9 +123,10 @@ func TestWebhookActorRuntimeFromHTTP(t *testing.T) {
 	if testing.Short() {
 		t.Skip("embedded actor bus and browser fixture are integration-only")
 	}
+	path := statetest.TempSQLite(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

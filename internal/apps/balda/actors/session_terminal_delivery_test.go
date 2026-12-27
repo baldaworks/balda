@@ -13,6 +13,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryworkflow"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -36,7 +37,7 @@ func terminalIterator(ctx adkagent.InvocationContext) iter.Seq2[*adksession.Even
 }
 
 func TestTerminalFailureNoticeConcreteDeliveryDistinctMessages(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "delivery.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	provider := openTerminalDeliveryStore(t, path)
 	transport := &terminalNoticeTransport{}
 	deliveryActor := newTerminalDeliveryActor(provider, transport)
@@ -97,7 +98,7 @@ func TestTerminalFailureNoticeConcreteDeliveryDistinctMessages(t *testing.T) {
 func TestTerminalFailureNoticeReplayAcrossSQLiteRestart(t *testing.T) {
 	for _, beforeConsumption := range []bool{true, false} {
 		t.Run(fmt.Sprintf("before-consumption-%t", beforeConsumption), func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "delivery.db")
+			path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 			provider := openTerminalDeliveryStore(t, path)
 			transport := &terminalNoticeTransport{}
 			actor, bus, payload := executionFailureActor(t, terminalIterator)
@@ -154,7 +155,7 @@ func TestTerminalFailureNoticeReplayAcrossSQLiteRestart(t *testing.T) {
 }
 
 func TestTerminalFailureNoticeAmbiguousSendRetainsSendingAcrossRestart(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "delivery.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	provider := openTerminalDeliveryStore(t, path)
 	actor, bus, payload := executionFailureActor(t, terminalIterator)
 	env, err := turncmd.SessionTurnEnvelope(payload)
@@ -195,7 +196,7 @@ func TestTerminalFailureNoticeAmbiguousSendRetainsSendingAcrossRestart(t *testin
 }
 
 func TestTerminalFailureNoticePublicationFailureDoesNotReachConcreteTransport(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "delivery.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	provider := openTerminalDeliveryStore(t, path)
 	transport := &terminalNoticeTransport{}
 	deliveryActor := newTerminalDeliveryActor(provider, transport)

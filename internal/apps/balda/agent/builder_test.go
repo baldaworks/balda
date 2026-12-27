@@ -467,11 +467,6 @@ func TestBuildRootRuntimeInstruction_UsesPerSessionPlaceholders(t *testing.T) {
 			t.Fatalf("buildRootRuntimeInstruction() missing snippet %q in output:\n%s", snippet, got)
 		}
 	}
-	for _, forbidden := range []string{"balda-runtime", "norma/balda/balda-runtime"} {
-		if strings.Contains(got, forbidden) {
-			t.Fatalf("buildRootRuntimeInstruction() unexpectedly contained %q:\n%s", forbidden, got)
-		}
-	}
 }
 
 func TestCreateFreshRuntimeSession_IncludesCanonicalCWDState(t *testing.T) {

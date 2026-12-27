@@ -9,6 +9,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/actorcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/go-actorlayer"
@@ -16,7 +17,7 @@ import (
 
 func TestScheduledProviderSwitchRetiresOnlySettledContexts(t *testing.T) {
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "schedule.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "schedule.db"))
 	now := time.Now().UTC().Truncate(time.Second)
 	authority := schedulecmd.Authority{ServiceAccountDigest: strings.Repeat("4", 64), At: now}
 	var db state.Provider
@@ -155,7 +156,7 @@ func TestScheduledProviderSwitchRetiresOnlySettledContexts(t *testing.T) {
 
 func TestRetireContextOnlyAfterCommittedEditAndSettledAdmissions(t *testing.T) {
 	ctx := t.Context()
-	db, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "retire.db"))
+	db, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "retire.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

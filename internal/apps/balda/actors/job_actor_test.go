@@ -12,6 +12,7 @@ import (
 	baldajobs "github.com/baldaworks/balda/internal/apps/balda/jobs"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
 )
@@ -258,7 +259,7 @@ type testJobServices struct {
 
 func newTaskActorRuntimeServices(t *testing.T, ctx context.Context) (baldastate.Provider, *recordingHandlerCommandBus, actortransport.Dispatcher, *testJobServices, any) {
 	t.Helper()
-	provider, err := baldastate.NewSQLiteProvider(ctx, ":memory:")
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

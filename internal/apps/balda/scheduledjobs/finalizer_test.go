@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 )
 
@@ -48,7 +48,7 @@ func (c *flakyRunCloser) CloseRunSession(ctx context.Context, sessionID, userID 
 
 func TestRunFinalizerWaitsForSentReportAndRunDetailUsesItsPayload(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestRunFinalizerSettlesNoResultWithoutReportDelivery(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			ctx := t.Context()
-			provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+			provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -196,7 +196,7 @@ func TestRunFinalizerSettlesNoResultWithoutReportDelivery(t *testing.T) {
 
 func TestRunFinalizerClosesNoReportRunAfterExecution(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestRunFinalizerRetainsOrCleansStableScheduleSession(t *testing.T) {
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			ctx := t.Context()
-			provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+			provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -319,7 +319,7 @@ func TestRunFinalizerRetainsOrCleansStableScheduleSession(t *testing.T) {
 
 func TestRunFinalizerRetriesRetainedSessionCleanupAfterRestart(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +369,7 @@ func TestRunFinalizerRetriesRetainedSessionCleanupAfterRestart(t *testing.T) {
 
 func TestRunFinalizerClosesCanceledRunWithoutReportDelivery(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,7 +415,7 @@ func TestRunFinalizerClosesCanceledRunWithoutReportDelivery(t *testing.T) {
 
 func TestRunFinalizerDoesNotStarveNoReportRunBehindPendingDelivery(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -469,7 +469,7 @@ func TestRunFinalizerDoesNotStarveNoReportRunBehindPendingDelivery(t *testing.T)
 
 func TestRunFinalizerAdvancesPastFailedCleanup(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -513,7 +513,7 @@ func TestRunFinalizerAdvancesPastFailedCleanup(t *testing.T) {
 
 func TestRunFinalizerWaitsThroughAmbiguousDeliveryAndRetriesClose(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

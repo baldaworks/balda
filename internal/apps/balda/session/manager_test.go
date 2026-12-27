@@ -15,6 +15,7 @@ import (
 	"time"
 
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 )
@@ -286,7 +287,7 @@ func TestResetSession_DeletesRuntimeHistoryAndPreservesMetadata(t *testing.T) {
 func TestResetSessionDeleteTimeoutKeepsSessionForRetry(t *testing.T) {
 	ctx := context.Background()
 	locator := testTelegramLocator(10, 42)
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -1362,7 +1363,7 @@ func TestEnsureTransientSessionDoesNotPersistAddressMetadata(t *testing.T) {
 }
 
 func TestEnsureTransientSessionReopensSQLiteRuntimeAfterRestart(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1440,7 +1441,7 @@ func TestEnsureTransientSessionReopensSQLiteRuntimeAfterRestart(t *testing.T) {
 }
 
 func TestCloseRunSessionDeletesPersistedEventsAfterRestart(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1686,7 +1687,7 @@ func TestRestoreSessionRequestsPersistedRuntimeSnapshot(t *testing.T) {
 
 func TestRestoreLegacySessionKeepsBlankBindingWithoutWrite(t *testing.T) {
 	locator := testTelegramLocator(20, 84)
-	dbPath := filepath.Join(t.TempDir(), "legacy-runtime.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "legacy-runtime.db"))
 	provider, err := baldastate.NewSQLiteProvider(t.Context(), dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -1904,7 +1905,7 @@ func TestRestoreFallbackPreservesRequestedModelPreference(t *testing.T) {
 		requestedModel = "requested-b"
 	)
 	locator := testTelegramLocator(31, 73)
-	dbPath := filepath.Join(t.TempDir(), "requested-model-fallback.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "requested-model-fallback.db"))
 	provider, err := baldastate.NewSQLiteProvider(t.Context(), dbPath)
 	if err != nil {
 		t.Fatal(err)
@@ -2008,7 +2009,7 @@ func TestRestoreFallbackUsesBoundRuntimeRecipeReceipt(t *testing.T) {
 		boundModel   = "managed-binding-b"
 	)
 	locator := testTelegramLocator(32, 74)
-	dbPath := filepath.Join(t.TempDir(), "bound-recipe-fallback.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "bound-recipe-fallback.db"))
 	provider, err := baldastate.NewSQLiteProvider(t.Context(), dbPath)
 	if err != nil {
 		t.Fatal(err)

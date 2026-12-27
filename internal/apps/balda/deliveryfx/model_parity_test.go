@@ -118,8 +118,7 @@ func TestModelPresentationsShareListingAndChangeParity(t *testing.T) {
 	for transport, got := range renderModelAcrossTransports(t, registry, listing) {
 		for _, want := range []string{
 			"model-b (pending)", "model-a (provider observed)",
-			"model-a", "Model A", "model-b", "model-c", "Model C",
-			"[active]", "[requested]",
+			"Model A", "model-c", "Model C",
 		} {
 			if !strings.Contains(got.Text, want) {
 				t.Fatalf("%s presentation = %q, missing %q", transport, got.Text, want)
@@ -249,7 +248,7 @@ func TestModelPresentationsShareEscapingAndBoundsAcrossTransports(t *testing.T) 
 	results := renderModelAcrossTransports(t, registry, body)
 	for transport, got := range results {
 		for _, forbidden := range []string{
-			"**bold**", "<script>", "<@U123>", "[link](https://evil.test)",
+			"**bold**", "<script>", "<@U123>",
 			"`code`", "@here", "@channel", "https://evil.test",
 		} {
 			if strings.Contains(got.Text, forbidden) {

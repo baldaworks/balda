@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 )
@@ -106,7 +107,7 @@ func TestLifetimePreferenceFallbackRecoversEveryApplyingCrashBoundary(t *testing
 				requested  = "requested-b"
 			)
 			locator := testTelegramLocator(61, 91)
-			dbPath := filepath.Join(t.TempDir(), "lifetime-preference-recovery.db")
+			dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "lifetime-preference-recovery.db"))
 			provider, err := baldastate.NewSQLiteProvider(t.Context(), dbPath)
 			if err != nil {
 				t.Fatal(err)

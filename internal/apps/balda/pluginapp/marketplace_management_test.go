@@ -10,6 +10,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/plugincmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
 
@@ -22,7 +23,7 @@ const managementFixtureLoginAuditID = "login"
 func newMarketplaceManagementTestService(t *testing.T) (*Service, state.Provider, plugincmd.Authority, string) {
 	t.Helper()
 	dir := t.TempDir()
-	p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+	p, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(dir, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

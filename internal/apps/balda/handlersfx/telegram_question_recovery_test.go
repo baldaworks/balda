@@ -12,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	"github.com/rs/zerolog"
@@ -55,7 +56,7 @@ func TestTelegramCallbackContinuationSurvivesFailureAndRestart(t *testing.T) {
 	for _, failure := range []string{"dispatch_error", "uncertain_write", "crash_before_dispatch", "bus_outage", "ack_error", "missing_dispatcher"} {
 		t.Run(failure, func(t *testing.T) {
 			ctx := t.Context()
-			path := filepath.Join(t.TempDir(), "state.db")
+			path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "state.db"))
 			provider, err := state.NewSQLiteProvider(ctx, path)
 			if err != nil {
 				t.Fatal(err)

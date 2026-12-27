@@ -17,9 +17,80 @@ go mod tidy
 go run ./cmd/balda --help
 ```
 
+## Focused test feedback
+
+From the Baldaworks workspace, use the affected package and an anchored test
+name during development. This example exercises the shared Backoffice handler
+with its SQLite provider. Set WORK to your Balda worktree name.
+
+```bash
+GOFLAGS='-count=1 -v' PACKAGES=./internal/apps/balda RUN='^TestBackofficeSharedHandlerContribution$' \
+  task worktree:run PROJECT=balda WORK=test-speed TARGET=test
+```
+
+Check for one `=== RUN` and a passing result for that name. The handler must
+redirect `/balda/backoffice/login` and return 404 for the unrelated paths.
+Run again after each edit. Omit `RUN` to check the package and include other
+affected packages in `PACKAGES` (space-separated) for cross-package changes.
+Before submitting, run the gates below with both filters unset.
+
+In a standalone Balda checkout, use the same environment variables with
+`task test` or `task test:timing` in place of the workspace command.
+
+### Measuring startup on Linux or WSL
+
+The optional diagnostic target uses the same selection with the race detector,
+`-count=1` and the CI timeout. It retains the shared Go build cache. The
+timestamp immediately before the outer task includes Taskfile dispatch.
+Without this timestamp the report only measures the inner command.
+
+```bash
+time BALDA_TIMING_ENTRY="$(date -u '+%Y-%m-%dT%H:%M:%S.%NZ')" \
+  PACKAGES=./internal/apps/balda RUN='^TestBackofficeSharedHandlerContribution$' \
+  task worktree:run PROJECT=balda WORK=test-speed TARGET=test:timing
+```
+
+Each invocation prints a new directory under `tmp/test-timing`. Use
+`environment.txt` for the revision, Go version, processor count, filesystem
+and wrapper timestamps. Check `inventory.txt` for the command and packages,
+then `timeline.tsv` for actual starts, selected tests (run) and results.
+Timestamps come from the wrapper and Go's JSON events on the same host.
+`timing.md` separates the summary tool build, time to first package and test,
+and time to the test command's exit. Shell `time` also includes report writing.
+Package startup can include compilation, linking and waiting for a worker.
+The Backoffice example records fixture setup through handler registration.
+This duration is already part of the test's time. Avoid adding overlapping
+packages or parent and child tests.
+
+Repeat each selection at least three times with the same flags, host, cache
+policy and parallelism, one command at a time. Compare the median and range
+of `Task to first test` and `Task to result`. Exclude competing builds, failed,
+incomplete, cached or empty runs. Verify matching `run` and `skip` events and
+measure any changes to the test inventory separately. The report records the
+test exit code even if Task wraps it. Keep raw logs private.
+
+### Reusing SQLite fixtures
+
+Use `statetest.TempSQLite(t)` for a private file when the test needs an empty
+current schema. The first use in each test binary still builds that schema.
+Later tests get separate copies of a closed, checkpointed database. Exercise
+initial creation, migration and recovery directly when testing those contracts.
+If a fixture hides a failure or leaks state, restore the original setup and
+rerun the affected cases in isolation and with `-race -shuffle=on -count=2`.
+Revert added complexity if repeated measurements show no benefit.
+
 ## Required Quality Gates
 
-Run before opening or updating a PR:
+Before opening or updating a PR, run the full race suite and both linters.
+From the workspace root, with `WORK` set to your worktree name:
+
+```bash
+task worktree:run PROJECT=balda WORK=test-speed TARGET=test
+task worktree:run PROJECT=balda WORK=test-speed TARGET=lint
+task worktree:run PROJECT=balda WORK=test-speed TARGET=arch-lint
+```
+
+In a standalone checkout:
 
 ```bash
 go test -race ./...

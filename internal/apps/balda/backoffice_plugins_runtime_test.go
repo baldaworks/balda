@@ -29,6 +29,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
@@ -237,6 +238,7 @@ func newPluginsRuntimeFixture(t *testing.T, git bool) *pluginsRuntimeFixture {
 			return nil
 		})
 	})
+	statetest.SeedSQLite(t, filepath.Join(f.dir, "state.db"))
 	f.open(t)
 	now := time.Now().UTC()
 	user := usercmd.User{ID: "plugin-admin", DisplayName: "Admin", Username: "plugin-admin", NormalizedUsername: "plugin-admin", Status: usercmd.StatusActive, Role: usercmd.RoleAdministrator, Credential: usercmd.Credential{State: usercmd.CredentialStateActive, Version: 1}, Version: 1, CreatedAt: now, UpdatedAt: now}

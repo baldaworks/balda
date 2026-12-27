@@ -3,7 +3,6 @@ package handlersfx
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/ingressapp"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
@@ -59,7 +59,7 @@ func TestCollaboratorDMRestoresSQLiteSessionAfterRestart(t *testing.T) {
 			name = "recover failed restore"
 		}
 		t.Run(name, func(t *testing.T) {
-			provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+			provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 			if err != nil {
 				t.Fatal(err)
 			}

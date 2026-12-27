@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/backoffice"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/appconfig"
 	"github.com/rs/zerolog"
 	"github.com/tgbotkit/client"
@@ -231,7 +231,7 @@ func sharedHTTPTestParams(t *testing.T, sharedAddress string) applicationLifecyc
 
 func sharedHTTPTestParamsWithBasePath(t *testing.T, sharedAddress, basePath string) applicationLifecycleParams {
 	t.Helper()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,11 +245,7 @@ func sharedHTTPTestParamsWithBasePath(t *testing.T, sharedAddress, basePath stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := runtime.BootstrapAdmin(t.Context(), backoffice.BootstrapInput{
-		Username: "superuser", Password: []byte("correct horse battery staple"),
-	}); err != nil {
-		t.Fatal(err)
-	}
+	seedBackofficeAdmin(t, provider)
 	registry, err := httpfx.NewRegistry(basePath)
 	if err != nil {
 		t.Fatal(err)
