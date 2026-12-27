@@ -19,7 +19,7 @@ func projectScheduleDetail(item schedulecmd.Item) coreapi.Schedule {
 	}
 	result.Definition.SetTo(coreapi.ScheduleDefinition{
 		IntegrationID: integrationString(item.Definition.IntegrationID),
-		ProviderID:    coreapi.NewOptString(item.Definition.ProviderID),
+		ProviderID:    integrationString(item.Definition.ProviderID),
 		Source:        item.Source, Version: strconv.FormatUint(item.Version, 10),
 		ReportTo: reportTo, Content: item.Definition.Content, KeepSession: item.Definition.KeepSession,
 	})

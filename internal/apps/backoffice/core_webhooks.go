@@ -81,7 +81,7 @@ func (a *coreApplication) GetWebhook(ctx context.Context, params coreapi.GetWebh
 		source = webhookroutecmd.DedupeSourceRequestID
 	}
 	return &coreapi.WebhookEditor{Row: a.webhookRow(item), Name: editor.Name, URLPrefix: a.webhookURLPrefix,
-		ProviderID:     coreapi.NewOptString(item.Definition.ProviderID),
+		ProviderID:     integrationString(item.Definition.ProviderID),
 		PromptTemplate: editor.PromptTemplate, ReportTo: editor.ReportTo, AckOnDelivery: editor.AckOnDelivery,
 		DedupeSource: coreapi.WebhookDedupeSource(source), DedupeHeader: editor.DedupeHeader,
 		AuthLabel: editor.AuthLabel, TestKey: uuid.NewString()}, nil

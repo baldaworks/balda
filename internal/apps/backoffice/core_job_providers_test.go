@@ -155,6 +155,7 @@ func TestCoreJobProviders(t *testing.T) {
 		get(schedulePath, &detail)
 		def := detail.Definition.Or(coreapi.ScheduleDefinition{})
 		require.Equal(t, version, def.Version)
+		require.Equal(t, providerID != "", def.ProviderID.IsSet())
 		require.Equal(t, providerID, def.ProviderID.Or(""))
 		require.Equal(t, "alerts", def.ReportTo)
 	}
@@ -196,6 +197,7 @@ func TestCoreJobProviders(t *testing.T) {
 		var detail coreapi.WebhookEditor
 		get(webhookPath, &detail)
 		require.Equal(t, version, detail.Row.Version)
+		require.Equal(t, providerID != "", detail.ProviderID.IsSet())
 		require.Equal(t, providerID, detail.ProviderID.Or(""))
 		require.Equal(t, "alerts", detail.ReportTo)
 	}
