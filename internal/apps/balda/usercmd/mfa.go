@@ -66,6 +66,17 @@ type MFACeremony struct {
 	ExpiresAt         time.Time
 }
 
+// PasskeyLogin holds a single discoverable challenge before its owner is known.
+// Data is opaque WebAuthn session state, never an authentication result.
+type PasskeyLogin struct {
+	TokenDigest   []byte
+	BrowserDigest []byte
+	CSRFDigest    []byte
+	Data          []byte
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+}
+
 // MFAChange atomically changes factor authority, revokes families and records audit.
 type MFAChange struct {
 	UserID                    string
@@ -100,6 +111,9 @@ type MFAStore interface {
 	CreateMFACeremony(ctx context.Context, ceremony MFACeremony) error
 	ConsumeMFACeremony(ctx context.Context, tokenDigest, browserDigest, csrfDigest []byte, purpose MFAPurpose, now time.Time) (MFACeremony, error)
 	DeleteExpiredMFACeremonies(ctx context.Context, before time.Time, limit int) (int, error)
+	CreatePasskeyLogin(ctx context.Context, login PasskeyLogin) error
+	ConsumePasskeyLogin(ctx context.Context, tokenDigest, browserDigest, csrfDigest []byte, now time.Time) ([]byte, error)
+	DeleteExpiredPasskeyLogins(ctx context.Context, before time.Time, limit int) (int, error)
 	ApplyMFAChange(ctx context.Context, change MFAChange) error
 	VerifyMFACredential(ctx context.Context, verification MFAVerification) error
 }

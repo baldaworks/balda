@@ -40,6 +40,12 @@ tasks:
           go test -race -tags=integration,postgres ./internal/apps/balda/catalogapp -run '^TestPostgresConfiguredPinRestore$' -count=1
         fi
 
+  qa:jobs-passkey-db:
+    desc: Verify passkey login and job provider selection on SQLite and disposable PostgreSQL
+    env:
+      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|PasskeyLoginMigration|JobProviderMigration)$/^(PasskeyLogin|MFAStoreLifecycle|Provider_WebhookRouteManagement|Provider_ScheduleProvider)$'
+    cmds: *state_db_tests
+
   qa:snapshot-pins:
     desc: Verify snapshot pin migration on SQLite and disposable PostgreSQL
     env:
