@@ -2534,12 +2534,19 @@ func (*CreateScheduleForbidden) createScheduleRes() {}
 
 // Ref: #/components/schemas/CreateScheduleRequest
 type CreateScheduleRequest struct {
+	// Empty selects automatic execution. Omitting this field on update preserves the current selection.
+	ProviderID    OptString `json:"provider_id"`
 	IntegrationID OptString `json:"integration_id"`
 	ID            string    `json:"id"`
 	Cron          string    `json:"cron"`
 	ReportTo      string    `json:"report_to"`
 	Content       string    `json:"content"`
 	KeepSession   bool      `json:"keep_session"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *CreateScheduleRequest) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetIntegrationID returns the value of IntegrationID.
@@ -2570,6 +2577,11 @@ func (s *CreateScheduleRequest) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *CreateScheduleRequest) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *CreateScheduleRequest) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetIntegrationID sets the value of IntegrationID.
@@ -3200,6 +3212,26 @@ func (*FinishAccountPasskeyServiceUnavailable) finishAccountPasskeyRes() {}
 type FinishAccountPasskeyUnauthorized struct{}
 
 func (*FinishAccountPasskeyUnauthorized) finishAccountPasskeyRes() {}
+
+// FinishPasskeyLoginForbidden is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginForbidden struct{}
+
+func (*FinishPasskeyLoginForbidden) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginServiceUnavailable is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginServiceUnavailable struct{}
+
+func (*FinishPasskeyLoginServiceUnavailable) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginTooManyRequests is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginTooManyRequests struct{}
+
+func (*FinishPasskeyLoginTooManyRequests) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginUnauthorized is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginUnauthorized struct{}
+
+func (*FinishPasskeyLoginUnauthorized) finishPasskeyLoginRes() {}
 
 // GetAccessUserBadRequest is response for GetAccessUser operation.
 type GetAccessUserBadRequest struct{}
@@ -5135,6 +5167,49 @@ type IssueAccessInvitationUnauthorized struct{}
 
 func (*IssueAccessInvitationUnauthorized) issueAccessInvitationRes() {}
 
+// Ref: #/components/schemas/JobProvider
+type JobProvider struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// GetID returns the value of ID.
+func (s *JobProvider) GetID() string {
+	return s.ID
+}
+
+// GetLabel returns the value of Label.
+func (s *JobProvider) GetLabel() string {
+	return s.Label
+}
+
+// SetID sets the value of ID.
+func (s *JobProvider) SetID(val string) {
+	s.ID = val
+}
+
+// SetLabel sets the value of Label.
+func (s *JobProvider) SetLabel(val string) {
+	s.Label = val
+}
+
+// Ref: #/components/schemas/JobProviders
+type JobProviders struct {
+	Items []JobProvider `json:"items"`
+}
+
+// GetItems returns the value of Items.
+func (s *JobProviders) GetItems() []JobProvider {
+	return s.Items
+}
+
+// SetItems sets the value of Items.
+func (s *JobProviders) SetItems(val []JobProvider) {
+	s.Items = val
+}
+
+func (*JobProviders) listJobProvidersRes() {}
+
 // ListAccessUsersBadRequest is response for ListAccessUsers operation.
 type ListAccessUsersBadRequest struct{}
 
@@ -5599,6 +5674,21 @@ func (*ListIntegrationsUnauthorized) listIntegrationsRes() {}
 type ListIntegrationsUnprocessableEntity IntegrationProblem
 
 func (*ListIntegrationsUnprocessableEntity) listIntegrationsRes() {}
+
+// ListJobProvidersForbidden is response for ListJobProviders operation.
+type ListJobProvidersForbidden struct{}
+
+func (*ListJobProvidersForbidden) listJobProvidersRes() {}
+
+// ListJobProvidersServiceUnavailable is response for ListJobProviders operation.
+type ListJobProvidersServiceUnavailable struct{}
+
+func (*ListJobProvidersServiceUnavailable) listJobProvidersRes() {}
+
+// ListJobProvidersUnauthorized is response for ListJobProviders operation.
+type ListJobProvidersUnauthorized struct{}
+
+func (*ListJobProvidersUnauthorized) listJobProvidersRes() {}
 
 // ListMCPConnectionsBadRequest is response for ListMCPConnections operation.
 type ListMCPConnectionsBadRequest struct{}
@@ -10433,7 +10523,8 @@ func (s *PendingLogin) SetOptions(val PendingLoginOptions) {
 	s.Options = val
 }
 
-func (*PendingLogin) loginSessionRes() {}
+func (*PendingLogin) loginSessionRes()      {}
+func (*PendingLogin) startPasskeyLoginRes() {}
 
 type PendingLoginOptions map[string]jx.Raw
 
@@ -13087,12 +13178,19 @@ func (*Schedule) updateScheduleRes()     {}
 
 // Ref: #/components/schemas/ScheduleDefinition
 type ScheduleDefinition struct {
+	// Empty selects automatic execution. Omitting this field on update preserves the current selection.
+	ProviderID    OptString `json:"provider_id"`
 	IntegrationID OptString `json:"integration_id"`
 	Source        string    `json:"source"`
 	Version       string    `json:"version"`
 	ReportTo      string    `json:"report_to"`
 	Content       string    `json:"content"`
 	KeepSession   bool      `json:"keep_session"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *ScheduleDefinition) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetIntegrationID returns the value of IntegrationID.
@@ -13123,6 +13221,11 @@ func (s *ScheduleDefinition) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *ScheduleDefinition) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *ScheduleDefinition) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetIntegrationID sets the value of IntegrationID.
@@ -13604,6 +13707,7 @@ func (s *SessionCredentials) SetAssurance(val string) {
 
 func (*SessionCredentials) disableAccountPasskeyRes()  {}
 func (*SessionCredentials) finishAccountPasskeyRes()   {}
+func (*SessionCredentials) finishPasskeyLoginRes()     {}
 func (*SessionCredentials) loginSessionRes()           {}
 func (*SessionCredentials) refreshSessionRes()         {}
 func (*SessionCredentials) replaceAccountPasswordRes() {}
@@ -14268,6 +14372,52 @@ type StartAccountPasskeyUnauthorized struct{}
 
 func (*StartAccountPasskeyUnauthorized) startAccountPasskeyRes() {}
 
+// StartPasskeyLoginForbidden is response for StartPasskeyLogin operation.
+type StartPasskeyLoginForbidden struct{}
+
+func (*StartPasskeyLoginForbidden) startPasskeyLoginRes() {}
+
+// Ref: #/components/schemas/StartPasskeyLoginRequest
+type StartPasskeyLoginRequest struct {
+	Browser string `json:"browser"`
+	Csrf    string `json:"csrf"`
+}
+
+// GetBrowser returns the value of Browser.
+func (s *StartPasskeyLoginRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *StartPasskeyLoginRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// SetBrowser sets the value of Browser.
+func (s *StartPasskeyLoginRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *StartPasskeyLoginRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// StartPasskeyLoginServiceUnavailable is response for StartPasskeyLogin operation.
+type StartPasskeyLoginServiceUnavailable struct{}
+
+func (*StartPasskeyLoginServiceUnavailable) startPasskeyLoginRes() {}
+
+// StartPasskeyLoginTooManyRequests is response for StartPasskeyLogin operation.
+type StartPasskeyLoginTooManyRequests struct{}
+
+func (*StartPasskeyLoginTooManyRequests) startPasskeyLoginRes() {}
+
+// StartPasskeyLoginUnauthorized is response for StartPasskeyLogin operation.
+type StartPasskeyLoginUnauthorized struct{}
+
+func (*StartPasskeyLoginUnauthorized) startPasskeyLoginRes() {}
+
 // TestWebhookBadRequest is response for TestWebhook operation.
 type TestWebhookBadRequest struct{}
 
@@ -14558,12 +14708,26 @@ func (*UpdateScheduleNotFound) updateScheduleRes() {}
 
 // Ref: #/components/schemas/UpdateScheduleRequest
 type UpdateScheduleRequest struct {
-	IntegrationID   OptString       `json:"integration_id"`
-	ExpectedVersion ScheduleVersion `json:"expected_version"`
-	Cron            string          `json:"cron"`
-	ReportTo        string          `json:"report_to"`
-	Content         string          `json:"content"`
-	KeepSession     bool            `json:"keep_session"`
+	// Empty selects automatic execution. Omitting this field on update preserves the current selection.
+	ProviderID OptString `json:"provider_id"`
+	// Required when changing the provider of a schedule with a retained session.
+	ConfirmSessionReset OptBool         `json:"confirm_session_reset"`
+	IntegrationID       OptString       `json:"integration_id"`
+	ExpectedVersion     ScheduleVersion `json:"expected_version"`
+	Cron                string          `json:"cron"`
+	ReportTo            string          `json:"report_to"`
+	Content             string          `json:"content"`
+	KeepSession         bool            `json:"keep_session"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *UpdateScheduleRequest) GetProviderID() OptString {
+	return s.ProviderID
+}
+
+// GetConfirmSessionReset returns the value of ConfirmSessionReset.
+func (s *UpdateScheduleRequest) GetConfirmSessionReset() OptBool {
+	return s.ConfirmSessionReset
 }
 
 // GetIntegrationID returns the value of IntegrationID.
@@ -14594,6 +14758,16 @@ func (s *UpdateScheduleRequest) GetContent() string {
 // GetKeepSession returns the value of KeepSession.
 func (s *UpdateScheduleRequest) GetKeepSession() bool {
 	return s.KeepSession
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *UpdateScheduleRequest) SetProviderID(val OptString) {
+	s.ProviderID = val
+}
+
+// SetConfirmSessionReset sets the value of ConfirmSessionReset.
+func (s *UpdateScheduleRequest) SetConfirmSessionReset(val OptBool) {
+	s.ConfirmSessionReset = val
 }
 
 // SetIntegrationID sets the value of IntegrationID.
@@ -14872,6 +15046,8 @@ func (s *WebhookDedupeSource) UnmarshalText(data []byte) error {
 
 // Ref: #/components/schemas/WebhookEditor
 type WebhookEditor struct {
+	// Empty selects automatic execution. Omitting this field on update preserves the current selection.
+	ProviderID     OptString           `json:"provider_id"`
 	Row            WebhookRow          `json:"row"`
 	Name           string              `json:"name"`
 	URLPrefix      string              `json:"url_prefix"`
@@ -14882,6 +15058,11 @@ type WebhookEditor struct {
 	DedupeHeader   string              `json:"dedupe_header"`
 	AuthLabel      string              `json:"auth_label"`
 	TestKey        string              `json:"test_key"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *WebhookEditor) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetRow returns the value of Row.
@@ -14932,6 +15113,11 @@ func (s *WebhookEditor) GetAuthLabel() string {
 // GetTestKey returns the value of TestKey.
 func (s *WebhookEditor) GetTestKey() string {
 	return s.TestKey
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *WebhookEditor) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetRow sets the value of Row.
@@ -14988,6 +15174,8 @@ func (*WebhookEditor) getWebhookRes() {}
 
 // Ref: #/components/schemas/WebhookForm
 type WebhookForm struct {
+	// Empty selects automatic execution. Omitting this field on update preserves the current selection.
+	ProviderID      OptString           `json:"provider_id"`
 	Name            string              `json:"name"`
 	ExpectedVersion WebhookVersion      `json:"expected_version"`
 	PromptTemplate  string              `json:"prompt_template"`
@@ -14995,6 +15183,11 @@ type WebhookForm struct {
 	AckOnDelivery   bool                `json:"ack_on_delivery"`
 	DedupeSource    WebhookDedupeSource `json:"dedupe_source"`
 	DedupeHeader    string              `json:"dedupe_header"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *WebhookForm) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetName returns the value of Name.
@@ -15030,6 +15223,11 @@ func (s *WebhookForm) GetDedupeSource() WebhookDedupeSource {
 // GetDedupeHeader returns the value of DedupeHeader.
 func (s *WebhookForm) GetDedupeHeader() string {
 	return s.DedupeHeader
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *WebhookForm) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetName sets the value of Name.

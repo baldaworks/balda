@@ -251,10 +251,11 @@ func bindingContent(content *genai.Content) string {
 }
 
 type bindingAccessor struct {
-	active    *bindingSession
-	restore   bool
-	restores  int
-	transient bool
+	active        *bindingSession
+	restore       bool
+	restores      int
+	transient     bool
+	privateChecks int
 }
 
 func (a *bindingAccessor) GetSession(locator sessionturn.SessionLocator) (sessionturn.ActiveSession, error) {
@@ -278,9 +279,11 @@ func (*bindingAccessor) EnsureSession(context.Context, sessionturn.SessionContex
 	return nil, errors.New("unexpected creation")
 }
 func (a *bindingAccessor) EnsureTransientSession(_ context.Context, ctx sessionturn.SessionContext, _ string) (sessionturn.ActiveSession, error) {
-	if !a.transient || ctx.Locator.SessionID != a.active.id || ctx.UserID != a.active.user {
-		return nil, errors.New("unexpected transient creation")
+	// EnsureTransientSession validates the owner and target even on a cache hit.
+	if ctx.Locator.SessionID != a.active.id || ctx.UserID != a.active.user || ctx.TargetProviderID != "private-provider" {
+		return nil, errors.New("unexpected private execution context")
 	}
+	a.privateChecks++
 	a.transient = false
 	return a.active, nil
 }
@@ -304,16 +307,23 @@ func TestPrivateTurnsKeepProviderBindingSeparateFromReportConversation(t *testin
 				if source == turncmd.SourceSchedule {
 					payload.Locator = report
 				}
+				payload.ProviderID = "private-provider"
+				runner := sessionturn.New(accessor, executor, nil, zerolog.Nop())
 				if !transient {
-					payload.UserID = "stale-recipient-user"
+					stale := payload
+					stale.UserID = "stale-recipient-user"
+					if err := runner.RunSessionTurnPayload(t.Context(), stale); err == nil {
+						t.Fatal("reused a private session with the wrong owner")
+					}
+					assertBindingHistory(t, private, 0)
 				}
-				if err := sessionturn.New(accessor, executor, nil, zerolog.Nop()).RunSessionTurnPayload(t.Context(), payload); err != nil {
+				if err := runner.RunSessionTurnPayload(t.Context(), payload); err != nil {
 					t.Fatal(err)
 				}
 				if executor.request.Payload.Locator.SessionID != privateID || executor.request.DeliveryLocator.SessionID != report.SessionID || executor.request.DeliveryLocator.AddressKey != report.AddressKey || !executor.request.Payload.Deliver {
 					t.Fatalf("private execution/report routing = %+v", executor.request)
 				}
-				if accessor.restores != 0 || accessor.transient {
+				if accessor.restores != 0 || accessor.transient || accessor.privateChecks != 1 {
 					t.Fatal("private run changed lifecycle selection")
 				}
 				assertBindingHistory(t, private, 1)

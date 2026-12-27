@@ -1582,6 +1582,46 @@ func encodeFinishAccountPasskeyResponse(response FinishAccountPasskeyRes, w http
 	}
 }
 
+func encodeFinishPasskeyLoginResponse(response FinishPasskeyLoginRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SessionCredentials:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *FinishPasskeyLoginUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *FinishPasskeyLoginForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *FinishPasskeyLoginTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *FinishPasskeyLoginServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetAccessUserResponse(response GetAccessUserRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *AccessUserDetails:
@@ -3022,6 +3062,41 @@ func encodeListIntegrationsResponse(response ListIntegrationsRes, w http.Respons
 		return nil
 
 	case *ListIntegrationsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListJobProvidersResponse(response ListJobProvidersRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *JobProviders:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListJobProvidersUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListJobProvidersForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListJobProvidersServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -4739,6 +4814,46 @@ func encodeStartAccountPasskeyResponse(response StartAccountPasskeyRes, w http.R
 		return nil
 
 	case *StartAccountPasskeyServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeStartPasskeyLoginResponse(response StartPasskeyLoginRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *PendingLogin:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *StartPasskeyLoginUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *StartPasskeyLoginForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *StartPasskeyLoginTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *StartPasskeyLoginServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

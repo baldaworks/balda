@@ -36,15 +36,39 @@ func (a *coreApplication) LoginSession(ctx context.Context, req *coreapi.LoginRe
 	if credentials.Pending == nil {
 		return credentialResponse(credentials), nil
 	}
-	options, err := json.Marshal(credentials.Pending.Options)
+	return pendingResponse(*credentials.Pending)
+}
+
+func pendingResponse(challenge security.CeremonyStart) (*coreapi.PendingLogin, error) {
+	options, err := json.Marshal(challenge.Options)
 	if err != nil {
 		return nil, err
 	}
-	pending := &coreapi.PendingLogin{Transaction: credentials.Pending.Transaction}
+	pending := &coreapi.PendingLogin{Transaction: challenge.Transaction}
 	if err := json.Unmarshal(options, &pending.Options); err != nil {
 		return nil, err
 	}
 	return pending, nil
+}
+
+func (a *coreApplication) StartPasskeyLogin(ctx context.Context, req *coreapi.StartPasskeyLoginRequest) (coreapi.StartPasskeyLoginRes, error) {
+	challenge, err := a.security.BeginPasskeyLogin(ctx, req.Browser, req.Csrf)
+	if err != nil {
+		return nil, sessionError(err)
+	}
+	return pendingResponse(challenge)
+}
+
+func (a *coreApplication) FinishPasskeyLogin(ctx context.Context, req *coreapi.VerifyRequest) (coreapi.FinishPasskeyLoginRes, error) {
+	assertion, err := json.Marshal(req.Assertion)
+	if err != nil {
+		return nil, err
+	}
+	credentials, err := a.security.FinishPasskeyLogin(ctx, req.Transaction, req.Browser, req.Csrf, assertion)
+	if err != nil {
+		return nil, sessionError(err)
+	}
+	return credentialResponse(credentials), nil
 }
 
 func (a *coreApplication) VerifySession(ctx context.Context, req *coreapi.VerifyRequest) (coreapi.VerifySessionRes, error) {

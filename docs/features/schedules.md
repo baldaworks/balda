@@ -6,7 +6,7 @@ description: Run recurring engineering tasks in private sessions and optionally 
 # Schedules
 
 Schedules let Balda run a recurring task without a chat message. By default,
-each run starts in a new private session. An optional **Keep session between
+each run starts in a new private session. An optional **Keep session across
 runs** setting reuses one private session for that schedule. Balda stores every
 run and its available output in Backoffice and can optionally send a final
 report to a chat. When a task has nothing to report, the schedule agent returns
@@ -39,15 +39,17 @@ or a managed alias created on the Backoffice **Aliases** page. An alias such as
 ## Create a schedule
 
 1. Open **Operations → Schedules** in Backoffice.
-2. Select **Create schedule**.
+2. Select **Add schedule**.
 3. Enter a stable ID. It may contain lowercase letters, digits, `_`, and `-`,
    and cannot be renamed later.
 4. Enter a five-field UTC cron expression.
-5. Write the task instruction in **Content**.
-6. Optionally enter a locator or managed alias in **Report to**.
-7. Optionally select **Keep session between runs** when later runs should build
+5. Optionally enter a locator or managed alias in **Report to**.
+6. Choose **Automatic** or an enabled **Provider**. The same choice applies
+   to **Run now** and scheduled runs, independently of the report destination.
+7. Write the task instruction in **Content**.
+8. Optionally select **Keep session across runs** when later runs should build
    on the schedule's earlier model context or workspace.
-8. Save the schedule. A newly created schedule starts enabled.
+9. Save the schedule. A newly created schedule starts enabled.
 
 Common UTC cron expressions include:
 
@@ -210,9 +212,16 @@ send.
   detail and run history remain available under the **Deleted** and **All**
   inventory views. Its retained private session is removed.
 
-Clearing **Keep session between runs** also removes the retained private session
+Clearing **Keep session across runs** also removes the retained private session
 after any active run settles. Changing content or cron while leaving the option
 enabled preserves the session.
+
+If you change **Provider** on a schedule that keeps its session, review
+the warning when saving. Cancel to keep the previous settings. Confirm
+to start the next run with a clean session, even when returning to
+**Automatic**. Accepted runs finish with their original selection and the
+history stays available. If a selected provider becomes unavailable, the run
+fails and its details explain the problem. Balda will not switch providers silently.
 
 The inventory opens on **Active**. Use **Deleted** for archived schedules and
 **All** to review both lifecycle states. If a managed schedule was deleted, you

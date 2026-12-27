@@ -149,6 +149,9 @@ func (s *Service) Update(ctx context.Context, request webhookroutecmd.Update) (w
 	if err != nil {
 		return webhookroutecmd.Item{}, err
 	}
+	if !request.ProviderSpecified && r.ProviderID == "" {
+		r.ProviderID = previous.ProviderID
+	}
 	r.Source, r.Enabled, r.Version = webhookroutecmd.SourceManaged, previous.Enabled, previous.Version+1
 	r.AuthType, r.AuthHeader = webhookroutecmd.AuthTypeHeader, webhookroutecmd.ManagedSecretHeader
 	r.CreatedAt, r.UpdatedAt = previous.CreatedAt, request.Authority.At
@@ -268,7 +271,7 @@ func newSecret() (string, string, error) {
 func project(r webhookroutecmd.Record) webhookroutecmd.Item {
 	reportTo := r.ReportToKey
 	return webhookroutecmd.Item{Definition: webhookroutecmd.Definition{
-		Name: r.Name, PromptTemplate: r.PromptTemplate,
+		Name: r.Name, ProviderID: r.ProviderID, PromptTemplate: r.PromptTemplate,
 		ReportTo: reportTo, AckOnDelivery: r.AckOnDelivery,
 		DedupeSource: r.DedupeSource, DedupeHeader: r.DedupeHeader},
 		Source: r.Source, Enabled: r.Enabled, Deleted: r.Deleted, Version: r.Version,
@@ -282,7 +285,7 @@ func managedRecord(d webhookroutecmd.Definition) (webhookroutecmd.Record, error)
 	if name != d.Name || !webhookroutecmd.ValidName(name) {
 		return webhookroutecmd.Record{}, webhookroutecmd.ErrInvalid
 	}
-	r := webhookroutecmd.Record{Name: name,
+	r := webhookroutecmd.Record{Name: name, ProviderID: d.ProviderID,
 		PromptTemplate: strings.TrimSpace(d.PromptTemplate), AckOnDelivery: d.AckOnDelivery}
 	if err := validateManagedBody(r.PromptTemplate); err != nil {
 		return webhookroutecmd.Record{}, err

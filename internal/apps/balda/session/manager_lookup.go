@@ -63,37 +63,63 @@ func (m *Manager) EnsureSessionForTurn(ctx context.Context, sessionCtx SessionCo
 	return m.prepareSession(ctx, sessionCtx, agentName, true, true)
 }
 
-// EnsureTransientSession creates a private run session without address-indexed metadata.
+// EnsureTransientSession opens or reuses a private run without address-indexed metadata.
 func (m *Manager) EnsureTransientSession(ctx context.Context, sessionCtx SessionContext, agentName string) (*TopicSession, error) {
 	sessionID := strings.TrimSpace(sessionCtx.Locator.SessionID)
-	if !isPrivateScheduleSessionID(sessionID) && !isPrivateWebhookSessionID(sessionID) {
+	schedule := sessionCtx.Kind == KindSchedule && isPrivateScheduleSessionID(sessionID)
+	webhook := sessionCtx.Kind == KindWebhook && isPrivateWebhookSessionID(sessionID)
+	if !schedule && !webhook {
 		return nil, fmt.Errorf("private execution session id is required")
 	}
-	resolvedCtx, err := m.resolveExecutionContext(sessionCtx)
+	sessionCtx, err := m.resolveExecutionContext(sessionCtx)
 	if err != nil {
 		return nil, err
 	}
-	sessionCtx = resolvedCtx
-	m.mu.Lock()
-	existing := m.sessions[sessionID]
-	if existing != nil && existing.kind == sessionCtx.Kind &&
-		existing.ownerJobID != sessionCtx.OwnerJobID && sessionCtx.AllowOwnerJobRebind &&
-		sessionCtx.Kind == KindSchedule {
-		existing.ownerJobID = sessionCtx.OwnerJobID
-	}
-	contextMatches := existing == nil ||
-		existing.kind == sessionCtx.Kind && existing.ownerJobID == sessionCtx.OwnerJobID
-	m.mu.Unlock()
-	if existing != nil {
-		if !contextMatches {
-			return nil, fmt.Errorf("active session execution context does not match requested kind and owner")
-		}
-		return existing, nil
-	}
-	if err := m.createSession(ctx, sessionCtx, agentName, nil, true); err != nil {
+	endLifecycle, err := m.beginLifecycleOperation(ctx)
+	if err != nil {
 		return nil, err
 	}
-	return m.GetSession(sessionCtx.Locator)
+	defer endLifecycle()
+	unlock := m.lockSessionOperation(sessionID)
+	defer unlock()
+
+	m.mu.RLock()
+	existing := m.sessions[sessionID]
+	m.mu.RUnlock()
+	if existing == nil {
+		if err := m.recoverRuntimeOperation(ctx, sessionID); err != nil {
+			return nil, err
+		}
+		if err := m.createSessionLocked(ctx, sessionCtx, agentName, nil, true); err != nil {
+			return nil, err
+		}
+		m.mu.RLock()
+		created := m.sessions[sessionID]
+		m.mu.RUnlock()
+		return created, nil
+	}
+	rebind := schedule && sessionCtx.AllowOwnerJobRebind
+	if existing.kind != sessionCtx.Kind || existing.userID != strings.TrimSpace(sessionCtx.UserID) ||
+		existing.locator.IntegrationID != sessionCtx.Locator.IntegrationID ||
+		!rebind && existing.GetOwnerJobID() != sessionCtx.OwnerJobID {
+		return nil, fmt.Errorf("active session execution context does not match requested kind and owner")
+	}
+	if target := sessionCtx.TargetProviderID; target != "" {
+		current, active := existing.runtimeValue()
+		checker, ok := m.runtimeManager.(targetProviderChecker)
+		if !active || current.providerID != target || !ok {
+			return nil, ErrRuntimeUnavailable
+		}
+		if err := checker.CheckTargetProvider(ctx, target); err != nil {
+			return nil, err
+		}
+	}
+	if rebind {
+		existing.runtimeMu.Lock()
+		existing.ownerJobID = sessionCtx.OwnerJobID
+		existing.runtimeMu.Unlock()
+	}
+	return existing, nil
 }
 
 // RestoreSession restores a saved session without creating one when metadata is absent.

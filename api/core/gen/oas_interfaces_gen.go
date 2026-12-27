@@ -121,6 +121,10 @@ type FinishAccountPasskeyRes interface {
 	finishAccountPasskeyRes()
 }
 
+type FinishPasskeyLoginRes interface {
+	finishPasskeyLoginRes()
+}
+
 type GetAccessUserRes interface {
 	getAccessUserRes()
 }
@@ -235,6 +239,10 @@ type ListInstalledPluginsRes interface {
 
 type ListIntegrationsRes interface {
 	listIntegrationsRes()
+}
+
+type ListJobProvidersRes interface {
+	listJobProvidersRes()
 }
 
 type ListMCPConnectionsRes interface {
@@ -375,6 +383,10 @@ type SetScheduleEnabledRes interface {
 
 type StartAccountPasskeyRes interface {
 	startAccountPasskeyRes()
+}
+
+type StartPasskeyLoginRes interface {
+	startPasskeyLoginRes()
 }
 
 type TestWebhookRes interface {

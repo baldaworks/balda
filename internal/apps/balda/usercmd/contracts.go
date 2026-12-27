@@ -257,6 +257,8 @@ const (
 	AuditActionUserMigrated AuditAction = "user.migrated"
 	// AuditActionLoginSucceeded records creation of a browser session family.
 	AuditActionLoginSucceeded AuditAction = "session.login.succeeded"
+	// AuditActionPasskeyLoginSucceeded records a sign-in without a password step.
+	AuditActionPasskeyLoginSucceeded AuditAction = "session.passkey.login.succeeded"
 	// AuditActionRefreshSucceeded records access/refresh pair rotation.
 	AuditActionRefreshSucceeded AuditAction = "session.refresh.succeeded"
 	// AuditActionRefreshReplay records verified refresh-token reuse and family revocation.
@@ -340,7 +342,7 @@ func (a AuditAction) Valid() bool {
 	case AuditActionPackageHookChanged, AuditActionSkillChanged, AuditActionHookChanged, AuditActionPluginRevisionPurged, AuditActionPluginMarketplaceRefreshFailed, AuditActionPluginOriginAdopted, AuditActionPluginInstalled, AuditActionPluginUpgraded, AuditActionPluginEnabled, AuditActionPluginDisabled, AuditActionPluginRolledBack, AuditActionPluginRemoved, AuditActionPluginMarketplaceAdded, AuditActionPluginMarketplaceRefreshed, AuditActionPluginMarketplaceRemoved, AuditActionUserCreated, AuditActionUserUpdated, AuditActionUserAccessChanged,
 		AuditActionUserRoleChanged, AuditActionUserStatusChanged, AuditActionCredentialChanged,
 		AuditActionSessionRevoked, AuditActionBindingAttached, AuditActionBindingDetached, AuditActionBindingClaimCreated,
-		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged,
+		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionPasskeyLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged,
 		AuditActionRefreshReplay, AuditActionMFAEnabled, AuditActionMFAReplaced, AuditActionMFADisabled, AuditActionMFARecovered, AuditActionMFAVerified, AuditActionLogout, AuditActionInvitationIssued, AuditActionInvitationRevoked, AuditActionMCPDefinitionChanged, AuditActionMCPAuthorizationChanged, AuditActionMCPCredentialsRenewed, AuditActionScheduleDefinitionChanged, AuditActionScheduleRunRequested, AuditActionMemoryFactCreated, AuditActionMemoryFactEdited, AuditActionMemoryFactDeleted, AuditActionIntegrationChanged, AuditActionAliasCreated, AuditActionAliasRetargeted, AuditActionAliasDeleted, AuditActionWebhookRouteChanged, AuditActionWebhookTestRequested:
 		return true
 	default:

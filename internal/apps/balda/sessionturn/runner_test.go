@@ -97,6 +97,24 @@ func TestRunnerRunsWebhookInNewTransientSessionWithoutRestoringReportChat(t *tes
 	}
 }
 
+func TestRunnerRejectsProviderTargetOutsidePrivateJobs(t *testing.T) {
+	executor := &testExecutor{}
+	runner := New(&testSessionAccessor{active: &testActiveSession{}}, executor, nil, zerolog.Nop())
+	payload := testTurnPayload()
+	payload.ProviderID = "other"
+	if err := runner.RunSessionTurnPayload(t.Context(), payload); err == nil {
+		t.Fatal("chat payload supplied a provider")
+	}
+	oneShot := true
+	payload.Source, payload.ScheduleOneShot = turncmd.SourceSchedule, &oneShot
+	if err := runner.RunSessionTurnPayload(t.Context(), payload); err == nil {
+		t.Fatal("one-shot timer supplied a provider")
+	}
+	if len(executor.requests) != 0 {
+		t.Fatal("executed a turn with an invalid provider target")
+	}
+}
+
 func TestRunnerRejectsWebhookWithoutPrivateSessionID(t *testing.T) {
 	accessor := &testSessionAccessor{getErr: errors.New("not active")}
 	executor := &testExecutor{}

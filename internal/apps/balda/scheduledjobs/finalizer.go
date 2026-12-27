@@ -29,6 +29,7 @@ type RunFinalizer struct {
 	mu          sync.Mutex
 	lastAt      time.Time
 	lastID      string
+	lastRetired state.RetiredScheduleSession
 }
 
 func NewRunFinalizer(runs state.ScheduleRunStore, definitions state.ScheduledJobStore, jobs state.JobLifecycleStore,
@@ -65,7 +66,35 @@ func (f *RunFinalizer) Settle(ctx context.Context, limit int) error {
 			failures = errors.Join(failures, fmt.Errorf("settle schedule run %q: %w", run.RunID, err))
 		}
 	}
+	return errors.Join(failures, f.cleanupRetired(ctx, limit))
+}
+
+func (f *RunFinalizer) cleanupRetired(ctx context.Context, limit int) error {
+	retired, err := f.runs.ListRetiredSessions(ctx, f.lastRetired, limit)
+	if err != nil {
+		return err
+	}
+	if len(retired) == 0 {
+		f.lastRetired = state.RetiredScheduleSession{}
+		return nil
+	}
+	var failures error
+	for _, entry := range retired {
+		f.lastRetired = entry
+		cleaned, err := cleanupRetainedSession(ctx, entry.ScheduleID, entry.SessionGeneration, f.jobs, f.sessions)
+		if err == nil && cleaned {
+			err = f.runs.MarkSessionCleaned(ctx, entry)
+		}
+		if err != nil {
+			failures = errors.Join(failures, fmt.Errorf("clean retained schedule session %q: %w", entry.ScheduleID, err))
+		}
+	}
 	return failures
+}
+
+func silentScheduleResult(job state.JobRecord) bool {
+	return job.Status == state.JobStatusCompleted &&
+		strings.TrimSpace(job.Result) == "" && strings.TrimSpace(job.Error) == ""
 }
 
 func (f *RunFinalizer) settleRun(ctx context.Context, run state.ScheduleRunRecord) error {
@@ -85,17 +114,12 @@ func (f *RunFinalizer) settleRun(ctx context.Context, run state.ScheduleRunRecor
 	if err := json.Unmarshal([]byte(run.PayloadJSON), &snapshot); err != nil {
 		return fmt.Errorf("decode run snapshot: %w", err)
 	}
-	expectedSessionID := turncmd.ScheduledExecutionSessionID(run.ExecutionJobID)
-	if snapshot.KeepSession {
-		expectedSessionID = turncmd.PersistentScheduledExecutionSessionID(snapshot.JobID)
-	}
+	expectedSessionID := turncmd.ScheduledRunSessionID(run.ExecutionJobID, snapshot.JobID, snapshot.KeepSession, snapshot.SessionGeneration)
 	if job.SessionID != expectedSessionID {
 		// Older, pre-isolation runs belong to ordinary chat sessions.
 		return f.runs.MarkClosed(ctx, run.RunID, f.now().UTC())
 	}
-	noResult := job.Status == state.JobStatusCompleted &&
-		strings.TrimSpace(job.Result) == "" && strings.TrimSpace(job.Error) == ""
-	if snapshot.ReportToEnabled && !noResult {
+	if snapshot.ReportToEnabled && !silentScheduleResult(job) {
 		delivery, found, err := f.deliveries.FinalDelivery(ctx, run.ExecutionJobID)
 		if err != nil {
 			return err
@@ -113,10 +137,12 @@ func (f *RunFinalizer) settleRun(ctx context.Context, run state.ScheduleRunRecor
 		if err != nil {
 			return err
 		}
-		if found && current.KeepSession && !current.Deleted {
+		// Retired generations have their own cleanup intent. Complete the run first
+		// so only the last settled run permits deletion of the shared context.
+		if found && (current.SessionGeneration != snapshot.SessionGeneration || current.KeepSession && !current.Deleted) {
 			return f.runs.MarkClosed(ctx, run.RunID, f.now().UTC())
 		}
-		cleaned, err := cleanupRetainedSession(ctx, snapshot.JobID, f.jobs, f.sessions)
+		cleaned, err := cleanupRetainedSession(ctx, snapshot.JobID, snapshot.SessionGeneration, f.jobs, f.sessions)
 		if err != nil || !cleaned {
 			return err
 		}
@@ -126,4 +152,23 @@ func (f *RunFinalizer) settleRun(ctx context.Context, run state.ScheduleRunRecor
 		return err
 	}
 	return f.runs.MarkClosed(ctx, run.RunID, f.now().UTC())
+}
+
+func cleanupRetainedSession(ctx context.Context, scheduleID string, generation int64, jobs state.JobLifecycleStore,
+	sessions RunSessionCloser) (bool, error) {
+	if jobs == nil || sessions == nil {
+		return true, nil
+	}
+	sessionID := turncmd.RetainedScheduledExecutionSessionID(scheduleID, generation)
+	active, err := jobs.ListActiveJobsBySession(ctx, sessionID)
+	if err != nil {
+		return false, err
+	}
+	if len(active) > 0 {
+		return false, nil
+	}
+	if err := sessions.CloseRunSession(ctx, sessionID, turncmd.ScheduledExecutionUserID(sessionID)); err != nil {
+		return false, err
+	}
+	return true, nil
 }

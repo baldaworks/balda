@@ -94,7 +94,7 @@ func (l routeLookup) Get(ctx context.Context, name string) (webhookroutecmd.Reco
 }
 
 func routeRecord(r state.WebhookRouteRecord) webhookroutecmd.Record {
-	return webhookroutecmd.Record{Name: r.Name, Source: r.Source,
+	return webhookroutecmd.Record{Name: r.Name, Source: r.Source, ProviderID: r.ProviderID,
 		PromptTemplate: r.PromptTemplate, ReportToKind: r.ReportToKind,
 		ReportToKey: r.ReportToKey, AckOnDelivery: r.AckOnDelivery,
 		DedupeSource: r.DedupeSource, DedupeHeader: r.DedupeHeader,

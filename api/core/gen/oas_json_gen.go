@@ -5496,6 +5496,12 @@ func (s *CreateScheduleRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *CreateScheduleRequest) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
 		if s.IntegrationID.Set {
 			e.FieldStart("integration_id")
 			s.IntegrationID.Encode(e)
@@ -5523,13 +5529,14 @@ func (s *CreateScheduleRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCreateScheduleRequest = [6]string{
-	0: "integration_id",
-	1: "id",
-	2: "cron",
-	3: "report_to",
-	4: "content",
-	5: "keep_session",
+var jsonFieldsNameOfCreateScheduleRequest = [7]string{
+	0: "provider_id",
+	1: "integration_id",
+	2: "id",
+	3: "cron",
+	4: "report_to",
+	5: "content",
+	6: "keep_session",
 }
 
 // Decode decodes CreateScheduleRequest from json.
@@ -5541,6 +5548,16 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
 		case "integration_id":
 			if err := func() error {
 				s.IntegrationID.Reset()
@@ -5552,7 +5569,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"integration_id\"")
 			}
 		case "id":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -5564,7 +5581,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "cron":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Cron = string(v)
@@ -5576,7 +5593,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"cron\"")
 			}
 		case "report_to":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ReportTo = string(v)
@@ -5588,7 +5605,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"report_to\"")
 			}
 		case "content":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.Content = string(v)
@@ -5600,7 +5617,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"content\"")
 			}
 		case "keep_session":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.KeepSession = bool(v)
@@ -5621,7 +5638,7 @@ func (s *CreateScheduleRequest) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00111110,
+		0b01111100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9617,6 +9634,225 @@ func (s *IssueAccessInvitationRequest) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *IssueAccessInvitationRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *JobProvider) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *JobProvider) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("id")
+		e.Str(s.ID)
+	}
+	{
+		e.FieldStart("label")
+		e.Str(s.Label)
+	}
+}
+
+var jsonFieldsNameOfJobProvider = [2]string{
+	0: "id",
+	1: "label",
+}
+
+// Decode decodes JobProvider from json.
+func (s *JobProvider) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode JobProvider to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.ID = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"id\"")
+			}
+		case "label":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Label = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"label\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode JobProvider")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfJobProvider) {
+					name = jsonFieldsNameOfJobProvider[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *JobProvider) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *JobProvider) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *JobProviders) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *JobProviders) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("items")
+		e.ArrStart()
+		for _, elem := range s.Items {
+			elem.Encode(e)
+		}
+		e.ArrEnd()
+	}
+}
+
+var jsonFieldsNameOfJobProviders = [1]string{
+	0: "items",
+}
+
+// Decode decodes JobProviders from json.
+func (s *JobProviders) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode JobProviders to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "items":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				s.Items = make([]JobProvider, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem JobProvider
+					if err := elem.Decode(d); err != nil {
+						return err
+					}
+					s.Items = append(s.Items, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"items\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode JobProviders")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfJobProviders) {
+					name = jsonFieldsNameOfJobProviders[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *JobProviders) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *JobProviders) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -21451,6 +21687,12 @@ func (s *ScheduleDefinition) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ScheduleDefinition) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
 		if s.IntegrationID.Set {
 			e.FieldStart("integration_id")
 			s.IntegrationID.Encode(e)
@@ -21478,13 +21720,14 @@ func (s *ScheduleDefinition) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfScheduleDefinition = [6]string{
-	0: "integration_id",
-	1: "source",
-	2: "version",
-	3: "report_to",
-	4: "content",
-	5: "keep_session",
+var jsonFieldsNameOfScheduleDefinition = [7]string{
+	0: "provider_id",
+	1: "integration_id",
+	2: "source",
+	3: "version",
+	4: "report_to",
+	5: "content",
+	6: "keep_session",
 }
 
 // Decode decodes ScheduleDefinition from json.
@@ -21496,6 +21739,16 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
 		case "integration_id":
 			if err := func() error {
 				s.IntegrationID.Reset()
@@ -21507,7 +21760,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"integration_id\"")
 			}
 		case "source":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Source = string(v)
@@ -21519,7 +21772,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"source\"")
 			}
 		case "version":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.Version = string(v)
@@ -21531,7 +21784,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"version\"")
 			}
 		case "report_to":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.ReportTo = string(v)
@@ -21543,7 +21796,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"report_to\"")
 			}
 		case "content":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.Content = string(v)
@@ -21555,7 +21808,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"content\"")
 			}
 		case "keep_session":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.KeepSession = bool(v)
@@ -21576,7 +21829,7 @@ func (s *ScheduleDefinition) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00111110,
+		0b01111100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -24303,6 +24556,119 @@ func (s *StartAccountPasskeyRequest) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *StartPasskeyLoginRequest) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *StartPasskeyLoginRequest) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("browser")
+		e.Str(s.Browser)
+	}
+	{
+		e.FieldStart("csrf")
+		e.Str(s.Csrf)
+	}
+}
+
+var jsonFieldsNameOfStartPasskeyLoginRequest = [2]string{
+	0: "browser",
+	1: "csrf",
+}
+
+// Decode decodes StartPasskeyLoginRequest from json.
+func (s *StartPasskeyLoginRequest) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode StartPasskeyLoginRequest to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "browser":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Browser = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"browser\"")
+			}
+		case "csrf":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Csrf = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"csrf\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode StartPasskeyLoginRequest")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000011,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfStartPasskeyLoginRequest) {
+					name = jsonFieldsNameOfStartPasskeyLoginRequest[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *StartPasskeyLoginRequest) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *StartPasskeyLoginRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *UpdateAccessUserRequest) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -24563,6 +24929,18 @@ func (s *UpdateScheduleRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *UpdateScheduleRequest) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
+		if s.ConfirmSessionReset.Set {
+			e.FieldStart("confirm_session_reset")
+			s.ConfirmSessionReset.Encode(e)
+		}
+	}
+	{
 		if s.IntegrationID.Set {
 			e.FieldStart("integration_id")
 			s.IntegrationID.Encode(e)
@@ -24590,13 +24968,15 @@ func (s *UpdateScheduleRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUpdateScheduleRequest = [6]string{
-	0: "integration_id",
-	1: "expected_version",
-	2: "cron",
-	3: "report_to",
-	4: "content",
-	5: "keep_session",
+var jsonFieldsNameOfUpdateScheduleRequest = [8]string{
+	0: "provider_id",
+	1: "confirm_session_reset",
+	2: "integration_id",
+	3: "expected_version",
+	4: "cron",
+	5: "report_to",
+	6: "content",
+	7: "keep_session",
 }
 
 // Decode decodes UpdateScheduleRequest from json.
@@ -24608,6 +24988,26 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
+		case "confirm_session_reset":
+			if err := func() error {
+				s.ConfirmSessionReset.Reset()
+				if err := s.ConfirmSessionReset.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"confirm_session_reset\"")
+			}
 		case "integration_id":
 			if err := func() error {
 				s.IntegrationID.Reset()
@@ -24619,7 +25019,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"integration_id\"")
 			}
 		case "expected_version":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				if err := s.ExpectedVersion.Decode(d); err != nil {
 					return err
@@ -24629,7 +25029,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"expected_version\"")
 			}
 		case "cron":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.Cron = string(v)
@@ -24641,7 +25041,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"cron\"")
 			}
 		case "report_to":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.ReportTo = string(v)
@@ -24653,7 +25053,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"report_to\"")
 			}
 		case "content":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.Content = string(v)
@@ -24665,7 +25065,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"content\"")
 			}
 		case "keep_session":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.KeepSession = bool(v)
@@ -24686,7 +25086,7 @@ func (s *UpdateScheduleRequest) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00111110,
+		0b11111000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -25255,6 +25655,12 @@ func (s *WebhookEditor) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *WebhookEditor) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("row")
 		s.Row.Encode(e)
 	}
@@ -25296,17 +25702,18 @@ func (s *WebhookEditor) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWebhookEditor = [10]string{
-	0: "row",
-	1: "name",
-	2: "url_prefix",
-	3: "prompt_template",
-	4: "report_to",
-	5: "ack_on_delivery",
-	6: "dedupe_source",
-	7: "dedupe_header",
-	8: "auth_label",
-	9: "test_key",
+var jsonFieldsNameOfWebhookEditor = [11]string{
+	0:  "provider_id",
+	1:  "row",
+	2:  "name",
+	3:  "url_prefix",
+	4:  "prompt_template",
+	5:  "report_to",
+	6:  "ack_on_delivery",
+	7:  "dedupe_source",
+	8:  "dedupe_header",
+	9:  "auth_label",
+	10: "test_key",
 }
 
 // Decode decodes WebhookEditor from json.
@@ -25318,8 +25725,18 @@ func (s *WebhookEditor) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
 		case "row":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				if err := s.Row.Decode(d); err != nil {
 					return err
@@ -25327,6 +25744,244 @@ func (s *WebhookEditor) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"row\"")
+			}
+		case "name":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.Name = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"name\"")
+			}
+		case "url_prefix":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				v, err := d.Str()
+				s.URLPrefix = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"url_prefix\"")
+			}
+		case "prompt_template":
+			requiredBitSet[0] |= 1 << 4
+			if err := func() error {
+				v, err := d.Str()
+				s.PromptTemplate = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"prompt_template\"")
+			}
+		case "report_to":
+			requiredBitSet[0] |= 1 << 5
+			if err := func() error {
+				v, err := d.Str()
+				s.ReportTo = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"report_to\"")
+			}
+		case "ack_on_delivery":
+			requiredBitSet[0] |= 1 << 6
+			if err := func() error {
+				v, err := d.Bool()
+				s.AckOnDelivery = bool(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ack_on_delivery\"")
+			}
+		case "dedupe_source":
+			requiredBitSet[0] |= 1 << 7
+			if err := func() error {
+				if err := s.DedupeSource.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dedupe_source\"")
+			}
+		case "dedupe_header":
+			requiredBitSet[1] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.DedupeHeader = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dedupe_header\"")
+			}
+		case "auth_label":
+			requiredBitSet[1] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.AuthLabel = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"auth_label\"")
+			}
+		case "test_key":
+			requiredBitSet[1] |= 1 << 2
+			if err := func() error {
+				v, err := d.Str()
+				s.TestKey = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"test_key\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode WebhookEditor")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b11111110,
+		0b00000111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfWebhookEditor) {
+					name = jsonFieldsNameOfWebhookEditor[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *WebhookEditor) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *WebhookEditor) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *WebhookForm) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *WebhookForm) encodeFields(e *jx.Encoder) {
+	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
+		e.FieldStart("name")
+		e.Str(s.Name)
+	}
+	{
+		e.FieldStart("expected_version")
+		s.ExpectedVersion.Encode(e)
+	}
+	{
+		e.FieldStart("prompt_template")
+		e.Str(s.PromptTemplate)
+	}
+	{
+		e.FieldStart("report_to")
+		e.Str(s.ReportTo)
+	}
+	{
+		e.FieldStart("ack_on_delivery")
+		e.Bool(s.AckOnDelivery)
+	}
+	{
+		e.FieldStart("dedupe_source")
+		s.DedupeSource.Encode(e)
+	}
+	{
+		e.FieldStart("dedupe_header")
+		e.Str(s.DedupeHeader)
+	}
+}
+
+var jsonFieldsNameOfWebhookForm = [8]string{
+	0: "provider_id",
+	1: "name",
+	2: "expected_version",
+	3: "prompt_template",
+	4: "report_to",
+	5: "ack_on_delivery",
+	6: "dedupe_source",
+	7: "dedupe_header",
+}
+
+// Decode decodes WebhookForm from json.
+func (s *WebhookForm) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode WebhookForm to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
 			}
 		case "name":
 			requiredBitSet[0] |= 1 << 1
@@ -25340,17 +25995,15 @@ func (s *WebhookEditor) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"name\"")
 			}
-		case "url_prefix":
+		case "expected_version":
 			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
-				v, err := d.Str()
-				s.URLPrefix = string(v)
-				if err != nil {
+				if err := s.ExpectedVersion.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"url_prefix\"")
+				return errors.Wrap(err, "decode field \"expected_version\"")
 			}
 		case "prompt_template":
 			requiredBitSet[0] |= 1 << 3
@@ -25410,225 +26063,6 @@ func (s *WebhookEditor) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"dedupe_header\"")
 			}
-		case "auth_label":
-			requiredBitSet[1] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.AuthLabel = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"auth_label\"")
-			}
-		case "test_key":
-			requiredBitSet[1] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.TestKey = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"test_key\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode WebhookEditor")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
-		0b11111111,
-		0b00000011,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfWebhookEditor) {
-					name = jsonFieldsNameOfWebhookEditor[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *WebhookEditor) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *WebhookEditor) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *WebhookForm) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *WebhookForm) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		e.FieldStart("expected_version")
-		s.ExpectedVersion.Encode(e)
-	}
-	{
-		e.FieldStart("prompt_template")
-		e.Str(s.PromptTemplate)
-	}
-	{
-		e.FieldStart("report_to")
-		e.Str(s.ReportTo)
-	}
-	{
-		e.FieldStart("ack_on_delivery")
-		e.Bool(s.AckOnDelivery)
-	}
-	{
-		e.FieldStart("dedupe_source")
-		s.DedupeSource.Encode(e)
-	}
-	{
-		e.FieldStart("dedupe_header")
-		e.Str(s.DedupeHeader)
-	}
-}
-
-var jsonFieldsNameOfWebhookForm = [7]string{
-	0: "name",
-	1: "expected_version",
-	2: "prompt_template",
-	3: "report_to",
-	4: "ack_on_delivery",
-	5: "dedupe_source",
-	6: "dedupe_header",
-}
-
-// Decode decodes WebhookForm from json.
-func (s *WebhookForm) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode WebhookForm to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "name":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "expected_version":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				if err := s.ExpectedVersion.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"expected_version\"")
-			}
-		case "prompt_template":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Str()
-				s.PromptTemplate = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"prompt_template\"")
-			}
-		case "report_to":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.ReportTo = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"report_to\"")
-			}
-		case "ack_on_delivery":
-			requiredBitSet[0] |= 1 << 4
-			if err := func() error {
-				v, err := d.Bool()
-				s.AckOnDelivery = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"ack_on_delivery\"")
-			}
-		case "dedupe_source":
-			requiredBitSet[0] |= 1 << 5
-			if err := func() error {
-				if err := s.DedupeSource.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dedupe_source\"")
-			}
-		case "dedupe_header":
-			requiredBitSet[0] |= 1 << 6
-			if err := func() error {
-				v, err := d.Str()
-				s.DedupeHeader = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"dedupe_header\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -25639,7 +26073,7 @@ func (s *WebhookForm) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b01111111,
+		0b11111110,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

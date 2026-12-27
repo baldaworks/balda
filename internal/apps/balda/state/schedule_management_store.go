@@ -65,9 +65,11 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 	var source string
 	var version uint64
 	var deleted, enabled int
-	err = tx.QueryRowContext(ctx, s.users.bind(`SELECT source, definition_version, deleted, enabled
+	var previous ScheduledJobRecord
+	err = tx.QueryRowContext(ctx, s.users.bind(`SELECT source, definition_version, deleted, enabled,
+		keep_session, provider_id, session_generation
 		FROM balda_scheduled_jobs WHERE job_id = ?`)+s.users.forUpdate, m.Record.JobID).
-		Scan(&source, &version, &deleted, &enabled)
+		Scan(&source, &version, &deleted, &enabled, &previous.KeepSession, &previous.ProviderID, &previous.SessionGeneration)
 	found := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return schedulecmd.ErrUnavailable
@@ -102,6 +104,9 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 		if m.Kind == ScheduleEdit && m.Record.Enabled != (enabled == 1) {
 			return schedulecmd.ErrConflict
 		}
+		if err := s.selectGeneration(ctx, tx, &m, previous); err != nil {
+			return err
+		}
 		if err := s.update(ctx, tx, m); err != nil {
 			return err
 		}
@@ -116,6 +121,33 @@ func (s *sqlScheduleManagementStore) Save(ctx context.Context, m ScheduleMutatio
 	}
 	if err := tx.Commit(); err != nil {
 		return schedulecmd.ErrUnavailable
+	}
+	return nil
+}
+
+// selectGeneration fences context reuse and queues cleanup in the same transaction
+// as the definition. Even an A -> B -> A edit must not revive the first A.
+func (s *sqlScheduleManagementStore) selectGeneration(ctx context.Context, tx *sql.Tx, m *ScheduleMutation, previous ScheduledJobRecord) error {
+	next := &m.Record
+	next.SessionGeneration = previous.SessionGeneration
+	if m.Kind == ScheduleSelection {
+		return nil
+	}
+	providerChanged := m.Kind != ScheduleDelete && next.ProviderID != previous.ProviderID
+	dropContext := previous.KeepSession && (m.Kind != ScheduleEdit || !next.KeepSession)
+	if !providerChanged && !dropContext {
+		return nil
+	}
+	if previous.SessionGeneration == math.MaxInt64 {
+		return schedulecmd.ErrInvalid
+	}
+	next.SessionGeneration++
+	if previous.KeepSession {
+		if _, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_retired_schedule_sessions
+			(schedule_id, session_generation, through_version) VALUES (?, ?, ?)`),
+			next.JobID, previous.SessionGeneration, m.ExpectedVersion); err != nil {
+			return schedulecmd.ErrUnavailable
+		}
 	}
 	return nil
 }
@@ -354,8 +386,8 @@ func (s *sqlScheduleManagementStore) insert(ctx context.Context, tx *sql.Tx, r S
 		content, schedule_spec, timezone, status, max_retries, retry_count,
 		last_dispatch_key, next_run_at, last_run_at, last_error, created_at, updated_at,
 		source, enabled, deleted, keep_session, definition_version, target_kind, target_key,
-		report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		report_to_target_kind, report_to_target_key, integration_id, report_to_integration_id, provider_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(job_id) DO NOTHING`),
 		r.JobID, r.SessionID, r.ChannelType, r.AddressKey, r.AddressJSON,
 		boolInt(r.ReportToEnabled), r.ReportToSessionID, r.ReportToChannelType,
@@ -364,7 +396,7 @@ func (s *sqlScheduleManagementStore) insert(ctx context.Context, tx *sql.Tx, r S
 		r.NextRunAt.UTC().Format(time.RFC3339), "", "",
 		now.Format(time.RFC3339), now.Format(time.RFC3339),
 		ScheduledJobSourceManaged, 1, 0, boolInt(r.KeepSession), r.DefinitionVersion,
-		r.TargetKind, r.TargetKey, r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID)
+		r.TargetKind, r.TargetKey, r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID, r.ProviderID)
 	if err != nil {
 		return schedulecmd.ErrUnavailable
 	}
@@ -388,21 +420,25 @@ func (s *sqlScheduleManagementStore) update(ctx context.Context, tx *sql.Tx, m S
 			session_id=?, channel_type=?, address_key=?, address_json=?,
 			report_to_enabled=?, report_to_session_id=?, report_to_channel_type=?, report_to_address_key=?, report_to_address_json=?,
 			content=?, schedule_spec=?, timezone=?, max_retries=?, target_kind=?, target_key=?,
-			report_to_target_kind=?, report_to_target_key=?, integration_id=?, report_to_integration_id=?, keep_session=?, enabled=1, deleted=0,
+			report_to_target_kind=?, report_to_target_key=?, integration_id=?, report_to_integration_id=?,
+			provider_id=?, session_generation=?, keep_session=?, enabled=1, deleted=0,
 			status=?, retry_count=0, last_dispatch_key='', next_run_at=?, last_error='', definition_version=?, updated_at=?`
 		args = []any{r.SessionID, r.ChannelType, r.AddressKey, r.AddressJSON,
 			boolInt(r.ReportToEnabled), r.ReportToSessionID, r.ReportToChannelType, r.ReportToAddressKey, r.ReportToAddressJSON,
 			r.Content, r.ScheduleSpec, r.Timezone, r.MaxRetries, r.TargetKind, r.TargetKey,
-			r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID, boolInt(r.KeepSession), ScheduledJobStatusActive,
+			r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID,
+			r.ProviderID, r.SessionGeneration, boolInt(r.KeepSession), ScheduledJobStatusActive,
 			r.NextRunAt.UTC().Format(time.RFC3339), r.DefinitionVersion, time.Now().UTC().Format(time.RFC3339Nano)}
 	case ScheduleEdit:
 		query = `UPDATE balda_scheduled_jobs SET session_id=?, channel_type=?, address_key=?, address_json=?,
 			report_to_enabled=?, report_to_session_id=?, report_to_channel_type=?, report_to_address_key=?, report_to_address_json=?,
-			content=?, schedule_spec=?, target_kind=?, target_key=?, report_to_target_kind=?, report_to_target_key=?, integration_id=?, report_to_integration_id=?, keep_session=?,
+			content=?, schedule_spec=?, target_kind=?, target_key=?, report_to_target_kind=?, report_to_target_key=?, integration_id=?, report_to_integration_id=?,
+			provider_id=?, session_generation=?, keep_session=?,
 			status=?, retry_count=0, last_dispatch_key='', next_run_at=?, last_error='', definition_version=?, updated_at=?`
 		args = []any{r.SessionID, r.ChannelType, r.AddressKey, r.AddressJSON,
 			boolInt(r.ReportToEnabled), r.ReportToSessionID, r.ReportToChannelType, r.ReportToAddressKey, r.ReportToAddressJSON,
-			r.Content, r.ScheduleSpec, r.TargetKind, r.TargetKey, r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID, boolInt(r.KeepSession),
+			r.Content, r.ScheduleSpec, r.TargetKind, r.TargetKey, r.ReportToTargetKind, r.ReportToTargetKey, r.IntegrationID, r.ReportToIntegrationID,
+			r.ProviderID, r.SessionGeneration, boolInt(r.KeepSession),
 			ScheduledJobStatusActive, r.NextRunAt.UTC().Format(time.RFC3339), r.DefinitionVersion, time.Now().UTC().Format(time.RFC3339Nano)}
 	case ScheduleSelection:
 		if r.Enabled {
@@ -414,8 +450,8 @@ func (s *sqlScheduleManagementStore) update(ctx context.Context, tx *sql.Tx, m S
 			args = []any{r.DefinitionVersion, time.Now().UTC().Format(time.RFC3339Nano)}
 		}
 	case ScheduleDelete:
-		query = `UPDATE balda_scheduled_jobs SET enabled=0, deleted=1, definition_version=?, updated_at=?`
-		args = []any{r.DefinitionVersion, time.Now().UTC().Format(time.RFC3339Nano)}
+		query = `UPDATE balda_scheduled_jobs SET enabled=0, deleted=1, keep_session=0, session_generation=?, definition_version=?, updated_at=?`
+		args = []any{r.SessionGeneration, r.DefinitionVersion, time.Now().UTC().Format(time.RFC3339Nano)}
 	default:
 		return schedulecmd.ErrInvalid
 	}

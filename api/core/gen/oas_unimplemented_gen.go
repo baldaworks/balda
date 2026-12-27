@@ -223,6 +223,15 @@ func (UnimplementedHandler) FinishAccountPasskey(ctx context.Context, req *Finis
 	return r, ht.ErrNotImplemented
 }
 
+// FinishPasskeyLogin implements finishPasskeyLogin operation.
+//
+// Verify a discoverable passkey and issue a browser session.
+//
+// POST /auth/passkey/finish
+func (UnimplementedHandler) FinishPasskeyLogin(ctx context.Context, req *VerifyRequest) (r FinishPasskeyLoginRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetAccessUser implements getAccessUser operation.
 //
 // GET /access/users/{user_id}
@@ -423,6 +432,15 @@ func (UnimplementedHandler) ListInstalledPlugins(ctx context.Context, params Lis
 //
 // GET /integrations
 func (UnimplementedHandler) ListIntegrations(ctx context.Context, params ListIntegrationsParams) (r ListIntegrationsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ListJobProviders implements listJobProviders operation.
+//
+// List eligible providers for schedules and webhooks.
+//
+// GET /job-providers
+func (UnimplementedHandler) ListJobProviders(ctx context.Context) (r ListJobProvidersRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -674,6 +692,15 @@ func (UnimplementedHandler) SetScheduleEnabled(ctx context.Context, req *Schedul
 //
 // POST /account/passkey/registration
 func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (r StartAccountPasskeyRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// StartPasskeyLogin implements startPasskeyLogin operation.
+//
+// Start a discoverable passkey login without a username.
+//
+// POST /auth/passkey/start
+func (UnimplementedHandler) StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (r StartPasskeyLoginRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

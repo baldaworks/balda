@@ -1259,6 +1259,28 @@ func TestCreateSessionPersistsRuntimeSnapshot(t *testing.T) {
 	}
 }
 
+func TestEnsureTransientSessionRejectsWrongProvider(t *testing.T) {
+	closed := false
+	rm := &fakeScopedRuntimeManager{
+		fakeBaldaRuntimeManager: fakeBaldaRuntimeManager{providerID: "default"},
+		sessionRuntime: &BuiltRuntime{ProviderID: "default", RuntimeSnapshotID: currentSnapshotID,
+			Close: func() error { closed = true; return nil }},
+	}
+	builder := &fakeAgentBuilder{}
+	m := &Manager{runtimeManager: rm, agentBuilder: builder, workingDir: t.TempDir(), logger: zerolog.Nop(),
+		sessions: make(map[string]*TopicSession)}
+	_, err := m.EnsureTransientSession(t.Context(), SessionContext{
+		Locator: SessionLocator{SessionID: "sch-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Kind:    KindSchedule, UserID: "user", OwnerJobID: "job", TargetProviderID: "selected",
+	}, "balda")
+	if !errors.Is(err, ErrRuntimeUnavailable) || !closed || builder.createRuntimeSessionCalls != 0 {
+		t.Fatalf("wrong provider: error=%v closed=%t sessions=%d", err, closed, builder.createRuntimeSessionCalls)
+	}
+	if rm.runtimeCalls != 0 || len(rm.sessionRequests) != 1 || rm.sessionRequests[0].TargetProviderID != "selected" {
+		t.Fatalf("default runtime calls=%d, scoped requests=%+v", rm.runtimeCalls, rm.sessionRequests)
+	}
+}
+
 func TestEnsureTransientSessionDoesNotPersistAddressMetadata(t *testing.T) {
 	store := &fakeSessionStore{}
 	builder := &fakeAgentBuilder{}
@@ -1424,9 +1446,8 @@ func TestCloseRunSessionDeletesPersistedEventsAfterRestart(t *testing.T) {
 	}
 	defer func() { _ = provider.Close() }()
 	service := provider.RuntimeSessions()
-	manager := &Manager{runtimeManager: &fakeBaldaRuntimeManager{
-		runtime: &BuiltRuntime{AppName: baldaRuntimeAppName, SessionSvc: service},
-	}, sessions: make(map[string]*TopicSession)}
+	runtimes := &fakeBaldaRuntimeManager{runtimeErr: ErrRuntimeUnavailable}
+	manager := &Manager{agentBuilder: &archiveBuilder{service: service}, runtimeManager: runtimes}
 	if err := manager.CloseRunSession(t.Context(), "tg-ordinary", "owner"); err == nil {
 		t.Fatal("ordinary chat session accepted as private run")
 	}
@@ -1459,6 +1480,9 @@ func TestCloseRunSessionDeletesPersistedEventsAfterRestart(t *testing.T) {
 		if got := recreated.Session.Events().Len(); got != 0 {
 			t.Fatalf("events after private session %q delete = %d", sessionID, got)
 		}
+	}
+	if runtimes.runtimeCalls != 0 {
+		t.Fatalf("private run cleanup requested the default runtime %d times", runtimes.runtimeCalls)
 	}
 }
 

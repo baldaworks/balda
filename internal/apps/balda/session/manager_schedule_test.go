@@ -89,9 +89,9 @@ func TestCloseRunSessionAfterRestartCleansWorkspace(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	manager := &Manager{runtimeManager: &fakeBaldaRuntimeManager{
-		runtime: &BuiltRuntime{AppName: baldaRuntimeAppName, SessionSvc: service},
-	}, sessions: make(map[string]*TopicSession), workspaceEnabled: true, workspaces: workspaces}
+	manager := &Manager{
+		agentBuilder: &archiveBuilder{service: service}, workspaceEnabled: true, workspaces: workspaces,
+	}
 	if err := manager.CloseRunSession(t.Context(), sessionID, "schedule-user"); err != nil {
 		t.Fatal(err)
 	}
@@ -128,10 +128,9 @@ func TestCloseRunSessionCleansOldWorkspaceAfterModeDisabled(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	manager := &Manager{runtimeManager: &fakeBaldaRuntimeManager{
-		runtime: &BuiltRuntime{AppName: baldaRuntimeAppName, SessionSvc: service},
-	}, sessions: make(map[string]*TopicSession), workspaceEnabled: false,
-		workspaces: workspaces, workingDir: workingDir}
+	manager := &Manager{
+		agentBuilder: &archiveBuilder{service: service}, workspaces: workspaces, workingDir: workingDir,
+	}
 	if err := manager.CloseRunSession(t.Context(), sessionID, "schedule-user"); err != nil {
 		t.Fatal(err)
 	}

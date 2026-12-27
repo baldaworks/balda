@@ -24,12 +24,16 @@ type recordingScheduleManagementStore struct {
 	jobs      state.ScheduledJobStore
 	runs      state.ScheduleRunStore
 	mutations []state.ScheduleMutation
+	saveErr   error
 }
 
 func (*recordingScheduleManagementStore) CheckAuthority(context.Context, schedulecmd.Authority) error {
 	return nil
 }
 func (s *recordingScheduleManagementStore) Save(ctx context.Context, m state.ScheduleMutation) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
 	s.mutations = append(s.mutations, m)
 	return s.jobs.Upsert(ctx, m.Record)
 }
@@ -329,34 +333,14 @@ func TestManagementCreatesScheduleWithoutReportLocator(t *testing.T) {
 	}
 }
 
-func TestManagementClearsIdleRetainedSessionWhenFlagIsRemoved(t *testing.T) {
+func TestManagementRejectsRecreatingLegacyTombstoneWithActiveRun(t *testing.T) {
 	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = provider.Close() })
 	store := &recordingScheduleManagementStore{jobs: provider.ScheduledJobs()}
-	closer := &recordingRunCloser{}
-	m := NewManagementWithResolverAndSessions(provider.ScheduledJobs(), store, nil, provider.Jobs(),
-		provider.Jobs(), nil, closer)
-	created, err := m.Create(t.Context(), schedulecmd.Create{Definition: schedulecmd.Definition{
-		ID: "daily", Cron: "0 9 * * *", Content: "review", KeepSession: true,
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	definition := created.Definition
-	definition.KeepSession = false
-	if _, err := m.Update(t.Context(), schedulecmd.Update{
-		ID: "daily", ExpectedVersion: created.Version, Definition: definition,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	sessionID := turncmd.PersistentScheduledExecutionSessionID("daily")
-	want := sessionID + ":" + turncmd.ScheduledExecutionUserID(sessionID)
-	if len(closer.calls) != 1 || closer.calls[0] != want {
-		t.Fatalf("retained cleanup calls = %v, want %q", closer.calls, want)
-	}
+	m := NewManagement(provider.ScheduledJobs(), store, nil, provider.Jobs(), provider.Jobs())
 	tombstone := state.ScheduledJobRecord{JobID: "recreated", Source: state.ScheduledJobSourceManaged,
 		KeepSession: true, Deleted: true, DefinitionVersion: 1, Content: "old",
 		ScheduleSpec: "0 8 * * *", Status: state.ScheduledJobStatusActive, NextRunAt: time.Now().UTC().Add(time.Hour)}
@@ -377,7 +361,7 @@ func TestManagementClearsIdleRetainedSessionWhenFlagIsRemoved(t *testing.T) {
 	}
 }
 
-func TestManagementRetainsCleanupIntentWhenIdleCleanupFails(t *testing.T) {
+func TestManagementPreservesRetainedSessionOnFailedSave(t *testing.T) {
 	for _, testCase := range []struct {
 		name   string
 		mutate func(*Management, schedulecmd.Item) error
@@ -409,25 +393,27 @@ func TestManagementRetainsCleanupIntentWhenIdleCleanupFails(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = provider.Close() })
-			closer := &flakyRunCloser{failOnce: true}
-			m := NewManagementWithResolverAndSessions(provider.ScheduledJobs(),
-				&recordingScheduleManagementStore{jobs: provider.ScheduledJobs()}, nil,
-				provider.Jobs(), provider.Jobs(), nil, closer)
+			store := &recordingScheduleManagementStore{jobs: provider.ScheduledJobs()}
+			m := NewManagement(provider.ScheduledJobs(), store, nil, provider.Jobs(), provider.Jobs())
 			created, err := m.Create(t.Context(), schedulecmd.Create{Definition: schedulecmd.Definition{
 				ID: "daily", Cron: "0 9 * * *", Content: "review", KeepSession: true,
 			}})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := testCase.mutate(m, created); !errors.Is(err, schedulecmd.ErrUnavailable) {
-				t.Fatalf("first mutation error = %v, want unavailable", err)
+			for _, failure := range []error{schedulecmd.ErrConflict, schedulecmd.ErrUnavailable} {
+				store.saveErr = failure
+				if err := testCase.mutate(m, created); !errors.Is(err, failure) {
+					t.Fatalf("mutation error = %v, want %v", err, failure)
+				}
 			}
+			store.saveErr = nil
 			stored, found, err := provider.ScheduledJobs().GetByID(t.Context(), "daily")
 			if err != nil || !found {
 				t.Fatalf("load retained definition: found=%t err=%v", found, err)
 			}
 			if !stored.KeepSession || stored.Deleted || stored.DefinitionVersion != created.Version {
-				t.Fatalf("definition changed after failed cleanup: %+v", stored)
+				t.Fatalf("definition changed after failed write: %+v", stored)
 			}
 			if err := testCase.mutate(m, created); err != nil {
 				t.Fatalf("retry mutation: %v", err)
@@ -515,5 +501,61 @@ func TestManualRunRequiresBoundConnectionBeforeAdmission(t *testing.T) {
 	if err != nil || !found || got.DispatchState != state.ScheduleRunPending || json.Unmarshal([]byte(got.PayloadJSON), &snapshot) != nil ||
 		snapshot.IntegrationID != "a" || snapshot.ReportToIntegrationID != "a" {
 		t.Fatalf("admitted snapshot = %+v, %v", snapshot, err)
+	}
+}
+
+func TestManagementProviderSelectionPreservesDestinationAndGuardsRetainedContext(t *testing.T) {
+	ctx := t.Context()
+	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "schedule.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.Close() })
+	store := &recordingScheduleManagementStore{jobs: p.ScheduledJobs()}
+	manager := NewManagement(store.jobs, store, nil, p.Jobs(), p.Jobs())
+	definition := schedulecmd.Definition{
+		ID: "daily", Cron: "0 9 * * *", Content: "review", Alias: testManagedScheduleAlias,
+		ProviderID: "alpha", KeepSession: true,
+	}
+	created, err := manager.Create(ctx, schedulecmd.Create{Definition: definition})
+	if err != nil || created.Definition != definition {
+		t.Fatalf("created = %+v, err=%v", created, err)
+	}
+	request := schedulecmd.Update{ID: definition.ID, ExpectedVersion: created.Version, Definition: definition}
+	request.Definition.ProviderID = ""
+	request.Definition.Content = "updated"
+	preserved, err := manager.Update(ctx, request)
+	if err != nil || preserved.Definition.ProviderID != "alpha" || preserved.Definition.Alias != definition.Alias {
+		t.Fatalf("omitted provider = %+v, err=%v", preserved, err)
+	}
+	request.ProviderSpecified = true
+	request.ExpectedVersion = preserved.Version
+	if _, err := manager.Update(ctx, request); !errors.Is(err, schedulecmd.ErrInvalid) {
+		t.Fatalf("unconfirmed automatic selection = %v", err)
+	}
+	request.Definition.ProviderID, request.Definition.KeepSession = "beta", false
+	if _, err := manager.Update(ctx, request); !errors.Is(err, schedulecmd.ErrInvalid) {
+		t.Fatalf("unconfirmed provider change and disabling retention = %v", err)
+	}
+	request.ConfirmSessionReset = true
+	store.saveErr = schedulecmd.ErrConflict
+	if _, err := manager.Update(ctx, request); !errors.Is(err, schedulecmd.ErrConflict) {
+		t.Fatalf("competing edit = %v", err)
+	}
+	store.saveErr = nil
+	current, err := manager.Get(ctx, definition.ID, request.Authority)
+	if err != nil || current.Version != preserved.Version || current.Definition != preserved.Definition {
+		t.Fatalf("failed mutation changed definition or context = %+v, err=%v", current, err)
+	}
+	switched, err := manager.Update(ctx, request)
+	if err != nil || switched.Definition != request.Definition {
+		t.Fatalf("switched = %+v, err=%v", switched, err)
+	}
+	request.ConfirmSessionReset = false
+	request.ExpectedVersion = switched.Version
+	request.Definition.ProviderID = ""
+	automatic, err := manager.Update(ctx, request)
+	if err != nil || automatic.Definition != request.Definition {
+		t.Fatalf("explicit automatic selection = %+v, err=%v", automatic, err)
 	}
 }

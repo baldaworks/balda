@@ -69,6 +69,7 @@ type SessionContext struct {
 	Kind                string
 	OwnerJobID          string
 	AllowOwnerJobRebind bool
+	TargetProviderID    string
 }
 
 type ActiveSession interface {
@@ -191,7 +192,11 @@ func (r *Runner) RunSessionTurnPayload(ctx context.Context, payload turncmd.Sess
 	if r.executor == nil {
 		return fmt.Errorf("session turn: executor is unavailable")
 	}
-	if payload.Source == turncmd.SourceSchedule && (payload.ScheduleOneShot == nil || !*payload.ScheduleOneShot) {
+	recurring := payload.Source == turncmd.SourceSchedule && (payload.ScheduleOneShot == nil || !*payload.ScheduleOneShot)
+	if payload.ProviderID != "" && !recurring && payload.Source != turncmd.SourceWebhook {
+		return fmt.Errorf("only private runs can select a provider")
+	}
+	if recurring {
 		var err error
 		payload, err = turncmd.PrivateScheduledTurn(payload)
 		if err != nil {
@@ -202,21 +207,25 @@ func (r *Runner) RunSessionTurnPayload(ctx context.Context, payload turncmd.Sess
 	if payload.Source == turncmd.SourceWebhook && !turncmd.IsPrivateRun(payload.Source, locator.SessionID) {
 		return fmt.Errorf("private webhook execution session id is required")
 	}
-	topicSession, err := r.sessions.GetSession(locator)
-	if err != nil {
-		userID := strings.TrimSpace(payload.UserID)
-		if turncmd.IsPrivateRun(payload.Source, locator.SessionID) {
-			if userID == "" {
-				return fmt.Errorf("private execution user id is required")
-			}
-			topicSession, err = r.sessions.EnsureTransientSession(ctx, SessionContext{
-				Locator: locator, UserID: userID, Kind: payload.Source, OwnerJobID: payload.JobID,
-				AllowOwnerJobRebind: payload.Source == turncmd.SourceSchedule && payload.ScheduleKeepSession,
-			}, ownerSessionLabel)
-			if err != nil {
-				return fmt.Errorf("create private execution session: %w", err)
-			}
-		} else {
+	userID := strings.TrimSpace(payload.UserID)
+	var topicSession ActiveSession
+	var err error
+	if turncmd.IsPrivateRun(payload.Source, locator.SessionID) {
+		// Reuse still requires an owner and a currently eligible provider.
+		if userID == "" {
+			return fmt.Errorf("private execution user id is required")
+		}
+		topicSession, err = r.sessions.EnsureTransientSession(ctx, SessionContext{
+			Locator: locator, UserID: userID, Kind: payload.Source, OwnerJobID: payload.JobID,
+			AllowOwnerJobRebind: payload.Source == turncmd.SourceSchedule && payload.ScheduleKeepSession,
+			TargetProviderID:    payload.ProviderID,
+		}, ownerSessionLabel)
+		if err != nil {
+			return fmt.Errorf("ensure private execution session: %w", err)
+		}
+	} else {
+		topicSession, err = r.sessions.GetSession(locator)
+		if err != nil {
 			topicSession, err = r.sessions.RestoreSession(ctx, SessionContext{
 				Locator: locator,
 				UserID:  userID,

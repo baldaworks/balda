@@ -133,7 +133,11 @@ func (s *TopicSession) GetUserID() string {
 func (s *TopicSession) GetKind() Kind { return s.kind }
 
 // GetOwnerJobID returns the service job that owns this session, when present.
-func (s *TopicSession) GetOwnerJobID() string { return s.ownerJobID }
+func (s *TopicSession) GetOwnerJobID() string {
+	s.runtimeMu.RLock()
+	defer s.runtimeMu.RUnlock()
+	return s.ownerJobID
+}
 
 func (s *TopicSession) GetWorkspaceDir() string {
 	return s.workspaceDir

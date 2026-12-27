@@ -93,6 +93,7 @@ var operationRolesBearer = map[string][]string{
 	ListHooksOperation:                   []string{},
 	ListInstalledPluginsOperation:        []string{},
 	ListIntegrationsOperation:            []string{},
+	ListJobProvidersOperation:            []string{},
 	ListMCPConnectionsOperation:          []string{},
 	ListMemoryFactsOperation:             []string{},
 	ListPluginMarketplacesOperation:      []string{},

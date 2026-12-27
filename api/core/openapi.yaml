@@ -61,6 +61,58 @@ paths:
           description: Access denied
         '503':
           description: Identity store or WebAuthn unavailable
+  /auth/passkey/start:
+    post:
+      operationId: startPasskeyLogin
+      summary: Start a discoverable passkey login without a username
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartPasskeyLoginRequest'
+      responses:
+        '200':
+          description: A single-use WebAuthn challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingLogin'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '429':
+          description: Too many login attempts
+        '503':
+          description: Identity store or WebAuthn unavailable
+  /auth/passkey/finish:
+    post:
+      operationId: finishPasskeyLogin
+      summary: Verify a discoverable passkey and issue a browser session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+      responses:
+        '200':
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCredentials'
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Access denied
+        '429':
+          description: Too many login attempts
+        '503':
+          description: Identity store or WebAuthn unavailable
   /auth/refresh:
     post:
       operationId: refreshSession
@@ -3015,6 +3067,23 @@ paths:
           description: Alias conflict or version changed
         '503':
           description: Alias management unavailable
+  /job-providers:
+    get:
+      operationId: listJobProviders
+      summary: List eligible providers for schedules and webhooks
+      responses:
+        '200':
+          description: Execution targets without management data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobProviders'
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Administrator access required
+        '503':
+          description: Provider catalog unavailable
   /providers:
     get:
       operationId: listProviders
@@ -4666,6 +4735,10 @@ components:
       type: object
       required: [row, name, url_prefix, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header, auth_label, test_key]
       properties:
+        provider_id:
+          type: string
+          maxLength: 128
+          description: Empty selects automatic execution. Omitting this field on update preserves the current selection.
         row:
           $ref: '#/components/schemas/WebhookRow'
         name:
@@ -4690,6 +4763,10 @@ components:
       type: object
       required: [name, expected_version, prompt_template, report_to, ack_on_delivery, dedupe_source, dedupe_header]
       properties:
+        provider_id:
+          type: string
+          maxLength: 128
+          description: Empty selects automatic execution. Omitting this field on update preserves the current selection.
         name:
           type: string
         expected_version:
@@ -5288,6 +5365,22 @@ components:
           type: boolean
         version:
           $ref: '#/components/schemas/ProviderVersion'
+    JobProviders:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobProvider'
+    JobProvider:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
     ProviderType:
       type: object
       required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id]
@@ -5486,6 +5579,10 @@ components:
       type: object
       required: [source, version, report_to, content, keep_session]
       properties:
+        provider_id:
+          type: string
+          maxLength: 128
+          description: Empty selects automatic execution. Omitting this field on update preserves the current selection.
         integration_id:
           type: string
         source:
@@ -5506,6 +5603,10 @@ components:
       type: object
       required: [id, cron, report_to, content, keep_session]
       properties:
+        provider_id:
+          type: string
+          maxLength: 128
+          description: Empty selects automatic execution. Omitting this field on update preserves the current selection.
         integration_id:
           type: string
         id:
@@ -5529,6 +5630,13 @@ components:
       type: object
       required: [expected_version, cron, report_to, content, keep_session]
       properties:
+        provider_id:
+          type: string
+          maxLength: 128
+          description: Empty selects automatic execution. Omitting this field on update preserves the current selection.
+        confirm_session_reset:
+          type: boolean
+          description: Required when changing the provider of a schedule with a retained session.
         integration_id:
           type: string
         expected_version:
@@ -5624,6 +5732,18 @@ components:
           type: string
           minLength: 1
           maxLength: 1024
+        browser:
+          type: string
+          minLength: 1
+          maxLength: 128
+        csrf:
+          type: string
+          minLength: 1
+          maxLength: 128
+    StartPasskeyLoginRequest:
+      type: object
+      required: [browser, csrf]
+      properties:
         browser:
           type: string
           minLength: 1

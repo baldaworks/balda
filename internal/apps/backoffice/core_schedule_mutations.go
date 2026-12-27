@@ -19,6 +19,7 @@ func projectScheduleDetail(item schedulecmd.Item) coreapi.Schedule {
 	}
 	result.Definition.SetTo(coreapi.ScheduleDefinition{
 		IntegrationID: integrationString(item.Definition.IntegrationID),
+		ProviderID:    integrationString(item.Definition.ProviderID),
 		Source:        item.Source, Version: strconv.FormatUint(item.Version, 10),
 		ReportTo: reportTo, Content: item.Definition.Content, KeepSession: item.Definition.KeepSession,
 	})
@@ -36,10 +37,10 @@ func (a *coreApplication) scheduleMutationAuthority(ctx context.Context) (schedu
 	return authority, nil
 }
 
-func apiScheduleDefinition(id, cron, reportTo, content string, keepSession bool, integrationID string) schedulecmd.Definition {
+func apiScheduleDefinition(id, cron, reportTo, content string, keepSession bool, integrationID, providerID string) schedulecmd.Definition {
 	definition := schedulecmd.Definition{
-		IntegrationID: integrationID,
-		ID:            strings.TrimSpace(id), Cron: cron, Content: content, KeepSession: keepSession,
+		IntegrationID: integrationID, ProviderID: providerID,
+		ID: strings.TrimSpace(id), Cron: cron, Content: content, KeepSession: keepSession,
 	}
 	reportTo = strings.TrimSpace(reportTo)
 	if strings.Contains(reportTo, ":") {
@@ -55,8 +56,11 @@ func (a *coreApplication) CreateSchedule(ctx context.Context, request *coreapi.C
 	if err != nil {
 		return nil, err
 	}
+	if err := a.validateJobProvider(ctx, request.ProviderID.Or("")); err != nil {
+		return nil, err
+	}
 	item, err := a.schedules.Create(ctx, schedulecmd.Create{
-		Definition: apiScheduleDefinition(request.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or("")),
+		Definition: apiScheduleDefinition(request.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or(""), request.ProviderID.Or("")),
 		Authority:  authority,
 	})
 	if err != nil {
@@ -75,9 +79,13 @@ func (a *coreApplication) UpdateSchedule(ctx context.Context, request *coreapi.U
 	if err != nil {
 		return nil, err
 	}
+	if err := a.validateJobProvider(ctx, request.ProviderID.Or("")); err != nil {
+		return nil, err
+	}
 	item, err := a.schedules.Update(ctx, schedulecmd.Update{
+		ProviderSpecified: request.ProviderID.IsSet(), ConfirmSessionReset: request.ConfirmSessionReset.Or(false),
 		ID: params.ID, ExpectedVersion: version, Authority: authority,
-		Definition: apiScheduleDefinition(params.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or("")),
+		Definition: apiScheduleDefinition(params.ID, request.Cron, request.ReportTo, request.Content, request.KeepSession, request.IntegrationID.Or(""), request.ProviderID.Or("")),
 	})
 	if err != nil {
 		return nil, err

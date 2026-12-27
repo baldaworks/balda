@@ -161,6 +161,11 @@ func (a SessionRuntimeManagerAdapter) ProviderID() string {
 	return a.Manager.ProviderID()
 }
 
+// CheckTargetProvider checks the current catalog before reusing a private session.
+func (a SessionRuntimeManagerAdapter) CheckTargetProvider(ctx context.Context, id string) error {
+	return a.Manager.CheckTargetProvider(ctx, id)
+}
+
 func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, request baldasession.SessionRuntimeRequest) (*baldasession.BuiltRuntime, error) {
 	runtime, err := a.Manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{
 		Locator:             request.Locator,

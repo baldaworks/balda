@@ -386,3 +386,46 @@ func formatScheduleRunTime(value time.Time) string {
 	}
 	return value.UTC().Format(scheduleRunTimeFormat)
 }
+
+// ListRetiredSessions waits for accepted work and any final report to settle.
+// Later definitions cannot admit new work for a retired generation.
+func (s *sqlScheduleRunStore) ListRetiredSessions(ctx context.Context, after RetiredScheduleSession, limit int) ([]RetiredScheduleSession, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 100
+	}
+	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT t.schedule_id, t.session_generation
+		FROM balda_retired_schedule_sessions t
+		WHERE (t.schedule_id > ? OR (t.schedule_id = ? AND t.session_generation > ?))
+		AND NOT EXISTS (
+			SELECT 1 FROM balda_schedule_runs r
+			WHERE r.schedule_id = t.schedule_id AND r.definition_version <= t.through_version
+			AND (r.dispatch_state IN ('pending', 'retrying', 'publishing')
+				OR (r.dispatch_state = 'dispatched' AND r.closed_at = '')))
+		ORDER BY t.schedule_id, t.session_generation LIMIT ?`), after.ScheduleID, after.ScheduleID, after.SessionGeneration, limit)
+	if err != nil {
+		return nil, s.failure("list retired schedule sessions", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var sessions []RetiredScheduleSession
+	for rows.Next() {
+		var session RetiredScheduleSession
+		if err := rows.Scan(&session.ScheduleID, &session.SessionGeneration); err != nil {
+			return nil, s.failure("scan retired schedule session", err)
+		}
+		sessions = append(sessions, session)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, s.failure("iterate retired schedule sessions", err)
+	}
+	return sessions, nil
+}
+
+// MarkSessionCleaned acknowledges deletion of only the retired generation.
+func (s *sqlScheduleRunStore) MarkSessionCleaned(ctx context.Context, session RetiredScheduleSession) error {
+	_, err := s.db.ExecContext(ctx, s.bind(`DELETE FROM balda_retired_schedule_sessions
+		WHERE schedule_id = ? AND session_generation = ?`), session.ScheduleID, session.SessionGeneration)
+	if err != nil {
+		return s.failure("acknowledge retired schedule session", err)
+	}
+	return nil
+}

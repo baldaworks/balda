@@ -26,17 +26,7 @@ type jobEnvelopePayload struct {
 	SessionTurn *SessionTurnPayload `json:"session_turn,omitempty"`
 }
 
-type scheduledJobPayload struct {
-	JobID       string                       `json:"job_id"`
-	Content     string                       `json:"content"`
-	Locator     baldasession.SessionLocator  `json:"locator"`
-	ReportTo    *baldasession.SessionLocator `json:"report_to,omitempty"`
-	ParentJobID string                       `json:"parent_job_id,omitempty"`
-	UserID      string                       `json:"user_id"`
-	TopicID     int                          `json:"topic_id,omitempty"`
-	OneShot     *bool                        `json:"one_shot,omitempty"`
-	KeepSession bool                         `json:"keep_session,omitempty"`
-}
+type scheduledJobPayload = turncmd.ScheduledJobPayload
 
 type DeliveryPayload = deliverycmd.Payload
 
@@ -131,14 +121,16 @@ func (e *JobActorExecutor) startScheduledJob(ctx context.Context, env actorlayer
 		return actorlayer.TransientError(fmt.Errorf("job execution service is required"))
 	}
 	return e.service.StartScheduledJob(ctx, env, jobexec.ScheduledJobRequest{
-		JobID:       payload.JobID,
-		Content:     payload.Content,
-		Locator:     payload.Locator,
-		ReportTo:    payload.ReportTo,
-		ParentJobID: payload.ParentJobID,
-		UserID:      payload.UserID,
-		TopicID:     payload.TopicID,
-		OneShot:     payload.OneShot,
-		KeepSession: payload.KeepSession,
+		JobID:             payload.JobID,
+		Content:           payload.Content,
+		Locator:           payload.Locator,
+		ReportTo:          payload.ReportTo,
+		ParentJobID:       payload.ParentJobID,
+		UserID:            payload.UserID,
+		TopicID:           payload.TopicID,
+		OneShot:           payload.OneShot,
+		KeepSession:       payload.KeepSession,
+		ProviderID:        payload.ProviderID,
+		SessionGeneration: payload.SessionGeneration,
 	})
 }
