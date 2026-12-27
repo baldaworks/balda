@@ -67,7 +67,6 @@ func TestLoadACPStartupTimeout(t *testing.T) {
 		{name: "omitted", want: time.Minute},
 		{name: "default only env discovery", env: "30s", want: 30 * time.Second},
 		{name: "file", setting: `"30s"`, want: 30 * time.Second},
-		{name: "profile over file", setting: `"30s"`, profile: "2m", want: 2 * time.Minute},
 		{name: "env over profile and file", setting: `"30s"`, profile: "2m", env: "3m", want: 3 * time.Minute},
 		{name: "empty env retains file", setting: `"2m"`, env: "", want: 2 * time.Minute},
 		{name: "empty env retains profile", setting: `"30s"`, profile: "2m", env: "", want: 2 * time.Minute},

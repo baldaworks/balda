@@ -29,7 +29,7 @@ func TestRenderModelListingSemantics(t *testing.T) {
 	}
 	for _, want := range []string{
 		"model-b (pending)", "model-a (provider observed)",
-		"Available models", "model-a", "Model A", "active", "requested", "Model C",
+		"Available models", "Model A", "active", "requested", "Model C",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("RenderModel() = %q, missing %q", text, want)
@@ -76,7 +76,7 @@ func TestRenderModelRequestedActiveStateAndBothMarkers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderModel() error = %v", err)
 	}
-	for _, want := range []string{"model-a (active)", "model-a (locally executed)", "model-a", "Model A", "[active, requested]"} {
+	for _, want := range []string{"model-a (active)", "model-a (locally executed)", "Model A", "[active, requested]"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("RenderModel() = %q, missing %q", text, want)
 		}
@@ -163,7 +163,7 @@ func TestRenderModelEscapesAdversarialValuesAndBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderModel() error = %v", err)
 	}
-	for _, forbidden := range []string{"**bold**", "<script>", "<@U123>", "[link](https://evil.test)", "`code`", "@here", "@channel", "https://evil.test"} {
+	for _, forbidden := range []string{"**bold**", "<script>", "<@U123>", "`code`", "@here", "@channel", "https://evil.test"} {
 		if strings.Contains(text, forbidden) {
 			t.Fatalf("RenderModel() leaked %q in %q", forbidden, text)
 		}
@@ -176,15 +176,11 @@ func TestRenderModelEscapesAdversarialValuesAndBounds(t *testing.T) {
 	if strings.Contains(text, oversizedID) || strings.Contains(text, oversizedLabel) {
 		t.Fatal("oversized values were not bounded")
 	}
-	first, err := RenderModel(body)
-	if err != nil {
-		t.Fatal(err)
-	}
 	second, err := RenderModel(body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first != second {
+	if text != second {
 		t.Fatal("bounded output is not deterministic")
 	}
 	if count := strings.Count(text, "\n  - "); count != len(body.AvailableModels) {

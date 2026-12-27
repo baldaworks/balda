@@ -399,10 +399,6 @@ func TestMarkdownPlainTextDegradesMarkdown(t *testing.T) {
 	}
 }
 
-func TestAdapterImplementsDeliveryContract(t *testing.T) {
-	var _ deliverycmd.Adapter = (*Adapter)(nil)
-}
-
 func TestDeliverUndecodableLocatorFails(t *testing.T) {
 	adapter := newTestAdapter(t, &fakeServer{})
 
