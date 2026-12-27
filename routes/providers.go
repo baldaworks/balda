@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
+	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -117,7 +119,7 @@ func (b backend) providerList(r *web.Request) *web.Response {
 	})
 	if page, ok := res.(*coreapi.ProviderPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
-			return inertia.Render("ProviderNew", inertia.Props{"types": page.Types, "version": page.Version})
+			return inertia.Render("ProviderNew", inertia.Props{"types": page.Types, "version": page.Version, "list": f.listPath()})
 		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: providersPath}, Number: f.Page, Size: size,
@@ -145,19 +147,80 @@ func (b backend) providerDetail(r *web.Request) *web.Response {
 	return providerFailure(r, "", res, err)
 }
 
+// Validate formats that Core reports as a generic bad request. Never echo a secret.
+func (d providerInput) validate(location string) *web.Response {
+	if id := strings.TrimSpace(d.ID); id == "" || len(id) > 128 {
+		return web.Redirect(location).WithError("id", "Enter a provider ID of up to 128 bytes.")
+	}
+	if d.APIKeyAction == "replace" && strings.TrimSpace(d.APIKey) == "" {
+		return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
+	}
+	switch d.Type {
+	case "aistudio", "openai", "deepseek":
+		if strings.TrimSpace(d.Model) == "" {
+			return web.Redirect(location).WithError("model", "Enter a model name.")
+		}
+	case "registry_acp":
+		if strings.TrimSpace(d.RegistryID) == "" {
+			return web.Redirect(location).WithError("registry_id", "Enter a registry ID.")
+		}
+	case "pool":
+		if strings.Trim(d.PoolMembers, ", \t\r\n") == "" {
+			return web.Redirect(location).WithError("pool_members", "Enter at least one provider ID.")
+		}
+	}
+	if raw := strings.TrimSpace(d.Timeout); raw != "" {
+		if duration, err := time.ParseDuration(raw); err != nil || duration <= 0 {
+			return web.Redirect(location).WithError("timeout", "Enter a positive duration such as 30s.")
+		}
+	}
+	if d.EnvironmentAction == "replace" {
+		if strings.TrimSpace(d.Environment) == "" {
+			return web.Redirect(location).WithError("environment", "Enter at least one NAME=value pair.")
+		}
+		for line := range strings.SplitSeq(d.Environment, "\n") {
+			if strings.TrimSpace(line) == "" {
+				continue
+			}
+			if key, _, ok := strings.Cut(line, "="); !ok || strings.TrimSpace(key) == "" {
+				return web.Redirect(location).WithError("environment", "Enter one NAME=value pair per line.")
+			}
+		}
+	}
+	return nil
+}
+
+func providerReturnQuery(r *web.Request) (string, error) {
+	f := providerFilters{Lifecycle: "active", Sort: "asc", Page: 1}
+	if err := r.QueryInto(&f); err != nil {
+		return "", err
+	}
+	return strings.TrimPrefix(f.listPath(), providersPath), nil
+}
+
 func (b backend) providerCreate(r *web.Request) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
 		return fail
 	}
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	location := providersPath + "?new=1"
+	if query != "" {
+		location += "&" + query[1:]
+	}
 	var input providerInput
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
 	}
+	if fail := input.validate(location); fail != nil {
+		return fail
+	}
 	res, err := client.CreateProvider(r, input.request())
 	if result, ok := res.(*coreapi.ProviderWriteResult); ok && err == nil {
-		return web.Redirect(providersPath + "/" + url.PathEscape(result.ID))
+		return web.Redirect(providersPath + "/" + url.PathEscape(result.ID) + query)
 	}
 	return providerFailure(r, location, res, err)
 }
@@ -168,10 +231,17 @@ func (b backend) providerUpdate(r *web.Request) *web.Response {
 		return fail
 	}
 	id := r.PathValue("id")
-	location := providersPath + "/" + url.PathEscape(id)
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
 	var input providerInput
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
+	}
+	if fail := input.validate(location); fail != nil {
+		return fail
 	}
 	res, err := client.UpdateProvider(r, input.request(), coreapi.UpdateProviderParams{ID: id})
 	if _, ok := res.(*coreapi.ProviderWriteResult); ok && err == nil {

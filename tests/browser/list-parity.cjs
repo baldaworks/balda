@@ -172,6 +172,7 @@ async function main() {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
+        await require('./providers.cjs')(page, origin, width);
         await page.goto(origin + '/providers/live');
         await page.getByText('dynamic-model', { exact: true }).waitFor();
         await page.getByText('Fast forward: Supported', { exact: true }).waitFor();

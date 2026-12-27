@@ -19,7 +19,7 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
     if (filters.page > 1) current.set('page', String(filters.page));
     const query = current.size ? '?' + current.toString() : '';
     return (
-        <Layout title="Providers" action={<Link href="/providers?new=1" className="btn btn-primary">Add provider</Link>}>
+        <Layout title="Providers" action={<Link href={'/providers' + (query ? query + '&' : '?') + 'new=1'} className="btn btn-primary">Add provider</Link>}>
             <section className="card">
                 <header className="card-header">
                     <h2 className="card-title" id="provider-inventory">Provider inventory</h2>

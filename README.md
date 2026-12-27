@@ -2,6 +2,22 @@
 
 Balda Backoffice is a standalone Laravel Go application with Inertia, React and the AdminLTE theme. It uses the typed Balda Core client for sign-in, session refresh, sign-out, the schedule inventory and schedule details. Core applies the state filter, sort order and pagination. Browser sessions carry the signed-in user's permissions. API integrations and automated browser checks can use named administrator service accounts issued by Core.
 
+## Provider setup
+
+In **Administration → Providers**, choose **Add provider**, then select a type.
+Core supplies the available types. For OpenCode, enter a unique provider ID and
+leave the model blank to use the provider default. Hosted providers require a
+model. OpenAI and DeepSeek also require an API key. A pool takes one provider
+ID per line. ACP Registry needs the registry ID.
+
+Expand **Advanced settings** for driver options, arguments, MCP servers, and
+system instructions. Collapsing this section keeps its values. Editing opens
+the settings directly. Configuration-owned entries are read-only. Stored keys
+and environment values never appear in the editor. Select replacement only
+when rotating a key or supplying the full new environment. After an error,
+re-enter any replacement secret. If another editor saved first, reopen the
+provider and review the current settings.
+
 ## Run locally
 
 From the Baldaworks workspace, build and run the application with a reachable Core instance.
