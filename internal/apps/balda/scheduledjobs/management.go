@@ -371,6 +371,13 @@ func (m *Management) Update(ctx context.Context, request schedulecmd.Update) (sc
 	if request.Definition.ID != request.ID {
 		return schedulecmd.Item{}, schedulecmd.ErrInvalid
 	}
+	if !request.ProviderSpecified && request.Definition.ProviderID == "" {
+		request.Definition.ProviderID = previous.ProviderID
+	}
+	providerChanged := request.Definition.ProviderID != previous.ProviderID
+	if previous.KeepSession && providerChanged && !request.ConfirmSessionReset {
+		return schedulecmd.Item{}, schedulecmd.ErrInvalid
+	}
 	record, err := m.build(ctx, request.Definition)
 	if err != nil {
 		return schedulecmd.Item{}, err
@@ -379,7 +386,8 @@ func (m *Management) Update(ctx context.Context, request schedulecmd.Update) (sc
 	record.Enabled = previous.Enabled
 	record.DefinitionVersion = previous.DefinitionVersion + 1
 	record.LastRunAt = previous.LastRunAt
-	if previous.KeepSession && !record.KeepSession {
+	// Provider changes retire the previous context only with a successful versioned write.
+	if previous.KeepSession && !record.KeepSession && !providerChanged {
 		if _, err := cleanupRetainedSession(ctx, record.JobID, m.executionJobs, m.sessions); err != nil {
 			return schedulecmd.Item{}, schedulecmd.ErrUnavailable
 		}
@@ -500,7 +508,7 @@ func (m *Management) build(ctx context.Context, definition schedulecmd.Definitio
 	if err != nil {
 		return state.ScheduledJobRecord{}, schedulecmd.ErrInvalid
 	}
-	r := state.ScheduledJobRecord{JobID: id,
+	r := state.ScheduledJobRecord{JobID: id, ProviderID: definition.ProviderID,
 		Content: content, ScheduleSpec: cron, Timezone: "UTC", Status: state.ScheduledJobStatusActive,
 		MaxRetries: defaultSchedulerMaxRetries, NextRunAt: next, KeepSession: definition.KeepSession}
 	if definition.Alias != "" {
@@ -560,7 +568,7 @@ func scheduleItem(r state.ScheduledJobRecord) schedulecmd.Item {
 	} else if r.ReportToEnabled {
 		locator = r.ReportToChannelType + ":" + r.ReportToAddressKey
 	}
-	d := schedulecmd.Definition{ID: r.JobID, Cron: r.ScheduleSpec, Content: r.Content,
+	d := schedulecmd.Definition{ID: r.JobID, ProviderID: r.ProviderID, Cron: r.ScheduleSpec, Content: r.Content,
 		IntegrationID: r.ReportToIntegrationID, Locator: locator, Alias: alias, KeepSession: r.KeepSession}
 	return schedulecmd.Item{Definition: d, Source: r.Source, Enabled: r.Enabled, Deleted: r.Deleted,
 		Version: r.DefinitionVersion, Status: r.Status, NextRunAt: r.NextRunAt, LastRunAt: r.LastRunAt}

@@ -56,6 +56,7 @@ type Authority struct {
 // Definition contains the editable fields of a managed webhook route.
 // ReportTo is one optional public locator or managed alias name.
 type Definition struct {
+	ProviderID     string
 	Name           string
 	PromptTemplate string
 	ReportTo       string
@@ -110,10 +111,12 @@ type Create struct {
 
 // Update replaces editable fields at one selected version.
 type Update struct {
-	Name            string
-	ExpectedVersion uint64
-	Definition      Definition
-	Authority       Authority
+	// ProviderSpecified distinguishes explicit automatic selection from an omitted field.
+	ProviderSpecified bool
+	Name              string
+	ExpectedVersion   uint64
+	Definition        Definition
+	Authority         Authority
 }
 
 // ChangeSelection enables or disables future admissions.
@@ -170,6 +173,7 @@ const (
 // Record is the durable route value shared by management and its store port.
 // SecretVerifier is populated only for ingress lookup, not List or Get.
 type Record struct {
+	ProviderID                   string
 	Name, Source, PromptTemplate string
 	ReportToKind, ReportToKey    string
 	AckOnDelivery                bool

@@ -3072,6 +3072,41 @@ func encodeListIntegrationsResponse(response ListIntegrationsRes, w http.Respons
 	}
 }
 
+func encodeListJobProvidersResponse(response ListJobProvidersRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *JobProviders:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListJobProvidersUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListJobProvidersForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ListJobProvidersServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeListMCPConnectionsResponse(response ListMCPConnectionsRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MCPConnectionPage:

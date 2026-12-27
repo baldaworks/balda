@@ -321,3 +321,44 @@ func TestDisabledConfigRequiresValidDefinition(t *testing.T) {
 		}
 	}
 }
+
+func TestManagedRouteProviderSelectionPreservesReportTarget(t *testing.T) {
+	ctx := t.Context()
+	store := &memoryStore{routes: make(map[string]webhookroutecmd.Record)}
+	service := New(store)
+	authority := testAuthority()
+	definition := testDefinition()
+	definition.ProviderID = "alpha"
+	created, err := service.Create(ctx, webhookroutecmd.Create{Definition: definition, Authority: authority})
+	if err != nil || created.Item.Definition != definition {
+		t.Fatalf("created = %+v, err=%v", created.Item, err)
+	}
+	request := webhookroutecmd.Update{Name: definition.Name, ExpectedVersion: created.Item.Version,
+		Definition: definition, Authority: authority}
+	request.Definition.ProviderID = ""
+	request.Definition.PromptTemplate = "updated {{ .RawBody }}"
+	preserved, err := service.Update(ctx, request)
+	if err != nil || preserved.Definition.ProviderID != "alpha" || preserved.Definition.ReportTo != definition.ReportTo {
+		t.Fatalf("omitted provider = %+v, err=%v", preserved, err)
+	}
+	request.ProviderSpecified = true
+	request.Definition.ProviderID = "beta"
+	if _, err := service.Update(ctx, request); !errors.Is(err, webhookroutecmd.ErrConflict) {
+		t.Fatalf("stale provider change = %v", err)
+	}
+	current, err := service.Get(ctx, definition.Name, authority)
+	if err != nil || current.Definition != preserved.Definition || current.Version != preserved.Version {
+		t.Fatalf("stale edit changed route = %+v, err=%v", current, err)
+	}
+	request.ExpectedVersion = current.Version
+	switched, err := service.Update(ctx, request)
+	if err != nil || switched.Definition != request.Definition {
+		t.Fatalf("switched = %+v, err=%v", switched, err)
+	}
+	request.ExpectedVersion = switched.Version
+	request.Definition.ProviderID = ""
+	automatic, err := service.Update(ctx, request)
+	if err != nil || automatic.Definition != request.Definition {
+		t.Fatalf("explicit automatic selection = %+v, err=%v", automatic, err)
+	}
+}

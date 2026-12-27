@@ -66,6 +66,7 @@ const (
 	ListHooksOperation                   OperationName = "ListHooks"
 	ListInstalledPluginsOperation        OperationName = "ListInstalledPlugins"
 	ListIntegrationsOperation            OperationName = "ListIntegrations"
+	ListJobProvidersOperation            OperationName = "ListJobProviders"
 	ListMCPConnectionsOperation          OperationName = "ListMCPConnections"
 	ListMemoryFactsOperation             OperationName = "ListMemoryFacts"
 	ListPluginMarketplacesOperation      OperationName = "ListPluginMarketplaces"

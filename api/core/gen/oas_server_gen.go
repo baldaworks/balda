@@ -250,6 +250,12 @@ type Handler interface {
 	//
 	// GET /integrations
 	ListIntegrations(ctx context.Context, params ListIntegrationsParams) (ListIntegrationsRes, error)
+	// ListJobProviders implements listJobProviders operation.
+	//
+	// List eligible providers for schedules and webhooks.
+	//
+	// GET /job-providers
+	ListJobProviders(ctx context.Context) (ListJobProvidersRes, error)
 	// ListMCPConnections implements listMCPConnections operation.
 	//
 	// GET /mcp/connections

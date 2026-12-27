@@ -38,6 +38,7 @@ type Authority struct {
 
 // Definition is the editable portion of a recurring schedule.
 type Definition struct {
+	ProviderID    string
 	IntegrationID string
 	ID            string
 	Cron          string
@@ -65,10 +66,13 @@ type Create struct {
 }
 
 type Update struct {
-	ID              string
-	ExpectedVersion uint64
-	Definition      Definition
-	Authority       Authority
+	// ProviderSpecified distinguishes explicit automatic selection from an omitted field.
+	ProviderSpecified   bool
+	ConfirmSessionReset bool
+	ID                  string
+	ExpectedVersion     uint64
+	Definition          Definition
+	Authority           Authority
 }
 
 type ChangeSelection struct {

@@ -241,6 +241,10 @@ type ListIntegrationsRes interface {
 	listIntegrationsRes()
 }
 
+type ListJobProvidersRes interface {
+	listJobProvidersRes()
+}
+
 type ListMCPConnectionsRes interface {
 	listMCPConnectionsRes()
 }

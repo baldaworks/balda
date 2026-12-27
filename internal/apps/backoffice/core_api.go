@@ -232,7 +232,7 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 	case coreapi.ListAliasesOperation, coreapi.GetAliasOperation, coreapi.CreateAliasOperation,
 		coreapi.RetargetAliasOperation, coreapi.DeleteAliasOperation:
 		return context.WithValue(ctx, aliasPrincipalKey{}, p), nil
-	case coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
+	case coreapi.ListJobProvidersOperation, coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
 		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
 		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
 	case coreapi.ListAccessUsersOperation, coreapi.CreateAccessUserOperation, coreapi.GetAccessUserOperation,

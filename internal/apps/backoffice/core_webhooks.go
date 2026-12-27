@@ -81,13 +81,14 @@ func (a *coreApplication) GetWebhook(ctx context.Context, params coreapi.GetWebh
 		source = webhookroutecmd.DedupeSourceRequestID
 	}
 	return &coreapi.WebhookEditor{Row: a.webhookRow(item), Name: editor.Name, URLPrefix: a.webhookURLPrefix,
+		ProviderID:     coreapi.NewOptString(item.Definition.ProviderID),
 		PromptTemplate: editor.PromptTemplate, ReportTo: editor.ReportTo, AckOnDelivery: editor.AckOnDelivery,
 		DedupeSource: coreapi.WebhookDedupeSource(source), DedupeHeader: editor.DedupeHeader,
 		AuthLabel: editor.AuthLabel, TestKey: uuid.NewString()}, nil
 }
 
 func coreWebhookDefinition(req *coreapi.WebhookForm) webhookroutecmd.Definition {
-	return webhookroutecmd.Definition{Name: req.Name, PromptTemplate: req.PromptTemplate, ReportTo: req.ReportTo,
+	return webhookroutecmd.Definition{Name: req.Name, ProviderID: req.ProviderID.Or(""), PromptTemplate: req.PromptTemplate, ReportTo: req.ReportTo,
 		AckOnDelivery: req.AckOnDelivery, DedupeSource: string(req.DedupeSource), DedupeHeader: req.DedupeHeader}
 }
 
@@ -99,6 +100,9 @@ func (a *coreApplication) webhookSecret(result webhookroutecmd.SecretResult) *co
 func (a *coreApplication) CreateWebhook(ctx context.Context, req *coreapi.WebhookForm) (coreapi.CreateWebhookRes, error) {
 	actor, err := a.webhookActor(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := a.validateJobProvider(ctx, req.ProviderID.Or("")); err != nil {
 		return nil, err
 	}
 	result, err := a.webhooks.Create(ctx, webhookroutecmd.Create{Definition: coreWebhookDefinition(req), Authority: actor})
@@ -132,8 +136,11 @@ func (a *coreApplication) UpdateWebhook(ctx context.Context, req *coreapi.Webhoo
 	if req.Name != params.Name {
 		return nil, webhookroutecmd.ErrInvalid
 	}
+	if err := a.validateJobProvider(ctx, req.ProviderID.Or("")); err != nil {
+		return nil, err
+	}
 	if _, err := a.webhooks.Update(ctx, webhookroutecmd.Update{Name: params.Name, ExpectedVersion: version,
-		Definition: coreWebhookDefinition(req), Authority: actor}); err != nil {
+		ProviderSpecified: req.ProviderID.IsSet(), Definition: coreWebhookDefinition(req), Authority: actor}); err != nil {
 		return nil, err
 	}
 	return &coreapi.UpdateWebhookNoContent{}, nil

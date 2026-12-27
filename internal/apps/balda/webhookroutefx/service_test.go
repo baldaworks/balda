@@ -40,7 +40,7 @@ func TestRouteStorePreservesGuardedMutation(t *testing.T) {
 	at := time.Now().UTC()
 	store := &fakeStore{}
 	adapter := &routeStore{store: store}
-	record := webhookroutecmd.Record{Name: "events", Source: webhookroutecmd.SourceManaged,
+	record := webhookroutecmd.Record{Name: "events", Source: webhookroutecmd.SourceManaged, ProviderID: "alpha",
 		PromptTemplate: "{{.RawBody}}", ReportToKind: "managed_alias",
 		ReportToKey: "main_chat", DedupeSource: "body_sha256", AuthType: "header",
 		AuthHeader: webhookroutecmd.ManagedSecretHeader, SecretVerifier: "verifier",
@@ -52,7 +52,7 @@ func TestRouteStorePreservesGuardedMutation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := store.mutation; got.Kind != state.WebhookRouteRotate ||
-		got.Record.SecretVerifier != "verifier" || got.Record.ReportToKey != "main_chat" ||
+		got.Record.SecretVerifier != "verifier" || got.Record.ReportToKey != "main_chat" || got.Record.ProviderID != "alpha" ||
 		got.Authority.MFAVersion != 3 || got.ExpectedVersion != 1 {
 		t.Fatalf("mapped mutation = %+v", got)
 	}

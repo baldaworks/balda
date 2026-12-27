@@ -435,6 +435,15 @@ func (UnimplementedHandler) ListIntegrations(ctx context.Context, params ListInt
 	return r, ht.ErrNotImplemented
 }
 
+// ListJobProviders implements listJobProviders operation.
+//
+// List eligible providers for schedules and webhooks.
+//
+// GET /job-providers
+func (UnimplementedHandler) ListJobProviders(ctx context.Context) (r ListJobProvidersRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ListMCPConnections implements listMCPConnections operation.
 //
 // GET /mcp/connections
