@@ -407,6 +407,8 @@ components:
   # Narrow application-facing ports plus use-cases and orchestration services.
   application:
     in:
+      # ACP product construction depends on a consumer-owned SSHAccess port.
+      # Keep SSH keys, endpoint lookup and the network client outside agent.
       - internal/apps/balda/agent
       - internal/apps/balda/appports
       - internal/apps/balda/auth
@@ -1409,6 +1411,8 @@ deps:
   catalog_wiring:
     mayDependOn:
       - plugin_policy
+      # Classify retained tool hooks before selecting remote capabilities.
+      - hook_contracts
       - native_hook_bindings
       - native_hook_registry
       - concrete_native_hook_adapters

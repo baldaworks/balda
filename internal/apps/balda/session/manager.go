@@ -169,11 +169,12 @@ type UnpublishedSessionRuntimeCandidate interface {
 }
 
 type SessionRuntimeRequest struct {
-	Locator        SessionLocator
-	UserID         string
-	AgentSessionID string
-	LineageID      string
-	WorkspaceDir   string
+	ProjectWorkspace bool
+	Locator          SessionLocator
+	UserID           string
+	AgentSessionID   string
+	LineageID        string
+	WorkspaceDir     string
 	// RuntimeSnapshotID requests an exact persisted capability snapshot.
 	// An empty value lets the runtime select the current effective snapshot.
 	RuntimeSnapshotID   string
@@ -419,6 +420,26 @@ func (m *Manager) NotifySessionBoundary(ctx context.Context, boundary SessionBou
 	return m.notifyBoundaryRequest(ctx, boundary)
 }
 
+// SessionMetadata returns the receipt from the published runtime. Its MCP
+// set can intentionally be empty, even if the host has default servers.
+func (m *Manager) SessionMetadata(sessionID string) AgentMetadata {
+	if topic := m.activeTopicSession(sessionID); topic != nil {
+		lease, err := topic.AcquireRuntime()
+		if err != nil {
+			return AgentMetadata{}
+		}
+		defer lease.Release()
+		metadata := lease.PublicRuntimeMetadata()
+		if metadata.ProviderID != "" || lease.ProviderBindingJSON() != "" {
+			return AgentMetadata{
+				Type: metadata.ProviderType, Model: lease.EffectiveModel(),
+				ReasoningEffort: metadata.ReasoningEffort, MCPServers: metadata.MCPServers,
+			}
+		}
+	}
+	return m.GetAgentMetadata(m.BaldaProviderID())
+}
+
 // GetAgentMetadata returns balda-provider metadata with provider-scoped MCP IDs.
 func (m *Manager) GetAgentMetadata(agentName string) AgentMetadata {
 	m.mu.RLock()
@@ -538,6 +559,10 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		if !transient || !scopedRestore || strings.TrimSpace(target) != target {
 			return ErrRuntimeUnavailable
 		}
+	} else if local, ok := builder.(runtimeSessionServiceProvider); scopedRestore && ok && local.RuntimeSessionService() != nil {
+		// The exact session builds its own provider. Archive recovery only
+		// needs the shared ADK store, never a warm-up of the current default.
+		rootRuntime = &BuiltRuntime{SessionSvc: local.RuntimeSessionService(), AppName: baldaRuntimeAppName}
 	} else if persisted == nil || !scopedRestore || persisted.RuntimeOutcome != string(baldastate.RuntimeOperationOutcomeContextReset) {
 		if checker, ok := runtimeManager.(providerAvailabilityChecker); ok {
 			if err := checker.EnsureProviderAvailable(ctx); err != nil {
@@ -879,11 +904,12 @@ func (m *Manager) bindSessionRuntime(
 	ctx context.Context,
 	rootRuntime *BuiltRuntime,
 	locator SessionLocator,
-	userID, agentSessionID, workspaceDir, snapshotID, providerBindingJSON string,
+	userID, agentSessionID, workspaceDir, branchName, snapshotID, providerBindingJSON string,
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
 	request := SessionRuntimeRequest{
-		Locator: locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
+		ProjectWorkspace: strings.TrimSpace(branchName) != "",
+		Locator:          locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
 		RuntimeSnapshotID: strings.TrimSpace(snapshotID), ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
 		ModelOverride: cloneOptionalModel(modelOverride),
 	}
@@ -966,7 +992,7 @@ func (m *Manager) restoreRuntimeSession(
 		agentSessionID = sessionID
 	}
 	exactRuntime, restoreErr := m.bindSessionRuntime(
-		ctx, rootRuntime, locator, userID, agentSessionID, workspaceDir, record.RuntimeSnapshotID,
+		ctx, rootRuntime, locator, userID, agentSessionID, workspaceDir, record.BranchName, record.RuntimeSnapshotID,
 		record.ProviderBindingJSON, record.RequestedModel,
 	)
 	if restoreErr == nil {
@@ -1002,6 +1028,7 @@ func (m *Manager) restoreRuntimeSession(
 
 	currentRuntime, err := m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
 		Locator: locator, UserID: userID, AgentSessionID: sessionID, WorkspaceDir: workspaceDir,
+		ProjectWorkspace:    strings.TrimSpace(record.BranchName) != "",
 		FallbackFromBinding: &record.ProviderBindingJSON, ModelOverride: cloneOptionalModel(record.RequestedModel),
 	})
 	if err != nil {

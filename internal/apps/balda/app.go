@@ -463,6 +463,7 @@ func Module(
 			},
 			newIntegrationCredentials,
 			newSSHConnections,
+			provideSSHRuntime(acpStartupTimeout),
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},

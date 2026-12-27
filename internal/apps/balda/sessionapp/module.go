@@ -168,6 +168,7 @@ func (a SessionRuntimeManagerAdapter) CheckTargetProvider(ctx context.Context, i
 
 func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, request baldasession.SessionRuntimeRequest) (*baldasession.BuiltRuntime, error) {
 	runtime, err := a.Manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{
+		ProjectWorkspace:    request.ProjectWorkspace,
 		Locator:             request.Locator,
 		UserID:              request.UserID,
 		AgentSessionID:      request.AgentSessionID,
@@ -198,15 +199,17 @@ func (a SessionRuntimeManagerAdapter) CurrentSessionProvider(ctx context.Context
 // DescribeSessionConfiguration forwards the metadata-only retained descriptor.
 func (a SessionRuntimeManagerAdapter) DescribeSessionConfiguration(ctx context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
 	return a.Manager.DescribeSessionConfiguration(ctx, baldaagent.SessionRuntimeRequest{
-		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
+		ProjectWorkspace: request.ProjectWorkspace,
+		WorkspaceDir:     request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
 	})
 }
 
 func (a SessionRuntimeManagerAdapter) BuildUnpublishedSessionRuntime(ctx context.Context, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, error) {
 	candidate, err := a.Manager.BuildUnpublishedSessionRuntime(ctx, baldaagent.SessionRuntimeRequest{
-		Locator: request.Locator,
-		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
+		ProjectWorkspace: request.ProjectWorkspace,
+		Locator:          request.Locator,
+		UserID:           request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
 		ModelOverride:       request.ModelOverride,
@@ -249,8 +252,9 @@ func (a SessionRuntimeManagerAdapter) CompleteSessionRuntimeRecovery(sessionID s
 
 func (a SessionRuntimeManagerAdapter) AdoptPromotedSessionRuntime(sessionID string, incumbentToken uint64, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, bool) {
 	candidate, ok := a.Manager.AdoptPromotedSessionRuntime(sessionID, incumbentToken, baldaagent.SessionRuntimeRequest{
-		Locator: request.Locator,
-		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
+		ProjectWorkspace: request.ProjectWorkspace,
+		Locator:          request.Locator,
+		UserID:           request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
 		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
 		ModelOverride:       request.ModelOverride,

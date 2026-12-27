@@ -52,6 +52,8 @@ const (
 )
 
 type Builder struct {
+	ssh                      *sshBinding
+	sshRuntime               SSHRuntime
 	providerMCPSelections    map[string][]string
 	factory                  runtimeFactory
 	scopedFactory            ScopedRuntimeFactory
@@ -201,6 +203,7 @@ func (b *Builder) buildBaldaInstructionWithSkills(
 type BuilderParams struct {
 	fx.In
 
+	SSHRuntime               SSHRuntime `optional:"true"`
 	Factory                  *agentfactory.Factory
 	ScopedFactory            ScopedRuntimeFactory `optional:"true"`
 	NormaCfg                 runtimeconfig.RuntimeConfig
@@ -225,6 +228,7 @@ func NewBuilder(params BuilderParams) *Builder {
 		dedicatedFactory = params.Factory
 	}
 	return &Builder{
+		sshRuntime:               params.SSHRuntime,
 		factory:                  factory,
 		scopedFactory:            params.ScopedFactory,
 		dedicatedFactory:         dedicatedFactory,
@@ -432,7 +436,12 @@ func (b *Builder) buildRuntimeWithCapabilities(
 	instructionContext SessionInstructionContext,
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
-	const appName = defaultRuntimeAppName
+	if b.ssh != nil {
+		if len(bundledMCPServerIDs) > 0 || len(extraMCPServerIDs) > 0 {
+			return nil, ErrSSHLocalPolicy
+		}
+		return b.buildSSHRuntime(agentName, modelOverride)
+	}
 
 	instructionContext.ProviderID = strings.TrimSpace(agentName)
 	instructionContext.WorkspaceDir = strings.TrimSpace(workspaceDir)
@@ -463,15 +472,18 @@ func (b *Builder) buildRuntimeWithCapabilities(
 		return nil, fmt.Errorf("creating agent %q: %w", agentName, err)
 	}
 
+	return b.runtimeFromProduct(product, constructionModel, ToolHookScope{
+		Enabled: true, Provider: strings.TrimSpace(agentName), CWD: strings.TrimSpace(workspaceDir),
+	})
+}
+
+func (b *Builder) runtimeFromProduct(product *RuntimeProduct, constructionModel string, scope ToolHookScope) (*BuiltRuntime, error) {
+	const appName = defaultRuntimeAppName
 	sessionSvc := b.sessionSvc
 	if sessionSvc == nil {
 		sessionSvc = adksession.InMemoryService()
 	}
-	scope := ToolHookScope{
-		Enabled:  true,
-		Provider: strings.TrimSpace(agentName),
-		CWD:      strings.TrimSpace(workspaceDir),
-	}
+
 	r, err := b.newRunner(runner.Config{
 		AppName:        appName,
 		Agent:          product.Agent,
@@ -796,6 +808,9 @@ func (b *Builder) buildAgentDescription(agentName string) string {
 
 // GetAgentMetadata returns provider type/model and provider-scoped MCP server IDs.
 func (b *Builder) GetAgentMetadata(agentName string) AgentMetadata {
+	if b.ssh != nil && b.ssh.transport.ProviderID == agentName {
+		return AgentMetadata{Type: b.ssh.transport.DriverType}
+	}
 	agentCfg, ok := b.normaCfg.Providers[agentName]
 	if !ok {
 		return AgentMetadata{}

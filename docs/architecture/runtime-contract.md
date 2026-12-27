@@ -47,6 +47,26 @@ Status: active
   interrupts both directions and waits for the SSH session. SSH stderr is
   drained separately and discarded. No automatic retry, forwarding, PTY,
   local SSH executable or file transfer is involved.
+- Remote ACP is lazy. A catalog pin, a prepared agent, a restored session,
+  an inactive status check and a local reset require no SSH login. The first
+  turn or model operation verifies the exact provider revision, connection,
+  workspace and local policy. Directory discovery and the ACP handshake
+  share one startup deadline. A successful stream lives until disconnect or
+  runtime close. Reconnection on the next explicit operation uses the last
+  confirmed model. A failed prompt is never replayed by this adapter.
+- The ADK owner name for SSH encodes the provider ID, revision ID and
+  connection ID. Session control and turns read the remote directory through
+  an ADK session view. The persisted local working directory remains unchanged.
+  A new owner can recover its own parked ACP session ID. Foreign instructions
+  and arbitrary ACP metadata never become remote session settings.
+- `catalogapp` uses the `hookcmd` event contract to recognize tool hooks
+  in a retained snapshot. The native hook service also checks live policy
+  before opening or reusing the remote client. The network adapter never
+  receives a hook definition.
+- The SSH factory keeps Balda permission review and receives only the chosen
+  driver and its dialer. It has no local command, credential environment, MCP
+  registry or tool plugin. Core rejects mandatory local policy and project
+  worktrees before SSH access. See [remote tool and instruction policy](../reference/configuration.md#remote-acp-providers).
 - Startup order stays strict: config -> bundled MCP -> runtime contribution catalog reconstruction -> session/mailbox and durable actor infrastructure -> scheduler -> checked shared HTTP listener -> enabled channel transports -> best-effort readiness notification. The selected agent provider is resolved and built only by the first provider-backed operation. Shutdown runs started lifecycle stages in reverse.
 - Base startup is provider-independent. An empty selection or an unusable
   Backoffice-managed selection does not prevent Backoffice, channel delivery,

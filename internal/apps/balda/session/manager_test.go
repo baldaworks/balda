@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
@@ -1209,6 +1210,30 @@ func (f *fakeScopedRuntimeManager) RuntimeForSession(_ context.Context, request 
 		return f.sessionRuntime, nil
 	}
 	return &BuiltRuntime{}, nil
+}
+
+func TestSessionMetadataPreservesEmptyRemoteMCPSet(t *testing.T) {
+	locator := testTelegramLocator(10, 42)
+	runtime := &BuiltRuntime{
+		RuntimeSnapshotID: currentSnapshotID, RecipeModel: "requested", ProviderID: "remote",
+		PublicRuntimeMetadata: sessioncmd.PublicRuntimeMetadata{ProviderID: "remote", ProviderType: "opencode_acp"},
+	}
+	manager := &Manager{
+		baldaProviderName: "remote", baldaMCPServerIDs: []string{"balda", "host-only"},
+		runtimeManager: &fakeScopedRuntimeManager{
+			fakeBaldaRuntimeManager: fakeBaldaRuntimeManager{providerID: "remote"},
+			sessionRuntime:          runtime,
+		},
+		agentBuilder: &fakeAgentBuilder{}, workingDir: t.TempDir(), logger: zerolog.Nop(),
+		sessions: make(map[string]*TopicSession), sessionStore: &fakeSessionStore{},
+	}
+	if err := manager.CreateSession(t.Context(), SessionContext{Locator: locator, UserID: "user"}, "topic"); err != nil {
+		t.Fatal(err)
+	}
+	metadata := manager.SessionMetadata(locator.SessionID)
+	if metadata.Type != "opencode_acp" || metadata.Model != "requested" || len(metadata.MCPServers) != 0 {
+		t.Fatalf("welcome metadata = %+v", metadata)
+	}
 }
 
 func TestCreateSessionPersistsRuntimeSnapshot(t *testing.T) {

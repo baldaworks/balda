@@ -70,6 +70,12 @@ func (b *sessionCapabilityBinder) BindSessionCapabilities(ctx context.Context, p
 	if snapshot.ID == "" || (requestedSnapshotID != "" && snapshot.ID != requestedSnapshotID) {
 		return baldaagent.SessionCapabilityBinding{}, runtimecatalogcmd.ErrSnapshotUnavailable
 	}
+	if request.SSHProvider {
+		if err := b.checkSSHCapabilities(ctx, providerID, snapshot); err != nil {
+			return baldaagent.SessionCapabilityBinding{}, err
+		}
+		return baldaagent.SessionCapabilityBinding{SnapshotID: snapshot.ID, Skills: baldaagent.SkillMetadataProjection{Snapshot: snapshot.ID}}, nil
+	}
 	projection, err := b.skills.SkillMetadataForSnapshot(ctx, snapshot.ID)
 	if err != nil {
 		return baldaagent.SessionCapabilityBinding{}, err
@@ -119,6 +125,9 @@ func (b *sessionCapabilityBinder) DescribeSessionCapabilities(ctx context.Contex
 	snapshot, err := b.catalog.RetainedSkillSnapshot(ctx, runtimecatalogcmd.SnapshotID(strings.TrimSpace(request.RuntimeSnapshotID)))
 	if err != nil || snapshot.ID == "" {
 		return baldaagent.SessionCapabilityDescription{}, runtimecatalogcmd.ErrSnapshotUnavailable
+	}
+	if request.SSHProvider {
+		return baldaagent.SessionCapabilityDescription{}, b.checkSSHCapabilities(ctx, providerID, snapshot)
 	}
 	providerConfigs := request.ProviderConfigs
 	if len(providerConfigs) == 0 {

@@ -100,6 +100,7 @@ func (m *Manager) bindLifetimePreferenceRecoveryRuntime(
 			Locator: locator, UserID: record.UserID, AgentSessionID: record.SessionID,
 			WorkspaceDir: workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
 			ProviderBindingJSON: operation.TargetProviderBindingJSON,
+			ProjectWorkspace:    strings.TrimSpace(record.BranchName) != "",
 			FallbackFromBinding: &record.ProviderBindingJSON,
 			ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel),
 		})
@@ -113,7 +114,7 @@ func (m *Manager) bindLifetimePreferenceRecoveryRuntime(
 		return nil, err
 	}
 	return m.bindSessionRuntime(
-		ctx, root, locator, record.UserID, record.SessionID, workspaceDir,
+		ctx, root, locator, record.UserID, record.SessionID, workspaceDir, record.BranchName,
 		operation.TargetSnapshotID, operation.TargetProviderBindingJSON, operation.TargetRequestedModel,
 	)
 }

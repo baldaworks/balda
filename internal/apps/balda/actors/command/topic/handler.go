@@ -20,7 +20,7 @@ import (
 type SessionPort interface {
 	CreateSession(ctx context.Context, sessionCtx session.SessionContext, agentName string) error
 	BaldaProviderID() string
-	GetAgentMetadata(agentName string) session.AgentMetadata
+	SessionMetadata(sessionID string) session.AgentMetadata
 }
 
 // TopicCreator defines topic creation and rollback methods required by the topic command.
@@ -99,7 +99,7 @@ func (h *Handler) Handle(ctx context.Context, env actorlayer.Envelope, p command
 		return commandactor.SendPlain(ctx, h.dispatcher, env.ID, p.Locator, "Could not create topic session.", "topic-session-failed")
 	}
 
-	metadata := h.sessions.GetAgentMetadata(baldaProviderID)
+	metadata := h.sessions.SessionMetadata(topicLocator.SessionID)
 	welcomeMsg := welcome.BuildAgentWelcomeMessage(topicName, topicLocator.SessionID, metadata.Type, metadata.Model, metadata.ReasoningEffort, metadata.MCPServers)
 
 	if p.Transport == "zulip" {
