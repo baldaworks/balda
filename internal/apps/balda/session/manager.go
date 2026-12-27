@@ -86,6 +86,10 @@ type providerAvailabilityChecker interface {
 	EnsureProviderAvailable(ctx context.Context) error
 }
 
+type targetProviderChecker interface {
+	CheckTargetProvider(ctx context.Context, id string) error
+}
+
 // SessionRuntimeManager is an optional composition-root extension. It gives
 // one session a provider runtime whose internal MCP capability is bound to
 // that session, while preserving RuntimeManager compatibility for tests and
@@ -526,7 +530,12 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 	}
 	var rootRuntime *BuiltRuntime
 	_, scopedRestore := runtimeManager.(SessionRuntimeManager)
-	if persisted == nil || !scopedRestore || persisted.RuntimeOutcome != string(baldastate.RuntimeOperationOutcomeContextReset) {
+	target := sessionCtx.TargetProviderID
+	if target != "" {
+		if !transient || !scopedRestore || strings.TrimSpace(target) != target {
+			return ErrRuntimeUnavailable
+		}
+	} else if persisted == nil || !scopedRestore || persisted.RuntimeOutcome != string(baldastate.RuntimeOperationOutcomeContextReset) {
 		if checker, ok := runtimeManager.(providerAvailabilityChecker); ok {
 			if err := checker.EnsureProviderAvailable(ctx); err != nil {
 				return err
@@ -557,7 +566,10 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 			_ = m.workspaces.CleanupWorkspace(ctx, workspaceDir)
 		}
 	}
-	baldaProvider := strings.TrimSpace(runtimeManager.ProviderID())
+	baldaProvider := target
+	if baldaProvider == "" {
+		baldaProvider = strings.TrimSpace(runtimeManager.ProviderID())
+	}
 	if baldaProvider == "" {
 		baldaProvider = m.getProviderName()
 	}
@@ -646,7 +658,10 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 	createdFresh := false
 	var fallbackCommit *baldastate.RuntimeOperationRecord
 	if persisted == nil {
-		sessionRuntime, err = m.bindSessionRuntime(ctx, rootRuntime, locator, userID, agentSessionID, workspaceDir, "", "", nil)
+		sessionRuntime, err = m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+			Locator: locator, UserID: userID, AgentSessionID: agentSessionID,
+			WorkspaceDir: workspaceDir, TargetProviderID: target,
+		})
 		if err == nil {
 			if transient {
 				sess, err = builder.CreateRuntimeSession(
@@ -864,13 +879,21 @@ func (m *Manager) bindSessionRuntime(
 	userID, agentSessionID, workspaceDir, snapshotID, providerBindingJSON string,
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
+	return m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+		Locator: locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
+		RuntimeSnapshotID: strings.TrimSpace(snapshotID), ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
+		ModelOverride: cloneOptionalModel(modelOverride),
+	})
+}
+
+func (m *Manager) openSessionRuntime(ctx context.Context, rootRuntime *BuiltRuntime, request SessionRuntimeRequest) (*BuiltRuntime, error) {
 	runtimeManager := m.runtimeManager
 	scopedManager, ok := runtimeManager.(SessionRuntimeManager)
 	if !ok {
 		if rootRuntime == nil {
 			return nil, fmt.Errorf("runtime is required")
 		}
-		if strings.TrimSpace(providerBindingJSON) != "" || modelOverride != nil {
+		if request.ProviderBindingJSON != "" || request.ModelOverride != nil || request.TargetProviderID != "" {
 			return nil, fmt.Errorf("persisted provider binding requires a scoped runtime manager")
 		}
 		nonOwningRuntime := *rootRuntime
@@ -878,19 +901,15 @@ func (m *Manager) bindSessionRuntime(
 		return &nonOwningRuntime, nil
 	}
 
-	sessionRuntime, err := scopedManager.RuntimeForSession(ctx, SessionRuntimeRequest{
-		Locator:             locator,
-		UserID:              userID,
-		AgentSessionID:      agentSessionID,
-		WorkspaceDir:        workspaceDir,
-		RuntimeSnapshotID:   strings.TrimSpace(snapshotID),
-		ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
-		ModelOverride:       cloneOptionalModel(modelOverride),
-	})
+	sessionRuntime, err := scopedManager.RuntimeForSession(ctx, request)
 	if err != nil {
 		return nil, err
 	}
-	return validateSessionRuntimeBinding(sessionRuntime, snapshotID, providerBindingJSON)
+	if request.TargetProviderID != "" && (sessionRuntime == nil || sessionRuntime.ProviderID != request.TargetProviderID) {
+		closeBuiltRuntime(sessionRuntime)
+		return nil, ErrRuntimeUnavailable
+	}
+	return validateSessionRuntimeBinding(sessionRuntime, request.RuntimeSnapshotID, request.ProviderBindingJSON)
 }
 
 func cloneOptionalModel(model *string) *string {

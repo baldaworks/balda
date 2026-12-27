@@ -15,6 +15,7 @@ import (
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/telegramref"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
+	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	"github.com/robfig/cron/v3"
 	"github.com/rs/zerolog"
@@ -229,7 +230,7 @@ func (s *ScheduledJobScheduler) reconcileConfiguredJobs(ctx context.Context) err
 				record.ReportToIntegrationID, record.ReportToSessionID = previous.ReportToIntegrationID, previous.ReportToSessionID
 			}
 			if previous.KeepSession && !record.KeepSession && s.finalizer != nil {
-				if _, err := cleanupRetainedSession(ctx, job.ID, s.finalizer.jobs, s.finalizer.sessions); err != nil {
+				if _, err := cleanupRetainedSession(ctx, job.ID, previous.SessionGeneration, s.finalizer.jobs, s.finalizer.sessions); err != nil {
 					return fmt.Errorf("clean retained scheduler session %q: %w", job.ID, err)
 				}
 			}
@@ -267,7 +268,7 @@ func (s *ScheduledJobScheduler) reconcileConfiguredJobs(ctx context.Context) err
 				continue
 			}
 			if existing.KeepSession && s.finalizer != nil {
-				cleaned, err := cleanupRetainedSession(ctx, jobID, s.finalizer.jobs, s.finalizer.sessions)
+				cleaned, err := cleanupRetainedSession(ctx, jobID, existing.SessionGeneration, s.finalizer.jobs, s.finalizer.sessions)
 				if err != nil {
 					return fmt.Errorf("clean retained scheduler session %q: %w", jobID, err)
 				}
@@ -447,11 +448,16 @@ func (s *ScheduledJobScheduler) dispatchScheduledJob(
 		}
 		reportTo = &locator
 	}
-	envelope := turncmd.ScheduledJobEnvelope
+	var env actorlayer.Envelope
+	var err error
 	if job.Source == baldastate.ScheduledJobSourceInternal || isOneShotScheduleSpec(job.ScheduleSpec) {
-		envelope = turncmd.InternalOneShotEnvelope
+		env, err = turncmd.InternalOneShotEnvelope(job.JobID, content, target.Locator, reportTo, target.UserID(), 0, dispatchKey)
+	} else {
+		env, err = turncmd.ScheduledJobPayload{
+			JobID: job.JobID, Content: content, Locator: target.Locator, ReportTo: reportTo, UserID: target.UserID(),
+			KeepSession: job.KeepSession, ProviderID: job.ProviderID, SessionGeneration: job.SessionGeneration,
+		}.Envelope(dispatchKey)
 	}
-	env, err := envelope(job.JobID, content, target.Locator, reportTo, target.UserID(), 0, dispatchKey)
 	if err != nil {
 		return s.markFailureForJob(ctx, job, err)
 	}

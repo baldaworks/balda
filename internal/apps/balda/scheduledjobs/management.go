@@ -224,8 +224,8 @@ func (m *Management) projectRun(ctx context.Context, run state.ScheduleRunRecord
 	if err := json.Unmarshal([]byte(run.PayloadJSON), &snapshot); err != nil {
 		return schedulecmd.RunItem{}, schedulecmd.ErrUnavailable
 	}
-	if job.SessionID == turncmd.ScheduledExecutionSessionID(run.ExecutionJobID) &&
-		snapshot.ReportToEnabled && m.deliveries != nil {
+	expectedID := turncmd.ScheduledRunSessionID(run.ExecutionJobID, snapshot.JobID, snapshot.KeepSession, snapshot.SessionGeneration)
+	if job.SessionID == expectedID && snapshot.ReportToEnabled && !silentScheduleResult(job) && m.deliveries != nil {
 		switch job.Status {
 		case state.JobStatusCompleted, state.JobStatusFailed, state.JobStatusCanceled, state.JobStatusDeadLettered:
 		default:
@@ -342,7 +342,7 @@ func (m *Management) Create(ctx context.Context, request schedulecmd.Create) (sc
 		expectedVersion = current.DefinitionVersion
 		record.LastRunAt = current.LastRunAt
 		if current.KeepSession {
-			cleaned, err := cleanupRetainedSession(ctx, record.JobID, m.executionJobs, m.sessions)
+			cleaned, err := cleanupRetainedSession(ctx, record.JobID, current.SessionGeneration, m.executionJobs, m.sessions)
 			if err != nil {
 				return schedulecmd.Item{}, schedulecmd.ErrUnavailable
 			}
@@ -388,7 +388,7 @@ func (m *Management) Update(ctx context.Context, request schedulecmd.Update) (sc
 	record.LastRunAt = previous.LastRunAt
 	// Provider changes retire the previous context only with a successful versioned write.
 	if previous.KeepSession && !record.KeepSession && !providerChanged {
-		if _, err := cleanupRetainedSession(ctx, record.JobID, m.executionJobs, m.sessions); err != nil {
+		if _, err := cleanupRetainedSession(ctx, record.JobID, previous.SessionGeneration, m.executionJobs, m.sessions); err != nil {
 			return schedulecmd.Item{}, schedulecmd.ErrUnavailable
 		}
 	}
@@ -437,7 +437,7 @@ func (m *Management) Delete(ctx context.Context, request schedulecmd.Delete) (sc
 	record.Deleted = true
 	record.DefinitionVersion++
 	if record.KeepSession {
-		cleaned, err := cleanupRetainedSession(ctx, record.JobID, m.executionJobs, m.sessions)
+		cleaned, err := cleanupRetainedSession(ctx, record.JobID, record.SessionGeneration, m.executionJobs, m.sessions)
 		if err != nil {
 			return schedulecmd.Item{}, schedulecmd.ErrUnavailable
 		}
@@ -451,12 +451,12 @@ func (m *Management) Delete(ctx context.Context, request schedulecmd.Delete) (sc
 	return scheduleItem(record), nil
 }
 
-func cleanupRetainedSession(ctx context.Context, scheduleID string, jobs state.JobLifecycleStore,
+func cleanupRetainedSession(ctx context.Context, scheduleID string, generation int64, jobs state.JobLifecycleStore,
 	sessions RunSessionCloser) (bool, error) {
 	if jobs == nil || sessions == nil {
 		return true, nil
 	}
-	sessionID := turncmd.PersistentScheduledExecutionSessionID(scheduleID)
+	sessionID := turncmd.RetainedScheduledExecutionSessionID(scheduleID, generation)
 	active, err := jobs.ListActiveJobsBySession(ctx, sessionID)
 	if err != nil {
 		return false, err

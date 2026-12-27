@@ -389,18 +389,19 @@ func formatScheduleRunTime(value time.Time) string {
 
 // ListRetiredSessions waits for accepted work and any final report to settle.
 // Later definitions cannot admit new work for a retired generation.
-func (s *sqlScheduleRunStore) ListRetiredSessions(ctx context.Context, limit int) ([]RetiredScheduleSession, error) {
+func (s *sqlScheduleRunStore) ListRetiredSessions(ctx context.Context, after RetiredScheduleSession, limit int) ([]RetiredScheduleSession, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
 	rows, err := s.db.QueryContext(ctx, s.bind(`SELECT t.schedule_id, t.session_generation
 		FROM balda_retired_schedule_sessions t
-		WHERE NOT EXISTS (
+		WHERE (t.schedule_id > ? OR (t.schedule_id = ? AND t.session_generation > ?))
+		AND NOT EXISTS (
 			SELECT 1 FROM balda_schedule_runs r
 			WHERE r.schedule_id = t.schedule_id AND r.definition_version <= t.through_version
 			AND (r.dispatch_state IN ('pending', 'retrying', 'publishing')
 				OR (r.dispatch_state = 'dispatched' AND r.closed_at = '')))
-		ORDER BY t.schedule_id, t.session_generation LIMIT ?`), limit)
+		ORDER BY t.schedule_id, t.session_generation LIMIT ?`), after.ScheduleID, after.ScheduleID, after.SessionGeneration, limit)
 	if err != nil {
 		return nil, s.failure("list retired schedule sessions", err)
 	}

@@ -188,12 +188,10 @@ func (s *ScheduledJobScheduler) processRun(ctx context.Context, run state.Schedu
 		}
 		reportTo = &locator
 	}
-	buildEnvelope := turncmd.ScheduledJobEnvelope
-	if job.KeepSession {
-		buildEnvelope = turncmd.PersistentScheduledJobEnvelope
-	}
-	env, err := buildEnvelope(job.JobID, strings.TrimSpace(job.Content),
-		target.Locator, reportTo, target.UserID(), 0, run.TriggerKey)
+	env, err := turncmd.ScheduledJobPayload{
+		JobID: job.JobID, Content: strings.TrimSpace(job.Content), Locator: target.Locator, ReportTo: reportTo,
+		UserID: target.UserID(), KeepSession: job.KeepSession, ProviderID: job.ProviderID, SessionGeneration: job.SessionGeneration,
+	}.Envelope(run.TriggerKey)
 	if err != nil {
 		return s.failRun(ctx, run, now, "invalid_snapshot", false)
 	}

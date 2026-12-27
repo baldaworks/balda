@@ -317,7 +317,8 @@ func TestSwitchProviderToManagedProviderAndResetUsesRealBuilderWithStaticCodexFa
 }
 
 type realSwitchScopedFactory struct {
-	t *testing.T
+	t     *testing.T
+	onRun func(string, adkagent.InvocationContext)
 }
 
 func (f *realSwitchScopedFactory) BuildScoped(_ context.Context, req agentfactory.BuildRequest, _ map[string][]string) (adkagent.Agent, error) {
@@ -332,7 +333,10 @@ func (f *realSwitchScopedFactory) BuildScopedProduct(_ context.Context, req agen
 	ag, err := adkagent.New(adkagent.Config{
 		Name:        req.AgentID,
 		Description: "real-runtime-manager test agent",
-		Run: func(adkagent.InvocationContext) iter.Seq2[*adksession.Event, error] {
+		Run: func(ic adkagent.InvocationContext) iter.Seq2[*adksession.Event, error] {
+			if f.onRun != nil {
+				f.onRun(req.AgentID, ic)
+			}
 			return func(func(*adksession.Event, error) bool) {}
 		},
 	})

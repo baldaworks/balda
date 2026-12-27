@@ -491,6 +491,19 @@ func (m *RuntimeManager) EnsureRuntime(ctx context.Context) error {
 	return m.EnsureProviderAvailable(ctx)
 }
 
+// CheckTargetProvider verifies that a retained job can still use its selected
+// graph without launching a new runtime or consulting the default provider.
+func (m *RuntimeManager) CheckTargetProvider(ctx context.Context, id string) error {
+	m.mu.RLock()
+	service := m.providerService
+	m.mu.RUnlock()
+	if service == nil {
+		return ErrProviderUnavailable
+	}
+	_, err := service.CompileCurrent(ctx, id)
+	return providerUnavailableError(err)
+}
+
 // EnsureProviderAvailable validates the current managed-provider graph before
 // reusing or lazily building the provider runtime.
 func (m *RuntimeManager) EnsureProviderAvailable(ctx context.Context) error {

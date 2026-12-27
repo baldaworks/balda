@@ -71,7 +71,7 @@ func checkScheduleProvider(t *testing.T, open contractOpener) {
 		t.Fatal("expected audit failure")
 	}
 	check("alpha", 2, 0)
-	if sessions, err := p.ScheduleRuns().ListRetiredSessions(ctx, 10); err != nil || len(sessions) != 0 {
+	if sessions, err := p.ScheduleRuns().ListRetiredSessions(ctx, RetiredScheduleSession{}, 10); err != nil || len(sessions) != 0 {
 		t.Fatalf("cleanup survived rejected edit = %+v, err=%v", sessions, err)
 	}
 	beta := edit("beta", "to-beta", 1)
@@ -99,7 +99,7 @@ func checkScheduleProvider(t *testing.T, open contractOpener) {
 	if err != nil || !found || run.PayloadJSON != string(payload) {
 		t.Fatalf("reopened beta run = %+v, found=%t, err=%v", run, found, err)
 	}
-	sessions, err := runs.ListRetiredSessions(ctx, 10)
+	sessions, err := runs.ListRetiredSessions(ctx, RetiredScheduleSession{}, 10)
 	if err != nil || len(sessions) != 1 || sessions[0] != (RetiredScheduleSession{ScheduleID: "daily", SessionGeneration: 0}) {
 		t.Fatalf("cleanup while beta pending = %+v, err=%v", sessions, err)
 	}
@@ -110,17 +110,21 @@ func checkScheduleProvider(t *testing.T, open contractOpener) {
 	if ok, err := runs.Update(ctx, run, run.Version); err != nil || !ok {
 		t.Fatalf("dispatch = %t, err=%v", ok, err)
 	}
-	if sessions, err := runs.ListRetiredSessions(ctx, 10); err != nil || len(sessions) != 0 {
+	if sessions, err := runs.ListRetiredSessions(ctx, RetiredScheduleSession{}, 10); err != nil || len(sessions) != 0 {
 		t.Fatalf("cleanup before beta settled = %+v, err=%v", sessions, err)
 	}
 	if err := runs.MarkClosed(ctx, run.RunID, a.At); err != nil {
 		t.Fatal(err)
 	}
-	sessions, err = runs.ListRetiredSessions(ctx, 10)
+	sessions, err = runs.ListRetiredSessions(ctx, RetiredScheduleSession{}, 10)
 	if err != nil || len(sessions) != 1 || sessions[0].SessionGeneration != 1 {
 		t.Fatalf("cleanup after beta settled = %+v, err=%v", sessions, err)
 	}
 	edit("", "automatic", 3)
+	later, err := runs.ListRetiredSessions(ctx, sessions[0], 1)
+	if err != nil || len(later) != 1 || later[0].SessionGeneration != 2 {
+		t.Fatalf("cleanup past prior generation = %+v, err=%v", later, err)
+	}
 	m.Record.KeepSession = false
 	edit("", "discard", 4)
 	m.Record.KeepSession = true

@@ -64,11 +64,13 @@ func validateExecutionContext(kind Kind, ownerJobID string) error {
 // SessionContext carries the channel locator plus the transport actor identity
 // used to bind the underlying runtime session.
 type SessionContext struct {
-	Locator                    SessionLocator
-	UserID                     string
-	Kind                       Kind
-	OwnerJobID                 string
-	AllowOwnerJobRebind        bool
+	Locator             SessionLocator
+	UserID              string
+	Kind                Kind
+	OwnerJobID          string
+	AllowOwnerJobRebind bool
+	// TargetProviderID is only accepted for private schedule and webhook runs.
+	TargetProviderID           string
 	AllowBaldaProviderFallback bool
 }
 

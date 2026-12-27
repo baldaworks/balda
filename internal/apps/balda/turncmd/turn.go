@@ -53,6 +53,8 @@ type SessionTurnPayload struct {
 	ScheduledJobID      string                            `json:"scheduled_job_id,omitempty"`
 	ScheduleOneShot     *bool                             `json:"schedule_one_shot,omitempty"`
 	ScheduleKeepSession bool                              `json:"schedule_keep_session,omitempty"`
+	ProviderID          string                            `json:"provider_id,omitempty"`
+	SessionGeneration   int64                             `json:"session_generation,omitempty"`
 	MessageID           int                               `json:"message_id,omitempty"`
 	ReplyToMessageID    int                               `json:"reply_to_message_id,omitempty"`
 	ReceivedAt          string                            `json:"received_at,omitempty"`
@@ -161,20 +163,23 @@ type SteeringMessage struct {
 
 type jobEnvelopePayload struct {
 	Kind         string               `json:"kind"`
-	ScheduledJob *scheduledJobPayload `json:"scheduled_job,omitempty"`
+	ScheduledJob *ScheduledJobPayload `json:"scheduled_job,omitempty"`
 	SessionTurn  *SessionTurnPayload  `json:"session_turn,omitempty"`
 }
 
-type scheduledJobPayload struct {
-	JobID       string               `json:"job_id"`
-	Content     string               `json:"content"`
-	Locator     deliverycmd.Locator  `json:"locator"`
-	ReportTo    *deliverycmd.Locator `json:"report_to,omitempty"`
-	ParentJobID string               `json:"parent_job_id,omitempty"`
-	UserID      string               `json:"user_id"`
-	TopicID     int                  `json:"topic_id,omitempty"`
-	OneShot     *bool                `json:"one_shot,omitempty"`
-	KeepSession bool                 `json:"keep_session,omitempty"`
+// ScheduledJobPayload is the frozen execution definition routed through a job actor.
+type ScheduledJobPayload struct {
+	ProviderID        string               `json:"provider_id,omitempty"`
+	SessionGeneration int64                `json:"session_generation,omitempty"`
+	JobID             string               `json:"job_id"`
+	Content           string               `json:"content"`
+	Locator           deliverycmd.Locator  `json:"locator"`
+	ReportTo          *deliverycmd.Locator `json:"report_to,omitempty"`
+	ParentJobID       string               `json:"parent_job_id,omitempty"`
+	UserID            string               `json:"user_id"`
+	TopicID           int                  `json:"topic_id,omitempty"`
+	OneShot           *bool                `json:"one_shot,omitempty"`
+	KeepSession       bool                 `json:"keep_session,omitempty"`
 }
 
 const (
@@ -300,60 +305,39 @@ func ScheduledJobEnvelope(
 	topicID int,
 	dispatchKey string,
 ) (actorlayer.Envelope, error) {
-	return scheduledJobEnvelope(scheduledJobID, content, locator, reportTo, userID, topicID, dispatchKey, false, false)
-}
-
-// PersistentScheduledJobEnvelope keeps one private execution session for all runs of a schedule.
-func PersistentScheduledJobEnvelope(
-	scheduledJobID string,
-	content string,
-	locator deliverycmd.Locator,
-	reportTo *deliverycmd.Locator,
-	userID string,
-	topicID int,
-	dispatchKey string,
-) (actorlayer.Envelope, error) {
-	return scheduledJobEnvelope(scheduledJobID, content, locator, reportTo, userID, topicID, dispatchKey, false, true)
+	return ScheduledJobPayload{JobID: scheduledJobID, Content: content, Locator: locator, ReportTo: reportTo,
+		UserID: userID, TopicID: topicID}.Envelope(dispatchKey)
 }
 
 // InternalOneShotEnvelope preserves the existing ordinary-session timer behavior.
 func InternalOneShotEnvelope(scheduledJobID, content string, locator deliverycmd.Locator,
 	reportTo *deliverycmd.Locator, userID string, topicID int, dispatchKey string) (actorlayer.Envelope, error) {
-	return scheduledJobEnvelope(scheduledJobID, content, locator, reportTo, userID, topicID, dispatchKey, true, false)
+	oneShot := true
+	return ScheduledJobPayload{JobID: scheduledJobID, Content: content, Locator: locator, ReportTo: reportTo,
+		UserID: userID, TopicID: topicID, OneShot: &oneShot}.Envelope(dispatchKey)
 }
 
-func scheduledJobEnvelope(scheduledJobID, content string, locator deliverycmd.Locator,
-	reportTo *deliverycmd.Locator, userID string, topicID int, dispatchKey string, oneShot, keepSession bool) (actorlayer.Envelope, error) {
-	payload := jobEnvelopePayload{
-		Kind: jobPayloadKindScheduledJob,
-		ScheduledJob: &scheduledJobPayload{
-			JobID:       strings.TrimSpace(scheduledJobID),
-			Content:     content,
-			Locator:     locator,
-			ReportTo:    reportTo,
-			UserID:      strings.TrimSpace(userID),
-			TopicID:     topicID,
-			OneShot:     &oneShot,
-			KeepSession: keepSession,
-		},
+// Envelope binds this job and its private execution context to the same durable command.
+func (p ScheduledJobPayload) Envelope(dispatchKey string) (actorlayer.Envelope, error) {
+	p.JobID = strings.TrimSpace(p.JobID)
+	p.UserID = strings.TrimSpace(p.UserID)
+	if p.OneShot == nil {
+		p.OneShot = new(bool)
 	}
-	data, err := actorlayer.MarshalPayload(payload)
+	data, err := actorlayer.MarshalPayload(jobEnvelopePayload{Kind: jobPayloadKindScheduledJob, ScheduledJob: &p})
 	if err != nil {
 		return actorlayer.Envelope{}, fmt.Errorf("encode scheduled job payload: %w", err)
 	}
-	jobID := "scheduled-" + strings.TrimSpace(scheduledJobID) + "-" + strings.TrimSpace(dispatchKey)
-	executionSessionID := ScheduledExecutionSessionID(jobID)
-	if keepSession {
-		executionSessionID = PersistentScheduledExecutionSessionID(scheduledJobID)
-	}
-	if oneShot {
-		executionSessionID = locator.SessionID
+	jobID := "scheduled-" + p.JobID + "-" + strings.TrimSpace(dispatchKey)
+	executionSessionID := ScheduledRunSessionID(jobID, p.JobID, p.KeepSession, p.SessionGeneration)
+	if *p.OneShot {
+		executionSessionID = p.Locator.SessionID
 	}
 	return actorlayer.Envelope{
 		ID:        uuid.NewString(),
 		Namespace: baldaexecution.NamespaceScheduleInbound,
 		Kind:      baldaexecution.KindScheduledJob,
-		From:      actorlayer.ActorAddress{Target: "schedule", Key: strings.TrimSpace(scheduledJobID)},
+		From:      actorlayer.ActorAddress{Target: "schedule", Key: p.JobID},
 		To:        actorlayer.ActorAddress{Target: baldaexecution.ActorTypeJob, Key: jobID},
 		Meta:      baldaexecution.WithSessionIDMeta(baldaexecution.WithJobIDMeta(nil, jobID), executionSessionID),
 		DedupeKey: strings.TrimSpace(dispatchKey),
@@ -367,7 +351,23 @@ func ScheduledExecutionSessionID(jobID string) string {
 	return fmt.Sprintf("sch-%x", sum[:16])
 }
 
-// PersistentScheduledExecutionSessionID identifies the retained private session for one schedule.
+// ScheduledRunSessionID derives the session used at publication, execution and settlement.
+func ScheduledRunSessionID(jobID, scheduleID string, keepSession bool, generation int64) string {
+	if keepSession {
+		return RetainedScheduledExecutionSessionID(scheduleID, generation)
+	}
+	return ScheduledExecutionSessionID(jobID)
+}
+
+// RetainedScheduledExecutionSessionID keeps the original identity for generation zero.
+func RetainedScheduledExecutionSessionID(scheduleID string, generation int64) string {
+	if generation == 0 {
+		return PersistentScheduledExecutionSessionID(scheduleID)
+	}
+	return ScheduledExecutionSessionID(fmt.Sprintf("schedule-generation:%d:%s", generation, strings.TrimSpace(scheduleID)))
+}
+
+// PersistentScheduledExecutionSessionID identifies the schedule FIFO and its initial private context.
 func PersistentScheduledExecutionSessionID(scheduledJobID string) string {
 	return ScheduledExecutionSessionID("schedule:" + strings.TrimSpace(scheduledJobID))
 }
@@ -421,10 +421,7 @@ func PrivateScheduledTurn(payload SessionTurnPayload) (SessionTurnPayload, error
 		}
 		report = &canonical
 	}
-	sessionID := ScheduledExecutionSessionID(payload.JobID)
-	if payload.ScheduleKeepSession {
-		sessionID = PersistentScheduledExecutionSessionID(payload.ScheduledJobID)
-	}
+	sessionID := ScheduledRunSessionID(payload.JobID, payload.ScheduledJobID, payload.ScheduleKeepSession, payload.SessionGeneration)
 	private, err := deliverycmd.NewLocator(SourceSchedule, sessionID,
 		fmt.Sprintf(`{"run_id":%q}`, sessionID), sessionID)
 	if err != nil {

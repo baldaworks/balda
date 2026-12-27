@@ -35,7 +35,7 @@ func (m *Manager) ResolveProgressTarget(_ context.Context, locator SessionLocato
 		strings.TrimSpace(active.locator.SessionID) != sessionID {
 		return ProgressTarget{}, fmt.Errorf("session locator does not match active target")
 	}
-	ownerJobID := strings.TrimSpace(active.ownerJobID)
+	ownerJobID := strings.TrimSpace(active.GetOwnerJobID())
 	if err := validateExecutionContext(active.kind, ownerJobID); err != nil {
 		return ProgressTarget{}, fmt.Errorf("active session has invalid execution context: %w", err)
 	}

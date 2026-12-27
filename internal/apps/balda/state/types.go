@@ -554,7 +554,7 @@ type ScheduleRunStore interface {
 	ListPending(ctx context.Context, now time.Time, limit int) ([]ScheduleRunRecord, error)
 	ListUnclosedDispatched(ctx context.Context, afterAt time.Time, afterID string, limit int) ([]ScheduleRunRecord, error)
 	MarkClosed(ctx context.Context, runID string, at time.Time) error
-	ListRetiredSessions(ctx context.Context, limit int) ([]RetiredScheduleSession, error)
+	ListRetiredSessions(ctx context.Context, after RetiredScheduleSession, limit int) ([]RetiredScheduleSession, error)
 	MarkSessionCleaned(ctx context.Context, session RetiredScheduleSession) error
 }
 

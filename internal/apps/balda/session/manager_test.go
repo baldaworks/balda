@@ -1259,6 +1259,28 @@ func TestCreateSessionPersistsRuntimeSnapshot(t *testing.T) {
 	}
 }
 
+func TestEnsureTransientSessionRejectsWrongProvider(t *testing.T) {
+	closed := false
+	rm := &fakeScopedRuntimeManager{
+		fakeBaldaRuntimeManager: fakeBaldaRuntimeManager{providerID: "default"},
+		sessionRuntime: &BuiltRuntime{ProviderID: "default", RuntimeSnapshotID: currentSnapshotID,
+			Close: func() error { closed = true; return nil }},
+	}
+	builder := &fakeAgentBuilder{}
+	m := &Manager{runtimeManager: rm, agentBuilder: builder, workingDir: t.TempDir(), logger: zerolog.Nop(),
+		sessions: make(map[string]*TopicSession)}
+	_, err := m.EnsureTransientSession(t.Context(), SessionContext{
+		Locator: SessionLocator{SessionID: "sch-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		Kind:    KindSchedule, UserID: "user", OwnerJobID: "job", TargetProviderID: "selected",
+	}, "balda")
+	if !errors.Is(err, ErrRuntimeUnavailable) || !closed || builder.createRuntimeSessionCalls != 0 {
+		t.Fatalf("wrong provider: error=%v closed=%t sessions=%d", err, closed, builder.createRuntimeSessionCalls)
+	}
+	if rm.runtimeCalls != 0 || len(rm.sessionRequests) != 1 || rm.sessionRequests[0].TargetProviderID != "selected" {
+		t.Fatalf("default runtime calls=%d, scoped requests=%+v", rm.runtimeCalls, rm.sessionRequests)
+	}
+}
+
 func TestEnsureTransientSessionDoesNotPersistAddressMetadata(t *testing.T) {
 	store := &fakeSessionStore{}
 	builder := &fakeAgentBuilder{}

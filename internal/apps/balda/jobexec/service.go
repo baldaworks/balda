@@ -21,15 +21,17 @@ type Service struct {
 }
 
 type ScheduledJobRequest struct {
-	JobID       string
-	Content     string
-	Locator     baldasession.SessionLocator
-	ReportTo    *baldasession.SessionLocator
-	ParentJobID string
-	UserID      string
-	TopicID     int
-	OneShot     *bool
-	KeepSession bool
+	JobID             string
+	Content           string
+	Locator           baldasession.SessionLocator
+	ReportTo          *baldasession.SessionLocator
+	ParentJobID       string
+	UserID            string
+	TopicID           int
+	OneShot           *bool
+	KeepSession       bool
+	ProviderID        string
+	SessionGeneration int64
 }
 
 func New(tasks JobLifecycle, dispatcher actortransport.Dispatcher) *Service {
@@ -142,6 +144,7 @@ func (s *Service) StartScheduledJob(ctx context.Context, env actorlayer.Envelope
 		privateTurn, err := turncmd.PrivateScheduledTurn(turncmd.SessionTurnPayload{
 			JobID: jobID, ScheduledJobID: payload.JobID, Locator: payload.Locator, ReportTo: payload.ReportTo,
 			ScheduleKeepSession: payload.KeepSession,
+			ProviderID:          payload.ProviderID, SessionGeneration: payload.SessionGeneration,
 		})
 		if err != nil {
 			return actorlayer.PolicyError(err)
@@ -209,11 +212,12 @@ func (s *Service) StartScheduledJob(ctx context.Context, env actorlayer.Envelope
 		ScheduledJobID:      payload.JobID,
 		ScheduleOneShot:     &oneShot,
 		ScheduleKeepSession: payload.KeepSession,
-		TopicID:             payload.TopicID,
-		DeliveryFormat:      "",
-		Deliver:             reportTo != nil,
-		Source:              turncmd.SourceSchedule,
-		DedupeKey:           firstNonEmpty(env.DedupeKey, jobID) + ":session",
+		ProviderID:          payload.ProviderID, SessionGeneration: payload.SessionGeneration,
+		TopicID:        payload.TopicID,
+		DeliveryFormat: "",
+		Deliver:        reportTo != nil,
+		Source:         turncmd.SourceSchedule,
+		DedupeKey:      firstNonEmpty(env.DedupeKey, jobID) + ":session",
 	}
 	sessionEnv, err := turncmd.SessionTurnEnvelope(sessionPayload)
 	if err != nil {

@@ -73,6 +73,7 @@ func (a sessionAccessor) EnsureTransientSession(ctx context.Context, sessionCtx 
 		Kind:                baldasession.Kind(sessionCtx.Kind),
 		OwnerJobID:          sessionCtx.OwnerJobID,
 		AllowOwnerJobRebind: sessionCtx.AllowOwnerJobRebind,
+		TargetProviderID:    sessionCtx.TargetProviderID,
 	}, agentName)
 	return wrapActiveSession(topic), err
 }

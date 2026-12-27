@@ -236,9 +236,15 @@ func (e *SessionActorExecutor) enqueueTurn(ctx context.Context, env actorlayer.E
 		return actorlayer.TransientError(fmt.Errorf("session turn runner is required"))
 	}
 
+	// Retained schedules have a single FIFO even as the private context changes.
+	// Keep the generation-specific locator for runtime lookup and settlement.
+	queueID := payload.Locator.SessionID
+	if payload.Source == turncmd.SourceSchedule && !*payload.ScheduleOneShot && payload.ScheduleKeepSession {
+		queueID = turncmd.PersistentScheduledExecutionSessionID(payload.ScheduledJobID)
+	}
 	payloadCopy := payload
 	result, _, err := e.turns.Enqueue(ctx, appports.TurnTask{
-		SessionID:   payload.Locator.SessionID,
+		SessionID:   queueID,
 		SessionTurn: &payloadCopy,
 		Run: func(runCtx context.Context) error {
 			return e.runner.RunSessionTurnPayload(runCtx, payloadCopy)
