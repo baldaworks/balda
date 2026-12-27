@@ -3,12 +3,11 @@
 package state
 
 import (
-	"path/filepath"
 	"testing"
 )
 
 func TestScheduledOutputIsDurableAndIdempotent(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +36,7 @@ func TestScheduledOutputIsDurableAndIdempotent(t *testing.T) {
 }
 
 func TestWebhookOutputIsDurableAndIdempotent(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := tempSQLitePath(t)
 	provider, err := NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)

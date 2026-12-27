@@ -3,12 +3,11 @@
 package state
 
 import (
-	"path/filepath"
 	"testing"
 )
 
 func TestWebhookTurnClaimSurvivesRestart(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := tempSQLitePath(t)
 	provider, err := NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)

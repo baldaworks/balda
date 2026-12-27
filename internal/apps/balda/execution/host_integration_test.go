@@ -5,10 +5,10 @@ package execution
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"testing"
 
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 )
 
@@ -20,7 +20,7 @@ func (f deadLetterRecorderFunc) DeadLetter(ctx context.Context, jobID string, ac
 
 func TestRuntime_RetryExhaustionMarksTaskDeadlettered(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

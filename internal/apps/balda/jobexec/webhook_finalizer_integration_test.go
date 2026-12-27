@@ -5,13 +5,13 @@ package jobexec
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
@@ -33,7 +33,7 @@ func (c *webhookRunCloser) CloseRunSession(_ context.Context, sessionID, userID 
 
 func createWebhookFinalizerFixture(t *testing.T, report bool, output string) (state.Provider, string, string) {
 	t.Helper()
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

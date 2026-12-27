@@ -9,10 +9,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func TestPreflightCommandRunsRuntimeCheck(t *testing.T) {
 	workingDir := t.TempDir()
+	statetest.SeedSQLite(t, filepath.Join(workingDir, baldaRuntimeStatePath, "state.db"))
 	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
   providers:
     balda_agent:
@@ -77,6 +80,7 @@ balda:
 
 func TestDoctorCommandRunsValidationAndRuntimeCheck(t *testing.T) {
 	workingDir := t.TempDir()
+	statetest.SeedSQLite(t, filepath.Join(workingDir, baldaRuntimeStatePath, "state.db"))
 	if err := writeFile(filepath.Join(workingDir, ".config", "balda", "config.yaml"), `runtime:
   providers:
     balda_agent:

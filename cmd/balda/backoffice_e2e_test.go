@@ -15,6 +15,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/backoffice/security"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
 )
@@ -165,7 +166,7 @@ balda:
 `); err != nil {
 		t.Fatal(err)
 	}
-	p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(workingDir, ".config", "balda", "state.db"))
+	p, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(workingDir, ".config", "balda", "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

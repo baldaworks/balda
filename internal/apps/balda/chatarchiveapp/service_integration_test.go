@@ -4,17 +4,17 @@ package chatarchiveapp
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/chatarchivecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func TestRecordInputRetainsAttributionAcrossReplacement(t *testing.T) {
 	const title = "First title"
-	p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	p, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

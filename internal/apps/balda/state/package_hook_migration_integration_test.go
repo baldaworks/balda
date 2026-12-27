@@ -4,29 +4,15 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
 	"github.com/pressly/goose/v3"
 )
 
 func TestSQLitePackageHookMigration(t *testing.T) {
-	db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkHookMigration(t, db, provider, 84)
+	const previous = 84
+	db, provider := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, previous-1)))
+	checkHookMigration(t, db, provider, previous)
 }
 
 func checkHookMigration(t *testing.T, db *sql.DB, p *goose.Provider, version int64) {

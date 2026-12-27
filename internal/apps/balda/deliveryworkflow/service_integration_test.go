@@ -14,12 +14,13 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
 )
 
 func TestHandlePersistsPermanentPreparationFailureForFinalReport(t *testing.T) {
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func TestHandlePersistsPermanentPreparationFailureForFinalReport(t *testing.T) {
 
 func TestHandleAmbiguousDeliveryRetainsSendingAndPreventsResendAcrossRestart(t *testing.T) {
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "delivery.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	store1, err := baldastate.NewSQLiteProvider(ctx, dbPath)
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
@@ -160,7 +161,7 @@ func (d *publishedQuestionDispatcher) Dispatch(context.Context, Delivery) (deliv
 
 func TestQuestionPublicationTimeSurvivesOutboxRestart(t *testing.T) {
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := statetest.TempSQLite(t)
 	provider, err := baldastate.NewSQLiteProvider(ctx, path)
 	if err != nil {
 		t.Fatal(err)

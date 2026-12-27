@@ -14,6 +14,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/paths"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
 	"github.com/baldaworks/runtime/v2/appconfig"
@@ -176,6 +177,7 @@ func TestInitCommand_NonInteractiveAutoSelectsRootAndGeneratesDetectedAgents(t *
 
 func TestInitCommand_InteractiveSelectionAndToken(t *testing.T) {
 	workingDir := setWorkingDir(t)
+	statetest.SeedSQLite(t, paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
 	setDetectedBinaries(t, "codex", "opencode", "gemini")
 	setDetectedBaseBranch(t, "", fmt.Errorf("not a git repo"))
 	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
@@ -226,6 +228,7 @@ func TestInitCommand_InteractiveSelectionAndToken(t *testing.T) {
 
 func TestInitCommand_InteractiveDefaultPrioritizesCopilotBeforeGemini(t *testing.T) {
 	workingDir := setWorkingDir(t)
+	statetest.SeedSQLite(t, paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
 	setDetectedBinaries(t, "copilot", "gemini")
 	setDetectedBaseBranch(t, "", fmt.Errorf("not a git repo"))
 	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
@@ -269,6 +272,7 @@ func TestInitCommand_InteractiveDefaultPrioritizesCopilotBeforeGemini(t *testing
 
 func TestInitCommand_PreservesExistingConfigGitignore(t *testing.T) {
 	workingDir := setWorkingDir(t)
+	statetest.SeedSQLite(t, paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
 	setDetectedBinaries(t, "codex")
 	setDetectedBaseBranch(t, "main", nil)
 	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
@@ -317,6 +321,7 @@ func TestInitCommand_PreservesExistingConfigGitignore(t *testing.T) {
 
 func TestInitCommand_GeneratedConfigLoadableByBaldaLoader(t *testing.T) {
 	workingDir := setWorkingDir(t)
+	statetest.SeedSQLite(t, paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
 	setDetectedBinaries(t, "codex")
 	setDetectedBaseBranch(t, "main", nil)
 	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {
@@ -370,6 +375,7 @@ func TestInitCommand_GeneratedConfigLoadableByBaldaLoader(t *testing.T) {
 
 func TestInitCommand_NonInteractiveUpsertsExistingDotEnvToken(t *testing.T) {
 	workingDir := setWorkingDir(t)
+	statetest.SeedSQLite(t, paths.StateDBPath(filepath.Join(workingDir, baldaRuntimeStatePath)))
 	setDetectedBinaries(t, "codex")
 	setDetectedBaseBranch(t, "main", nil)
 	setBaldaInitBotIdentityLoader(t, func(_ context.Context, token string) (botIdentity, error) {

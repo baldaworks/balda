@@ -18,6 +18,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/modelfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/rs/zerolog"
@@ -246,7 +247,7 @@ func TestHandlerUsesProductionModelFIFOAndIdempotentManager(t *testing.T) {
 
 func integrationManager(t *testing.T) (*session.Manager, *integrationBuilder, *integrationModelController) {
 	t.Helper()
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), t.TempDir()+"/state.db")
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

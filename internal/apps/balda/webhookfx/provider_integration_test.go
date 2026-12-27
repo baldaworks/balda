@@ -16,6 +16,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	"github.com/baldaworks/balda/internal/apps/balda/jobexec"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookapp"
@@ -43,7 +44,7 @@ func (d *webhookTurns) Dispatch(_ context.Context, env actorlayer.Envelope) (*ac
 
 func TestWebhookProviderSurvivesRestartAndRouteEdit(t *testing.T) {
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "webhook.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "webhook.db"))
 	dispatch := &webhookTurns{}
 	jobs := actors.NewJobActorExecutor(jobexec.New(nil, dispatch))
 	failPublish := true

@@ -5,8 +5,6 @@ package state
 import (
 	"database/sql"
 	"encoding/json"
-	"io/fs"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -15,43 +13,15 @@ import (
 )
 
 func TestSQLiteSessionChannelInstructionUpgradePreservesRuntimeState(t *testing.T) {
-	db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = db.Close() }()
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkSessionChannelInstructionUpgrade(t, db, p, 63, func(q string) string { return q })
+	const previous = 63
+	db, p := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, previous)))
+	checkSessionChannelInstructionUpgrade(t, db, p, previous, func(q string) string { return q })
 }
 
 func TestSQLiteSessionChannelInstructionUpgradePreservesIncompleteRuntimeSchemas(t *testing.T) {
 	for _, missing := range []string{"app_name", "user_id", "session_id", "state_json"} {
 		t.Run("without_"+missing, func(t *testing.T) {
-			db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = db.Close() }()
-			registerBaldaGoMigrations()
-			migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-			if err != nil {
-				t.Fatal(err)
-			}
-			p, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := p.UpTo(t.Context(), 63); err != nil {
-				t.Fatal(err)
-			}
+			db, p := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, 63)))
 			if _, err := db.ExecContext(t.Context(), `DROP TABLE balda_runtime_sessions`); err != nil {
 				t.Fatal(err)
 			}

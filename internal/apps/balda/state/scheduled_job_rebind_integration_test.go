@@ -3,12 +3,11 @@
 package state
 
 import (
-	"path/filepath"
 	"testing"
 )
 
 func TestScheduledJobRebindRemovesOldChatCancellationScope(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}

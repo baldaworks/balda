@@ -5,33 +5,13 @@ package state
 import (
 	"database/sql"
 	"encoding/json"
-	"io/fs"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/pressly/goose/v3"
 )
 
 func TestSQLiteConfiguredSnapshotUpgradeMigration(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := provider.UpTo(t.Context(), 49); err != nil {
-		t.Fatal(err)
-	}
+	db, _ := sqliteMigrationDB(t, sqlitePathAt(t, 49))
 	checkConfiguredSnapshotUpgradeMigration(t, db, func(query string) string { return query }, func() error { return migrate(t.Context(), db) })
 }
 

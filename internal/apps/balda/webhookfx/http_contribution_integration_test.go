@@ -16,13 +16,14 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/channel/webhook"
 	"github.com/baldaworks/balda/internal/apps/balda/httpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookapp"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookroutecmd"
 	"github.com/rs/zerolog"
 )
 
 func TestHTTPContributionDerivesPathAcrossProviderRestart(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "webhooks.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "webhooks.db"))
 	provider, err := state.NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)

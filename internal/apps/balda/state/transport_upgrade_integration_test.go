@@ -4,9 +4,7 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/pressly/goose/v3"
@@ -22,22 +20,10 @@ func TestSQLiteTransportImport(t *testing.T) {
 
 func runSQLiteUpgrade(t *testing.T, check func(*testing.T, Provider, func() (Provider, error))) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "state.db")
-	db, err := sql.Open(databaseSQLite, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	seedTransportUpgrade(t, db, provider, 78)
+	const previous = 78
+	path := sqlitePathAt(t, previous)
+	db, provider := sqliteMigrationDB(t, path)
+	seedTransportUpgrade(t, db, provider, previous)
 
 	opened, err := NewSQLiteProvider(t.Context(), path)
 	if err != nil {

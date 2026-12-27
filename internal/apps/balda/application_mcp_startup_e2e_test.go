@@ -50,7 +50,14 @@ func TestMain(m *testing.M) {
 	if handled, code := mcpfx.RunStdioMode(os.Args[1:]); handled {
 		os.Exit(code)
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	if startupFixtureDir != "" {
+		if err := os.RemoveAll(startupFixtureDir); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			code = 1
+		}
+	}
+	os.Exit(code)
 }
 
 func installPendingStartupOAuth(t *testing.T, provider state.Provider, credentials *mcpmanage.Service, userID, resource string) {

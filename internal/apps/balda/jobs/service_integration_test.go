@@ -5,12 +5,12 @@ package jobs
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"sync"
 	"testing"
 
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 )
 
@@ -36,7 +36,7 @@ func (b *recordingJobCommandBus) PublishEvent(_ context.Context, subject string,
 
 func TestJobEventsServiceAppendEventPublishesDurableEvent(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -66,7 +66,7 @@ func TestJobEventsServiceAppendEventPublishesDurableEvent(t *testing.T) {
 
 func TestJobEventsServiceAppendEventPublishesDeliveryFailedSubject(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -86,7 +86,7 @@ func TestJobEventsServiceAppendEventPublishesDeliveryFailedSubject(t *testing.T)
 
 func TestJobEventsServiceAppendEventUsesDeterministicIDsExceptProgress(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -131,7 +131,7 @@ func TestJobEventsServiceAppendEventUsesDeterministicIDsExceptProgress(t *testin
 
 func TestJobLifecycleServiceCreateIgnoresEventPublishFailureAfterStateMutation(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -172,7 +172,7 @@ func TestOutboxPublisherRetriesFailedJobEvent(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -212,7 +212,7 @@ func TestOutboxPublisherRetriesFailedJobEvent(t *testing.T) {
 
 func TestJobLifecycleServiceMarkStatusIgnoresEventPublishFailureAfterStateMutation(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -248,7 +248,7 @@ func TestJobLifecycleServiceMarkStatusIgnoresEventPublishFailureAfterStateMutati
 
 func TestJobLifecycleServiceSetResultIgnoresEventPublishFailureAfterStateMutation(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -288,7 +288,7 @@ func TestJobLifecycleServiceSetResultIgnoresEventPublishFailureAfterStateMutatio
 
 func TestJobLifecycleServiceMarkStatusIgnoresStaleTerminalTransition(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}
@@ -324,7 +324,7 @@ func TestJobLifecycleServiceMarkStatusIgnoresStaleTerminalTransition(t *testing.
 
 func TestJobLifecycleServiceSetResultIgnoresStaleTerminalTransition(t *testing.T) {
 	ctx := context.Background()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

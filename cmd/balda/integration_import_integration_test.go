@@ -13,6 +13,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/integrations"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/appconfig"
 	"github.com/stretchr/testify/require"
 )
@@ -56,7 +57,7 @@ func TestPreviousTransportSettings(t *testing.T) {
 	t.Setenv("BALDA_SECURITY_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{13}, 32)))
 	opts := appconfig.AppLoadOptions{AppName: "balda", DefaultsYAML: defaultBaldaConfig, UseDotConfigAppDir: true}
 	ctx := t.Context()
-	p, err := state.NewSQLiteProvider(ctx, filepath.Join(root, "state.db"))
+	p, err := state.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(root, "state.db")))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = p.Close() })
 	store := p.Integrations()
@@ -129,7 +130,7 @@ func TestPreviousEmptyInstallation(t *testing.T) {
 	_, previous, err := loadBaldaInfrastructure(appconfig.RuntimeLoadOptions{WorkingDir: dir}, opts, &doc)
 	require.NoError(t, err)
 	require.False(t, previous.configured())
-	p, err := state.NewSQLiteProvider(t.Context(), filepath.Join(dir, "state.db"))
+	p, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(dir, "state.db")))
 	require.NoError(t, err)
 	defer func() { _ = p.Close() }()
 	require.NoError(t, previous.importOnce(t.Context(), doc.Balda, p.Integrations()))

@@ -2,21 +2,10 @@
 
 package state
 
-import (
-	"database/sql"
-	"io/fs"
-	"path/filepath"
-	"testing"
-
-	"github.com/pressly/goose/v3"
-	_ "modernc.org/sqlite"
-)
+import "testing"
 
 func TestScheduleRunCloseMigrationPreservesOptionalReport(t *testing.T) {
-	db, provider := newScheduleRunCloseMigrationDB(t)
-	if _, err := provider.UpTo(t.Context(), 51); err != nil {
-		t.Fatal(err)
-	}
+	db, provider := sqliteMigrationDB(t, sqlitePathAt(t, 51))
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO balda_scheduled_jobs
 		(job_id, session_id, channel_type, address_key, address_json, report_to_enabled,
 		 content, schedule_spec, next_run_at, created_at, updated_at, source, target_kind, target_key)
@@ -47,23 +36,4 @@ func TestScheduleRunCloseMigrationPreservesOptionalReport(t *testing.T) {
 		snapshot != `{"content":"frozen input"}` || closedAt != "" {
 		t.Fatalf("run after migration = %q/%q, err=%v", snapshot, closedAt, err)
 	}
-}
-
-func newScheduleRunCloseMigrationDB(t *testing.T) (*sql.DB, *goose.Provider) {
-	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return db, provider
 }

@@ -4,18 +4,18 @@ package jobs
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
 )
 
 func TestEventProjectorProjectsJobEventIdempotently(t *testing.T) {
 	ctx := context.Background()
-	provider := newEventProjectorStateProviderAtPath(t, ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider := newEventProjectorStateProviderAtPath(t, ctx, statetest.TempSQLite(t))
 	projector := &EventProjector{store: provider.Jobs(), logger: zerolog.Nop()}
 	env := actorlayer.Envelope{
 		ID:        "event-1",
@@ -46,7 +46,7 @@ func TestEventProjectorProjectsJobEventIdempotently(t *testing.T) {
 
 func TestEventProjectorReplayAfterRestartRemainsIdempotent(t *testing.T) {
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "state.db")
+	dbPath := statetest.TempSQLite(t)
 
 	providerA := newEventProjectorStateProviderAtPath(t, ctx, dbPath)
 	projectorA := &EventProjector{store: providerA.Jobs(), logger: zerolog.Nop()}

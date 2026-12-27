@@ -5,14 +5,11 @@ package state
 import (
 	"database/sql"
 	"fmt"
-	"io/fs"
-	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
-	"github.com/pressly/goose/v3"
 )
 
 type conversionTestDatabase struct {
@@ -27,24 +24,8 @@ func TestSQLiteUserConversion(t *testing.T) {
 
 func newSQLiteConversionTestDatabase(t *testing.T) conversionTestDatabase {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "state.db")
-	db, err := sql.Open("sqlite", sqliteConnectionString(path))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := p.UpTo(t.Context(), 44); err != nil {
-		t.Fatal(err)
-	}
+	path := sqlitePathAt(t, 44)
+	db, _ := sqliteMigrationDB(t, sqliteConnectionString(path))
 	return conversionTestDatabase{
 		db: db, bind: func(query string) string { return query },
 		upgrade: func() (usercmd.Store, error) {

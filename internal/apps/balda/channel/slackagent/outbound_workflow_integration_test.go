@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfx"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryworkflow"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/rs/zerolog"
 )
@@ -54,7 +55,7 @@ func TestSlackMediaWorkflowSuppressesResendAfterAmbiguousCompletion(t *testing.T
 		}
 		return http.StatusOK
 	})
-	dbPath := filepath.Join(t.TempDir(), "delivery.db")
+	dbPath := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db"))
 	provider1, err := baldastate.NewSQLiteProvider(ctx, dbPath)
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
@@ -176,7 +177,7 @@ func writeTestFile(path, content string) error {
 
 func newWorkflowSQLiteProvider(t *testing.T, ctx context.Context) baldastate.Provider {
 	t.Helper()
-	provider, err := baldastate.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "delivery.db"))
+	provider, err := baldastate.NewSQLiteProvider(ctx, statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "delivery.db")))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

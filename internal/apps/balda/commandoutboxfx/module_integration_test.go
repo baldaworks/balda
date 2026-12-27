@@ -5,7 +5,6 @@ package commandoutboxfx
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -40,7 +40,7 @@ type ingressPorts struct {
 
 func TestIngressPortsShareLocalDurableAdmission(t *testing.T) {
 	ctx := context.Background()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestIngressPortsShareLocalDurableAdmission(t *testing.T) {
 
 func TestChatSettlementRemainsAcceptedWhilePublicationIsUnavailable(t *testing.T) {
 	ctx := context.Background()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestChatSettlementRemainsAcceptedWhilePublicationIsUnavailable(t *testing.T
 
 func TestExplicitLifecycleRecoversAnsweredQuestionWithoutIngress(t *testing.T) {
 	ctx := t.Context()
-	provider, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	provider, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

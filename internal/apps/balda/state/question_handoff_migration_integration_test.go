@@ -4,29 +4,15 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
 	"github.com/pressly/goose/v3"
 )
 
 func TestSQLiteQuestionAnswerHandoffUpgradePreservesSettledHistory(t *testing.T) {
-	db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = db.Close() }()
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkQuestionHandoffUpgrade(t, db, p, 62, func(q string) string { return q })
+	const previous = 62
+	db, p := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, previous)))
+	checkQuestionHandoffUpgrade(t, db, p, previous, func(q string) string { return q })
 }
 
 func checkQuestionHandoffUpgrade(t *testing.T, db *sql.DB, p *goose.Provider, previous int64, bind func(string) string) {

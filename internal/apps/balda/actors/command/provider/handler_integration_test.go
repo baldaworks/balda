@@ -17,6 +17,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/google/uuid"
@@ -182,7 +183,7 @@ func (*integrationRuntimeManager) AdoptPromotedSessionRuntime(string, uint64, se
 }
 
 func TestProviderCommandEndToEndColdEmptySessionFallbackAndRead(t *testing.T) {
-	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), t.TempDir()+"/state.db")
+	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider: %v", err)
 	}

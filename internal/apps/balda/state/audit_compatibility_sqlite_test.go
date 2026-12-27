@@ -9,7 +9,7 @@ import (
 )
 
 func TestSQLiteEmbeddedAuditCompatibility(t *testing.T) {
-	db, _ := newScheduleRunCloseMigrationDB(t)
+	db, _ := sqliteMigrationDB(t, sqlitePathAt(t, 72))
 	base, err := fs.Sub(baldaMigrationsFS, "migrations")
 	if err != nil {
 		t.Fatal(err)

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"iter"
-	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturn"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturnapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -133,7 +133,7 @@ func archiveIntegrationInput() chatarchivecmd.Input {
 func TestChatArchiveSharedProviderLifecycleAndTurns(t *testing.T) {
 	for _, persistent := range []bool{true, false} {
 		t.Run(map[bool]string{true: "durable", false: "memory"}[persistent], func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "state.db")
+			path := statetest.TempSQLite(t)
 			p, e := state.NewSQLiteProvider(t.Context(), path)
 			if e != nil {
 				t.Fatal(e)

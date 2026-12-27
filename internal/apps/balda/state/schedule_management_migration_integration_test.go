@@ -4,34 +4,16 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
-	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 )
 
 // This catches a migration that loses existing recurring jobs or exposes
 // internal one-shot timers as administrator-managed schedules.
 func TestScheduleManagementMigrationClassifiesExistingJobs(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := provider.UpTo(t.Context(), 50); err != nil {
-		t.Fatal(err)
-	}
+	path := sqlitePathAt(t, 50)
+	db, _ := sqliteMigrationDB(t, path)
 	for _, row := range []struct {
 		id   string
 		spec string

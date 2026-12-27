@@ -5,7 +5,6 @@ package sessionapp
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturn"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturnapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
@@ -44,7 +44,7 @@ func (privateJobExecutor) ExecuteSessionTurn(ctx context.Context, req sessiontur
 
 func TestPrivateJobProviderBinding(t *testing.T) {
 	ctx := t.Context()
-	db, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	db, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

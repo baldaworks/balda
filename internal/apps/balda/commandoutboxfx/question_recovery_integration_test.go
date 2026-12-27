@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -53,7 +53,7 @@ func TestAnsweredContinuationRecoversAfterAdmissionFailureAndRestart(t *testing.
 	for _, failure := range []string{"full", "write_error", "uncertain_write", "crash_before_enqueue"} {
 		t.Run(failure, func(t *testing.T) {
 			ctx := t.Context()
-			path := filepath.Join(t.TempDir(), "state.db")
+			path := statetest.TempSQLite(t)
 			provider, err := state.NewSQLiteProvider(ctx, path)
 			if err != nil {
 				t.Fatal(err)

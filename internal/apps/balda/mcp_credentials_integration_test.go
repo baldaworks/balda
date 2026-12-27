@@ -7,19 +7,19 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/rs/zerolog"
 )
 
 func TestMCPStartupChecksRetainedCredentialsBeforeProviderAndIngress(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := statetest.TempSQLite(t)
 	p, err := state.NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)

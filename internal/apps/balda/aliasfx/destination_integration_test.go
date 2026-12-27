@@ -4,17 +4,17 @@ package aliasfx
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/envelopetarget"
 	"github.com/baldaworks/balda/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 func TestConnectionResolutionForSharedAddress(t *testing.T) {
 	ctx := t.Context()
-	p, err := state.NewSQLiteProvider(ctx, filepath.Join(t.TempDir(), "state.db"))
+	p, err := state.NewSQLiteProvider(ctx, statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

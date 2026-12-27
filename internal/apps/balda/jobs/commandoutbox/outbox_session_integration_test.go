@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -16,6 +15,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/jobs/commandoutbox"
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -41,7 +41,7 @@ func TestSessionOrderAcrossIngressTargetsSurvivesRestart(t *testing.T) {
 	for _, first := range []string{"command", "chat", "question", "address"} {
 		t.Run(first, func(t *testing.T) {
 			ctx := t.Context()
-			path := filepath.Join(t.TempDir(), "state.db")
+			path := statetest.TempSQLite(t)
 			p, err := state.NewSQLiteProvider(ctx, path)
 			if err != nil {
 				t.Fatal(err)

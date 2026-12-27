@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
 )
@@ -42,6 +43,7 @@ func acpWiringConfig(t *testing.T, budget, delay string) (Config, runtimeconfig.
 	cfg.Balda.Provider = "fixture"
 	cfg.Balda.WorkingDir, cfg.Balda.StateDir = dir, filepath.Join(dir, "state")
 	cfg.Balda.Workspace.Mode = "off"
+	statetest.SeedSQLite(t, filepath.Join(cfg.Balda.StateDir, "state.db"))
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)

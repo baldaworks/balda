@@ -14,6 +14,7 @@ import (
 	"reflect"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,7 +24,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/internalmcp"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
-	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
 	"go.uber.org/fx"
 	adkagent "google.golang.org/adk/v2/agent"
@@ -82,10 +82,17 @@ func (f *startupComposition) close(t *testing.T) {
 	f.provider = nil
 }
 
-// Build once per group before the subtests replace HOME and start their clocks.
-func buildStartupFixture(t *testing.T) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "acp-fixture.exe")
+// Build once per package before the subtests replace HOME and start their
+// clocks. Each process still gets its own home and trace.
+var startupFixtureDir string
+
+var startupFixture = sync.OnceValues(func() (string, error) {
+	dir, err := os.MkdirTemp("", "balda-acp-fixture-*")
+	if err != nil {
+		return "", err
+	}
+	startupFixtureDir = dir
+	path := filepath.Join(dir, "acp-fixture.exe")
 	args := []string{"build", "-o", path}
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, setting := range info.Settings {
@@ -94,9 +101,18 @@ func buildStartupFixture(t *testing.T) string {
 			}
 		}
 	}
-	cmd := exec.CommandContext(t.Context(), "go", append(args, "./testdata/acpfixture")...)
+	cmd := exec.CommandContext(context.Background(), "go", append(args, "./testdata/acpfixture")...)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build ACP fixture: %v: %s", err, output)
+		return "", fmt.Errorf("build ACP fixture: %w: %s", err, output)
+	}
+	return path, nil
+})
+
+func buildStartupFixture(t *testing.T) string {
+	t.Helper()
+	path, err := startupFixture()
+	if err != nil {
+		t.Fatal(err)
 	}
 	return path
 }
@@ -109,7 +125,6 @@ func startupRegressionConfig(t *testing.T, binary, budget, mode string) (Config,
 	t.Setenv("CODEX_HOME", home)
 	cfg, norma, trace := acpWiringConfig(t, budget, "0s")
 	cfg.Balda.Sessions.Persistence = "sqlite"
-	statetest.SeedSQLite(t, filepath.Join(cfg.Balda.StateDir, "state.db"))
 	provider := norma.Providers["fixture"]
 	provider.GenericACP.Cmd = []string{binary, "--", mode, trace, "literal startup argument"}
 	norma.Providers["fixture"] = provider

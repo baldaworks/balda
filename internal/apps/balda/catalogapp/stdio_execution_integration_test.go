@@ -59,9 +59,7 @@ func testStdioActualProviders(t *testing.T, forceACP bool) {
 		{"mixed", []mcpcmd.Source{mcpcmd.SourceConfig, mcpcmd.SourceManaged}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			// Exercise real store mutations and both provider transports without
-			// coupling this process-launch test to platform database file URIs.
-			p, original, _, mutation, credentials := hybridCatalogFixtureWithDatabase(t, ":memory:")
+			p, original, _, mutation, credentials := hybridCatalogFixture(t)
 			configured := make(map[string]agentconfig.MCPServerConfig)
 			var directories []string
 			names := []string{"echo", "echo_two"}

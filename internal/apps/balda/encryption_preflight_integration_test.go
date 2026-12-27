@@ -44,9 +44,6 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			cfg, norma, trace := acpWiringConfig(t, "300ms", "30s")
 			cfg.Balda.Security.Key = tc.preflightKey
-			if err := os.MkdirAll(cfg.Balda.StateDir, 0o700); err != nil {
-				t.Fatal(err)
-			}
 			provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(cfg.Balda.StateDir, "state.db"))
 			if err != nil {
 				t.Fatal(err)

@@ -5,10 +5,7 @@ package state
 import "testing"
 
 func TestWebhookTurnClaimMigrationFailsClosedForActiveJobs(t *testing.T) {
-	db, migrations := newScheduleRunCloseMigrationDB(t)
-	if _, err := migrations.UpTo(t.Context(), 56); err != nil {
-		t.Fatal(err)
-	}
+	db, migrations := sqliteMigrationDB(t, sqlitePathAt(t, 56))
 	store := &sqliteJobStore{db: db}
 	for _, jobID := range []string{"webhook-created-old", "webhook-running-old"} {
 		status := JobStatusCreated

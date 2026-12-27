@@ -5,11 +5,11 @@ package agent
 import (
 	"context"
 	"iter"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	adkagent "google.golang.org/adk/v2/agent"
 	adkrunner "google.golang.org/adk/v2/runner"
 	adksession "google.golang.org/adk/v2/session"
@@ -243,7 +243,7 @@ func goalTestEmptyEvent(invocationID string) *adksession.Event {
 func newGoalSQLiteSessionService(t *testing.T) adksession.Service {
 	t.Helper()
 
-	provider, err := baldastate.NewSQLiteProvider(context.Background(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(context.Background(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

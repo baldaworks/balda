@@ -4,13 +4,12 @@ package state
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 )
 
 func TestScheduledJobStoreRejectsCrossSourceOverwrite(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +37,7 @@ func TestScheduledJobStoreRejectsCrossSourceOverwrite(t *testing.T) {
 // This catches loss of run history when the schedule is removed or the database
 // is reopened, and catches duplicate submission of the same due/manual key.
 func TestScheduleRunStoreRetainsHistoryAfterScheduleDeletion(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := tempSQLitePath(t)
 	provider, err := NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +59,7 @@ func TestScheduleRunStoreRetainsHistoryAfterScheduleDeletion(t *testing.T) {
 		DefinitionVersion: 1,
 		RequestedAt:       requestedAt,
 		DispatchState:     ScheduleRunPending,
-		ReportLocatorRef: "telegram:1:0",
+		ReportLocatorRef:  "telegram:1:0",
 		PayloadJSON:       `{"content":"review"}`,
 	}
 	created, err := provider.ScheduleRuns().Create(t.Context(), run)
@@ -123,7 +122,7 @@ func TestScheduleRunStoreRetainsHistoryAfterScheduleDeletion(t *testing.T) {
 // This catches a store that silently rewrites managed ownership or dispatches
 // a disabled schedule despite the persisted operator selection.
 func TestScheduledJobStorePersistsManagedSelection(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +151,7 @@ func TestScheduledJobStorePersistsManagedSelection(t *testing.T) {
 }
 
 func TestScheduledJobRuntimeUpdateRejectsStaleDefinition(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}

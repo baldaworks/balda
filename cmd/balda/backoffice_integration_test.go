@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
 	"github.com/baldaworks/balda/internal/apps/balda/users"
@@ -221,6 +222,7 @@ balda:
 `); err != nil {
 		t.Fatal(err)
 	}
+	statetest.SeedSQLite(t, filepath.Join(workingDir, baldaRuntimeStatePath, "state.db"))
 	setBaldaAdminPasswordGenerator(t, "generated-admin-password-for-bootstrap")
 	command, err := newRootCommand()
 	if err != nil {

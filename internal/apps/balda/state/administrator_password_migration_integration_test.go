@@ -4,8 +4,6 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/userpassword"
@@ -15,21 +13,9 @@ import (
 func TestSQLiteAdministratorPasswordMigration(t *testing.T) {
 	for _, credentialState := range []string{"disabled", "active", "temporary"} {
 		t.Run(credentialState, func(t *testing.T) {
-			db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = db.Close() })
-			registerBaldaGoMigrations()
-			migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-			if err != nil {
-				t.Fatal(err)
-			}
-			provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-			if err != nil {
-				t.Fatal(err)
-			}
-			checkAdministratorPasswordMigration(t, db, provider, 61, func(q string) string { return q }, credentialState)
+			const previous = 61
+			db, provider := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, previous)))
+			checkAdministratorPasswordMigration(t, db, provider, previous, func(q string) string { return q }, credentialState)
 		})
 	}
 }

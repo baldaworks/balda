@@ -5,7 +5,6 @@ package state
 import (
 	"database/sql"
 	"errors"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -27,7 +26,7 @@ const genericRuntimeMustNotWin = "generic-must-not-win"
 const runtimeOperationTestStep = time.Second
 
 func TestSQLiteRuntimeOperationStore(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "runtime-operations.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +39,7 @@ func TestSQLiteRuntimeOperationStore(t *testing.T) {
 }
 
 func TestSQLiteRuntimeOperationFinalizeRollsBackSessionUpdate(t *testing.T) {
-	providerValue, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "runtime-operation-rollback.db"))
+	providerValue, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +48,7 @@ func TestSQLiteRuntimeOperationFinalizeRollsBackSessionUpdate(t *testing.T) {
 }
 
 func TestSQLiteRuntimeOperationFinalizeConcurrentGenericUpsert(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "runtime-operation-concurrent-upsert.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +78,17 @@ func checkRuntimeOperationFinalizeRollback(t *testing.T, provider Provider) {
 	}
 	if _, err := db.ExecContext(t.Context(), trigger); err != nil {
 		t.Fatal(err)
+	}
+	if postgres {
+		// Remove the probe before this case closes the provider. Truncating a
+		// reusable schema clears rows but keeps triggers and functions.
+		defer func() {
+			if _, err := db.ExecContext(t.Context(), `
+				DROP TRIGGER runtime_operation_rollback_probe ON balda_runtime_operations;
+				DROP FUNCTION runtime_operation_rollback_probe()`); err != nil {
+				t.Error(redactPostgresError(err))
+			}
+		}()
 	}
 	_, err := provider.RuntimeOperations().Finalize(t.Context(), RuntimeOperationFinalization{
 		OperationID: intent.OperationID, InputHash: intent.InputHash,

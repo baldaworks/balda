@@ -8,12 +8,13 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/paths"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 )
 
 const testOwnerTokenPersisted = "owner-token-persisted"
 
 func TestLoadOrCreateBaldaOwnerToken_GeneratesAndReuses(t *testing.T) {
-	dbPath := paths.StateDBPath(t.TempDir())
+	dbPath := statetest.SeedSQLite(t, paths.StateDBPath(t.TempDir()))
 	database := state.DatabaseConfig{Type: "sqlite", SQLite: state.SQLiteConfig{Path: dbPath}}
 
 	previousGenerator := baldaGenerateOwnerToken

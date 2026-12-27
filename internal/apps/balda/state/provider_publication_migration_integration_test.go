@@ -4,29 +4,15 @@ package state
 
 import (
 	"database/sql"
-	"io/fs"
-	"path/filepath"
 	"testing"
 
 	"github.com/pressly/goose/v3"
 )
 
 func TestSQLiteProviderPublicationUpgradePreservesHistory(t *testing.T) {
-	db, err := sql.Open("sqlite", sqliteConnectionString(filepath.Join(t.TempDir(), "state.db")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkProviderPublicationUpgrade(t, db, provider, 66)
+	const previous = 66
+	db, provider := sqliteMigrationDB(t, sqliteConnectionString(sqlitePathAt(t, previous)))
+	checkProviderPublicationUpgrade(t, db, provider, previous)
 }
 
 func checkProviderPublicationUpgrade(t *testing.T, db *sql.DB, provider *goose.Provider, previous int64) {

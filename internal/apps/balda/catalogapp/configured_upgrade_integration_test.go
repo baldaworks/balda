@@ -17,6 +17,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -45,7 +46,7 @@ import (
 )
 
 func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
-	registerConfiguredUpgradeFixtureMigrations(t)
+	base := configuredUpgradeBase(t)
 	config := agentconfig.MCPServerConfig{Type: agentconfig.MCPServerTypeStdio, Cmd: []string{"/usr/bin/upgrade-tools", "--stdio"}, Args: []string{"a b"}, WorkingDir: "/workspace", Env: map[string]string{"Z": "secret-z", "A": "secret-a"}}
 	// This literal is SHA-256 of the independently checked 4685c92a producer
 	// projection: {"type":"stdio","cmd":["/usr/bin/upgrade-tools","--stdio"],"args":["a b"],"working_dir":"/workspace","env_keys":["A","Z"]}.
@@ -117,7 +118,7 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 			t.Cleanup(func() { makeWritable(dir) })
 			template, ok := upgraded[tc.marked]
 			if !ok {
-				template = upgradeConfiguredPin(t, pin, tc.marked)
+				template = upgradeConfiguredPin(t, base, pin, tc.marked)
 				upgraded[tc.marked] = template
 			}
 			path := template.Seed(t, filepath.Join(dir, "state.db"))
@@ -167,10 +168,10 @@ func TestConfiguredUpgradeRequiresMarkedMatchingDefinition(t *testing.T) {
 	}
 }
 
-func upgradeConfiguredPin(t *testing.T, pin runtimecatalogcmd.MCPServerDescriptor, marked bool) statetest.SQLiteSnapshot {
+func upgradeConfiguredPin(t *testing.T, base statetest.SQLiteSnapshot, pin runtimecatalogcmd.MCPServerDescriptor, marked bool) statetest.SQLiteSnapshot {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "state.db")
-	db := prepareConfiguredUpgradeDatabase(t, path)
+	db := openConfiguredUpgradeDatabase(t, base.Seed(t, path))
 	if marked {
 		snapshot, err := runtimecatalog.NewCompiler().CompileApplication([]runtimecatalogcmd.Source{{Descriptor: runtimecatalogcmd.SourceDescriptor{ID: pin.ID.Source, Revision: pin.Revision}, MCPServers: []runtimecatalogcmd.MCPServerDescriptor{pin}}})
 		if err != nil {
@@ -199,7 +200,7 @@ func upgradeConfiguredPin(t *testing.T, pin runtimecatalogcmd.MCPServerDescripto
 // the saved pin, then restore replaces an ADK session that lacks required
 // current state through the ordinary fresh-start path.
 func TestConfiguredSessionUpgradeFreshensIncompleteADKState(t *testing.T) {
-	registerConfiguredUpgradeFixtureMigrations(t)
+	base := configuredUpgradeBase(t)
 	for _, transport := range []agentconfig.MCPServerType{agentconfig.MCPServerTypeHTTP, agentconfig.MCPServerTypeSSE, agentconfig.MCPServerTypeStdio} {
 		t.Run(string(transport), func(t *testing.T) {
 			config := configuredUpgradeServer(t, transport)
@@ -209,7 +210,7 @@ func TestConfiguredSessionUpgradeFreshensIncompleteADKState(t *testing.T) {
 			t.Cleanup(func() { makeWritable(dir) })
 			path := filepath.Join(dir, "state.db")
 			workspace := t.TempDir()
-			db := prepareConfiguredUpgradeDatabase(t, path)
+			db := openConfiguredUpgradeDatabase(t, base.Seed(t, path))
 			record := state.SessionRecord{SessionID: "tg-upgrade", UserID: "fixture-user", ChannelType: "telegram", AddressKey: "1:0", AddressJSON: `{"chat_id":1,"topic_id":0}`, AgentName: "auto", WorkspaceDir: workspace, RuntimeSnapshotID: string(snapshot.ID), Status: state.SessionStatusActive}
 			persistUpgradeSnapshot(t, db, snapshot)
 			event := adksession.NewEvent(t.Context(), "before-upgrade")
@@ -485,11 +486,22 @@ func persistUpgradeSnapshot(t *testing.T, db *sql.DB, snapshot runtimecatalogcmd
 	}
 }
 
+var (
+	configuredBaseMu sync.Mutex
+	configuredBase   *statetest.SQLiteSnapshot
+)
+
 // The provider registers the actual historical Go migrations in Goose's global
 // registry. Use an unrelated scratch database so the upgrade fixture itself
 // starts at version 49 rather than downgrading a current database.
-func registerConfiguredUpgradeFixtureMigrations(t *testing.T) {
+func configuredUpgradeBase(t *testing.T) statetest.SQLiteSnapshot {
 	t.Helper()
+	configuredBaseMu.Lock()
+	defer configuredBaseMu.Unlock()
+	if configuredBase != nil {
+		return *configuredBase
+	}
+
 	provider, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
@@ -497,24 +509,30 @@ func registerConfiguredUpgradeFixtureMigrations(t *testing.T) {
 	if err := provider.Close(); err != nil {
 		t.Fatal(err)
 	}
+	path := filepath.Join(t.TempDir(), "state.db")
+	db := openConfiguredUpgradeDatabase(t, path)
+	migrations, err := goose.NewProvider(goose.DialectSQLite3, db, os.DirFS("../state/migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migrations.UpTo(t.Context(), 49); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	base := statetest.SnapshotSQLite(t, path)
+	configuredBase = &base
+	return base
 }
 
-// Build the historical schema directly so the upgrade proof does not depend on
-// newer migrations having a reversible downgrade.
-func prepareConfiguredUpgradeDatabase(t *testing.T, path string) *sql.DB {
+func openConfiguredUpgradeDatabase(t *testing.T, path string) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, os.DirFS("../state/migrations"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := provider.UpTo(t.Context(), 49); err != nil {
-		t.Fatal(err)
-	}
 	return db
 }
 

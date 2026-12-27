@@ -19,6 +19,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/skillapp"
 	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 )
@@ -42,7 +43,7 @@ func newFixture(t *testing.T) fixture {
 			return nil
 		})
 	})
-	provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(directory, "state.db"))
+	provider, err := state.NewSQLiteProvider(t.Context(), statetest.SeedSQLite(t, filepath.Join(directory, "state.db")))
 	if err != nil {
 		t.Fatal(err)
 	}

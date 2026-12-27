@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/mcpfx"
 	"github.com/baldaworks/balda/internal/apps/balda/mcpmanage"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
@@ -158,7 +159,7 @@ func fixtureAudit(id string, action usercmd.AuditAction, target usercmd.AuditTar
 
 func operationsFixture(t *testing.T, configured map[string]agentconfig.MCPServerConfig) (*Operations, state.Provider, *catalogapp.Runtime, *mcpmanage.Service, mcpcmd.Authority) {
 	t.Helper()
-	p, err := state.NewSQLiteProvider(t.Context(), ":memory:")
+	p, err := state.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

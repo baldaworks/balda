@@ -12,6 +12,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/jobs/commandoutbox"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
 	"github.com/rs/zerolog"
@@ -32,7 +33,7 @@ func (d *testTransport) Dispatch(_ context.Context, env actorlayer.Envelope) (*a
 
 func TestCommandSurvivesSQLiteCloseAndReopen(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "balda.db")
+	path := statetest.SeedSQLite(t, filepath.Join(t.TempDir(), "balda.db"))
 	provider, err := state.NewSQLiteProvider(ctx, path)
 	if err != nil {
 		t.Fatal(err)
