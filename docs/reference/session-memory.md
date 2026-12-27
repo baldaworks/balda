@@ -277,30 +277,32 @@ The live tier also requires:
   endpoint (the embedded development default is `nats://127.0.0.1:4222`); and
 - two terminals: one for Balda and one for metadata observation.
 
-First run the credential-free restart and isolation proofs from the repository
-root. Bound each command to five minutes. Use the current positive package
-contracts; the removed runtime and recall integration tests are not part of the
-supported suite:
+First run the credential-free restart and isolation checks from the
+Baldaworks workspace root. Set `WORK` to your Balda worktree name.
 
 ```bash
-timeout 5m go test -race ./sessionmemory/... ./internal/apps/balda/sessionmemoryapp/... ./internal/apps/balda/sessionmemorymcp/...
-timeout 5m go test -race ./internal/apps/balda/state -run 'TestSQLiteSessionMemoryIngressOutbox'
+PACKAGES='./sessionmemory/... ./internal/apps/balda/sessionmemoryapp/... ./internal/apps/balda/sessionmemorymcp/...' \
+  timeout 5m task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:all
+GOFLAGS='-tags=integration,sqlite -v' PACKAGES=./internal/apps/balda/state \
+  RUN='^TestSQLiteProviderContract$/^SessionMemoryIngressOutbox' \
+  timeout 5m task worktree:run PROJECT=balda WORK="$WORK" TARGET=test
 ```
 
-Pass only if both commands exit zero before their timeout. A failure or timeout
-is a hard abort for the live tier. These tests cover portable canonical
-processing, public MCP contracts, Balda broker/context unit behavior, Badger
-reopen/recall positives, and ingress outbox durability. They do not prove
-live provider/channel behavior or restart recall; those require the live tier
-below and must not be inferred from this deterministic suite.
+Check that the SQLite output includes the `SessionMemoryIngressOutbox`
+subtests under `TestSQLiteProviderContract`. Stop before the live tier if
+the selection is empty, either command fails or the five-minute limit
+expires. These tests cover canonical processing, public MCP contracts,
+Balda broker and context behavior, reopening Badger, recall and durable
+ingress. The live tier below checks the provider, channel and recall after
+a process restart.
 
 ### 2. Start an isolated live runtime
 
-Start Balda in terminal A through the supported embedded-runtime launcher; it
-loads `.config/balda/config.yaml` and the repository `.env` in the normal way:
+In terminal A, start the embedded runtime from the workspace root. The
+launcher loads `.config/balda/config.yaml` and the Balda repository's `.env`.
 
 ```bash
-./scripts/dev/run-balda-embedded-runtime.sh
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=dev
 ```
 
 Allow at most 60 seconds for startup. Pass when logs show the configured

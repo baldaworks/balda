@@ -35,27 +35,16 @@ case "$mode" in
   test)
     title="General Go test"
     coverage_file="${BALDA_CI_COVERAGE_FILE:-coverage.out}"
-    command=(go test -json -v -race -covermode=atomic -coverprofile="$coverage_file" -timeout=20m ./...)
-    inventory=(go list ./...)
-    ;;
-  test-shard)
-    if [[ -z "${BALDA_CI_PACKAGE_FILE:-}" || ! -s "${BALDA_CI_PACKAGE_FILE:-}" ]]; then
-      printf 'BALDA_CI_PACKAGE_FILE must identify a non-empty shard file\n' >&2
-      exit 2
-    fi
-    mapfile -t packages <"$BALDA_CI_PACKAGE_FILE"
-    title="General Go test shard ${BALDA_CI_SHARD:-unknown}"
-    coverage_file="${BALDA_CI_COVERAGE_FILE:-$artifacts_root/coverage.out}"
-    command=(go test -json -v -race -covermode=atomic -coverprofile="$coverage_file" -timeout=20m "${packages[@]}")
-    inventory=(printf '%s\n' "${packages[@]}")
+    command=(go test -json -v -race -tags=unit,integration,e2e -covermode=atomic -coverprofile="$coverage_file" -timeout=20m ./...)
+    inventory=(go list -tags=unit,integration,e2e ./...)
     ;;
   sqlite)
     title="SQLite integration"
-    command=(go test -json -race -tags=integration,sqlite ./internal/apps/balda/state)
+    command=(go test -json -race -timeout=20m -tags=integration,sqlite ./internal/apps/balda/state)
     inventory=(go list -tags=integration,sqlite ./internal/apps/balda/state)
     ;;
   *)
-    printf 'usage: %s {local|test|test-shard|sqlite}\n' "$0" >&2
+    printf 'usage: %s {local|test|sqlite}\n' "$0" >&2
     exit 2
     ;;
 esac

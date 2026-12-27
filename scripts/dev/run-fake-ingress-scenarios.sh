@@ -6,6 +6,6 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 
 cd "${REPO_ROOT}"
 
-PATTERN='TestTelegramCommandHandler|TestTelegramStartHandler|TestService_Accept_|TestReceiver_HTTPHandling'
+PATTERN='^Test(Telegram(Command|Start)Handler_|Accept|Receiver_|Ingress_)'
 
-exec go test ./internal/apps/balda/handlersfx ./internal/apps/balda/channel/webhook ./internal/apps/balda/webhookapp -run "${PATTERN}" "$@"
+exec go test -tags=unit,integration ./internal/apps/balda/handlersfx ./internal/apps/balda/channel/webhook ./internal/apps/balda/webhookapp -run "${PATTERN}" "$@"

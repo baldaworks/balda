@@ -39,13 +39,17 @@ Status: active
 ## Related tests
 
 - `internal/apps/balda/execution/host_test.go`
+- `internal/apps/balda/execution/host_integration_test.go`
 - `internal/apps/balda/actors/delivery_actor_test.go`
+- `internal/apps/balda/actors/delivery_actor_integration_test.go`
 - `internal/apps/balda/deliveryworkflow/service_test.go`
+- `internal/apps/balda/deliveryworkflow/service_integration_test.go`
 - `internal/apps/balda/channel/telegram/messenger_test.go`
 - `internal/apps/balda/eventbus/nats/connection_test.go`
+- `internal/apps/balda/eventbus/nats/connection_integration_test.go`
 - `internal/apps/balda/handlersfx/telegram_command_test.go`
-- `internal/apps/balda/jobs/service_test.go`
-- `internal/apps/balda/state/sqlite_jobs_test.go`
+- `internal/apps/balda/jobs/service_integration_test.go`
+- `internal/apps/balda/state/provider_contract_test.go`
 
 ## Related packages
 

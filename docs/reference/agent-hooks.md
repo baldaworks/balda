@@ -377,10 +377,13 @@ execute approved host programs and are not an operating-system security boundary
 
 The opt-in suite runs actual published backends against loopback model fixtures
 with isolated native config directories and synthetic credentials. It verifies
-denial before a filesystem effect without contacting an external model:
+denial before a filesystem effect without contacting an external model.
+Run from the Baldaworks workspace root with `WORK` set to your Balda
+worktree name.
 
 ```bash
-BALDA_NATIVE_HOOK_TEST=1 go test -race ./internal/apps/balda/hooknative/... -count=1 -v
+BALDA_NATIVE_HOOK_TEST=1 GOFLAGS='-count=1 -v' PACKAGES=./internal/apps/balda/hooknative/... \
+  task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:all
 ```
 
 Install Codex CLI and Node/npm first. The suite uses Claude ACP 0.16.2 and
@@ -389,11 +392,13 @@ also verify result translation, input rewrites, isolation, activation and cleanu
 after proxy `SIGKILL`.
 
 To additionally verify decisions after 130 seconds through each actual engine,
-run the slower opt-in deadline check (about seven minutes for all three):
+allow about seven minutes for the slower deadline check.
 
 ```bash
 BALDA_NATIVE_HOOK_TEST=1 BALDA_NATIVE_HOOK_SLOW_TEST=1 \
-  go test -race ./internal/apps/balda/hooknative/... -run '^Test(Claude|Codex|OpenCode)NativeDeniesToolBeforeSideEffect$' -count=1 -v
+  GOFLAGS='-count=1 -v' PACKAGES=./internal/apps/balda/hooknative/... \
+  RUN='^Test(Claude|Codex|OpenCode)NativeDeniesToolBeforeSideEffect$' \
+  task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:e2e
 ```
 
 The fixture returns deny only after the delay. It verifies that each engine

@@ -8,4 +8,4 @@ cd "${REPO_ROOT}"
 
 PATTERN='^TestEventProjector(Replay|Projects)'
 
-exec go test ./internal/apps/balda/jobs -run "${PATTERN}" "$@"
+exec go test -tags=unit,integration ./internal/apps/balda/jobs -run "${PATTERN}" "$@"

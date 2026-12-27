@@ -21,15 +21,15 @@ to assert that removed symbols, old table names, or legacy MCP names are absent.
 
 | Requirement | Evidence location | Gate |
 | --- | --- | --- |
-| REQ-OWN-001 semantic ownership | `sessionmemory` canonical processor and `sessionmemory/app` turn/boundary services | `go test -race ./sessionmemory/...` |
+| REQ-OWN-001 semantic ownership | `sessionmemory` canonical processor and `sessionmemory/app` turn/boundary services | `test:all` for `./sessionmemory/...` |
 | REQ-API-002 narrow capabilities | `sessionmemory/app/ports.go`, `runtime.go`, Balda composition | full race test and architecture lint |
 | REQ-STO-003 independent adapters | `sessionmemory/store/badger`, `sessionmemory/index/bleve` | adapter race tests and Badger reopen/Bleve rebuild positives |
 | REQ-MCP-004 neutral search/trace | `sessionmemory/mcp/mcp.go`, `mcp_test.go` | MCP contract tests |
 | REQ-HOST-005 host delivery ownership | Balda `sessionmemorycmd`, `sessionmemoryapp`, `eventbus/nats`, and state ingress outbox | Balda race tests and outbox positives |
 | REQ-LEG-006 legacy removal and migration | `state/migrations/00033_drop_legacy_session_memory.sql`, public runtime composition | positive ingress/audit migration tests and architecture lint |
 | REQ-DOC-007 package and compatibility docs | this matrix, `README.md`, `docs/balda.md`, `session-memory-native.md` | documentation review |
-| REQ-IND-008 portable dependency boundary | `.go-arch-lint.yml`, public package imports | `go tool go-arch-lint check --project-path .` |
-| REQ-COMP-009 canonical behavior continuity | core, app, Badger, Bleve, forget, recall, and lifecycle tests | `go test -race ./...` |
+| REQ-IND-008 portable dependency boundary | `.go-arch-lint.yml`, public package imports | `arch-lint` |
+| REQ-COMP-009 canonical behavior continuity | core, app, Badger, Bleve, forget, recall, and lifecycle tests | `test:all` |
 | REQ-ENF-010 component enforcement | `.go-arch-lint.yml` session-memory components and vendor policy | architecture lint |
 | REQ-QUAL-011 current positive contract only | repository test suite; no blacklist/compatibility tests | all required gates |
 
@@ -71,24 +71,26 @@ record message bodies, recalled text, credentials, or capability URLs.
 
 ## Required checks
 
-Run from the repository root before handoff:
+From the Baldaworks workspace root, set `WORK` to the Balda worktree name
+and run the general checks before handoff.
 
-```text
-go test -race ./...
-go tool golangci-lint run
-go tool go-arch-lint check --project-path .
-git diff --check
-bd lint
+```sh
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:all
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=lint
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=arch-lint
+task worktree:git PROJECT=balda WORK="$WORK" -- diff --check
+task worktree:beads PROJECT=balda WORK="$WORK" -- lint
 ```
 
-Focused positive checks for the session-memory increment are:
+For focused feedback, run the session-memory and global-fact packages,
+then the SQLite provider's ingress outbox subtests.
 
-```text
-go test -race ./sessionmemory/...
-go test -race ./internal/apps/balda/sessionmemoryapp/...
-go test -race ./internal/apps/balda/sessionmemorymcp/...
-go test -race ./internal/apps/balda/state -run 'TestSQLiteSessionMemoryIngressOutbox'
-go test -race ./internal/apps/balda/memory/...
+```sh
+PACKAGES='./sessionmemory/... ./internal/apps/balda/sessionmemoryapp/... ./internal/apps/balda/sessionmemorymcp/... ./internal/apps/balda/memory/...' \
+  task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:all
+GOFLAGS='-tags=integration,sqlite -v' PACKAGES=./internal/apps/balda/state \
+  RUN='^TestSQLiteProviderContract$/^SessionMemoryIngressOutbox' \
+  task worktree:run PROJECT=balda WORK="$WORK" TARGET=test
 ```
 
 These checks validate current canonical, adapter, ingress, authentication, and
