@@ -8,6 +8,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/authcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	adksession "google.golang.org/adk/v2/session"
 )
@@ -245,6 +246,10 @@ func (p *postgresProvider) Integrations() IntegrationStore {
 }
 
 func (p *postgresProvider) ProviderManagement() providers.Store { return p.providers }
+
+func (p *postgresProvider) SSHConnections() sshconnections.Store {
+	return &sqlSSHConnectionStore{users: newPostgresUserStore(p.db)}
+}
 
 func (p *postgresProvider) Users() usercmd.Store { return p.users }
 

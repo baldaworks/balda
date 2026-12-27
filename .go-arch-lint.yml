@@ -486,6 +486,11 @@ components:
     in:
       - internal/apps/balda/secrets
 
+  # SSH endpoint identity, mutation and credential protection.
+  ssh_connections:
+    in:
+      - internal/apps/balda/sshconnections
+
   # Managed provider policy and exact provider graph bindings.
   providers:
     in:
@@ -1310,6 +1315,13 @@ deps:
     deepScan: false
     anyVendorDeps: false
 
+  ssh_connections:
+    mayDependOn:
+      - secret_protection
+      - user_contracts
+    deepScan: false
+    anyVendorDeps: true
+
   providers:
     mayDependOn:
       - secret_protection
@@ -1664,6 +1676,7 @@ deps:
       - session_memory_contracts
       - storage
       - providers
+      - ssh_connections
     # Constructor bypasses are checked by forbidigo in .golangci.yml.
     anyVendorDeps: false
     canUse:
@@ -1719,6 +1732,7 @@ deps:
       - mcp_management
       - mcp_contracts
       - providers
+      - ssh_connections
       - secret_protection
       - backoffice_application
       - contracts

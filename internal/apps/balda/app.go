@@ -62,11 +62,11 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/memory"
 	"github.com/baldaworks/balda/internal/apps/balda/memorybackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
-	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/paths"
 	"github.com/baldaworks/balda/internal/apps/balda/permissions"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulebackofficeapp"
@@ -462,6 +462,7 @@ func Module(
 				return provider, nil
 			},
 			newIntegrationCredentials,
+			newSSHConnections,
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},

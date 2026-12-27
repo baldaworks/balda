@@ -184,6 +184,7 @@ func TestApplicationLifecycleStagesStartQuestionProjectorAfterTransport(t *testi
 	want := []string{
 		"MCP authorization attempts",
 		"user readiness",
+		"SSH credential readiness",
 		"integration credential readiness",
 		"command ingress outbox",
 		"question answer recovery",

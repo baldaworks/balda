@@ -51,6 +51,12 @@ tasks:
       STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|PasskeyLoginMigration|JobProviderMigration)$/^(PasskeyLogin|MFAStoreLifecycle|Provider_WebhookRouteManagement|Provider_ScheduleProvider)$'
     cmds: *state_db_tests
 
+  qa:ssh-db:
+    desc: Check SSH connection upgrades, persistence and concurrent writes on SQLite and disposable PostgreSQL
+    env:
+      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|SSHConnectionMigration)$/^SSHConnections$'
+    cmds: *state_db_tests
+
   qa:snapshot-pins:
     desc: Verify snapshot pin migration on SQLite and disposable PostgreSQL
     env:
@@ -79,6 +85,12 @@ tasks:
     cmds:
       - go tool goose -s -dir internal/apps/balda/state/migrations create {{shellQuote .MIGRATION_NAME}} sql
       - go tool goose -s -dir internal/apps/balda/state/postgres_migrations create {{shellQuote .MIGRATION_NAME}} sql
+
+  state-migration-validate:
+    desc: Validate SQLite and PostgreSQL migrations with Goose
+    cmds:
+      - go tool goose -dir internal/apps/balda/state/migrations validate
+      - go tool goose -dir internal/apps/balda/state/postgres_migrations validate
 
   core-api-generate:
     desc: Generate the Core API server and typed client

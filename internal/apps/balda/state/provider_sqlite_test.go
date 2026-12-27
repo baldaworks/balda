@@ -14,6 +14,11 @@ import (
 	adksession "google.golang.org/adk/v2/session"
 )
 
+func TestSQLiteSSHConnectionMigration(t *testing.T) {
+	db, migrations := newScheduleRunCloseMigrationDB(t)
+	checkSSHConnectionMigration(t, db, migrations, 86)
+}
+
 func TestSQLiteProviderContract(t *testing.T) {
 	// Contract cases need isolated databases, but repeating every migration for
 	// each case adds no coverage. Seed each fresh path from one migrated template.

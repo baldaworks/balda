@@ -334,6 +334,8 @@ const (
 	AuditActionWebhookTestRequested AuditAction = "webhook.test.requested"
 	// AuditActionProviderChanged records a managed runtime-provider mutation.
 	AuditActionProviderChanged AuditAction = "provider.definition.changed"
+	// AuditActionSSHConnectionChanged records a change to an SSH endpoint or its key.
+	AuditActionSSHConnectionChanged AuditAction = "ssh.connection.changed"
 )
 
 // Valid reports whether the action belongs to the bounded security audit vocabulary.
@@ -342,7 +344,7 @@ func (a AuditAction) Valid() bool {
 	case AuditActionPackageHookChanged, AuditActionSkillChanged, AuditActionHookChanged, AuditActionPluginRevisionPurged, AuditActionPluginMarketplaceRefreshFailed, AuditActionPluginOriginAdopted, AuditActionPluginInstalled, AuditActionPluginUpgraded, AuditActionPluginEnabled, AuditActionPluginDisabled, AuditActionPluginRolledBack, AuditActionPluginRemoved, AuditActionPluginMarketplaceAdded, AuditActionPluginMarketplaceRefreshed, AuditActionPluginMarketplaceRemoved, AuditActionUserCreated, AuditActionUserUpdated, AuditActionUserAccessChanged,
 		AuditActionUserRoleChanged, AuditActionUserStatusChanged, AuditActionCredentialChanged,
 		AuditActionSessionRevoked, AuditActionBindingAttached, AuditActionBindingDetached, AuditActionBindingClaimCreated,
-		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionPasskeyLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged,
+		AuditActionUserMigrated, AuditActionLoginSucceeded, AuditActionPasskeyLoginSucceeded, AuditActionRefreshSucceeded, AuditActionProviderChanged, AuditActionSSHConnectionChanged,
 		AuditActionRefreshReplay, AuditActionMFAEnabled, AuditActionMFAReplaced, AuditActionMFADisabled, AuditActionMFARecovered, AuditActionMFAVerified, AuditActionLogout, AuditActionInvitationIssued, AuditActionInvitationRevoked, AuditActionMCPDefinitionChanged, AuditActionMCPAuthorizationChanged, AuditActionMCPCredentialsRenewed, AuditActionScheduleDefinitionChanged, AuditActionScheduleRunRequested, AuditActionMemoryFactCreated, AuditActionMemoryFactEdited, AuditActionMemoryFactDeleted, AuditActionIntegrationChanged, AuditActionAliasCreated, AuditActionAliasRetargeted, AuditActionAliasDeleted, AuditActionWebhookRouteChanged, AuditActionWebhookTestRequested:
 		return true
 	default:
@@ -400,12 +402,14 @@ const (
 	AuditTargetWebhookRoute AuditTargetType = "webhook_route"
 	// AuditTargetProvider identifies a managed runtime provider without protected values.
 	AuditTargetProvider AuditTargetType = "provider"
+	// AuditTargetSSHConnection identifies the connection by its opaque ID.
+	AuditTargetSSHConnection AuditTargetType = "ssh_connection"
 )
 
 // Valid reports whether the audit target type is supported.
 func (t AuditTargetType) Valid() bool {
 	switch t {
-	case AuditTargetSkill, AuditTargetHook, AuditTargetPlugin, AuditTargetPluginMarketplace, AuditTargetUser, AuditTargetSession, AuditTargetBinding, AuditTargetSystem, AuditTargetMigration, AuditTargetMCP, AuditTargetSchedule, AuditTargetMemoryFact, AuditTargetIntegration, AuditTargetAlias, AuditTargetWebhookRoute, AuditTargetProvider:
+	case AuditTargetSkill, AuditTargetHook, AuditTargetPlugin, AuditTargetPluginMarketplace, AuditTargetUser, AuditTargetSession, AuditTargetBinding, AuditTargetSystem, AuditTargetMigration, AuditTargetMCP, AuditTargetSchedule, AuditTargetMemoryFact, AuditTargetIntegration, AuditTargetAlias, AuditTargetWebhookRoute, AuditTargetProvider, AuditTargetSSHConnection:
 		return true
 	default:
 		return false

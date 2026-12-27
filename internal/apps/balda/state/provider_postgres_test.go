@@ -48,6 +48,11 @@ func TestPostgresInitializationCancellationClosesDatabase(t *testing.T) {
 	}
 }
 
+func TestPostgresSSHConnectionMigration(t *testing.T) {
+	db, migrations := newPostgresScheduleRunCloseMigrationDB(t)
+	checkSSHConnectionMigration(t, db, migrations, 51)
+}
+
 func TestPostgresProviderContract(t *testing.T) {
 	runProviderContract(t, func(t *testing.T) contractOpener {
 		cfg := newPostgresTestConfig(t)

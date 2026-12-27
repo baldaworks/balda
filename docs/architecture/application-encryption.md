@@ -12,7 +12,7 @@ forbidden.
 AES-256-GCM key per registered scope with HKDF-SHA-256. The derivation salt is
 `balda/application-encryption/v1`; scope labels are stable, unique, versioned
 compatibility contracts. Trusted composition selects the scope before
-persisted input reaches the protector. MCP, Provider and transport integration packages own their AAD,
+persisted input reaches the protector. MCP, Provider, SSH and transport integration packages own their AAD,
 schemas, authorization, redaction, and immutable revision policy; the secrets
 package owns only derivation and versioned AEAD framing.
 
@@ -52,6 +52,26 @@ take a consistent database backup before moving the identical legacy MCP key to
 and grant updates write v2. Once any v2 payload exists, rollback to a v1-only
 binary is unsupported. Restore the matching pre-upgrade database and key while
 Balda is stopped instead of rolling back only the binary.
+
+## SSH connection keys
+
+The `sshconnections` package owns endpoint validation, key rotation and the
+public connection projection. Storage implements its transactional port,
+including audit and optimistic version checks on both database engines.
+Composition supplies the `balda/ssh-connection/key/v1` protector. The AAD is
+a JSON array of connection ID, key version, host, port, SSH username and
+pinned SHA256 host fingerprint. Changing a destination requires a new ID
+and a newly supplied private key. A rename leaves the ciphertext unchanged.
+Rotating the private key increments its generation and takes effect at the
+next authentication. Revoke compromised credentials on the SSH server.
+
+Startup and preflight authenticate and parse stored private keys locally,
+without opening a network connection. A missing or wrong root prevents
+startup while any SSH key remains. Deletion discards the encrypted key
+and permanently retires its ID. Include the SSH table in the database backup.
+For rollback, stop writers and restore the pre-upgrade database, matching
+application key and binaries together. Changes since the snapshot will be
+lost. Restored credentials might already be revoked at the SSH server.
 
 ## Adding a scope
 

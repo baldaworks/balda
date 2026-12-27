@@ -16,6 +16,8 @@ const (
 	ScopeProviderRevision Scope = "balda/provider/revision/v1"
 	// ScopeIntegrationCredential protects managed transport credentials.
 	ScopeIntegrationCredential Scope = "balda/integration/credential/v1"
+	// ScopeSSHConnectionKey protects managed SSH private keys.
+	ScopeSSHConnectionKey Scope = "balda/ssh-connection/key/v1"
 )
 
 const derivationSalt = "balda/application-encryption/v1"
@@ -25,6 +27,7 @@ var registeredScopes = [...]Scope{
 	ScopeMCPGrant,
 	ScopeProviderRevision,
 	ScopeIntegrationCredential,
+	ScopeSSHConnectionKey,
 }
 
 // Root owns the sole application encryption root and its registered scoped

@@ -11,6 +11,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemorycmd"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/turnstatuscmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
@@ -135,6 +136,7 @@ type Provider interface {
 	MCP() MCPStore
 	Integrations() IntegrationStore
 	ProviderManagement() providers.Store
+	SSHConnections() sshconnections.Store
 	Users() usercmd.Store
 	Close() error
 }

@@ -6,7 +6,7 @@ label. `testdata/crypto-exclusions.tsv`
 classifies every cryptographic import that is not such encryption. The package
 test mechanically reconciles both files with production Go sources.
 
-The current implementation has one AES-256-GCM primitive and three persisted
+The current implementation has one AES-256-GCM primitive and five persisted
 payload owners:
 
 - MCP revision environment and header values, with AAD binding connection and
@@ -15,8 +15,10 @@ payload owners:
   connection, remote endpoints, client, generation, and status;
 - Provider revision API keys and environment values, with AAD binding provider
   and revision identity.
+- Managed integration credentials bound to the integration ID and purpose.
+- SSH keys bound to the connection ID, immutable endpoint and key generation.
 
-All three use the same `balda.security.key` root. The scoped primitive emits
+All five use the same `balda.security.key` root. The scoped primitive emits
 version-2 `version || nonce || ciphertext` frames using registered HKDF-SHA-256
 labels and opens retained version-1 frames directly with the same root. The
 obsolete `balda.mcp_management.credential_key` field is retained only to reject
