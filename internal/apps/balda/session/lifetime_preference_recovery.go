@@ -100,6 +100,7 @@ func (m *Manager) bindLifetimePreferenceRecoveryRuntime(
 			Locator: locator, UserID: record.UserID, AgentSessionID: record.SessionID,
 			WorkspaceDir: workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
 			ProviderBindingJSON: operation.TargetProviderBindingJSON,
+			FallbackFromBinding: &record.ProviderBindingJSON,
 			ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel),
 		})
 		if err != nil {

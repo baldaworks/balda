@@ -51,6 +51,11 @@ func (s *Service) Get(ctx context.Context, id string) (Connection, error) {
 	return r.Connection, nil
 }
 
+// References lists provider IDs holding the connection, including disabled providers.
+func (s *Service) References(ctx context.Context, id string) ([]string, error) {
+	return s.store.References(ctx, id)
+}
+
 // Create requires the operator to supply the independently verified fingerprint.
 func (s *Service) Create(ctx context.Context, in CreateInput, audit usercmd.AuditEvent) (Connection, error) {
 	defer clear(in.PrivateKey)

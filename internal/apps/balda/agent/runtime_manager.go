@@ -44,6 +44,9 @@ type SessionRuntimeRequest struct {
 	// ProviderBindingJSON requests the exact persisted provider graph.
 	// An empty value resolves the current committed graph.
 	ProviderBindingJSON string
+	// FallbackFromBinding carries the old binding only when restoring via
+	// current defaults. Legacy sessions have a non-nil, empty binding.
+	FallbackFromBinding *string
 	// TargetProviderID requests compilation of one explicit target provider
 	// graph with an empty model override. Mutually exclusive with
 	// ProviderBindingJSON and ModelOverride.
@@ -517,7 +520,7 @@ func (m *RuntimeManager) EnsureProviderAvailable(ctx context.Context) error {
 	if providerID == "" {
 		return fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
 	}
-	if _, _, _, err := m.resolveProviderGraph(ctx, builder, providerID, ""); err != nil {
+	if _, _, _, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{}); err != nil {
 		return providerUnavailableError(err)
 	}
 	_, err := m.Runtime(ctx)
@@ -545,7 +548,7 @@ func (m *RuntimeManager) Runtime(ctx context.Context) (*BuiltRuntime, error) {
 	if providerID == "" {
 		return nil, fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
 	}
-	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, "")
+	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{})
 	if err != nil {
 		return nil, providerUnavailableError(err)
 	}
@@ -657,7 +660,7 @@ func (m *RuntimeManager) CurrentSessionProvider(ctx context.Context) (string, st
 	if builder == nil {
 		return "", "", ErrProviderUnavailable
 	}
-	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, root, "")
+	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, root, SessionRuntimeRequest{})
 	if err != nil {
 		return "", "", providerUnavailableError(err)
 	}
@@ -678,7 +681,7 @@ func (m *RuntimeManager) DescribeSessionConfiguration(ctx context.Context, reque
 	providerID := m.providerID
 	builder := m.builder
 	m.mu.RUnlock()
-	builder, providerID, _, err := m.resolveProviderGraph(ctx, builder, providerID, request.ProviderBindingJSON)
+	builder, providerID, _, err := m.resolveProviderGraph(ctx, builder, providerID, request)
 	if err != nil {
 		return sessioncmd.ConfigurationSummary{}, providerUnavailableError(err)
 	}
@@ -809,7 +812,7 @@ func (m *RuntimeManager) buildSessionRuntime(ctx context.Context, request Sessio
 		}
 		providerID = targetProviderID
 	}
-	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request.ProviderBindingJSON)
+	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request)
 	if err != nil {
 		return nil, providerUnavailableError(err)
 	}
@@ -1121,14 +1124,14 @@ func (m *RuntimeManager) AdoptPromotedModelReplacement(
 	return candidate, true
 }
 
-func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Builder, rootID, bindingJSON string) (*Builder, string, string, error) {
+func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Builder, rootID string, request SessionRuntimeRequest) (*Builder, string, string, error) {
 	rootID = strings.TrimSpace(rootID)
-	bindingJSON = strings.TrimSpace(bindingJSON)
+	bindingJSON := strings.TrimSpace(request.ProviderBindingJSON)
 	m.mu.RLock()
 	service := m.providerService
 	m.mu.RUnlock()
 	if service == nil {
-		if bindingJSON != "" {
+		if bindingJSON != "" || request.FallbackFromBinding != nil && *request.FallbackFromBinding != "" {
 			return nil, "", "", fmt.Errorf("restore provider binding: %w", providers.ErrUnavailable)
 		}
 		return builder, rootID, "", nil
@@ -1148,6 +1151,14 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 	}
 	if err != nil {
 		return nil, "", "", fmt.Errorf("resolve provider graph: %w", err)
+	}
+	if request.FallbackFromBinding != nil {
+		if err := service.CheckRestoreFallback(ctx, *request.FallbackFromBinding, compiled); err != nil {
+			return nil, "", "", err
+		}
+	}
+	if _, remote := compiled.SSH(compiled.Binding.RootProviderID); remote {
+		return nil, "", "", providers.ErrUnavailable
 	}
 	boundBuilder, err := builder.withProviders(compiled.Configs)
 	if err != nil {
@@ -1172,7 +1183,7 @@ func (m *RuntimeManager) BuildDedicatedRuntime(ctx context.Context, providerID, 
 	m.mu.RLock()
 	builder := m.builder
 	m.mu.RUnlock()
-	bound, resolvedID, _, err := m.resolveProviderGraph(ctx, builder, providerID, "")
+	bound, resolvedID, _, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{})
 	if err != nil {
 		return nil, providerUnavailableError(err)
 	}

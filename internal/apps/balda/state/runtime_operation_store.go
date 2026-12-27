@@ -100,6 +100,9 @@ func (s *sqlRuntimeOperationStore) Begin(ctx context.Context, intent RuntimeOper
 		return RuntimeOperationRecord{}, ErrRuntimeOperationConflict
 	}
 
+	if err := requireSSHBindings(ctx, tx, s.users.bind, intent.ExpectedProviderBindingJSON, intent.TargetProviderBindingJSON); err != nil {
+		return RuntimeOperationRecord{}, runtimeOperationError(ctx, err)
+	}
 	_, err = tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_runtime_operations(
 		operation_id,session_id,input_hash,kind,state,expected_archive_id,expected_generation,expected_provider_binding_json,expected_effective_model,
 		target_archive_id,target_snapshot_id,target_provider_binding_json,target_configuration_summary_json,target_model,target_requested_model,
@@ -207,6 +210,9 @@ func (s *sqlRuntimeOperationStore) Finalize(ctx context.Context, final RuntimeOp
 	}
 
 	if publishesRuntime(final.Outcome) {
+		if err := requireSSHBindings(ctx, tx, s.users.bind, record.TargetProviderBindingJSON); err != nil {
+			return RuntimeOperationRecord{}, runtimeOperationError(ctx, err)
+		}
 		var archiveID, snapshotID, bindingJSON, effectiveModel, runtimeOutcome string
 		var requestedModel sql.NullString
 		var generation int64

@@ -178,6 +178,9 @@ type SessionRuntimeRequest struct {
 	// An empty value lets the runtime select the current effective snapshot.
 	RuntimeSnapshotID   string
 	ProviderBindingJSON string
+	// FallbackFromBinding identifies saved state being restored against
+	// current defaults. A non-nil empty value identifies a legacy session.
+	FallbackFromBinding *string
 	// TargetProviderID compiles an explicit target provider graph with nil
 	// ModelOverride when ProviderBindingJSON is empty.
 	TargetProviderID string
@@ -879,11 +882,17 @@ func (m *Manager) bindSessionRuntime(
 	userID, agentSessionID, workspaceDir, snapshotID, providerBindingJSON string,
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
-	return m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+	request := SessionRuntimeRequest{
 		Locator: locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
 		RuntimeSnapshotID: strings.TrimSpace(snapshotID), ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
 		ModelOverride: cloneOptionalModel(modelOverride),
-	})
+	}
+	if request.ProviderBindingJSON == "" {
+		// Unbound persisted sessions predate remote execution. They also need
+		// local-only selection on the first open, before any fallback attempt.
+		request.FallbackFromBinding = &providerBindingJSON
+	}
+	return m.openSessionRuntime(ctx, rootRuntime, request)
 }
 
 func (m *Manager) openSessionRuntime(ctx context.Context, rootRuntime *BuiltRuntime, request SessionRuntimeRequest) (*BuiltRuntime, error) {
@@ -893,7 +902,8 @@ func (m *Manager) openSessionRuntime(ctx context.Context, rootRuntime *BuiltRunt
 		if rootRuntime == nil {
 			return nil, fmt.Errorf("runtime is required")
 		}
-		if request.ProviderBindingJSON != "" || request.ModelOverride != nil || request.TargetProviderID != "" {
+		if request.ProviderBindingJSON != "" || request.ModelOverride != nil || request.TargetProviderID != "" ||
+			request.FallbackFromBinding != nil && *request.FallbackFromBinding != "" {
 			return nil, fmt.Errorf("persisted provider binding requires a scoped runtime manager")
 		}
 		nonOwningRuntime := *rootRuntime
@@ -990,9 +1000,10 @@ func (m *Manager) restoreRuntimeSession(
 		Bool("provider_binding_present", strings.TrimSpace(record.ProviderBindingJSON) != "").
 		Msg("saved session restore failed; starting fresh with current capabilities")
 
-	currentRuntime, err := m.bindSessionRuntime(
-		ctx, rootRuntime, locator, userID, sessionID, workspaceDir, "", "", record.RequestedModel,
-	)
+	currentRuntime, err := m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+		Locator: locator, UserID: userID, AgentSessionID: sessionID, WorkspaceDir: workspaceDir,
+		FallbackFromBinding: &record.ProviderBindingJSON, ModelOverride: cloneOptionalModel(record.RequestedModel),
+	})
 	if err != nil {
 		return nil, nil, false, nil, fmt.Errorf("bind current runtime after restore failure: %w", err)
 	}

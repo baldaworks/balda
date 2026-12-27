@@ -73,6 +73,17 @@ For rollback, stop writers and restore the pre-upgrade database, matching
 application key and binaries together. Changes since the snapshot will be
 lost. Restored credentials might already be revoked at the SSH server.
 
+Provider revisions reference an SSH connection by ID. They carry no key
+or endpoint copy. Provider changes and connection deletion serialize in SQL
+across Core instances. Current references, including disabled providers,
+active session bindings and both sides of pending runtime operations block
+deletion. An unbound historical revision alone does not block deletion.
+
+Within a Core process, acquiring access also holds the connection until its
+release. The store holds no SQL transaction or mutex over network I/O. If
+rolling back to a binary without SSH support, stop assigning remote providers
+first and restore a consistent pre-SSH snapshot with its application key.
+
 ## Adding a scope
 
 A contributor adding Balda-owned encrypted state must:

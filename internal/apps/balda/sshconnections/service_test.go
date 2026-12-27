@@ -36,6 +36,15 @@ func (s *memoryStore) Get(_ context.Context, id string) (Record, error) {
 	return s.Record, nil
 }
 
+func (*memoryStore) References(context.Context, string) ([]string, error) {
+	return nil, nil
+}
+
+func (s *memoryStore) Acquire(ctx context.Context, id string) (Record, func(), error) {
+	record, err := s.Get(ctx, id)
+	return record, func() {}, err
+}
+
 func (s *memoryStore) Apply(_ context.Context, m Mutation) error {
 	if m.ExpectedVersion != s.Version {
 		return ErrConflict

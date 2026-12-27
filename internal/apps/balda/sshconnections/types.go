@@ -15,6 +15,15 @@ var (
 	ErrUnavailable = errors.New("SSH credentials unavailable")
 )
 
+// InUseError reports providers that still require this connection. A live
+// lease can also block deletion after the last durable reference is gone.
+type InUseError struct {
+	ProviderIDs []string
+}
+
+func (InUseError) Error() string { return "SSH connection in use" }
+func (InUseError) Unwrap() error { return ErrConflict }
+
 // Connection is the public projection of an SSH endpoint.
 type Connection struct {
 	ID          string
@@ -62,6 +71,9 @@ type Mutation struct {
 
 // Store reads active connections and commits changes with optimistic locking.
 type Store interface {
+	References(ctx context.Context, id string) ([]string, error)
+	// Acquire prevents deletion until the returned release function is called.
+	Acquire(ctx context.Context, id string) (Record, func(), error)
 	List(ctx context.Context) ([]Record, error)
 	Get(ctx context.Context, id string) (Record, error)
 	Apply(ctx context.Context, mutation Mutation) error

@@ -52,9 +52,9 @@ tasks:
     cmds: *state_db_tests
 
   qa:ssh-db:
-    desc: Check SSH connection upgrades, persistence and concurrent writes on SQLite and disposable PostgreSQL
+    desc: Check SSH upgrades, providers, retained bindings and concurrent writes on SQLite and disposable PostgreSQL
     env:
-      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|SSHConnectionMigration)$/^SSHConnections$'
+      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|SSHConnectionMigration)$/^(SSHConnections|SSHProviderReferences|SSHProviderRaces|Provider_ManagedProviderState|Provider_SessionStoreUpsertPreservesGuardedRuntime|Provider_RuntimeOperationFinalizeConcurrentGenericUpsert|ChatArchiveRuntimeMetadata)$'
     cmds: *state_db_tests
 
   qa:snapshot-pins:

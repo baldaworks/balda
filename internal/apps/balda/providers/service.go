@@ -212,7 +212,7 @@ func (s *Service) Create(ctx context.Context, change Change) (State, error) {
 	if current != nil && !current.Deleted {
 		return State{}, fmt.Errorf("%w: provider id already exists", ErrConflict)
 	}
-	revision, err := s.makeRevision(change.ID, change.Config, change.Protected, nil)
+	revision, err := s.makeRevision(ctx, change, nil)
 	if err != nil {
 		return State{}, err
 	}
@@ -237,7 +237,7 @@ func (s *Service) Update(ctx context.Context, change Change) (State, error) {
 	if record == nil || current == nil || record.Deleted {
 		return State{}, ErrUnavailable
 	}
-	revision, err := s.makeRevision(change.ID, change.Config, change.Protected, current)
+	revision, err := s.makeRevision(ctx, change, current)
 	if err != nil {
 		return State{}, err
 	}
@@ -301,18 +301,22 @@ func (s *Service) CompileCurrent(ctx context.Context, root string) (Compiled, er
 	if err != nil {
 		return Compiled{}, err
 	}
-	return s.compile(root, state, nil)
+	return s.compileAvailable(ctx, root, state, nil)
 }
 
-// Restore loads exactly the revisions named by a binding.
-func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error) {
+func managedRevisionRefs(binding Binding) []RevisionRef {
 	refs := make([]RevisionRef, 0, len(binding.Entries))
 	for _, entry := range binding.Entries {
 		if entry.Source == SourceManaged {
 			refs = append(refs, RevisionRef{ProviderID: entry.ProviderID, RevisionID: entry.RevisionID})
 		}
 	}
-	revisions, err := s.store.Revisions(ctx, refs)
+	return refs
+}
+
+// Restore loads exactly the revisions named by a binding.
+func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error) {
+	revisions, err := s.store.Revisions(ctx, managedRevisionRefs(binding))
 	if err != nil {
 		return Compiled{}, err
 	}
@@ -322,20 +326,27 @@ func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error
 			state.Records = append(state.Records, Record{ID: entry.ProviderID, CurrentRevisionID: entry.RevisionID, Enabled: true})
 		}
 	}
-	compiled, err := s.compile(binding.RootProviderID, state, &binding)
+	compiled, err := s.compileAvailable(ctx, binding.RootProviderID, state, &binding)
 	if err != nil {
 		return Compiled{}, err
 	}
 	return compiled, nil
 }
 
-func (s *Service) makeRevision(id string, cfg agentconfig.Config, edit ProtectedEdit, current *Revision) (Revision, error) {
+func (s *Service) makeRevision(ctx context.Context, change Change, current *Revision) (Revision, error) {
+	id, cfg, edit := change.ID, change.Config, change.Protected
+	if current != nil && current.FormatVersion == StorageFormatVersionSSH && change.SSHConnectionID == "" {
+		return Revision{}, fmt.Errorf("%w: SSH connection required when editing a remote provider", ErrInvalid)
+	}
 	if err := validateID(id); err != nil {
 		return Revision{}, err
 	}
 	descriptor, ok := s.registry.Lookup(cfg.Type)
 	if !ok || descriptor.ContractVersion == 0 || descriptor.Class == agentconfig.DriverClassACP && descriptor.Type == agentconfig.AgentTypeGenericACP {
 		return Revision{}, fmt.Errorf("%w: unsupported managed provider type", ErrInvalid)
+	}
+	if change.SSHConnectionID != "" {
+		return s.makeSSHRevision(ctx, change, descriptor.ContractVersion)
 	}
 	if err := rejectExplicitCommand(cfg); err != nil {
 		return Revision{}, err
@@ -436,6 +447,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 			return Compiled{}, fmt.Errorf("%w: provider source collision", ErrInvalid)
 		}
 	}
+	var transport *SSHTransport
 	configs := make(map[string]agentconfig.Config)
 	binding := Binding{RootProviderID: root, Reproducible: true}
 	visiting := make(map[string]bool)
@@ -455,12 +467,18 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 		var cfg agentconfig.Config
 		var entry Entry
 		if revision, ok := managed[id]; ok {
-			if revision.FormatVersion != StorageFormatVersion {
+			if ValidateRevisionTransport(revision) != nil {
 				return ErrUnavailable
 			}
 			descriptor, found := s.registry.Lookup(revision.DriverType)
 			if !found || descriptor.ContractVersion != revision.ContractVersion {
 				return ErrUnavailable
+			}
+			if revision.FormatVersion == StorageFormatVersionSSH {
+				if depth != 0 {
+					return fmt.Errorf("%w: SSH providers cannot be pool or fallback members", ErrInvalid)
+				}
+				transport = &SSHTransport{ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
 			}
 			values, err := s.open(revision)
 			if err != nil {
@@ -496,12 +514,18 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 				return fmt.Errorf("%w: provider binding mismatch", ErrUnavailable)
 			}
 		}
+		binding.Entries = append(binding.Entries, entry)
+		if transport != nil {
+			// A remote provider is always the entire graph. Do not normalize
+			// the local driver or expose its launch recipe to a local builder.
+			return nil
+		}
 		resolved, err := agentconfig.NormalizeConfig(cfg, "")
 		if err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalid, err)
 		}
 		configs[id] = cfg
-		binding.Entries = append(binding.Entries, entry)
+
 		if resolved.DriverType == agentconfig.AgentTypePool {
 			if len(resolved.PoolMembers) == 0 {
 				return fmt.Errorf("%w: empty provider pool", ErrInvalid)
@@ -527,7 +551,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 	if exact != nil && len(binding.Entries) != len(exact.Entries) {
 		return Compiled{}, fmt.Errorf("%w: provider binding contains unused entries", ErrUnavailable)
 	}
-	return Compiled{Binding: binding, Configs: configs}, nil
+	return Compiled{Binding: binding, Configs: configs, ssh: transport}, nil
 }
 
 func (s *Service) validateCandidate(state State, record Record, revision Revision) error {
@@ -543,6 +567,9 @@ func (s *Service) validateCandidate(state State, record Record, revision Revisio
 		next.Records = append(next.Records, record)
 	}
 	next.Revisions = append(next.Revisions, revision)
+	if err := s.validateSSHPools(next); err != nil {
+		return err
+	}
 	for _, candidate := range next.Records {
 		if candidate.Enabled && !candidate.Deleted {
 			if _, err := s.compile(candidate.ID, next, nil); err != nil {
@@ -652,6 +679,9 @@ func managedReproducible(cfg agentconfig.Config, descriptor agentconfig.DriverDe
 }
 
 func managedWarning(id string, revision Revision) string {
+	if revision.FormatVersion == StorageFormatVersionSSH {
+		return "provider " + id + " uses an external SSH agent"
+	}
 	if revision.DriverType == agentconfig.AgentTypeRegistryACP {
 		return "provider " + id + " uses a floating registry artifact"
 	}

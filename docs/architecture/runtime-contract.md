@@ -17,6 +17,21 @@ Status: active
   remain stable. The first turn after a [v2 upgrade](../reference/database.md#upgrading-acp-sessions-to-v3)
   creates a fresh ACP conversation while retaining ADK history and the
   original provider binding. Model inspection alone never sends a prompt.
+- Managed [provider bindings](adr/0002-backoffice-managed-runtime-providers.md)
+  pin a revision. Local revisions keep format 1. Format 2 is reserved for
+  managed `codex_acp` and `opencode_acp` agents and requires a public
+  `ssh_connection_id` in the revision definition. Sessions retain only the
+  provider and revision identities. Changing a connection assignment creates
+  a new revision. Existing sessions keep the original endpoint and become
+  unavailable if that endpoint has been retired.
+  Automatic recovery with current defaults stays local on both sides. Core
+  checks the saved revision and the selected graph before a fresh start.
+  A legacy session with no binding cannot inherit an SSH default.
+- `providers.Compiled.SSH` requires the exact provider ID. A remote graph
+  has one agent and no local launch recipe. It cannot join a pool or a
+  fallback chain. Configured and local providers never infer SSH access from
+  an ID or a driver name. Invalid transport data fails before agent launch.
+  See [SSH key protection and retention](application-encryption.md#ssh-connection-keys).
 - Startup order stays strict: config -> bundled MCP -> runtime contribution catalog reconstruction -> session/mailbox and durable actor infrastructure -> scheduler -> checked shared HTTP listener -> enabled channel transports -> best-effort readiness notification. The selected agent provider is resolved and built only by the first provider-backed operation. Shutdown runs started lifecycle stages in reverse.
 - Base startup is provider-independent. An empty selection or an unusable
   Backoffice-managed selection does not prevent Backoffice, channel delivery,

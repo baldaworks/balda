@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 
 	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
@@ -12,6 +13,8 @@ import (
 
 type sqlSSHConnectionStore struct {
 	users *sqlUserStore
+	mu    sync.Mutex
+	inUse map[string]int
 }
 
 const activeSSHConnections = `SELECT id, name, host, port, ssh_user, fingerprint, version, key_version, encrypted_key
@@ -31,6 +34,41 @@ func scanSSHConnection(row rowScanner) (sshconnections.Record, error) {
 
 func (s *sqlSSHConnectionStore) Get(ctx context.Context, id string) (sshconnections.Record, error) {
 	return scanSSHConnection(s.users.db.QueryRowContext(ctx, s.users.bind(activeSSHConnections+" AND id = ?"), id))
+}
+
+// Acquire serializes key access with deletion and holds a process-local
+// reference until release. The SQL transaction never spans an SSH call.
+// Both paths enter the shared state transaction before taking mu.
+func (s *sqlSSHConnectionStore) Acquire(ctx context.Context, id string) (sshconnections.Record, func(), error) {
+	tx, err := s.users.begin(ctx)
+	if err != nil {
+		return sshconnections.Record{}, nil, sshconnections.ErrUnavailable
+	}
+	defer func() { _ = tx.Rollback() }()
+	row := tx.QueryRowContext(ctx, s.users.bind(activeSSHConnections+" AND id = ?")+s.users.forUpdate, id)
+	r, err := scanSSHConnection(row)
+	if err != nil {
+		return sshconnections.Record{}, nil, sshconnections.ErrUnavailable
+	}
+	s.mu.Lock()
+	if s.inUse == nil {
+		s.inUse = make(map[string]int)
+	}
+	s.inUse[id]++
+	s.mu.Unlock()
+	release := sync.OnceFunc(func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.inUse[id]--
+		if s.inUse[id] == 0 {
+			delete(s.inUse, id)
+		}
+	})
+	if tx.Commit() != nil {
+		release()
+		return sshconnections.Record{}, nil, sshconnections.ErrUnavailable
+	}
+	return r, release, nil
 }
 
 func (s *sqlSSHConnectionStore) List(ctx context.Context) ([]sshconnections.Record, error) {
@@ -116,6 +154,16 @@ func (s *sqlSSHConnectionStore) write(ctx context.Context, tx *sql.Tx, m sshconn
 	if r.Deleted {
 		if r.KeyVersion != prior.KeyVersion {
 			return nil, sshconnections.ErrInvalid
+		}
+		refs, err := s.references(ctx, tx, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		s.mu.Lock()
+		held := s.inUse[r.ID] > 0
+		s.mu.Unlock()
+		if held || len(refs) != 0 {
+			return nil, &sshconnections.InUseError{ProviderIDs: refs}
 		}
 		return exec(`UPDATE balda_ssh_connections SET deleted = 1, version = ?, encrypted_key = NULL
 			WHERE id = ? AND version = ? AND deleted = 0`, r.Version, r.ID, prior.Version)

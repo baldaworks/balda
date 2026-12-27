@@ -175,6 +175,7 @@ func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, req
 		WorkspaceDir:        request.WorkspaceDir,
 		RuntimeSnapshotID:   request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON,
+		FallbackFromBinding: request.FallbackFromBinding,
 		TargetProviderID:    request.TargetProviderID,
 		ModelOverride:       request.ModelOverride,
 	})

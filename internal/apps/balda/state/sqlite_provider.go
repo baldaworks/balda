@@ -41,6 +41,7 @@ type sqliteProvider struct {
 	users          usercmd.Store
 	mcp            *sqlMCPStore
 	providers      *sqlProviderManagementStore
+	ssh            *sqlSSHConnectionStore
 }
 
 var _ Provider = (*sqliteProvider)(nil)
@@ -194,6 +195,7 @@ func NewSQLiteProvider(ctx context.Context, path string) (Provider, error) {
 		users:          newSQLiteUserStore(db),
 		mcp:            &sqlMCPStore{users: newSQLiteUserStore(db)},
 		providers:      newSQLiteProviderManagementStore(db),
+		ssh:            &sqlSSHConnectionStore{users: users},
 	}
 	provider.stopMonitor = monitorSQLitePool(db)
 	return provider, nil
@@ -286,7 +288,7 @@ func (p *sqliteProvider) Integrations() IntegrationStore {
 func (p *sqliteProvider) ProviderManagement() providers.Store { return p.providers }
 
 func (p *sqliteProvider) SSHConnections() sshconnections.Store {
-	return &sqlSSHConnectionStore{users: newSQLiteUserStore(p.db)}
+	return p.ssh
 }
 
 func (p *sqliteProvider) MCP() MCPStore { return p.mcp }
