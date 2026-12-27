@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
@@ -29,6 +31,7 @@ import (
 const sharedTestBasePath = "/balda"
 
 func TestBackofficeSharedHandlerContribution(t *testing.T) {
+	started := time.Now()
 	basePath := sharedTestBasePath
 	cfg := BaldaConfig{
 		Backoffice: backoffice.ServerConfig{ListenAddr: "127.0.0.1:19095", PublicURL: "https://legacy.example.test", BasePath: "/old"},
@@ -60,6 +63,9 @@ func TestBackofficeSharedHandlerContribution(t *testing.T) {
 	}
 	if err := registry.AddBackoffice("backoffice", handler); err != nil {
 		t.Fatal(err)
+	}
+	if os.Getenv("BALDA_TEST_TIMING") == "1" {
+		t.Logf("BALDA_FIXTURE_READY %s", time.Since(started))
 	}
 	for _, check := range []struct {
 		path string

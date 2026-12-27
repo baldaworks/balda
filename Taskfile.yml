@@ -93,6 +93,18 @@ tasks:
     cmds:
       - go tool govulncheck ./...
 
+  fmt:
+    desc: Format Go packages specified in PACKAGES
+    requires:
+      vars: [PACKAGES]
+    cmds:
+      - go fmt {{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}
+
+  test:timing:
+    desc: Measure a focused or complete uncached race run (PACKAGES and RUN as environment variables)
+    cmds:
+      - bash scripts/ci/run-go-test-with-timing.sh local
+
   test:
     desc: Run Go tests with the race detector
     cmds:
