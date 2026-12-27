@@ -25,7 +25,7 @@ async function checkLists(page) {
         const cdp = await page.context().newCDPSession(page);
         cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
             const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|chat-sessions$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
+            if (url.origin !== origin || !/^\/(?:$|chat-sessions$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|settings\/webhooks(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
                 await cdp.send('Fetch.continueRequest', { requestId });
                 return;
             }
@@ -172,6 +172,7 @@ async function main() {
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
         await checkLists(page);
+        await require('./job-providers.cjs')(page, origin, width);
         await require('./providers.cjs')(page, origin, width);
         await page.goto(origin + '/providers/live');
         await page.getByText('dynamic-model', { exact: true }).waitFor();

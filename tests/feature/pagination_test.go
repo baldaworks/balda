@@ -48,6 +48,9 @@ func TestScheduleListRecoversAfterDisablingLastMatchOnSecondPage(t *testing.T) {
 	var count atomic.Int32
 	count.Store(11)
 	core := http.NewServeMux()
+	core.HandleFunc("GET /api/core/v1/job-providers", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.JobProviders{Items: []coreapi.JobProvider{{ID: "remote", Label: "Remote"}}})
+	})
 	core.HandleFunc("GET /api/core/v1/integrations", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.IntegrationPage{Items: []coreapi.Integration{}, Page: 1, PerPage: 100})
 	})
@@ -77,7 +80,7 @@ func TestScheduleListRecoversAfterDisablingLastMatchOnSecondPage(t *testing.T) {
 	const second = list + "&page=2"
 
 	client.Get(second).AssertOK().AssertInertia("Schedules").AssertProp("filters.page", 2)
-	client.Get(second + "&new=1").AssertOK().AssertInertia("ScheduleEditor")
+	client.Get(second+"&new=1").AssertOK().AssertInertia("ScheduleEditor").AssertProp("providers.0.id", "remote")
 
 	client.WithoutRedirects().
 		PostJSON("/schedules/job-10/selection?"+filters+"&page=2", map[string]any{

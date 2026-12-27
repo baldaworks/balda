@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
 
@@ -47,7 +48,7 @@ func (b backend) webhookList(r *web.Request) *web.Response {
 	})
 	if page, ok := res.(*coreapi.WebhookPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
-			return inertia.Render("Webhook", inertia.Props{
+			return webhookEditor(r, client, inertia.Props{
 				"list": f.location(webhooksPath), "formPath": f.location(webhooksPath), "urlPrefix": page.URLPrefix,
 				"missingPublicOrigin": page.MissingPublicOrigin, "csrf": r.Session().Token(),
 			})
@@ -90,7 +91,17 @@ func (b backend) webhookDetail(r *web.Request) *web.Response {
 	if fail := webhookHistory(r, client, name, f, props); fail != nil {
 		return fail
 	}
-	return inertia.Render("Webhook", props)
+	if editor.Row.ReadOnly || editor.Row.Deleted {
+		return inertia.Render("Webhook", props)
+	}
+	return webhookEditor(r, client, props)
+}
+
+func webhookEditor(r *web.Request, client *coreapi.Client, props inertia.Props) *web.Response {
+	if fail := jobProviderOptions(r, client, props); fail != nil {
+		return fail
+	}
+	return inertia.Render("Webhook", props).WithHeader("Cache-Control", "no-store")
 }
 
 func webhookHistory(r *web.Request, client *coreapi.Client, name string, f catalogFilters, props inertia.Props) *web.Response {
@@ -137,6 +148,28 @@ func webhookHistory(r *web.Request, client *coreapi.Client, name string, f catal
 	return nil
 }
 
+func bindWebhookForm(r *web.Request) (*coreapi.WebhookForm, error) {
+	var input struct {
+		ProviderID      validation.Sometimes[string] `json:"provider_id"`
+		Name            string                       `json:"name"`
+		ExpectedVersion coreapi.WebhookVersion       `json:"expected_version"`
+		PromptTemplate  string                       `json:"prompt_template"`
+		ReportTo        string                       `json:"report_to"`
+		AckOnDelivery   bool                         `json:"ack_on_delivery"`
+		DedupeSource    coreapi.WebhookDedupeSource  `json:"dedupe_source"`
+		DedupeHeader    string                       `json:"dedupe_header"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return nil, err
+	}
+	form := &coreapi.WebhookForm{
+		ProviderID: jobProviderID(input.ProviderID), Name: input.Name, ExpectedVersion: input.ExpectedVersion,
+		PromptTemplate: input.PromptTemplate, ReportTo: input.ReportTo, AckOnDelivery: input.AckOnDelivery,
+		DedupeSource: input.DedupeSource, DedupeHeader: input.DedupeHeader,
+	}
+	return form, form.Validate()
+}
+
 func (b backend) webhookReveal(r *web.Request) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
@@ -149,11 +182,11 @@ func (b backend) webhookReveal(r *web.Request) *web.Response {
 	name := r.PathValue("name")
 	var res any
 	if name == "" {
-		var input coreapi.WebhookForm
-		if err := r.BindInto(&input); err != nil {
+		input, bindErr := bindWebhookForm(r)
+		if bindErr != nil {
 			return web.JSON(inertia.Props{"message": webhookMessage(http.StatusBadRequest)}).WithStatus(http.StatusBadRequest)
 		}
-		res, err = client.CreateWebhook(r, &input)
+		res, err = client.CreateWebhook(r, input)
 	} else {
 		var input coreapi.WebhookChange
 		if err := r.BindInto(&input); err != nil {
@@ -183,11 +216,11 @@ func (b backend) webhookUpdate(r *web.Request) *web.Response {
 	}
 	name := r.PathValue("name")
 	location := f.location(webhookPath(name))
-	var input coreapi.WebhookForm
-	if err := r.BindInto(&input); err != nil {
+	input, err := bindWebhookForm(r)
+	if err != nil {
 		return web.Redirect(location).WithError("webhook", webhookMessage(http.StatusBadRequest))
 	}
-	res, err := client.UpdateWebhook(r, &input, coreapi.UpdateWebhookParams{Name: name})
+	res, err := client.UpdateWebhook(r, input, coreapi.UpdateWebhookParams{Name: name})
 	if _, ok := res.(*coreapi.UpdateWebhookNoContent); ok && err == nil {
 		return web.Redirect(location)
 	}
@@ -292,7 +325,7 @@ func webhookStatus(result any, err error) int {
 func webhookMessage(status int) string {
 	switch status {
 	case http.StatusBadRequest:
-		return "Review the route name, prompt template, report destination and deduplication fields."
+		return "Review the route name, provider, prompt template, report destination and deduplication fields."
 	case http.StatusForbidden:
 		return "This route is read-only or your administrator authority changed."
 	case http.StatusNotFound:

@@ -16,22 +16,32 @@ import (
 const schedulesPath = "/schedules"
 
 type scheduleInput struct {
-	IntegrationID string                  `json:"integration_id"`
-	ID            string                  `json:"id"`
-	Cron          string                  `json:"cron"`
-	ReportTo      string                  `json:"report_to"`
-	Content       string                  `json:"content"`
-	KeepSession   bool                    `json:"keep_session"`
-	Version       coreapi.ScheduleVersion `json:"expected_version"`
+	ProviderID          validation.Sometimes[string] `json:"provider_id"`
+	ConfirmSessionReset bool                         `json:"confirm_session_reset"`
+	IntegrationID       string                       `json:"integration_id"`
+	ID                  string                       `json:"id"`
+	Cron                string                       `json:"cron"`
+	ReportTo            string                       `json:"report_to"`
+	Content             string                       `json:"content"`
+	KeepSession         bool                         `json:"keep_session"`
+	Version             coreapi.ScheduleVersion      `json:"expected_version"`
 }
 
 func (f *scheduleInput) Rules() validation.Rules {
 	return validation.For(f,
+		rule.Field(&f.ProviderID, rule.Max(128)),
 		rule.Field(&f.ID, rule.Regex(`^[a-z0-9][a-z0-9_-]{0,63}$`)),
 		rule.Field(&f.Cron, rule.Required, rule.Max(128)),
 		rule.Field(&f.ReportTo, rule.Max(512)),
 		rule.Field(&f.Content, rule.Required, rule.Max(16384)),
 	)
+}
+
+func scheduleEditor(r *web.Request, client *coreapi.Client, props inertia.Props) *web.Response {
+	if fail := jobProviderOptions(r, client, props); fail != nil {
+		return fail
+	}
+	return destinationEditor(r, client, "ScheduleEditor", props)
 }
 
 func scheduleListPath(query url.Values) string {
@@ -87,7 +97,7 @@ func scheduleDetailPage(r *web.Request, client *coreapi.Client, s *coreapi.Sched
 		props["action"] = location
 		props["cancel"] = location
 		if edit {
-			return destinationEditor(r, client, "ScheduleEditor", props)
+			return scheduleEditor(r, client, props)
 		}
 		return inertia.Render("ScheduleDelete", props)
 	case r.URL.Query().Get("selection") == "1":
@@ -131,7 +141,8 @@ func (b backend) createSchedule(r *web.Request) *web.Response {
 		return web.Redirect(form).WithError("id", "Enter a schedule ID.")
 	}
 	result, err := client.CreateSchedule(r, &coreapi.CreateScheduleRequest{
-		ID: input.ID, Cron: input.Cron, ReportTo: input.ReportTo,
+		ProviderID: jobProviderID(input.ProviderID),
+		ID:         input.ID, Cron: input.Cron, ReportTo: input.ReportTo,
 		Content: input.Content, KeepSession: input.KeepSession, IntegrationID: optionalText(input.IntegrationID),
 	})
 	return scheduleWriteResponse(r, result, err, list, form)
@@ -150,6 +161,7 @@ func (b backend) updateSchedule(r *web.Request) *web.Response {
 		return invalidScheduleInput(form, err)
 	}
 	result, err := client.UpdateSchedule(r, &coreapi.UpdateScheduleRequest{
+		ProviderID: jobProviderID(input.ProviderID), ConfirmSessionReset: coreapi.NewOptBool(input.ConfirmSessionReset),
 		ExpectedVersion: input.Version, Cron: input.Cron, ReportTo: input.ReportTo,
 		Content: input.Content, KeepSession: input.KeepSession, IntegrationID: optionalText(input.IntegrationID),
 	}, coreapi.UpdateScheduleParams{ID: id})
@@ -203,7 +215,7 @@ func scheduleWriteResponse(r *web.Request, result any, err error, list, form str
 	case *coreapi.IntegrationProblem:
 		return web.Redirect(form).WithError("integration_id", "Choose an integration for this locator.")
 	case *coreapi.CreateScheduleBadRequest, *coreapi.UpdateScheduleBadRequest:
-		return web.Redirect(form).WithError("schedule", "Check the schedule ID, five-field UTC cron, destination and content.")
+		return web.Redirect(form).WithError("schedule", "Check the schedule ID, five-field UTC cron, provider, destination and content.")
 	case *coreapi.DeleteScheduleBadRequest:
 		return web.Redirect(form).WithError("schedule", "The form is out of date. Review the current schedule before deleting.")
 	case *coreapi.CreateScheduleConflict:

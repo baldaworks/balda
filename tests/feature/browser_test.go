@@ -82,6 +82,7 @@ func browserCore(t *testing.T) http.Handler {
 	t.Helper()
 	core := http.NewServeMux()
 	browserProviders(t, core)
+	browserJobProviders(t, core)
 	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.ProviderEditor{
 			Row:              coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},

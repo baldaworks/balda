@@ -9,6 +9,7 @@ export type ScheduleDetail = Row & {
         source: string;
         version: string;
         report_to: string; integration_id?: string;
+        provider_id?: string;
         content: string;
         keep_session: boolean;
     };
@@ -44,6 +45,8 @@ export default function Schedule({ schedule, list, edit, remove, selection, runN
                         {definition && <>
                             <dt>Source</dt>
                             <dd>{definition.source}{definition.source !== 'managed' && ' · Read-only'}</dd>
+                            <dt>Provider</dt>
+                            <dd className="text-break">{definition.provider_id || 'Automatic'}</dd>
                             <dt>Report to</dt>
                             <dd>{definition.report_to || 'None'}<IntegrationID id={definition.integration_id} /></dd>
                             <dt>Keep session</dt>
