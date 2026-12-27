@@ -133,7 +133,7 @@ func AuditActionOptions() []AuditFilterOption {
 	actions := []usercmd.AuditAction{
 		usercmd.AuditActionUserCreated, usercmd.AuditActionUserUpdated, usercmd.AuditActionUserAccessChanged, usercmd.AuditActionUserRoleChanged, usercmd.AuditActionUserStatusChanged, usercmd.AuditActionCredentialChanged,
 		usercmd.AuditActionBindingClaimCreated, usercmd.AuditActionInvitationIssued, usercmd.AuditActionInvitationRevoked, usercmd.AuditActionBindingAttached, usercmd.AuditActionBindingDetached, usercmd.AuditActionUserMigrated,
-		usercmd.AuditActionLoginSucceeded, usercmd.AuditActionRefreshSucceeded, usercmd.AuditActionRefreshReplay, usercmd.AuditActionSessionRevoked, usercmd.AuditActionMFAVerified, usercmd.AuditActionMFAEnabled, usercmd.AuditActionMFAReplaced, usercmd.AuditActionMFADisabled, usercmd.AuditActionMFARecovered, usercmd.AuditActionLogout,
+		usercmd.AuditActionLoginSucceeded, usercmd.AuditActionPasskeyLoginSucceeded, usercmd.AuditActionRefreshSucceeded, usercmd.AuditActionRefreshReplay, usercmd.AuditActionSessionRevoked, usercmd.AuditActionMFAVerified, usercmd.AuditActionMFAEnabled, usercmd.AuditActionMFAReplaced, usercmd.AuditActionMFADisabled, usercmd.AuditActionMFARecovered, usercmd.AuditActionLogout,
 		usercmd.AuditActionMCPDefinitionChanged, usercmd.AuditActionMCPAuthorizationChanged, usercmd.AuditActionMCPCredentialsRenewed, usercmd.AuditActionScheduleDefinitionChanged, usercmd.AuditActionScheduleRunRequested,
 		usercmd.AuditActionProviderChanged, usercmd.AuditActionWebhookRouteChanged, usercmd.AuditActionWebhookTestRequested,
 		usercmd.AuditActionPluginInstalled, usercmd.AuditActionPluginUpgraded, usercmd.AuditActionPluginEnabled, usercmd.AuditActionPluginDisabled, usercmd.AuditActionPluginRolledBack, usercmd.AuditActionPluginRemoved, usercmd.AuditActionPluginRevisionPurged, usercmd.AuditActionPluginMarketplaceAdded, usercmd.AuditActionPluginMarketplaceRefreshed, usercmd.AuditActionPluginMarketplaceRefreshFailed, usercmd.AuditActionPluginOriginAdopted, usercmd.AuditActionPluginMarketplaceRemoved,
@@ -285,6 +285,8 @@ func auditActionLabel(action usercmd.AuditAction) string {
 		return "Migrated user"
 	case usercmd.AuditActionLoginSucceeded:
 		return "Signed in"
+	case usercmd.AuditActionPasskeyLoginSucceeded:
+		return "Signed in with a passkey"
 	case usercmd.AuditActionRefreshSucceeded:
 		return "Restored browser session"
 	case usercmd.AuditActionRefreshReplay:

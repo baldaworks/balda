@@ -180,17 +180,25 @@ func enrolledTestService(t *testing.T) (state.Provider, *Service, usercmd.User, 
 
 func assertionResponseForStart(t *testing.T, start CeremonyStart, key usercmd.MFACredential, private *ecdsa.PrivateKey, flags byte, counter uint32) []byte {
 	t.Helper()
-	client, err := json.Marshal(map[string]any{"type": "webauthn.get", "challenge": base64.RawURLEncoding.EncodeToString(start.Options.(*protocol.CredentialAssertion).Response.Challenge), "origin": "https://example.org", "crossOrigin": false})
+	return signedAssertion(t, start, key, private, flags, counter, "", "https://example.org", "example.org")
+}
+
+func signedAssertion(t *testing.T, start CeremonyStart, key usercmd.MFACredential, private *ecdsa.PrivateKey, flags byte, counter uint32, handle, origin, rpID string) []byte {
+	t.Helper()
+	client, err := json.Marshal(map[string]any{"type": "webauthn.get", "challenge": base64.RawURLEncoding.EncodeToString(start.Options.(*protocol.CredentialAssertion).Response.Challenge), "origin": origin, "crossOrigin": false})
 	require.NoError(t, err)
-	rpHash := sha256.Sum256([]byte("example.org"))
+	rpHash := sha256.Sum256([]byte(rpID))
 	auth := append(append([]byte(nil), rpHash[:]...), flags)
 	auth = binary.BigEndian.AppendUint32(auth, counter)
 	clientHash := sha256.Sum256(client)
 	message := sha256.Sum256(append(append([]byte(nil), auth...), clientHash[:]...))
 	signature, err := ecdsa.SignASN1(rand.Reader, private, message[:])
 	require.NoError(t, err)
-	body, err := json.Marshal(map[string]any{"id": base64.RawURLEncoding.EncodeToString(key.CredentialID), "rawId": base64.RawURLEncoding.EncodeToString(key.CredentialID), "type": "public-key", "response": map[string]any{
-		"clientDataJSON": base64.RawURLEncoding.EncodeToString(client), "authenticatorData": base64.RawURLEncoding.EncodeToString(auth), "signature": base64.RawURLEncoding.EncodeToString(signature)}})
+	response := map[string]any{"clientDataJSON": base64.RawURLEncoding.EncodeToString(client), "authenticatorData": base64.RawURLEncoding.EncodeToString(auth), "signature": base64.RawURLEncoding.EncodeToString(signature)}
+	if handle != "" {
+		response["userHandle"] = base64.RawURLEncoding.EncodeToString([]byte(handle))
+	}
+	body, err := json.Marshal(map[string]any{"id": base64.RawURLEncoding.EncodeToString(key.CredentialID), "rawId": base64.RawURLEncoding.EncodeToString(key.CredentialID), "type": "public-key", "response": response})
 	require.NoError(t, err)
 	return body
 }

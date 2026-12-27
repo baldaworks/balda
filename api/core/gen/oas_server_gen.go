@@ -128,6 +128,12 @@ type Handler interface {
 	//
 	// POST /account/passkey/registration/finish
 	FinishAccountPasskey(ctx context.Context, req *FinishAccountPasskeyRequest) (FinishAccountPasskeyRes, error)
+	// FinishPasskeyLogin implements finishPasskeyLogin operation.
+	//
+	// Verify a discoverable passkey and issue a browser session.
+	//
+	// POST /auth/passkey/finish
+	FinishPasskeyLogin(ctx context.Context, req *VerifyRequest) (FinishPasskeyLoginRes, error)
 	// GetAccessUser implements getAccessUser operation.
 	//
 	// GET /access/users/{user_id}
@@ -390,6 +396,12 @@ type Handler interface {
 	//
 	// POST /account/passkey/registration
 	StartAccountPasskey(ctx context.Context, req *StartAccountPasskeyRequest) (StartAccountPasskeyRes, error)
+	// StartPasskeyLogin implements startPasskeyLogin operation.
+	//
+	// Start a discoverable passkey login without a username.
+	//
+	// POST /auth/passkey/start
+	StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (StartPasskeyLoginRes, error)
 	// TestWebhook implements testWebhook operation.
 	//
 	// POST /webhooks/{name}/test

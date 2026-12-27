@@ -121,6 +121,10 @@ type FinishAccountPasskeyRes interface {
 	finishAccountPasskeyRes()
 }
 
+type FinishPasskeyLoginRes interface {
+	finishPasskeyLoginRes()
+}
+
 type GetAccessUserRes interface {
 	getAccessUserRes()
 }
@@ -375,6 +379,10 @@ type SetScheduleEnabledRes interface {
 
 type StartAccountPasskeyRes interface {
 	startAccountPasskeyRes()
+}
+
+type StartPasskeyLoginRes interface {
+	startPasskeyLoginRes()
 }
 
 type TestWebhookRes interface {

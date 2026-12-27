@@ -82,10 +82,14 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	passkeys := passkeyLoginGuard{origin: r.config.Server.PublicURL}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if len(r.Header.Values("Authorization")) > 1 {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/auth/passkey/") && !passkeys.allow(w, r) {
 			return
 		}
 		var limit int64 = 128 << 10

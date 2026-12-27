@@ -43,6 +43,10 @@ func (s *Service) FinishLogin(ctx context.Context, transaction, browser, csrf st
 	if err != nil {
 		return Credentials{}, err
 	}
+	return s.issueVerifiedSession(ctx, v, usercmd.AuditActionLoginSucceeded, "password and WebAuthn login")
+}
+
+func (s *Service) issueVerifiedSession(ctx context.Context, v verifiedMFA, action usercmd.AuditAction, reason string) (Credentials, error) {
 	assurance, err := users.AuthenticationAssurance(v.user)
 	if err != nil {
 		return Credentials{}, ErrUnauthenticated
@@ -52,19 +56,19 @@ func (s *Service) FinishLogin(ctx context.Context, transaction, browser, csrf st
 		return Credentials{}, err
 	}
 	family.MFAFactorID, family.WebAuthnVerifiedAt = v.key.ID, v.now
-	audit := s.audit(usercmd.AuditActionLoginSucceeded, usercmd.AuditTargetSession, family.ID, "password and WebAuthn login", v.now)
+	audit := s.audit(action, usercmd.AuditTargetSession, family.ID, reason, v.now)
 	audit.ActorUserID, audit.ActorSessionID = v.user.ID, family.ID
 	verification := v.verification(audit)
 	verification.Session = &family
 	if err := s.store.VerifyMFACredential(ctx, verification); err != nil {
-		return Credentials{}, ErrUnauthenticated
+		return Credentials{}, passkeyStoreError(err)
 	}
 	return credentials, nil
 }
 
 func (v verifiedMFA) verification(audit usercmd.AuditEvent) usercmd.MFAVerification {
-	return usercmd.MFAVerification{UserID: v.user.ID, ExpectedUserVersion: v.ceremony.UserVersion,
-		ExpectedCredentialVersion: v.ceremony.CredentialVersion, ExpectedMFAVersion: v.ceremony.MFAVersion,
+	return usercmd.MFAVerification{UserID: v.user.ID, ExpectedUserVersion: v.user.Version,
+		ExpectedCredentialVersion: v.user.Credential.Version, ExpectedMFAVersion: v.profile.Version,
 		ExpectedSignCount: v.profile.Credential.SignCount, Credential: v.key, VerifiedAt: v.now, Audit: audit}
 }
 

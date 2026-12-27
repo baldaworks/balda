@@ -41,6 +41,10 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 	const browserTelegram = "telegram"
 	channels := auth.NewBindingChannels(nil)
 	provider, cfg := newHTTPAppTestState(t)
+	// Chromium needs the exact localhost UI origin for the virtual authenticator.
+	if origin := os.Getenv("BACKOFFICE_QA_URL"); origin == "http://localhost:8097" {
+		cfg.Server.PublicURL = origin
+	}
 	// Archive links and ownership must survive the disappearance of the bot.
 	now := time.Now().UTC()
 	archived := chatarchivecmd.Session{

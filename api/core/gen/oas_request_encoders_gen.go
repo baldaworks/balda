@@ -388,6 +388,20 @@ func encodeFinishAccountPasskeyRequest(
 	return nil
 }
 
+func encodeFinishPasskeyLoginRequest(
+	req *VerifyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeIssueAccessInvitationRequest(
 	req *IssueAccessInvitationRequest,
 	r *http.Request,
@@ -698,6 +712,20 @@ func encodeSetScheduleEnabledRequest(
 
 func encodeStartAccountPasskeyRequest(
 	req *StartAccountPasskeyRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeStartPasskeyLoginRequest(
+	req *StartPasskeyLoginRequest,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

@@ -58,7 +58,8 @@ func (u webAuthnUser) WebAuthnCredentials() []libwebauthn.Credential { return u.
 
 func (e *webAuthnEngine) beginRegistration(user usercmd.User) (*protocol.CredentialCreation, *libwebauthn.SessionData, error) {
 	return e.library.BeginRegistration(webAuthnUser{user: user}, libwebauthn.WithRegistrationOrigin(e.origin),
-		libwebauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{UserVerification: protocol.VerificationRequired}))
+		libwebauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{UserVerification: protocol.VerificationRequired}),
+		libwebauthn.WithResidentKeyRequirement(protocol.ResidentKeyRequirementRequired))
 }
 
 func (e *webAuthnEngine) beginAssertion(user usercmd.User, key usercmd.MFACredential) (*protocol.CredentialAssertion, *libwebauthn.SessionData, error) {
@@ -80,14 +81,20 @@ func (e *webAuthnEngine) assertionUser(user usercmd.User, key usercmd.MFACredent
 	return webAuthnUser{user: user, credentials: []libwebauthn.Credential{credential}}, nil
 }
 
-func (e *webAuthnEngine) verify(user usercmd.User, key usercmd.MFACredential, state libwebauthn.SessionData, body []byte, registration bool) (*libwebauthn.Credential, error) {
+func (e *webAuthnEngine) request(state libwebauthn.SessionData, body []byte) (*http.Request, error) {
 	if len(body) == 0 || len(body) > maxWebAuthnBody || state.Origin != e.origin || state.RelyingPartyID != e.rpID ||
-		!bytes.Equal(state.UserID, []byte(user.ID)) || state.UserVerification != protocol.VerificationRequired || strings.TrimSpace(state.Challenge) == "" {
+		state.UserVerification != protocol.VerificationRequired || strings.TrimSpace(state.Challenge) == "" {
 		return nil, ErrUnauthenticated
 	}
-	request := &http.Request{Body: io.NopCloser(bytes.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/json"}}}
+	return &http.Request{Body: io.NopCloser(bytes.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/json"}}}, nil
+}
+
+func (e *webAuthnEngine) verify(user usercmd.User, key usercmd.MFACredential, state libwebauthn.SessionData, body []byte, registration bool) (*libwebauthn.Credential, error) {
+	request, err := e.request(state, body)
+	if err != nil || !bytes.Equal(state.UserID, []byte(user.ID)) {
+		return nil, ErrUnauthenticated
+	}
 	var credential *libwebauthn.Credential
-	var err error
 	if registration {
 		credential, err = e.library.FinishRegistration(webAuthnUser{user: user}, state, request)
 	} else {
@@ -97,7 +104,14 @@ func (e *webAuthnEngine) verify(user usercmd.User, key usercmd.MFACredential, st
 		}
 		credential, err = e.library.FinishLogin(u, state, request)
 	}
-	if err != nil || credential == nil || !credential.Flags.UserVerified || credential.Authenticator.CloneWarning ||
+	if err != nil {
+		return nil, ErrUnauthenticated
+	}
+	return checkedCredential(credential, key, registration)
+}
+
+func checkedCredential(credential *libwebauthn.Credential, key usercmd.MFACredential, registration bool) (*libwebauthn.Credential, error) {
+	if credential == nil || !credential.Flags.UserVerified || credential.Authenticator.CloneWarning ||
 		(!registration && (credential.Flags.BackupEligible != key.BackupEligible || !bytes.Equal(credential.ID, key.CredentialID))) {
 		return nil, ErrUnauthenticated
 	}

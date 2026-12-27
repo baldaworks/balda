@@ -3201,6 +3201,26 @@ type FinishAccountPasskeyUnauthorized struct{}
 
 func (*FinishAccountPasskeyUnauthorized) finishAccountPasskeyRes() {}
 
+// FinishPasskeyLoginForbidden is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginForbidden struct{}
+
+func (*FinishPasskeyLoginForbidden) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginServiceUnavailable is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginServiceUnavailable struct{}
+
+func (*FinishPasskeyLoginServiceUnavailable) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginTooManyRequests is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginTooManyRequests struct{}
+
+func (*FinishPasskeyLoginTooManyRequests) finishPasskeyLoginRes() {}
+
+// FinishPasskeyLoginUnauthorized is response for FinishPasskeyLogin operation.
+type FinishPasskeyLoginUnauthorized struct{}
+
+func (*FinishPasskeyLoginUnauthorized) finishPasskeyLoginRes() {}
+
 // GetAccessUserBadRequest is response for GetAccessUser operation.
 type GetAccessUserBadRequest struct{}
 
@@ -10433,7 +10453,8 @@ func (s *PendingLogin) SetOptions(val PendingLoginOptions) {
 	s.Options = val
 }
 
-func (*PendingLogin) loginSessionRes() {}
+func (*PendingLogin) loginSessionRes()      {}
+func (*PendingLogin) startPasskeyLoginRes() {}
 
 type PendingLoginOptions map[string]jx.Raw
 
@@ -13604,6 +13625,7 @@ func (s *SessionCredentials) SetAssurance(val string) {
 
 func (*SessionCredentials) disableAccountPasskeyRes()  {}
 func (*SessionCredentials) finishAccountPasskeyRes()   {}
+func (*SessionCredentials) finishPasskeyLoginRes()     {}
 func (*SessionCredentials) loginSessionRes()           {}
 func (*SessionCredentials) refreshSessionRes()         {}
 func (*SessionCredentials) replaceAccountPasswordRes() {}
@@ -14267,6 +14289,52 @@ func (*StartAccountPasskeyServiceUnavailable) startAccountPasskeyRes() {}
 type StartAccountPasskeyUnauthorized struct{}
 
 func (*StartAccountPasskeyUnauthorized) startAccountPasskeyRes() {}
+
+// StartPasskeyLoginForbidden is response for StartPasskeyLogin operation.
+type StartPasskeyLoginForbidden struct{}
+
+func (*StartPasskeyLoginForbidden) startPasskeyLoginRes() {}
+
+// Ref: #/components/schemas/StartPasskeyLoginRequest
+type StartPasskeyLoginRequest struct {
+	Browser string `json:"browser"`
+	Csrf    string `json:"csrf"`
+}
+
+// GetBrowser returns the value of Browser.
+func (s *StartPasskeyLoginRequest) GetBrowser() string {
+	return s.Browser
+}
+
+// GetCsrf returns the value of Csrf.
+func (s *StartPasskeyLoginRequest) GetCsrf() string {
+	return s.Csrf
+}
+
+// SetBrowser sets the value of Browser.
+func (s *StartPasskeyLoginRequest) SetBrowser(val string) {
+	s.Browser = val
+}
+
+// SetCsrf sets the value of Csrf.
+func (s *StartPasskeyLoginRequest) SetCsrf(val string) {
+	s.Csrf = val
+}
+
+// StartPasskeyLoginServiceUnavailable is response for StartPasskeyLogin operation.
+type StartPasskeyLoginServiceUnavailable struct{}
+
+func (*StartPasskeyLoginServiceUnavailable) startPasskeyLoginRes() {}
+
+// StartPasskeyLoginTooManyRequests is response for StartPasskeyLogin operation.
+type StartPasskeyLoginTooManyRequests struct{}
+
+func (*StartPasskeyLoginTooManyRequests) startPasskeyLoginRes() {}
+
+// StartPasskeyLoginUnauthorized is response for StartPasskeyLogin operation.
+type StartPasskeyLoginUnauthorized struct{}
+
+func (*StartPasskeyLoginUnauthorized) startPasskeyLoginRes() {}
 
 // TestWebhookBadRequest is response for TestWebhook operation.
 type TestWebhookBadRequest struct{}
