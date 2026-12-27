@@ -217,7 +217,7 @@ func (i *Ingress) Admit(ctx context.Context, route webhookcmd.PreparedRoute, inb
 		keyPrefix = "webhook-test"
 	}
 	return i.acceptor.Accept(ctx, webhookcmd.Request{RequestID: requestID,
-		RouteName: route.Name, Prompt: strings.TrimSpace(prompt.String()), RawBody: inbound.RawBody,
+		RouteName: route.Name, ProviderID: route.ProviderID, Prompt: strings.TrimSpace(prompt.String()), RawBody: inbound.RawBody,
 		Test: inbound.Test, TestAuthority: inbound.TestAuthority, ReportTo: route.ReportTo,
 		DedupeKey:       strings.Join([]string{keyPrefix, route.Name, dedupeBase}, ":"),
 		LegacyDedupeKey: legacyDedupeKey})
@@ -230,6 +230,7 @@ func (i *Ingress) preparedRecord(r webhookroutecmd.Record) (webhookcmd.PreparedR
 		return webhookcmd.PreparedRoute{}, &webhookcmd.DispatchFailedError{Cause: err}
 	}
 	prepared.Version = r.Version
+	prepared.ProviderID = r.ProviderID
 	return prepared, nil
 }
 

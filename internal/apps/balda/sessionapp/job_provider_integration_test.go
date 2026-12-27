@@ -125,16 +125,24 @@ func TestPrivateJobProviderBinding(t *testing.T) {
 	if err := schedule("wrong", "alpha", 1); !errors.Is(err, session.ErrRuntimeUnavailable) {
 		t.Fatalf("mismatched retained binding returned %v", err)
 	}
-	const webhookID = "wh-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	if err := runner.RunSessionTurnPayload(ctx, turncmd.SessionTurnPayload{
-		JobID: "delivery", Source: turncmd.SourceWebhook, ProviderID: "beta", Text: "webhook", UserID: webhookID,
-		Locator:  deliverycmd.Locator{SessionID: webhookID, ChannelType: "webhook", AddressKey: webhookID, AddressJSON: "{}"},
-		ReportTo: &report,
-	}); err != nil {
+	webhook := func(id, provider string) error {
+		return runner.RunSessionTurnPayload(ctx, turncmd.SessionTurnPayload{
+			JobID: "delivery-" + id, Source: turncmd.SourceWebhook, ProviderID: provider, Text: "webhook", UserID: id,
+			Locator:  deliverycmd.Locator{SessionID: id, ChannelType: "webhook", AddressKey: id, AddressJSON: "{}"},
+			ReportTo: &report,
+		})
+	}
+	if err := webhook("wh-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if err := webhook("wh-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "beta"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := catalog.SetEnabled(ctx, version.Version, "beta", false, usercmd.AuditEvent{ID: "disable", Source: "test", OccurredAt: time.Now().UTC()}); err != nil {
 		t.Fatal(err)
+	}
+	if err := webhook("wh-cccccccccccccccccccccccccccccccc", "beta"); !errors.Is(err, baldaagent.ErrProviderUnavailable) {
+		t.Fatalf("disabled webhook provider returned %v", err)
 	}
 	for _, generation := range []int64{1, 2} {
 		if err := schedule("disabled", "beta", generation); !errors.Is(err, baldaagent.ErrProviderUnavailable) {
@@ -148,6 +156,7 @@ func TestPrivateJobProviderBinding(t *testing.T) {
 		{"beta", []string{"changed"}},
 		{"beta", []string{"changed", "retained"}},
 		{"beta", []string{"changed", "retained", "restored"}},
+		{"alpha", []string{"webhook"}},
 		{"beta", []string{"webhook"}},
 		{"alpha", []string{"back"}},
 		{"alpha", []string{"automatic"}},

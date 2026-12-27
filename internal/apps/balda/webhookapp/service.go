@@ -137,7 +137,7 @@ func (s *Service) newAdmission(ctx context.Context, req Request, reqID, routeNam
 	}
 	sessionID := "wh-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	candidate := webhookcmd.Admission{
-		RouteName: routeName, DedupeKey: dedupeKey, RequestID: reqID,
+		RouteName: routeName, DedupeKey: dedupeKey, RequestID: reqID, ProviderID: req.ProviderID,
 		Prompt: prompt, RawBody: &req.RawBody, Source: webhookcmd.SourceExternal,
 		TestAuthority: req.TestAuthority,
 		SessionID:     sessionID, ReportTo: reportTo, CreatedAt: time.Now().UTC(),
@@ -155,7 +155,7 @@ func (s *Service) newAdmission(ctx context.Context, req Request, reqID, routeNam
 
 func payloadFromAdmission(admission webhookcmd.Admission) turncmd.SessionTurnPayload {
 	return turncmd.SessionTurnPayload{
-		Text: admission.Prompt,
+		Text: admission.Prompt, ProviderID: admission.ProviderID,
 		Locator: deliverycmd.Locator{ChannelType: "webhook", AddressKey: admission.SessionID,
 			AddressJSON: `{}`, SessionID: admission.SessionID},
 		ReportTo:       admission.ReportTo,

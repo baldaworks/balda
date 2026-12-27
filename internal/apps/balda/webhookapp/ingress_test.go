@@ -42,7 +42,7 @@ func TestIngress_ManagedRouteSnapshotAndScrubbedHeaders(t *testing.T) {
 	secret := "test-secret"
 	sum := sha256.Sum256([]byte(secret))
 	store := &ingressStore{route: webhookroutecmd.Record{
-		Name: "events", Source: webhookroutecmd.SourceManaged,
+		Name: "events", Source: webhookroutecmd.SourceManaged, ProviderID: "alpha",
 		PromptTemplate: "{{index .Headers \"X-Event\"}} {{.RawBody}}", Enabled: true,
 		AuthType: webhookroutecmd.AuthTypeHeader, AuthHeader: webhookroutecmd.ManagedSecretHeader,
 		SecretVerifier: hex.EncodeToString(sum[:]), DedupeSource: webhookroutecmd.DedupeSourceHeader,
@@ -59,6 +59,7 @@ func TestIngress_ManagedRouteSnapshotAndScrubbedHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.route.PromptTemplate = "changed"
+	store.route.ProviderID = "beta"
 	store.route.ReportToKey = "other_chat"
 	if _, err := ingress.Admit(t.Context(), prepared, webhookcmd.Inbound{
 		RequestID: "req-1", Method: "POST", Path: "/webhooks/events", Headers: headers, RawBody: "body",
@@ -67,6 +68,9 @@ func TestIngress_ManagedRouteSnapshotAndScrubbedHeaders(t *testing.T) {
 	}
 	if got := acceptor.request.Prompt; got != "new body" {
 		t.Errorf("prompt = %q, want %q", got, "new body")
+	}
+	if got := acceptor.request.ProviderID; got != "alpha" {
+		t.Errorf("provider = %q, want alpha", got)
 	}
 	if acceptor.request.RawBody != "body" || acceptor.request.Test {
 		t.Errorf("history input = %+v", acceptor.request)

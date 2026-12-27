@@ -58,6 +58,7 @@ type TestAuthority struct {
 type PreparedRoute struct {
 	Name, Path     string
 	Version        uint64
+	ProviderID     string
 	PromptTemplate *template.Template
 	ReportTo       *destinationcmd.Target
 	AckOnDelivery  bool
@@ -70,6 +71,7 @@ type PreparedRoute struct {
 type Request struct {
 	RequestID     string
 	RouteName     string
+	ProviderID    string
 	Prompt        string
 	RawBody       string
 	Test          bool
@@ -92,8 +94,8 @@ type Result struct {
 }
 
 // Admission freezes one authenticated webhook request before actor publication.
-// The report locator is selected at admission; later mapping changes cannot
-// alter the job's destination or input.
+// The provider and report locator are frozen at admission so later route
+// edits cannot redirect accepted work.
 type Admission struct {
 	ProviderID    string
 	RouteName     string
