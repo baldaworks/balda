@@ -143,7 +143,8 @@ Start with the [documentation index](docs/balda.md) for the complete reference,
 or the [operations guide](docs/reference/operations.md) when maintaining an
 installation.
 
-Want to contribute? See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+Want to contribute? See [CONTRIBUTING.md](CONTRIBUTING.md), the
+[test suites](docs/architecture/testing-and-evals.md#running-tests) and the
 [architecture map](docs/architecture/index.md).
 
 [GitHub Releases](https://github.com/baldaworks/balda/releases) ·

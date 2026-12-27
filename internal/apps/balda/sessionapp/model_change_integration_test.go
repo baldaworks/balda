@@ -1,10 +1,11 @@
+//go:build integration
+
 package sessionapp
 
 import (
 	"context"
 	"errors"
 	"iter"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -19,6 +20,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/agentproduct"
@@ -303,7 +305,7 @@ func TestQueuedHostedModelChangeUsesProductionBoundaries(t *testing.T) {
 	agentRuntime.ProviderBindingJSON = integrationProviderBindingJSON
 	t.Cleanup(func() { _ = agentRuntime.Close() })
 
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -432,7 +434,7 @@ func TestHostedReplacementTransfersRealRuntimeBaseAcrossDrainAndReset(t *testing
 		WorkingDir:     t.TempDir(),
 		SessionService: service,
 	})
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -576,7 +578,7 @@ func TestApplyingHostedReplacementRecoveryAdoptsPromotedBaseAfterPreCommitFailur
 		WorkingDir:     t.TempDir(),
 		SessionService: service,
 	})
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -770,7 +772,7 @@ func TestApplyingModelRecoveryUsesProductionTargetAwareAdapter(t *testing.T) {
 	agentRuntime.ProviderBindingJSON = integrationProviderBindingJSON
 	t.Cleanup(func() { _ = agentRuntime.Close() })
 	runtimeManager := &integrationScopedRuntimeManager{runtime: agentRuntime}
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

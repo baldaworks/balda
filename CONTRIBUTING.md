@@ -17,6 +17,35 @@ go mod tidy
 go run ./cmd/balda --help
 ```
 
+## Test suites
+
+Use `go test ./...` or `task test` for the unit suite. Both work without
+a running database, a listener or a helper process. The Taskfile also enables
+the race detector. From the workspace root, replace `test-layout` with your worktree.
+
+```bash
+task worktree:run PROJECT=balda WORK=test-layout TARGET=test
+task worktree:run PROJECT=balda WORK=test-layout TARGET=test:integration
+task worktree:run PROJECT=balda WORK=test-layout TARGET=test:e2e
+task worktree:run PROJECT=balda WORK=test-layout TARGET=test:all
+```
+
+Keep tests beside the package they exercise. Split mixed files by dependency.
+The three suites are independently selectable with Go build constraints.
+
+| File | Build expression | Scope |
+| --- | --- | --- |
+| `*_test.go` | `unit \|\| (!integration && !e2e)` | Single behaviour with in-memory dependencies or fakes |
+| `*_integration_test.go` | `integration` | Store, local socket, broker, subprocess, or other real adapter |
+| `*_e2e_test.go` | `e2e` | Product flow through CLI, HTTP or a running application |
+| `*_fixture_test.go` | Untagged or the union of its consumers | Shared setup without test entry points |
+
+Put the expression after `//go:build` above the package line. Keep OS
+constraints as well. Tag every entry point so it runs in just one suite.
+`test:all` sets `-tags=unit,integration,e2e` in one invocation. The additional
+SQLite and PostgreSQL backend contracts have their own jobs. Browser hosts and
+external native CLIs still require their documented opt-in environment.
+
 ## Focused test feedback
 
 From the Baldaworks workspace, use the affected package and an anchored test
@@ -25,7 +54,7 @@ with its SQLite provider. Set WORK to your Balda worktree name.
 
 ```bash
 GOFLAGS='-count=1 -v' PACKAGES=./internal/apps/balda RUN='^TestBackofficeSharedHandlerContribution$' \
-  task worktree:run PROJECT=balda WORK=test-speed TARGET=test
+  task worktree:run PROJECT=balda WORK=test-layout TARGET=test:integration
 ```
 
 Check for one `=== RUN` and a passing result for that name. The handler must
@@ -35,7 +64,7 @@ affected packages in `PACKAGES` (space-separated) for cross-package changes.
 Before submitting, run the gates below with both filters unset.
 
 In a standalone Balda checkout, use the same environment variables with
-`task test` or `task test:timing` in place of the workspace command.
+`task test:integration` or `GOFLAGS=-tags=integration task test:timing`.
 
 ### Measuring startup on Linux or WSL
 
@@ -47,7 +76,7 @@ Without this timestamp the report only measures the inner command.
 ```bash
 time BALDA_TIMING_ENTRY="$(date -u '+%Y-%m-%dT%H:%M:%S.%NZ')" \
   PACKAGES=./internal/apps/balda RUN='^TestBackofficeSharedHandlerContribution$' \
-  task worktree:run PROJECT=balda WORK=test-speed TARGET=test:timing
+  GOFLAGS=-tags=integration task worktree:run PROJECT=balda WORK=test-layout TARGET=test:timing
 ```
 
 Each invocation prints a new directory under `tmp/test-timing`. Use
@@ -71,8 +100,9 @@ test exit code even if Task wraps it. Keep raw logs private.
 
 ### Reusing SQLite fixtures
 
-Use `statetest.TempSQLite(t)` for a private file when the test needs an empty
-current schema. The first use in each test binary still builds that schema.
+Use `statetest.TempSQLite(t)` for a private file with an empty current schema.
+Use `statetest.SeedSQLite(t, path)` for an application-owned path. The first
+use in each test binary builds the schema once.
 Later tests get separate copies of a closed, checkpointed database. Exercise
 initial creation, migration and recovery directly when testing those contracts.
 If a fixture hides a failure or leaks state, restore the original setup and
@@ -85,17 +115,19 @@ Before opening or updating a PR, run the full race suite and both linters.
 From the workspace root, with `WORK` set to your worktree name:
 
 ```bash
-task worktree:run PROJECT=balda WORK=test-speed TARGET=test
-task worktree:run PROJECT=balda WORK=test-speed TARGET=lint
-task worktree:run PROJECT=balda WORK=test-speed TARGET=arch-lint
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=test
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:all
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=lint
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=arch-lint
 ```
 
 In a standalone checkout:
 
 ```bash
-go test -race ./...
-go tool golangci-lint run
-go tool go-arch-lint check --project-path .
+task test
+task test:all
+task lint
+task arch-lint
 ```
 
 The CI race and coverage job uses a 20-minute per-package timeout. Backoffice
@@ -118,25 +150,15 @@ The `test` and `sqlite-integration` jobs run through
 coverage, timeout, and integration-tag scope while publishing a Markdown job
 summary and an artifact containing the exact command, sorted package inventory,
 raw `go test -json` stream, readable test log, and the 20 slowest packages and
-tests. Run the same instrumentation locally with:
-
-```bash
-./scripts/ci/run-go-test-with-timing.sh test
-./scripts/ci/run-go-test-with-timing.sh sqlite
-```
+tests. Use `TARGET=test:timing` locally. Set `GOFLAGS=-tags=unit,integration,e2e` for the combined inventory.
 
 For before/after comparisons, use three successful pull-request runs with the
 same workflow, runner class, cache policy, and test inventory. Compare the
 median `test` and `sqlite-integration` job wall times, and retain the run URLs
 and timing artifacts in the related Story.
 
-CI divides the general package inventory into two deterministic shards. The
-`test` job remains the required aggregation check: it fails unless both shards
-pass, verifies that their union exactly matches `go list ./...` with no
-duplicates, merges their atomic coverage profiles, runs `govulncheck`, and
-uploads the same final `coverage.out`. Measure the optimized critical path from
-the start of the slower shard through completion of this aggregation job, and
-record the sum of both shard durations when comparing runner-minute cost.
+The required `test` job runs the combined suites with one atomic coverage profile,
+runs `govulncheck` and uploads `coverage.out`.
 
 The `MCP native execution and persistence` workflow runs only for selected paths,
 so its `native-launch` jobs are additional checks when triggered, not required
@@ -147,15 +169,25 @@ branch checks. Keep every required job enabled for all pull requests to `main`.
 State database integration suites are explicitly tagged and run separately:
 
 ```bash
-go test -race -tags=integration,sqlite ./internal/apps/balda/state
+GOFLAGS=-tags=integration,sqlite PACKAGES=./internal/apps/balda/state task test
 BALDA_TEST_POSTGRES_DSN='postgres://postgres:test-only@localhost:5432/postgres?sslmode=disable' \
-  go test -race -tags=integration,postgres ./internal/apps/balda/state
+  GOFLAGS=-tags=integration,postgres PACKAGES=./internal/apps/balda/state task test
 ```
 
 Use a disposable PostgreSQL database with permission to create/drop test schemas.
-Each test gets an isolated schema and cleans it up. An explicit PostgreSQL run
-fails if the DSN is missing. Both backends have separate required CI jobs;
-configuration and dispatch unit tests remain untagged.
+An explicit PostgreSQL run fails if the DSN is missing. To run both state
+backends in the workspace with an automatically removed PostgreSQL container,
+use Docker and the following target. Set `RUN` to select a subset.
+
+```bash
+task worktree:run PROJECT=balda WORK="$WORK" TARGET=qa:db
+```
+
+Sequential PostgreSQL provider contract cases share a migrated test schema.
+Cleanup empties its tables, restarts identities and restores the initial provider
+state. Cases must remove any schema objects they install. Concurrent cases get
+separate schemas when the shared one is busy. Migration tests use fresh schemas.
+Both backends have separate required CI jobs.
 
 ## Database Migrations
 

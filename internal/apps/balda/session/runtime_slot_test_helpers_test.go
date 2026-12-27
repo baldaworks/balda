@@ -19,11 +19,6 @@ type testRuntimeValueProvider interface {
 	runtimeValue() (runtimeSlotValue, bool)
 }
 
-func testRuntimeService(ts testRuntimeValueProvider) adksession.Service {
-	value, _ := ts.runtimeValue()
-	return value.runtime.SessionSvc
-}
-
 func testRuntimeSession(ts testRuntimeValueProvider) adksession.Session {
 	value, _ := ts.runtimeValue()
 	return value.session

@@ -4,12 +4,11 @@ package state
 
 import (
 	"database/sql"
-	"path/filepath"
 	"testing"
 )
 
 func TestSQLiteUnifiedUserSchemaConstraints(t *testing.T) {
-	provider, err := NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := NewSQLiteProvider(t.Context(), tempSQLitePath(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider() error = %v", err)
 	}

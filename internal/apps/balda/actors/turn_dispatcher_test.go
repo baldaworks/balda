@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package actors
 
 import (
@@ -1118,11 +1120,6 @@ func ensureNoSignal(t *testing.T, ch <-chan struct{}, wait time.Duration, label 
 		t.Fatalf("unexpected signal: %s", label)
 	case <-time.After(wait):
 	}
-}
-
-func enqueueTurn(dispatcher *TurnDispatcher, ctx context.Context, task TurnTask) (int, error) {
-	_, position, err := dispatcher.Enqueue(ctx, task)
-	return position, err
 }
 
 func TestSteeringKeepsEachAdmissionAndRejectsOtherEpoch(t *testing.T) {

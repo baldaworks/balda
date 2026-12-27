@@ -26,9 +26,11 @@ Status: active
 
 - `internal/apps/balda/execution/host_test.go`
 - `internal/apps/balda/actors/session_actor_test.go`
-- `internal/apps/balda/actors/goal_actor_test.go`
-- `internal/apps/balda/actors/control_actor_test.go`
+- `internal/apps/balda/actors/session_actor_integration_test.go`
+- `internal/apps/balda/actors/goal_actor_integration_test.go`
+- `internal/apps/balda/actors/control_actor_integration_test.go`
 - `internal/apps/balda/actors/delivery_actor_test.go`
+- `internal/apps/balda/actors/delivery_actor_integration_test.go`
 - `internal/apps/balda/handlersfx/telegram_command_test.go`
 - `internal/apps/balda/actors/command/router_test.go`
 

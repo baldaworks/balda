@@ -32,6 +32,7 @@ Concrete transports retain only parsing and whitelist enforcement before publish
 ## Related tests
 
 - `internal/apps/balda/eventbus/nats/connection_test.go`
+- `internal/apps/balda/eventbus/nats/connection_integration_test.go`
 - `internal/apps/balda/execution/host_test.go`
 - `internal/apps/balda/execution/config_test.go`
 - `internal/apps/balda/channel/webhook/receiver_test.go`

@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package balda
 
 import (
@@ -9,8 +11,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/tgbotkit"
 	"github.com/baldaworks/runtime/v2/appconfig"
 )
-
-const testHTTPListenAddr = "127.0.0.1:18095"
 
 func TestTelegramWebhookURLUsesMountedSharedRoute(t *testing.T) {
 	shared := ResolvedHTTPConfig{BaseURL: "https://balda.example.com", BasePath: "/balda"}

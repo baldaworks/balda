@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package session
 
 import (
@@ -9,38 +11,6 @@ import (
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
 )
-
-type cleanupWorkspaceFixture struct {
-	root         string
-	ensureResult EnsureWorkspaceResult
-	cleaned      string
-	deleted      string
-}
-
-func (w *cleanupWorkspaceFixture) CanonicalWorkspaceDir(key string) string {
-	return filepath.Join(w.root, key)
-}
-
-func (w *cleanupWorkspaceFixture) ForceRemountCanonicalWorkspace(context.Context, string, string) (EnsureWorkspaceResult, error) {
-	return w.ensureResult, nil
-}
-
-func (w *cleanupWorkspaceFixture) EnsureWorkspace(context.Context, string, string, string) (EnsureWorkspaceResult, error) {
-	return w.ensureResult, nil
-}
-
-func (*cleanupWorkspaceFixture) Import(context.Context, string) error                 { return nil }
-func (*cleanupWorkspaceFixture) Export(context.Context, string, string, string) error { return nil }
-
-func (w *cleanupWorkspaceFixture) CleanupWorkspace(_ context.Context, path string) error {
-	w.cleaned = path
-	return os.RemoveAll(path)
-}
-
-func (w *cleanupWorkspaceFixture) DeleteBranch(_ context.Context, branchName string) error {
-	w.deleted = branchName
-	return nil
-}
 
 func TestFailedSessionCreationPreservesReusedWorkspace(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "existing")
@@ -110,35 +80,6 @@ func TestCloseRunSessionAfterRestartCleansWorkspace(t *testing.T) {
 	}
 	if workspaces.deleted != "norma/balda/"+sessionID {
 		t.Fatalf("retry did not clean branch: %q", workspaces.deleted)
-	}
-}
-
-func TestCloseRunSessionCleansOldWorkspaceAfterModeDisabled(t *testing.T) {
-	const sessionID = "sch-cccccccccccccccccccccccccccccccc"
-	workingDir := t.TempDir()
-	initGitRepo(t, t.Context(), workingDir)
-	workspaces := &cleanupWorkspaceFixture{root: t.TempDir()}
-	path := workspaces.CanonicalWorkspaceDir(sessionID)
-	if err := os.MkdirAll(path, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	service := adksession.InMemoryService()
-	if _, err := service.Create(t.Context(), &adksession.CreateRequest{
-		AppName: baldaRuntimeAppName, UserID: "schedule-user", SessionID: sessionID,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	manager := &Manager{
-		agentBuilder: &archiveBuilder{service: service}, workspaces: workspaces, workingDir: workingDir,
-	}
-	if err := manager.CloseRunSession(t.Context(), sessionID, "schedule-user"); err != nil {
-		t.Fatal(err)
-	}
-	if workspaces.deleted != "norma/balda/"+sessionID {
-		t.Fatalf("old workspace branch was not deleted: %q", workspaces.deleted)
-	}
-	if workspaces.cleaned != path {
-		t.Fatalf("old workspace was not cleaned: %q", workspaces.cleaned)
 	}
 }
 

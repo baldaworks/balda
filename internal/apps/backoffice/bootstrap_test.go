@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package backoffice
 
 import (
@@ -146,13 +148,4 @@ func (s *fakeBootstrapStore) ChangeCredential(
 		return nil
 	}
 	return usercmd.ErrNotFound
-}
-
-func bootstrapTestUser(id string, state usercmd.CredentialState, primary bool, now time.Time) usercmd.User {
-	return usercmd.User{
-		ID: id, DisplayName: id, Username: id, NormalizedUsername: id,
-		Status: usercmd.StatusActive, Role: usercmd.RoleAdministrator,
-		Credential: usercmd.Credential{State: state, MustChange: state == usercmd.CredentialStateTemporary, Version: 1},
-		Primary:    primary, Version: 1, CreatedAt: now, UpdatedAt: now,
-	}
 }

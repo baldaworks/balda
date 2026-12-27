@@ -118,12 +118,12 @@ Telegram polling использует тот же путь приёма, что 
 
 ## Что проверяет тест
 
-[Тест обмена](../../../internal/apps/balda/eventbus/nats/gateway_roundtrip_test.go) использует реальный встроенный NATS и второй клиент в одном процессе. Он проверяет дедупликацию update_id по интеграции, повторную выдачу команды после отключения клиента **до** вызова провайдера и публикацию тестовой квитанции с ProviderMessageID до подтверждения команды.
+[Тест обмена](../../../internal/apps/balda/eventbus/nats/gateway_roundtrip_e2e_test.go) использует реальный встроенный NATS и второй клиент в одном процессе. Он проверяет дедупликацию update_id по интеграции, повторную выдачу команды после отключения клиента **до** вызова провайдера и публикацию тестовой квитанции с ProviderMessageID до подтверждения команды.
 
 Для воспроизведения из корня workspace укажите в `WORK` имя рабочей копии Balda и выполните
 
 ```sh
-GOFLAGS=-count=1 PACKAGES=./internal/apps/balda/eventbus/nats RUN='^TestGatewayJetStreamRoundTrip$' task worktree:run PROJECT=balda WORK="$WORK" TARGET=test
+GOFLAGS=-count=1 PACKAGES=./internal/apps/balda/eventbus/nats RUN='^TestGatewayJetStreamRoundTrip$' task worktree:run PROJECT=balda WORK="$WORK" TARGET=test:e2e
 ```
 
 Тест не проверяет контейнерную сеть, ACL, ключи, внешний брокер, восстановление с тома, позиции polling, реальный вызов провайдера, применение квитанции к outbox или откат.

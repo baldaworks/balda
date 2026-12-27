@@ -1,3 +1,5 @@
+//go:build integration
+
 package zulip_test
 
 import (

@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package mcp
 
 import (
@@ -6,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/baldaworks/balda/sessionmemory"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type recallSearcherFunc func(context.Context, sessionmemory.RecallRequest) (sessionmemory.RecallResponse, error)

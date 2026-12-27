@@ -55,17 +55,17 @@ jobs:
       - name: PostgreSQL state integration
         env:
           BALDA_TEST_POSTGRES_DSN: postgres://postgres:balda-test-only@localhost:5432/postgres?sslmode=disable
-        run: go test -race -tags=integration,postgres ./internal/apps/balda/state
+        run: go test -race -timeout=20m -tags=integration,postgres ./internal/apps/balda/state
+      - name: PostgreSQL configured pin restore
+        env:
+          BALDA_TEST_PIN_PORT: '5432'
+        run: go test -race -timeout=20m -count=1 -tags=integration,postgres ./internal/apps/balda/catalogapp -run '^TestPostgresConfiguredPinRestore$'
 
-  test-shards:
-    name: test-shard-${{ matrix.shard }}
+  test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1]
+      id-token: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -73,80 +73,33 @@ jobs:
           go-version-file: 'go.mod'
       - name: Prepare test artifact workspace
         run: mkdir -p .tmp
-      - name: Generate complete test shards
-        run: ./scripts/ci/make-go-test-shards.sh .tmp/test-shards
-      - name: Test shard ${{ matrix.shard }}
+      - name: Run unit, integration and end-to-end tests with coverage
         env:
           TMPDIR: ${{ github.workspace }}/.tmp
-          BALDA_CI_SHARD: ${{ matrix.shard }}
-          BALDA_CI_PACKAGE_FILE: ${{ github.workspace }}/.tmp/test-shards/shard-${{ matrix.shard }}.txt
-          BALDA_CI_TIMING_DIR: ${{ runner.temp }}/balda-ci-timing/test-shard-${{ matrix.shard }}
-          BALDA_CI_COVERAGE_FILE: ${{ runner.temp }}/balda-ci-timing/test-shard-${{ matrix.shard }}/coverage.out
-        run: ./scripts/ci/run-go-test-with-timing.sh test-shard
-      - name: Retain shard inventory
-        if: always()
-        run: cp .tmp/test-shards/shard-${{ matrix.shard }}.txt ${{ runner.temp }}/balda-ci-timing/test-shard-${{ matrix.shard }}/packages.txt
-      - name: Upload test shard artifacts
+          BALDA_CI_TIMING_DIR: ${{ runner.temp }}/balda-ci-timing/test
+        run: ./scripts/ci/run-go-test-with-timing.sh test
+      - name: Upload test timing
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-shard-${{ matrix.shard }}
-          path: ${{ runner.temp }}/balda-ci-timing/test-shard-${{ matrix.shard }}
+          name: test-timing
+          path: ${{ runner.temp }}/balda-ci-timing/test
           if-no-files-found: warn
-      - name: Upload shard failure state
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-shard-${{ matrix.shard }}-failure-state
-          path: |
-            .tmp/**/*.db
-            .tmp/**/.config/balda/nats/**
-          if-no-files-found: warn
-
-  test:
-    if: always()
-    needs: test-shards
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Require every test shard
-        env:
-          SHARD_RESULT: ${{ needs.test-shards.result }}
-        run: test "$SHARD_RESULT" = success
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: 'go.mod'
-      - uses: actions/download-artifact@v8
-        with:
-          name: test-shard-0
-          path: .tmp/test-shards/0
-      - uses: actions/download-artifact@v8
-        with:
-          name: test-shard-1
-          path: .tmp/test-shards/1
-      - name: Verify inventory and merge atomic coverage
-        run: |
-          cat .tmp/test-shards/0/packages.txt .tmp/test-shards/1/packages.txt | LC_ALL=C sort > .tmp/test-shards/actual.txt
-          go list ./... | LC_ALL=C sort > .tmp/test-shards/expected.txt
-          cmp .tmp/test-shards/expected.txt .tmp/test-shards/actual.txt
-          test "$(sort .tmp/test-shards/actual.txt | uniq -d | wc -l)" -eq 0
-          ./scripts/ci/merge-go-coverprofiles.sh coverage.out .tmp/test-shards/0/coverage.out .tmp/test-shards/1/coverage.out
-          cat .tmp/test-shards/0/timing.md .tmp/test-shards/1/timing.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate coverage profile
+        run: go tool cover -func=coverage.out > /dev/null
       - name: Vulnerability check
         run: |
           set -o pipefail
-          go tool govulncheck ./... 2>&1 | tee test.log
-      - name: Upload aggregation failure artifacts
+          go tool govulncheck ./... 2>&1 | tee govulncheck.log
+      - name: Upload test failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-failure-artifacts
           path: |
-            test.log
-            .tmp/test-shards
+            govulncheck.log
+            .tmp/**/*.db
+            .tmp/**/.config/balda/nats/**
           if-no-files-found: warn
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v7
@@ -172,7 +125,7 @@ jobs:
         with:
           go-version-file: 'go.mod'
       - name: Projection replay tests
-        run: go test -race -count=15 ./internal/apps/balda/jobs -run '^TestEventProjectorReplayAfterRestartRemainsIdempotent$'
+        run: go test -race -timeout=20m -tags=integration -count=15 ./internal/apps/balda/jobs -run '^TestEventProjectorReplayAfterRestartRemainsIdempotent$'
 
   architecture-lint:
     runs-on: ubuntu-latest
@@ -196,7 +149,7 @@ jobs:
         with:
           go-version-file: 'go.mod'
       - name: Embedded JetStream integration tests
-        run: go test -race ./internal/apps/balda/eventbus/nats
+        run: go test -race -timeout=20m -tags=unit,integration,e2e ./internal/apps/balda/eventbus/nats
 
   ingress-e2e:
     runs-on: ubuntu-latest
@@ -207,5 +160,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: 'go.mod'
-      - name: Webhook, scheduler, and goal E2E tests
-        run: go test -race ./internal/apps/balda/channel/webhook ./internal/apps/balda/webhookapp ./internal/apps/balda/scheduledjobs ./internal/apps/balda/actors/command/goalkeeper
+      - name: Webhook and shared HTTP ingress E2E tests
+        run: >-
+          go test -race -timeout=20m -tags=unit,integration,e2e ./internal/apps/balda
+          -run '^Test(WebhookActorRuntimeFromHTTP|SharedHTTPIngress.*|TelegramRegistrationFollowsSharedBindAndUnwindsOnFailure|UnexpectedTelegramRunFailureRequestsShutdown)$'

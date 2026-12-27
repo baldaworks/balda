@@ -14,7 +14,9 @@ Status: active
 
 ## Related tests
 
-- `internal/apps/balda/jobs/service_test.go`
+- `internal/apps/balda/jobs/service_integration_test.go`
+- `internal/apps/balda/jobs/projector_test.go`
+- `internal/apps/balda/jobs/projector_integration_test.go`
 - `internal/apps/balda/handlersfx/telegram_command_test.go`
 - `internal/apps/balda/memory/store_test.go`
 

@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package slackagent
 
 import (
@@ -15,8 +17,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/rs/zerolog"
 )
-
-const testOutboundFileID = "F123RESULT"
 
 func TestAdapterDeliversLocalMedia(t *testing.T) {
 	t.Parallel()
