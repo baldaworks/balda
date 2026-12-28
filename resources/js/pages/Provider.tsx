@@ -1,9 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
-import ProviderEditor, { type Provider as ProviderData } from '../ProviderEditor';
+import ProviderEditor, { type SSHOption, type Provider as ProviderData } from '../ProviderEditor';
 
-export default function Provider({ provider, list }: { provider: ProviderData; list: string }) {
+export default function Provider({ provider, list, connections }: { connections?: SSHOption[]; provider: ProviderData; list: string }) {
     const { row, driver, settings, capabilities } = provider;
     const error = usePage().props.errors.provider;
     const path = '/providers/' + encodeURIComponent(row.id);
@@ -18,9 +18,14 @@ export default function Provider({ provider, list }: { provider: ProviderData; l
                         <dt>Source</dt><dd>{row.source}{row.read_only && ' · Read-only'}</dd>
                         <dt>State</dt><dd>{row.state}</dd>
                         <dt>Revision</dt><dd><code>{row.revision || '—'}</code></dd>
+                        {row.ssh_connection_id && <><dt>SSH connection</dt><dd>
+                            <Link href={'/ssh-connections/' + encodeURIComponent(row.ssh_connection_id)}>
+                                {connections?.find(c => c.id === row.ssh_connection_id)?.name || row.ssh_connection_id}
+                            </Link>
+                        </dd></>}
                         <dt>Live capabilities</dt>
                         <dd>
-                            {capabilities?.status === 'ready' ? <>
+                            {row.ssh_connection_id ? 'Use /model in chat to inspect the remote session.' : capabilities?.status === 'ready' ? <>
                                 <div>Fast forward: {capabilities.fast_forward ? 'Supported' : 'Unsupported'}</div>
                                 <div>Models reported by an active session on this revision</div>
                                 {capabilities.models.length ? <ul className="mb-0 text-break">
@@ -41,7 +46,7 @@ export default function Provider({ provider, list }: { provider: ProviderData; l
             </section>
             {!row.read_only && !row.deleted && <>
                 <section className="card mb-4">
-                    <ProviderEditor title="Edit provider" list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
+                    <ProviderEditor connections={connections} title="Edit provider" list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
                 </section>
                 <section className="card">
                     <header className="card-header"><h2 className="card-title">Availability</h2></header>

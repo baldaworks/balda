@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
-import ProviderEditor, { type ProviderType } from '../ProviderEditor';
+import ProviderEditor, { type SSHOption, type ProviderType } from '../ProviderEditor';
 
 const names: Record<string, string> = {
     opencode_acp: 'OpenCode', codex_acp: 'Codex', copilot_acp: 'GitHub Copilot', claude_code_acp: 'Claude Code',
@@ -14,13 +14,13 @@ function label(driver: ProviderType) {
     return names[driver.type] || driver.type.replaceAll('_', ' ');
 }
 
-export default function ProviderNew({ types, version, list }: { types: ProviderType[]; version: string; list: string }) {
+export default function ProviderNew({ types, version, list, connections }: { connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
     const [selected, setSelected] = useState('');
     const driver = types.find(type => type.type === selected);
     return (
         <Layout title="Add provider" action={<Link href={list} className="btn btn-outline-secondary">All providers</Link>}>
             <section className="card form-card">
-                {driver ? <ProviderEditor driver={driver} version={version} key={driver.type} list={list}
+                {driver ? <ProviderEditor connections={connections} driver={driver} version={version} key={driver.type} list={list}
                     title={label(driver) + ' settings'} change={() => setSelected('')} /> : <>
                     <header className="card-header"><h2 className="card-title">Choose a provider type</h2></header>
                     <div className="card-body detail-grid">

@@ -41,7 +41,7 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
                             {rows.map(row => <tr key={row.id}>
                                 <td><Link href={'/providers/' + encodeURIComponent(row.id) + query}>{row.id}</Link></td>
                                 <td>{row.source}</td>
-                                <td>{row.type}</td>
+                                <td>{row.type}{row.ssh_connection_id && <span className="badge text-bg-secondary ms-2">SSH</span>}</td>
                                 <td>{row.model_or_mode || row.members || '—'}</td>
                                 <td>{row.state}</td>
                                 <td><code>{row.revision || '—'}</code></td>

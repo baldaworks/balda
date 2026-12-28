@@ -1,7 +1,10 @@
 import { Form, Link } from '@inertiajs/react';
 import { createContext, useContext, useRef, useState } from 'react';
 
+export type SSHOption = { id: string; name: string };
+
 export type ProviderType = {
+    supports_ssh?: boolean;
     type: string;
     driver_class: string;
     show_api_key: boolean;
@@ -14,6 +17,7 @@ export type ProviderType = {
 };
 
 export type ProviderRow = {
+    ssh_connection_id?: string;
     id: string;
     type: string;
     source: string;
@@ -119,9 +123,12 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
     );
 }
 
-export default function ProviderEditor({ driver, version, provider, title, change, list }: {
+export default function ProviderEditor({ driver, version, provider, title, change, list, connections }: {
+    connections?: SSHOption[];
     driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
 }) {
+    const initialSSH = provider?.row.ssh_connection_id || '';
+    const [ssh, setSSH] = useState(initialSSH);
     const settings = provider?.settings;
     const advanced = useRef<HTMLDetailsElement>(null);
     const acp = driver.driver_class === 'acp';
@@ -149,7 +156,21 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                     <div className="row g-3">
                         <Field name="id" title="Provider ID" value={provider?.row.id} readOnly={!!provider} required
                             hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
-                        {(acp || hosted) && <Field name="model" title={hosted ? 'Model' : 'Model (optional)'}
+                        {driver.supports_ssh && <div className="col-md-6">
+                            <label className="form-label" htmlFor="provider-ssh">Run on</label>
+                            <select className="form-select" id="provider-ssh" name="ssh_connection_id"
+                                value={ssh} required={!!initialSSH} onChange={e => setSSH(e.target.value)}>
+                                {!initialSSH && <option value="">Local host</option>}
+                                {connections?.map(c => <option key={c.id} value={c.id}>SSH · {c.name}</option>)}
+                            </select>
+                            {connections?.length ? <Link className="form-text" href="/ssh-connections">Manage SSH connections</Link>
+                                : <Link className="form-text" href="/ssh-connections?new=1">Add an SSH connection</Link>}
+                        </div>}
+                        {ssh && <div className="col-12"><div className="alert alert-info mb-0">
+                            Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
+                            The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.
+                        </div></div>}
+                        {!ssh && (acp || hosted) && <Field name="model" title={hosted ? 'Model' : 'Model (optional)'}
                             value={settings?.model} required={hosted} choices={provider?.capabilities?.models}
                             hint={acp ? 'Leave blank to use the provider default.' : undefined} />}
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
@@ -158,7 +179,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             value={settings?.pool_members} lines={3} required hint="Enter one provider ID per line." />}
                         {driver.show_api_key && <ProtectedFields driver={driver} provider={provider} />}
                     </div>
-                    <details ref={advanced} className="mt-4">
+                    {!ssh && <details ref={advanced} className="mt-4">
                         <summary>Advanced settings</summary>
                         <div className="row g-3 mt-0">
                             {driver.show_reasoning && (hosted ? <div className="col-md-6">
@@ -187,7 +208,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             <Field name="system_instructions" title="System instructions" value={settings?.system_instructions} lines={4} />
                             {driver.show_environment && <ProtectedFields driver={driver} provider={provider} />}
                         </div>
-                    </details>
+                    </details>}
                 </fieldset>
                 <footer className="card-footer form-actions mt-0">
                     <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>

@@ -48,6 +48,7 @@ func (f providerFilters) listPath() string {
 }
 
 type providerInput struct {
+	SSHConnectionID         string                  `json:"ssh_connection_id"`
 	ID                      string                  `json:"id"`
 	Type                    string                  `json:"type"`
 	Version                 coreapi.ProviderVersion `json:"expected_version"`
@@ -71,6 +72,9 @@ type providerInput struct {
 }
 
 func (d providerInput) request() *coreapi.ProviderForm {
+	if d.SSHConnectionID != "" {
+		return &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
+	}
 	req := &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version,
 		Model: coreapi.NewOptString(d.Model), ReasoningEffort: coreapi.NewOptString(d.ReasoningEffort),
 		Mode: coreapi.NewOptString(d.Mode), Timeout: coreapi.NewOptString(d.Timeout), BridgeVersion: coreapi.NewOptString(d.BridgeVersion),
@@ -119,7 +123,17 @@ func (b backend) providerList(r *web.Request) *web.Response {
 	})
 	if page, ok := res.(*coreapi.ProviderPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
-			return inertia.Render("ProviderNew", inertia.Props{"types": page.Types, "version": page.Version, "list": f.listPath()})
+			var ssh []sshOption
+			for _, driver := range page.Types {
+				if driver.SupportsSSH {
+					ssh, fail = sshOptions(r, client)
+					if fail != nil {
+						return fail
+					}
+					break
+				}
+			}
+			return inertia.Render("ProviderNew", inertia.Props{"connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
 		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: providersPath}, Number: f.Page, Size: size,
@@ -142,7 +156,14 @@ func (b backend) providerDetail(r *web.Request) *web.Response {
 		if err := r.QueryInto(&f); err != nil {
 			return web.Fail(err)
 		}
-		return inertia.Render("Provider", inertia.Props{"provider": detail, "list": f.listPath()})
+		var ssh []sshOption
+		if detail.Driver.SupportsSSH {
+			ssh, fail = sshOptions(r, client)
+			if fail != nil {
+				return fail
+			}
+		}
+		return inertia.Render("Provider", inertia.Props{"connections": ssh, "provider": detail, "list": f.listPath()})
 	}
 	return providerFailure(r, "", res, err)
 }
@@ -154,6 +175,12 @@ func (d providerInput) validate(location string) *web.Response {
 	}
 	if d.APIKeyAction == "replace" && strings.TrimSpace(d.APIKey) == "" {
 		return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
+	}
+	if d.SSHConnectionID != "" {
+		allowed := providerInput{ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		if d != allowed {
+			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type and connection.")
+		}
 	}
 	switch d.Type {
 	case "aistudio", "openai", "deepseek":

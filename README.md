@@ -18,6 +18,40 @@ when rotating a key or supplying the full new environment. After an error,
 re-enter any replacement secret. If another editor saved first, reopen the
 provider and review the current settings.
 
+## Run OpenCode or Codex over SSH
+
+Install and sign in to `opencode acp` or `codex-acp` on the remote host first.
+Use a dedicated account and confirm the SHA256 host key fingerprint with its
+administrator independently. In **Administration → SSH connections**, enter
+the endpoint, username, fingerprint and an unencrypted private key. Save,
+then choose **Check saved login**. This checks authentication only. A mismatch
+requires verifying the host again. For a new endpoint create a new connection.
+
+In **Providers**, choose OpenCode or Codex, enter a provider ID and select
+the saved connection under **Run on**. Multiple providers can share one
+connection. Rename it or replace its key in one place. Leave the key blank
+to keep it. Release provider references and active sessions before deletion.
+
+Use `/model` in chat. The remote process starts in the login directory with
+the SSH user's permissions. Use a chat without a local Git workspace.
+Balda does not forward local MCP tools, credentials or files. Check Core's
+[configuration guide](https://github.com/baldaworks/balda/blob/main/docs/reference/configuration.md#remote-acp-providers)
+for incompatible tool policies. After a disconnect inspect the last result
+before submitting another turn.
+
+### Local SSH browser check
+
+Follow the [integration browser setup](#integration-browser-suite). With
+the disposable Core and preview running, execute the following command.
+
+```sh
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:ssh
+```
+
+This writes disposable records on the QA host and checks both a closed port and
+a temporary loopback SSH server. The server accepts only the generated public
+key and rejects all channels. It does not sign in to an external host or submit agent prompts.
+
 ## Providers for schedules and webhooks
 
 In **Operations → Schedules** or **Webhooks**, choose a **Provider** when

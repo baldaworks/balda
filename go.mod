@@ -5,8 +5,9 @@ go 1.27.5
 ignore ./node_modules
 
 require (
-	github.com/baldaworks/balda v0.9.1-0.20261227041929-ca7fb508a8b1
+	github.com/baldaworks/balda v0.9.1-0.20261228044808-11158834875c
 	go.laravel.com v0.4.0
+	golang.org/x/crypto v0.61.0
 )
 
 require (
@@ -51,7 +52,6 @@ require (
 	go.uber.org/atomic v1.12.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect

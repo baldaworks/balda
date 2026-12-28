@@ -38,7 +38,7 @@ export function IntegrationError() {
     return message ? <p role="alert" className="alert alert-danger">{message}</p> : null;
 }
 
-function attachTooltip(button: HTMLElement | null) {
+export function attachTooltip(button: HTMLElement | null) {
     if (!button) return;
     const tooltip = new Tooltip(button, {
         container: document.body,
