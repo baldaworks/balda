@@ -167,6 +167,13 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 }
 
 func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
+	if a.quickstart == "simple" {
+		switch operation {
+		case coreapi.CreateWebhookOperation, coreapi.UpdateWebhookOperation, coreapi.SelectWebhookOperation,
+			coreapi.TestWebhookOperation, coreapi.RotateWebhookOperation:
+			return nil, security.ErrForbidden
+		}
+	}
 	if isServiceToken(b.Token) {
 		p, err := authenticateService(ctx, a.accounts, b.Token)
 		if err != nil {

@@ -22,6 +22,9 @@ func (s *Service) project(r integrationcmd.Record) (integrationcmd.Item, error) 
 	if json.Unmarshal([]byte(r.SettingsJSON), &item.Options) != nil {
 		return integrationcmd.Item{}, integrationcmd.ErrUnavailable
 	}
+	if s.gateway == "" {
+		return item, nil
+	}
 	add := func(name, transport, endpoint string) {
 		item.Endpoints = append(item.Endpoints, integrationcmd.Endpoint{Name: name, URL: s.gateway + "/" + transport + "/" + string(r.ID) + endpoint})
 	}

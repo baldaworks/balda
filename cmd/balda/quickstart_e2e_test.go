@@ -93,6 +93,14 @@ func TestStartQuickstart(t *testing.T) {
 	status, _ = request(http.MethodPost, "/setup/claim", claim)
 	require.Equal(t, http.StatusCreated, status)
 	wait("ready")
+	for _, path := range []string{"/gateway/telegram/fixture", "/webhooks/fixture"} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://"+addr+path, nil)
+		require.NoError(t, err)
+		resp, err := client.Do(req)
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+	}
 	status, _ = request(http.MethodPost, "/setup/claim", claim)
 	require.Equal(t, http.StatusConflict, status)
 	status, _ = request(http.MethodPost, "/auth/login", `{"username":"superuser","password":"test-only-password","browser":"fixture","csrf":"fixture"}`)

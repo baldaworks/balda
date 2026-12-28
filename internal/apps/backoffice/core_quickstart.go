@@ -18,8 +18,9 @@ func (a *coreApplication) GetSetupStatus(context.Context) (coreapi.GetSetupStatu
 	return &coreapi.GetSetupStatusNotFound{}, nil
 }
 
-func (*coreApplication) GetTransportCapabilities(context.Context) (coreapi.GetTransportCapabilitiesRes, error) {
-	return &coreapi.GetTransportCapabilitiesServiceUnavailable{}, nil
+func (a *coreApplication) GetTransportCapabilities(context.Context) (coreapi.GetTransportCapabilitiesRes, error) {
+	inbound := a.quickstart != "simple"
+	return &coreapi.TransportCapabilities{TelegramPolling: true, Callbacks: inbound, Webhooks: inbound}, nil
 }
 
 func (*coreApplication) GetWebChat(context.Context, coreapi.GetWebChatParams) (coreapi.GetWebChatRes, error) {

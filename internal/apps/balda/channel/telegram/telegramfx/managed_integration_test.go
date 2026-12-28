@@ -135,6 +135,7 @@ func TestManagedTelegramReceiversAndModeChange(t *testing.T) {
 	ca, ra := a.setup(t, "02c6074d-6a2e-4ade-afd1-52ce2d229ed0")
 	cb, rb := b.setup(t, "999263c9-9b22-410b-b02c-b66159780d50")
 	rb.SettingsJSON = pollSettings
+	cb.CallbackURL = "" // Polling must work without a public origin.
 	channels := auth.NewBindingChannels(nil)
 	ca.Channels, cb.Channels = channels, channels
 	first := openTestBot(t, ca, ra)

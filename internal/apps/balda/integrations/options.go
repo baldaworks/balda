@@ -23,6 +23,32 @@ type storedOptions struct {
 	PreviousURL string `json:"previous_url,omitempty"`
 }
 
+// CheckOutboundRecord checks persisted settings before opening a receiver.
+func CheckOutboundRecord(r integrationcmd.Record) error {
+	var options integrationcmd.Options
+	if err := json.Unmarshal([]byte(r.SettingsJSON), &options); err != nil {
+		return integrationcmd.ErrUnavailable
+	}
+	return checkOutbound(r.ChannelType, options)
+}
+
+func checkOutbound(channel string, options integrationcmd.Options) error {
+	switch channel {
+	case "telegram":
+		if options.Mode == "" || options.Mode == modePolling {
+			return nil
+		}
+		return field("mode", "callbacks_disabled")
+	case mattermostType:
+		if options.CommandsEnabled == nil || !*options.CommandsEnabled {
+			return nil
+		}
+		return field("commands_enabled", "callbacks_disabled")
+	default:
+		return field("channel_type", "callbacks_disabled")
+	}
+}
+
 func (s *Service) webhookAvailable() bool {
 	parsed, err := url.Parse(s.gateway)
 	return err == nil && parsed.Scheme == "https" && parsed.Hostname() != "" && parsed.User == nil
@@ -31,6 +57,11 @@ func (s *Service) webhookAvailable() bool {
 func (s *Service) normalize(ctx context.Context, r integrationcmd.Record, in integrationcmd.Input) (storedOptions, map[string]string, error) {
 	var saved storedOptions
 	o := in.Options
+	if s.gateway == "" {
+		if err := checkOutbound(r.ChannelType, o); err != nil {
+			return saved, nil, err
+		}
+	}
 	keys := map[string]string{}
 	if in.Expected.ID != "" {
 		if json.Unmarshal([]byte(r.SettingsJSON), &saved) != nil {

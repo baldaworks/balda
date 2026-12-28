@@ -355,27 +355,9 @@ func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (
 	if err := p.HTTPRegistry.AddCore("core", core); err != nil {
 		return nil, err
 	}
-	if p.Managed.Configured() {
-		if err := p.HTTPRegistry.SetGateway("managed transports", p.Managed); err != nil {
+	if p.Config.Quickstart != "simple" {
+		if err := registerInboundRoutes(ctx, p); err != nil {
 			return nil, err
-		}
-	} else {
-		for _, provider := range p.GatewayCallbacks {
-			callbacks, err := provider(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("prepare gateway callbacks: %w", err)
-			}
-			if err := p.HTTPRegistry.AddGatewayCallbacks(callbacks); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if err := p.WebhookHTTP(ctx, p.HTTPRegistry); err != nil {
-		return nil, fmt.Errorf("prepare generic webhooks: %w", err)
-	}
-	if source, ok := p.TelegramSource.(tgbotkit.SharedWebhookSource); ok {
-		if err := source.UseSharedListener(); err != nil {
-			return nil, fmt.Errorf("prepare Telegram webhook source: %w", err)
 		}
 	}
 	server := httpfx.NewServer(p.HTTPConfig.ListenAddr, p.HTTPRegistry.Handler())
@@ -383,6 +365,33 @@ func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (
 		return nil, err
 	}
 	return server, nil
+}
+
+func registerInboundRoutes(ctx context.Context, p applicationLifecycleParams) error {
+	if p.Managed.Configured() {
+		if err := p.HTTPRegistry.SetGateway("managed transports", p.Managed); err != nil {
+			return err
+		}
+	} else {
+		for _, provider := range p.GatewayCallbacks {
+			callbacks, err := provider(ctx)
+			if err != nil {
+				return fmt.Errorf("prepare gateway callbacks: %w", err)
+			}
+			if err := p.HTTPRegistry.AddGatewayCallbacks(callbacks); err != nil {
+				return err
+			}
+		}
+	}
+	if err := p.WebhookHTTP(ctx, p.HTTPRegistry); err != nil {
+		return fmt.Errorf("prepare generic webhooks: %w", err)
+	}
+	if source, ok := p.TelegramSource.(tgbotkit.SharedWebhookSource); ok {
+		if err := source.UseSharedListener(); err != nil {
+			return fmt.Errorf("prepare Telegram webhook source: %w", err)
+		}
+	}
+	return nil
 }
 
 type sessionMemoryRuntime interface {
