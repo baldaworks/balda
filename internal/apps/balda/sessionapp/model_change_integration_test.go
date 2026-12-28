@@ -597,6 +597,11 @@ func TestHostedReplacementTransfersRealRuntimeBaseAcrossDrainAndReset(t *testing
 		MCPRegistry:      mcpregistry.New(nil),
 		Logger:           zerolog.Nop(),
 	})
+	// Scoped sessions no longer warm the root. Keep it live here to
+	// verify independent cleanup of both the root and replacement.
+	if _, err := runtimeManager.Runtime(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	manager, err := baldasession.NewManager(baldasession.ManagerParams{
 		Archive:            provider.ChatArchive(),
 		AgentBuilder:       SessionAgentBuilderAdapter{Builder: builder},
@@ -738,6 +743,11 @@ func TestApplyingHostedReplacementRecoveryAdoptsPromotedBaseAfterPreCommitFailur
 	})
 	operations := &failBeforeCommitRuntimeOperations{
 		RuntimeOperationStore: provider.RuntimeOperations(), operationID: "hosted-recovery",
+	}
+	// Scoped sessions no longer warm the root. Keep it live here to
+	// verify independent cleanup of both the root and replacement.
+	if _, err := runtimeManager.Runtime(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 	manager, err := baldasession.NewManager(baldasession.ManagerParams{
 		Archive: provider.ChatArchive(), AgentBuilder: SessionAgentBuilderAdapter{Builder: builder},
