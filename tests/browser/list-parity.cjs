@@ -83,7 +83,18 @@ async function checkSimple(page) {
     }
     assert.equal(claims, 0);
     await password.fill(width === 390 ? 'a'.repeat(12) : 'я'.repeat(36));
-    await start.dblclick();
+    // Keep the first submission in flight until both clicks have landed.
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(origin + '/setup', async route => {
+        await pending;
+        await route.continue();
+    }, { times: 1 });
+    try {
+        await start.dblclick();
+    } finally {
+        release();
+    }
     await page.getByRole('alert').filter({ hasText: 'expired' }).waitFor();
     await code.waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'code');

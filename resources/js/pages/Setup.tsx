@@ -31,6 +31,18 @@ export default function Setup({ field, message }: { field: string; message: stri
     const codeInput = useRef<HTMLInputElement>(null);
     const passwordInput = useRef<HTMLInputElement>(null);
     const busy = useRef(false);
+    const [finished, setFinished] = useState(false);
+
+    // The code input may mount while Inertia still has the fieldset disabled.
+    useEffect(() => {
+        if (!finished) return;
+        if (field === 'code' && codeInput.current) {
+            codeInput.current.value = '';
+            codeInput.current.focus();
+        } else if (field === 'password') {
+            passwordInput.current?.focus();
+        }
+    }, [finished, field]);
 
     useEffect(() => {
         forgetSetupLink();
@@ -91,6 +103,7 @@ export default function Setup({ field, message }: { field: string; message: stri
         setNotice('');
         setVisible(false);
         busy.current = true;
+        setFinished(false);
     }
 
     return <main className="login-page setup-page align-items-center" id="main-content">
@@ -109,16 +122,14 @@ export default function Setup({ field, message }: { field: string; message: stri
                         if (page.component !== 'Setup') return;
                         if (page.props.field === 'code') {
                             setToken('');
-                            requestAnimationFrame(() => {
-                                if (codeInput.current) codeInput.current.value = '';
-                                codeInput.current?.focus();
-                            });
                         } else if (page.props.field === 'password') {
                             setError(String(page.props.message));
-                            passwordInput.current?.focus();
                         }
                     }}
-                    onFinish={() => { busy.current = false; }}>
+                    onFinish={() => {
+                        busy.current = false;
+                        setFinished(true);
+                    }}>
                     {({ processing }) => <fieldset disabled={processing}>
                         {!token && <div className="mb-3">
                             <div className="form-text mb-3" id="code-help">
