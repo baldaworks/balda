@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,8 +19,17 @@ import (
 )
 
 func TestStartQuickstart(t *testing.T) {
-	emptyCLIWorkspace(t)
+	root := emptyCLIWorkspace(t)
 	t.Setenv("BALDA_QUICKSTART", "simple")
+	volume := filepath.Join(root, "volume")
+	require.NoError(t, os.Mkdir(volume, 0o700))
+	t.Setenv("BALDA_STATE_DIR", filepath.Join(volume, "state"))
+	t.Setenv("BALDA_SIMPLE_IDENTITY_DIR", t.TempDir())
+	// A stopped first migration left a key but never published the directory.
+	interrupted := filepath.Join(volume, ".simple-interrupted")
+	require.NoError(t, os.Mkdir(interrupted, 0o700))
+	_, _, err := installationKey(interrupted, true)
+	require.NoError(t, err)
 	t.Setenv("BALDA_SECURITY_KEY", "")
 	reserved, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)

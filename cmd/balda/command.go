@@ -59,6 +59,9 @@ func startCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := prepareSimpleVolume(cmd.Context(), prepared); err != nil {
+				return fmt.Errorf("prepare Simple volume: %w", err)
+			}
 			owner, err := stateowner.Acquire(prepared.stateDir)
 			if err != nil {
 				return fmt.Errorf("acquire Balda state ownership: %w", err)

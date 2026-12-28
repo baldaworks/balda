@@ -1,6 +1,18 @@
 version: "3"
 
 tasks:
+  simple:image:
+    desc: Build the release Core for local Simple checks
+    cmds:
+      - docker build -f Dockerfile.release -t balda:simple-local .
+  simple:check:
+    desc: Check Simple with a local Core and a previously built Backoffice image
+    requires:
+      vars: [BACKOFFICE_IMAGE]
+    env:
+      CORE_IMAGE: balda:simple-local
+    cmds:
+      - sh scripts/qa/simple.sh
   build:
     desc: Build the Balda executable in bin/balda
     cmds:
