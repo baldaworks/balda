@@ -13,16 +13,31 @@ template `compose.simple.yaml` needs image references before distribution.
 Use separate volumes for a fresh installation. Do not attach an existing CLI
 installation or change the database by switching templates.
 
-1. Run `docker compose up -d` and open [Backoffice](http://localhost:8097).
-   Only the browser port is published, on the Docker host's loopback interface.
-   Use the hostname `localhost` for the browser origin and passkeys.
-2. In an interactive terminal in the same directory, run
-   `docker compose exec core /usr/local/bin/balda setup-code`. Paste the
-   single-use code into the form. It expires after ten minutes. Issuing a
-   replacement invalidates the previous code. Keep the code private.
-3. Choose and confirm a password for `superuser`. Once the administrator
-   exists, use the normal login even if the browser lost the last response.
-   You can stop here. Provider setup and integrations are optional.
+In that directory, run the following once in an interactive terminal.
+
+```sh
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+1. Open the private link in the terminal on the Docker host. Only the browser
+   port is published on loopback. Use `localhost:8097` for login and passkeys.
+2. Save the generated password for `superuser` in your password manager or
+   enter your own. Select **Get started** to sign in. Browsers may not offer
+   to save the password automatically. Providers and integrations are optional.
+3. For subsequent starts run `docker compose up -d --wait` and open
+   [Backoffice](http://localhost:8097). A completed setup cannot be reused.
+
+The link grants administrator setup for ten minutes. Keep the terminal output
+and clipboard private. The page removes the token from the address bar. After
+a reload, reopen the original link if still valid. To replace it, run
+`docker compose exec core /usr/local/bin/balda setup-link` again.
+
+For manual setup, forward the remote host's loopback port 8097 to the same
+local port if needed. Open [Setup](http://localhost:8097/setup) and paste the
+output of `docker compose exec core /usr/local/bin/balda setup-code`.
+Either command invalidates the previous code or link. If the final response
+was lost, check the regular login first. For a lost password, follow the
+[administrator recovery procedure](backoffice.md) and keep the original volumes.
 
 Simple supports Telegram polling and Mattermost WebSocket. It runs without
 a separate Gateway, public callbacks, slash commands or inbound webhooks.

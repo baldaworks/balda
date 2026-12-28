@@ -16,10 +16,17 @@ work from external events, too.
 
 ## Simple with Docker Compose
 
-Use the [Simple installation guide](docs/reference/onboarding.md#simple-with-docker-compose)
-to create the administrator in your browser. You can sign in before configuring
-a provider or connecting a bot. The two containers run Core and Backoffice.
-Simple keeps SQLite and JetStream local and supports Telegram polling.
+In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),
+run this once in an interactive terminal:
+
+```sh
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Open the private link within ten minutes. Save the generated password for
+`superuser` or enter your own, then select **Get started**. You can sign in
+before configuring a provider or connecting a bot. Simple runs Core and
+Backoffice with local SQLite, embedded JetStream and Telegram polling.
 
 ## What you can do
 
