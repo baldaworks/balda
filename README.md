@@ -98,6 +98,19 @@ expiry, token rotation and explicit sign-out still apply.
   `DATABASE_URL`. Provision a separate Backoffice database and role and supply
   the connection string through a secret. The role must be able to run migrations.
 
+For the tested image pair, download [compose.yaml](deploy/simple/compose.yaml)
+into its own directory. Use a Docker login with package read access if GHCR
+requires it. In that directory, run
+
+```sh
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Keep the one-time link private. Open it on the Docker host, save the generated
+password for `superuser` and select **Get started**. See the
+[Simple installation guide](https://github.com/baldaworks/balda/blob/main/docs/reference/onboarding.md#simple-with-docker-compose)
+for manual setup and recovery.
+
 For a fresh Simple installation, use `/usr/local/bin/backoffice-simple` as
 the image entrypoint with a dedicated volume at `/app/storage`. It creates
 `simple/app.key` and `simple/backoffice.sqlite` together, runs pending migrations

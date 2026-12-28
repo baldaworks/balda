@@ -1,0 +1,67 @@
+services:
+  backoffice:
+    entrypoint:
+      - /usr/local/bin/backoffice-simple
+    environment:
+      BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
+      BALDA_QUICKSTART: simple
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+    image: ghcr.io/baldaworks/backoffice@sha256:88d7305c916ea92e85b210a53f3e9d974bc046318d7130249e0d170c7ec630da
+    network_mode: service:core
+    volumes:
+      - type: volume
+        source: backoffice
+        target: /app/storage
+        volume: {}
+      - type: volume
+        source: identity
+        target: /identity
+        volume: {}
+    depends_on:
+      core:
+        condition: service_healthy
+        restart: true
+        required: true
+  core:
+    command:
+      - start
+    environment:
+      BALDA_HTTP_BASE_PATH: ""
+      BALDA_HTTP_BASE_URL: http://localhost:8097
+      BALDA_HTTP_LISTEN_ADDR: 127.0.0.1:8095
+      BALDA_QUICKSTART: simple
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_STATE_DIR: /data/state
+      BALDA_WORKING_DIR: /data
+      HOME: /tmp
+    image: ghcr.io/baldaworks/balda@sha256:0cdf3b1fb6468f03236dd557eb643a6962a460d6d155ed52fa34b3fe0684e326
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: volume
+        source: core
+        target: /data
+        volume: {}
+      - type: volume
+        source: identity
+        target: /identity
+        volume: {}
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/balda
+        - simple-health
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 30s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8097
+        published: "8097"
+        protocol: tcp
+volumes:
+  backoffice: {}
+  core: {}
+  identity: {}
