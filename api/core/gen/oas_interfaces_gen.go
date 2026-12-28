@@ -229,10 +229,6 @@ type GetViewerRes interface {
 	getViewerRes()
 }
 
-type GetWebChatRes interface {
-	getWebChatRes()
-}
-
 type GetWebhookHistoryRes interface {
 	getWebhookHistoryRes()
 }
@@ -405,10 +401,6 @@ type SelectProviderRes interface {
 	selectProviderRes()
 }
 
-type SelectWebChatProviderRes interface {
-	selectWebChatProviderRes()
-}
-
 type SelectWebhookRes interface {
 	selectWebhookRes()
 }
@@ -427,10 +419,6 @@ type StartAccountPasskeyRes interface {
 
 type StartPasskeyLoginRes interface {
 	startPasskeyLoginRes()
-}
-
-type SubmitWebChatTurnRes interface {
-	submitWebChatTurnRes()
 }
 
 type TestWebhookRes interface {

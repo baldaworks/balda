@@ -326,11 +326,6 @@ func TestCoreAccountPasswordAndSession(t *testing.T) {
 	machine, err := runtime.CreateServiceAccount(t.Context(), "machine", usercmd.RoleAdministrator)
 	require.NoError(t, err)
 	request(http.MethodGet, "/account", machine, nil, http.StatusForbidden)
-	for _, token := range []string{machine, restricted.AccessToken} {
-		request(http.MethodGet, "/web-chat", token, nil, http.StatusForbidden)
-		request(http.MethodPut, "/web-chat/provider", token, coreapi.WebChatSelection{ProviderID: "demo"}, http.StatusForbidden)
-		request(http.MethodPost, "/web-chat/turns", token, coreapi.WebChatInput{Text: "hello"}, http.StatusForbidden)
-	}
 	request(http.MethodPut, "/account/password", machine, coreapi.AccountPasswordRequest{
 		CurrentPassword: validPassword, NewPassword: validPassword,
 	}, http.StatusForbidden)

@@ -193,8 +193,7 @@ func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.Op
 
 func authorizeCore(ctx context.Context, operation coreapi.OperationName, token string, p security.Principal) (context.Context, error) {
 	switch operation {
-	case coreapi.GetWebChatOperation, coreapi.SelectWebChatProviderOperation, coreapi.SubmitWebChatTurnOperation,
-		coreapi.LogoutSessionOperation, coreapi.ReplaceAccountPasswordOperation,
+	case coreapi.LogoutSessionOperation, coreapi.ReplaceAccountPasswordOperation,
 		coreapi.GetAccountOperation, coreapi.RevokeAccountSessionOperation, coreapi.StartAccountPasskeyOperation,
 		coreapi.FinishAccountPasskeyOperation, coreapi.DisableAccountPasskeyOperation:
 		if p.ServiceAccountDigest != "" {
@@ -221,7 +220,7 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		return nil, security.ErrForbidden
 	}
 	switch operation {
-	case coreapi.GetWebChatOperation, coreapi.SelectWebChatProviderOperation, coreapi.SubmitWebChatTurnOperation, coreapi.GetTransportCapabilitiesOperation:
+	case coreapi.GetTransportCapabilitiesOperation:
 		return context.WithValue(ctx, workspacePrincipalKey{}, p), nil
 	case coreapi.ListIntegrationsOperation, coreapi.GetIntegrationOperation, coreapi.CheckIntegrationOperation, coreapi.CreateIntegrationOperation,
 		coreapi.UpdateIntegrationOperation, coreapi.SetIntegrationEnabledOperation, coreapi.RetryIntegrationOperation, coreapi.DeleteIntegrationOperation:

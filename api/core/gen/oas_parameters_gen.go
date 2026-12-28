@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"time"
-	"uuid"
 
 	"github.com/go-faster/errors"
 	"github.com/ogen-go/ogen/conv"
@@ -3788,121 +3787,6 @@ func decodeGetSkillContributionParams(args [1]string, argsEscaped bool, r *http.
 		return params, &ogenerrors.DecodeParamError{
 			Name: "id",
 			In:   "path",
-			Err:  err,
-		}
-	}
-	return params, nil
-}
-
-// GetWebChatParams is parameters of getWebChat operation.
-type GetWebChatParams struct {
-	RequestID OptUUID   `json:",omitempty,omitzero"`
-	Cursor    OptString `json:",omitempty,omitzero"`
-}
-
-func unpackGetWebChatParams(packed middleware.Parameters) (params GetWebChatParams) {
-	{
-		key := middleware.ParameterKey{
-			Name: "request_id",
-			In:   "query",
-		}
-		if v, ok := packed[key]; ok {
-			params.RequestID = v.(OptUUID)
-		}
-	}
-	{
-		key := middleware.ParameterKey{
-			Name: "cursor",
-			In:   "query",
-		}
-		if v, ok := packed[key]; ok {
-			params.Cursor = v.(OptString)
-		}
-	}
-	return params
-}
-
-func decodeGetWebChatParams(args [0]string, argsEscaped bool, r *http.Request) (params GetWebChatParams, _ error) {
-	q := uri.NewQueryDecoder(r.URL.Query())
-	// Decode query: request_id.
-	if err := func() error {
-		cfg := uri.QueryParameterDecodingConfig{
-			Name:    "request_id",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.HasParam(cfg); err == nil {
-			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
-				var paramsDotRequestIDVal uuid.UUID
-				if err := func() error {
-					val, err := d.DecodeValue()
-					if err != nil {
-						return err
-					}
-
-					c, err := conv.ToUUIDOf[uuid.UUID](val)
-					if err != nil {
-						return err
-					}
-
-					paramsDotRequestIDVal = c
-					return nil
-				}(); err != nil {
-					return err
-				}
-				params.RequestID.SetTo(paramsDotRequestIDVal)
-				return nil
-			}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}(); err != nil {
-		return params, &ogenerrors.DecodeParamError{
-			Name: "request_id",
-			In:   "query",
-			Err:  err,
-		}
-	}
-	// Decode query: cursor.
-	if err := func() error {
-		cfg := uri.QueryParameterDecodingConfig{
-			Name:    "cursor",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.HasParam(cfg); err == nil {
-			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
-				var paramsDotCursorVal string
-				if err := func() error {
-					val, err := d.DecodeValue()
-					if err != nil {
-						return err
-					}
-
-					c, err := conv.ToString(val)
-					if err != nil {
-						return err
-					}
-
-					paramsDotCursorVal = c
-					return nil
-				}(); err != nil {
-					return err
-				}
-				params.Cursor.SetTo(paramsDotCursorVal)
-				return nil
-			}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}(); err != nil {
-		return params, &ogenerrors.DecodeParamError{
-			Name: "cursor",
-			In:   "query",
 			Err:  err,
 		}
 	}

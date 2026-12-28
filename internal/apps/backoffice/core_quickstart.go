@@ -22,15 +22,3 @@ func (a *coreApplication) GetTransportCapabilities(context.Context) (coreapi.Get
 	inbound := a.quickstart != "simple"
 	return &coreapi.TransportCapabilities{TelegramPolling: true, Callbacks: inbound, Webhooks: inbound}, nil
 }
-
-func (*coreApplication) GetWebChat(context.Context, coreapi.GetWebChatParams) (coreapi.GetWebChatRes, error) {
-	return &coreapi.GetWebChatServiceUnavailable{}, nil
-}
-
-func (*coreApplication) SelectWebChatProvider(context.Context, *coreapi.WebChatSelection) (coreapi.SelectWebChatProviderRes, error) {
-	return &coreapi.SelectWebChatProviderServiceUnavailable{}, nil
-}
-
-func (*coreApplication) SubmitWebChatTurn(context.Context, *coreapi.WebChatInput) (coreapi.SubmitWebChatTurnRes, error) {
-	return &coreapi.SubmitWebChatTurnServiceUnavailable{}, nil
-}

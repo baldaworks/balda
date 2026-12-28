@@ -724,20 +724,6 @@ func encodeSelectProviderRequest(
 	return nil
 }
 
-func encodeSelectWebChatProviderRequest(
-	req *WebChatSelection,
-	r *http.Request,
-) error {
-	const contentType = "application/json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
 func encodeSelectWebhookRequest(
 	req *WebhookChange,
 	r *http.Request,
@@ -796,20 +782,6 @@ func encodeStartAccountPasskeyRequest(
 
 func encodeStartPasskeyLoginRequest(
 	req *StartPasskeyLoginRequest,
-	r *http.Request,
-) error {
-	const contentType = "application/json"
-	e := new(jx.Encoder)
-	{
-		req.Encode(e)
-	}
-	encoded := e.Bytes()
-	ht.SetBody(r, bytes.NewReader(encoded), contentType)
-	return nil
-}
-
-func encodeSubmitWebChatTurnRequest(
-	req *WebChatInput,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

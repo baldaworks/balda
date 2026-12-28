@@ -422,15 +422,6 @@ func (UnimplementedHandler) GetViewer(ctx context.Context) (r GetViewerRes, _ er
 	return r, ht.ErrNotImplemented
 }
 
-// GetWebChat implements getWebChat operation.
-//
-// Requires a full administrator browser session. Service tokens are forbidden.
-//
-// GET /web-chat
-func (UnimplementedHandler) GetWebChat(ctx context.Context, params GetWebChatParams) (r GetWebChatRes, _ error) {
-	return r, ht.ErrNotImplemented
-}
-
 // GetWebhook implements getWebhook operation.
 //
 // GET /webhooks/{name}
@@ -740,15 +731,6 @@ func (UnimplementedHandler) SelectProvider(ctx context.Context, req *ProviderSel
 	return r, ht.ErrNotImplemented
 }
 
-// SelectWebChatProvider implements selectWebChatProvider operation.
-//
-// Requires a full administrator browser session. Service tokens are forbidden.
-//
-// PUT /web-chat/provider
-func (UnimplementedHandler) SelectWebChatProvider(ctx context.Context, req *WebChatSelection) (r SelectWebChatProviderRes, _ error) {
-	return r, ht.ErrNotImplemented
-}
-
 // SelectWebhook implements selectWebhook operation.
 //
 // PUT /webhooks/{name}/selection
@@ -783,15 +765,6 @@ func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartA
 //
 // POST /auth/passkey/start
 func (UnimplementedHandler) StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (r StartPasskeyLoginRes, _ error) {
-	return r, ht.ErrNotImplemented
-}
-
-// SubmitWebChatTurn implements submitWebChatTurn operation.
-//
-// Requires a full administrator browser session. Service tokens are forbidden.
-//
-// POST /web-chat/turns
-func (UnimplementedHandler) SubmitWebChatTurn(ctx context.Context, req *WebChatInput) (r SubmitWebChatTurnRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

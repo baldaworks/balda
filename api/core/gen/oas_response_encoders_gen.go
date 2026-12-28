@@ -2963,61 +2963,6 @@ func encodeGetViewerResponse(response GetViewerRes, w http.ResponseWriter, span 
 	}
 }
 
-func encodeGetWebChatResponse(response GetWebChatRes, w http.ResponseWriter, span trace.Span) error {
-	switch response := response.(type) {
-	case *WebChatPage:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *GetWebChatBadRequest:
-		w.WriteHeader(400)
-
-		return nil
-
-	case *GetWebChatUnauthorized:
-		w.WriteHeader(401)
-
-		return nil
-
-	case *GetWebChatForbidden:
-		w.WriteHeader(403)
-
-		return nil
-
-	case *GetWebChatNotFound:
-		w.WriteHeader(404)
-
-		return nil
-
-	case *GetWebChatUnprocessableEntity:
-		w.WriteHeader(422)
-
-		return nil
-
-	case *GetWebChatTooManyRequests:
-		w.WriteHeader(429)
-
-		return nil
-
-	case *GetWebChatServiceUnavailable:
-		w.WriteHeader(503)
-		span.SetStatus(codes.Error, http.StatusText(503))
-
-		return nil
-
-	default:
-		return errors.Errorf("unexpected response type: %T", response)
-	}
-}
-
 func encodeGetWebhookResponse(response GetWebhookRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *WebhookEditor:
@@ -5121,66 +5066,6 @@ func encodeSelectProviderResponse(response SelectProviderRes, w http.ResponseWri
 	}
 }
 
-func encodeSelectWebChatProviderResponse(response SelectWebChatProviderRes, w http.ResponseWriter, span trace.Span) error {
-	switch response := response.(type) {
-	case *WebChatPage:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(200)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *SelectWebChatProviderBadRequest:
-		w.WriteHeader(400)
-
-		return nil
-
-	case *SelectWebChatProviderUnauthorized:
-		w.WriteHeader(401)
-
-		return nil
-
-	case *SelectWebChatProviderForbidden:
-		w.WriteHeader(403)
-
-		return nil
-
-	case *SelectWebChatProviderNotFound:
-		w.WriteHeader(404)
-
-		return nil
-
-	case *SelectWebChatProviderConflict:
-		w.WriteHeader(409)
-
-		return nil
-
-	case *SelectWebChatProviderUnprocessableEntity:
-		w.WriteHeader(422)
-
-		return nil
-
-	case *SelectWebChatProviderTooManyRequests:
-		w.WriteHeader(429)
-
-		return nil
-
-	case *SelectWebChatProviderServiceUnavailable:
-		w.WriteHeader(503)
-		span.SetStatus(codes.Error, http.StatusText(503))
-
-		return nil
-
-	default:
-		return errors.Errorf("unexpected response type: %T", response)
-	}
-}
-
 func encodeSelectWebhookResponse(response SelectWebhookRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SelectWebhookNoContent:
@@ -5423,61 +5308,6 @@ func encodeStartPasskeyLoginResponse(response StartPasskeyLoginRes, w http.Respo
 		return nil
 
 	case *StartPasskeyLoginServiceUnavailable:
-		w.WriteHeader(503)
-		span.SetStatus(codes.Error, http.StatusText(503))
-
-		return nil
-
-	default:
-		return errors.Errorf("unexpected response type: %T", response)
-	}
-}
-
-func encodeSubmitWebChatTurnResponse(response SubmitWebChatTurnRes, w http.ResponseWriter, span trace.Span) error {
-	switch response := response.(type) {
-	case *WebChatTurn:
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.WriteHeader(202)
-
-		e := new(jx.Encoder)
-		response.Encode(e)
-		if _, err := e.WriteTo(w); err != nil {
-			return errors.Wrap(err, "write")
-		}
-
-		return nil
-
-	case *SubmitWebChatTurnBadRequest:
-		w.WriteHeader(400)
-
-		return nil
-
-	case *SubmitWebChatTurnUnauthorized:
-		w.WriteHeader(401)
-
-		return nil
-
-	case *SubmitWebChatTurnForbidden:
-		w.WriteHeader(403)
-
-		return nil
-
-	case *SubmitWebChatTurnConflict:
-		w.WriteHeader(409)
-
-		return nil
-
-	case *SubmitWebChatTurnUnprocessableEntity:
-		w.WriteHeader(422)
-
-		return nil
-
-	case *SubmitWebChatTurnTooManyRequests:
-		w.WriteHeader(429)
-
-		return nil
-
-	case *SubmitWebChatTurnServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

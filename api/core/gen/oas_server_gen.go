@@ -246,12 +246,6 @@ type Handler interface {
 	//
 	// GET /viewer
 	GetViewer(ctx context.Context) (GetViewerRes, error)
-	// GetWebChat implements getWebChat operation.
-	//
-	// Requires a full administrator browser session. Service tokens are forbidden.
-	//
-	// GET /web-chat
-	GetWebChat(ctx context.Context, params GetWebChatParams) (GetWebChatRes, error)
 	// GetWebhook implements getWebhook operation.
 	//
 	// GET /webhooks/{name}
@@ -432,12 +426,6 @@ type Handler interface {
 	//
 	// PUT /providers/{id}/selection
 	SelectProvider(ctx context.Context, req *ProviderSelectRequest, params SelectProviderParams) (SelectProviderRes, error)
-	// SelectWebChatProvider implements selectWebChatProvider operation.
-	//
-	// Requires a full administrator browser session. Service tokens are forbidden.
-	//
-	// PUT /web-chat/provider
-	SelectWebChatProvider(ctx context.Context, req *WebChatSelection) (SelectWebChatProviderRes, error)
 	// SelectWebhook implements selectWebhook operation.
 	//
 	// PUT /webhooks/{name}/selection
@@ -460,12 +448,6 @@ type Handler interface {
 	//
 	// POST /auth/passkey/start
 	StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (StartPasskeyLoginRes, error)
-	// SubmitWebChatTurn implements submitWebChatTurn operation.
-	//
-	// Requires a full administrator browser session. Service tokens are forbidden.
-	//
-	// POST /web-chat/turns
-	SubmitWebChatTurn(ctx context.Context, req *WebChatInput) (SubmitWebChatTurnRes, error)
 	// TestWebhook implements testWebhook operation.
 	//
 	// POST /webhooks/{name}/test
