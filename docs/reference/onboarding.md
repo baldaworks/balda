@@ -5,7 +5,42 @@ procedure](integrations.md#upgrade-an-existing-installation) before opening
 the database with new binaries. Restore SQL, session memory, JetStream and
 the original security key together.
 
-## Primary onboarding path
+## Simple with Docker Compose
+
+Start in an empty directory with the packaged `compose.yaml` for your image
+pair. The repository's root `compose.yaml` is for development. The source
+template `compose.simple.yaml` needs image references before distribution.
+Use separate volumes for a fresh installation. Do not attach an existing CLI
+installation or change the database by switching templates.
+
+1. Run `docker compose up -d` and open [Backoffice](http://localhost:8097).
+   Only the browser port is published, on the Docker host's loopback interface.
+   Use the hostname `localhost` for the browser origin and passkeys.
+2. In an interactive terminal in the same directory, run
+   `docker compose exec core /usr/local/bin/balda setup-code`. Paste the
+   single-use code into the form. It expires after ten minutes. Issuing a
+   replacement invalidates the previous code. Keep the code private.
+3. Choose and confirm a password for `superuser`. Once the administrator
+   exists, use the normal login even if the browser lost the last response.
+   You can stop here. Provider setup and integrations are optional.
+
+Simple supports Telegram polling and Mattermost WebSocket. It runs without
+a separate Gateway, public callbacks, slash commands or inbound webhooks.
+Use `docker compose ps` to check startup and `docker compose logs --tail 50`
+for diagnostics. Never publish logs containing credentials.
+
+Use `docker compose down` to stop. Keep the same project name and all three
+volumes. The Core volume contains SQLite, its key and embedded JetStream.
+Backoffice stores its own encrypted sessions and application key. The identity
+volume pairs these installations. If a volume or key is missing, stop and
+restore the matching backup. Do not generate replacement keys.
+
+Before upgrading, stop both containers and back up all three volumes together
+and the matching Compose file. For rollback, restore the snapshot with its
+original images. This discards writes made since the backup. Removing volumes
+with `down -v` permanently deletes installation state.
+
+## CLI onboarding
 
 The primary onboarding path runs Balda as a single app with its built-in
 command/event runtime and local SQLite state. The runtime is bundled inside the
@@ -16,7 +51,7 @@ SQLite remains product/read-model state (owner/collaborator, session metadata,
 task views, memory state, scheduler metadata, delivery outbox), not a command
 queue.
 
-npm remains the shortest install path:
+To install with npm:
 
 ```bash
 npm install -g -y @baldaworks/balda

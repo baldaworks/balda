@@ -14,6 +14,13 @@ Use it for everyday engineering questions, focused tasks in separate topics,
 and longer goals that need several passes. Schedules and webhooks can start
 work from external events, too.
 
+## Simple with Docker Compose
+
+Use the [Simple installation guide](docs/reference/onboarding.md#simple-with-docker-compose)
+to create the administrator in your browser. You can sign in before configuring
+a provider or connecting a bot. The two containers run Core and Backoffice.
+Simple keeps SQLite and JetStream local and supports Telegram polling.
+
 ## What you can do
 
 - **Work from chat.** Ask questions, request changes, and continue with follow-up
