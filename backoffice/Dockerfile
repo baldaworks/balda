@@ -9,7 +9,7 @@ RUN npm run types:check && npm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS backend
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY api/go.mod api/go.sum ./api/
 WORKDIR /src/backoffice
 COPY backoffice/go.mod backoffice/go.sum ./
 RUN go mod download

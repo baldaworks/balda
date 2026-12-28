@@ -1,6 +1,6 @@
 **
-!go.mod
-!go.sum
+!api/go.mod
+!api/go.sum
 !api/core/gen/**
 !backoffice/**
 backoffice/.env*

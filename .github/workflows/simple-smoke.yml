@@ -5,9 +5,11 @@ on:
   pull_request:
     paths:
       - 'backoffice/**'
-      - 'api/core/**'
+      - 'api/**'
+      - 'gateway/**'
+      - 'core/**'
+      - 'go.work*'
       - 'compose.simple.yaml'
-      - 'Dockerfile.release'
       - '.dockerignore'
       - 'Taskfile.yml'
       - '.github/workflows/simple-smoke.yml'

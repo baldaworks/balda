@@ -1,6 +1,15 @@
 version: "3"
 
 includes:
+  core:
+    taskfile: ./core/Taskfile.yml
+    dir: ./core
+  gateway:
+    taskfile: ./gateway/Taskfile.yml
+    dir: ./gateway
+  api:
+    taskfile: ./api/Taskfile.yml
+    dir: ./api
   backoffice:
     taskfile: ./backoffice/Taskfile.yml
     dir: ./backoffice
@@ -38,7 +47,7 @@ tasks:
   simple:image:
     desc: Build the release Core for local Simple checks
     cmds:
-      - docker build -f Dockerfile.release -t balda:simple-local .
+      - docker build -f core/Dockerfile.release -t balda:simple-local .
   simple:check:
     desc: Check Simple with a local Core and a previously built Backoffice image
     requires:
@@ -48,178 +57,101 @@ tasks:
     cmds:
       - sh scripts/qa/simple.sh
   build:
-    desc: Build the Balda executable in bin/balda
+    desc: Run build across all four modules
     cmds:
-      - go build -o bin/balda ./cmd/balda
-
-  qa:acp-transition:
-    desc: Exercise persisted ACP sessions across upgrade, restart and rollback on SQLite and PostgreSQL
-    cmds:
-      - bash scripts/qa/acp-transition.sh
-
-  qa:integration-browser:
-    desc: Serve a disposable loopback Core for the Backoffice integration browser suite
-    cmds:
-      - BALDA_LOCAL_QA=1 go test -tags=e2e -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
-  qa:auth-loss:
-    desc: Exercise a synthetic mid-turn HTTP 401 with isolated Codex executables
-    platforms: [linux/amd64]
-    cmds:
-      - |
-        set -eu
-        fixture=$(mktemp -d)
-        trap 'rm -rf "$fixture"' EXIT
-        npm install --prefix "$fixture" --no-audit --no-fund --ignore-scripts --prefer-offline @openai/codex@0.163.0 codex-acp@1.10.1
-        BALDA_AUTH_PROBE_BIN="$fixture/node_modules/.bin" go test -tags=e2e -race -count=1 -timeout=90s ./internal/apps/balda/sessionturnapp -run '^TestAuthLossProbe$'
-  qa:package-hook-db:
-    desc: Verify package hook lifecycle on SQLite and PostgreSQL
-    env:
-      STATE_TESTS: 'Test(SQLite|Postgres)(ProviderContract|PackageHookMigration)/PackageHookAuthority$'
-    cmds: &state_db_tests
-      - |
-        set -eu
-        cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=balda-test-only postgres:17.6)
-        trap 'docker stop "$cid" >/dev/null' EXIT
-        for i in $(seq 1 45); do
-          if docker exec "$cid" pg_isready -q -h 127.0.0.1 -U postgres; then break; fi
-          sleep 1
-        done
-        export BALDA_TEST_POSTGRES_DSN="postgres://postgres:balda-test-only@$(docker port "$cid" 5432/tcp)/postgres?sslmode=disable"
-        go test -race -tags=integration,sqlite,postgres ./internal/apps/balda/state -run "$STATE_TESTS" -count=1 -timeout=15m
-        if [ "${VERIFY_PIN_RESTORE:-}" = 1 ]; then
-          export BALDA_TEST_PIN_PORT=$(docker port "$cid" 5432/tcp | cut -d: -f2)
-          go test -race -tags=integration,postgres ./internal/apps/balda/catalogapp -run '^TestPostgresConfiguredPinRestore$' -count=1
-        fi
-
-  qa:db:
-    desc: Run database tests on SQLite and disposable PostgreSQL, optionally filtered by RUN
-    env:
-      STATE_TESTS: '{{default "." .RUN}}'
-    cmds: *state_db_tests
-
-  qa:jobs-passkey-db:
-    desc: Verify passkey login and job provider selection on SQLite and disposable PostgreSQL
-    env:
-      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|PasskeyLoginMigration|JobProviderMigration)$/^(PasskeyLogin|MFAStoreLifecycle|Provider_WebhookRouteManagement|Provider_ScheduleProvider)$'
-    cmds: *state_db_tests
-
-  qa:ssh-db:
-    desc: Check SSH upgrades, providers, retained bindings and concurrent writes on SQLite and disposable PostgreSQL
-    env:
-      STATE_TESTS: '^Test(SQLite|Postgres)(ProviderContract|SSHConnectionMigration)$/^(SSHConnections|SSHProviderReferences|SSHProviderRaces|Provider_ManagedProviderState|Provider_SessionStoreUpsertPreservesGuardedRuntime|Provider_RuntimeOperationFinalizeConcurrentGenericUpsert|ChatArchiveRuntimeMetadata)$'
-    cmds: *state_db_tests
-
-  qa:snapshot-pins:
-    desc: Verify snapshot pin migration on SQLite and disposable PostgreSQL
-    env:
-      VERIFY_PIN_RESTORE: "1"
-      STATE_TESTS: 'Test(SQLite|Postgres)ProviderContract/SnapshotPins$'
-    cmds: *state_db_tests
-
-  qa:transport-db:
-    desc: Check the previous schemas and integration contracts against SQLite and a disposable PostgreSQL
-    env:
-      STATE_TESTS: 'Test(SQLite|Postgres)(Transport(Upgrade|Import)|EmbeddedAuditCompatibility|UserConversion|ProviderContract)$'
-    cmds: *state_db_tests
-
-  qa:transport-images:
-    desc: Build old and candidate Linux images for local transport rollback QA
-    cmds:
-      - bash scripts/qa/transport-images.sh
-  qa:transport-rollback:
-    desc: Exercise transport upgrade, restart and full restore against isolated Docker services
-    cmds:
-      - bash scripts/qa/transport-rollback.sh
-  state-migration-create:
-    desc: Create SQL migrations for both state backends
-    requires:
-      vars: [MIGRATION_NAME]
-    cmds:
-      - go tool goose -s -dir internal/apps/balda/state/migrations create {{shellQuote .MIGRATION_NAME}} sql
-      - go tool goose -s -dir internal/apps/balda/state/postgres_migrations create {{shellQuote .MIGRATION_NAME}} sql
-
-  state-migration-validate:
-    desc: Validate SQLite and PostgreSQL migrations with Goose
-    cmds:
-      - go tool goose -dir internal/apps/balda/state/migrations validate
-      - go tool goose -dir internal/apps/balda/state/postgres_migrations validate
-
-  core-api-generate:
-    desc: Generate the Core API server and typed client
-    cmds:
-      - go run github.com/ogen-go/ogen/cmd/ogen@v1.27.0 --target api/core/gen --package coreapi api/core/openapi.yaml
-
-  deps-update:
-    desc: Update the Go modules specified in MODULES
-    requires:
-      vars: [MODULES]
-    cmds:
-      - 'go get{{range splitList " " .MODULES}} {{shellQuote .}}{{end}}'
-      - go mod tidy
-
-  vulncheck:
-    desc: Scan reachable Go code for known vulnerabilities
-    cmds:
-      - go tool govulncheck ./...
-
-  fmt:
-    desc: Format Go packages specified in PACKAGES
-    requires:
-      vars: [PACKAGES]
-    cmds:
-      - go fmt {{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}
-
-  test:timing:
-    desc: Measure a focused or complete uncached race run (PACKAGES and RUN as environment variables)
-    cmds:
-      - bash scripts/ci/run-go-test-with-timing.sh local
-
+      - task: api:build
+      - task: gateway:build
+      - task: core:build
+      - task: backoffice:build
   test:
-    desc: Run unit tests with the race detector
-    cmds: &go_tests
-      - go test -race {{if .SUITE}}-tags={{.SUITE}} -timeout=20m {{end}}{{if .PACKAGES}}{{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}{{else}}./...{{end}} {{if .RUN}}-run {{shellQuote .RUN}}{{end}}
-
-  test:integration:
-    desc: Run integration tests with local dependencies
-    vars: {SUITE: integration}
-    cmds: *go_tests
-
-  test:e2e:
-    desc: Run end-to-end tests
-    vars: {SUITE: e2e}
-    cmds: *go_tests
-
-  test:all:
-    desc: Run unit, integration and end-to-end tests together
-    vars: {SUITE: 'unit,integration,e2e'}
-    cmds: *go_tests
-
+    desc: Run test across all four modules
+    cmds:
+      - task: api:test
+      - task: gateway:test
+      - task: core:test
+      - task: backoffice:test
   lint:
-    desc: Run the Go linter
+    desc: Run lint across all four modules
     cmds:
-      - go tool golangci-lint run
-
+      - task: api:lint
+      - task: gateway:lint
+      - task: core:lint
+      - task: backoffice:laravel:check
+  qa:acp-transition:
+    cmds:
+      - task: core:qa:acp-transition
+  qa:integration-browser:
+    cmds:
+      - task: core:qa:integration-browser
+  qa:auth-loss:
+    cmds:
+      - task: core:qa:auth-loss
+  qa:package-hook-db:
+    cmds:
+      - task: core:qa:package-hook-db
+  qa:db:
+    cmds:
+      - task: core:qa:db
+  qa:jobs-passkey-db:
+    cmds:
+      - task: core:qa:jobs-passkey-db
+  qa:ssh-db:
+    cmds:
+      - task: core:qa:ssh-db
+  qa:snapshot-pins:
+    cmds:
+      - task: core:qa:snapshot-pins
+  qa:transport-db:
+    cmds:
+      - task: core:qa:transport-db
+  qa:transport-images:
+    cmds:
+      - task: core:qa:transport-images
+  qa:transport-rollback:
+    cmds:
+      - task: core:qa:transport-rollback
+  state-migration-create:
+    cmds:
+      - task: core:state-migration-create
+  state-migration-validate:
+    cmds:
+      - task: core:state-migration-validate
+  deps-update:
+    cmds:
+      - task: core:deps-update
+  vulncheck:
+    cmds:
+      - task: core:vulncheck
+  fmt:
+    cmds:
+      - task: core:fmt
+  test:timing:
+    cmds:
+      - task: core:test:timing
+  test:integration:
+    cmds:
+      - task: core:test:integration
+  test:e2e:
+    cmds:
+      - task: core:test:e2e
+  test:all:
+    cmds:
+      - task: core:test:all
   arch-lint:
-    desc: Run architecture lint for internal/apps/balda
     cmds:
-      - go tool go-arch-lint check --project-path .
-
+      - task: core:arch-lint
   dev:
-    desc: Run Balda with the embedded local runtime
     cmds:
-      - ./scripts/dev/run-balda-embedded-runtime.sh
-
+      - task: core:dev
   scenarios:
-    desc: Run fake ingress scenarios
     cmds:
-      - ./scripts/dev/run-fake-ingress-scenarios.sh
-
+      - task: core:scenarios
   runtime-state:
-    desc: Dump runtime stream and consumer state
     cmds:
-      - ./scripts/dev/dump-runtime-state.sh
-
+      - task: core:runtime-state
   projection-replay:
-    desc: Replay events through the projection replay suite
     cmds:
-      - ./scripts/dev/replay-events-into-projections.sh
+      - task: core:projection-replay
+  core-api-generate:
+    cmds:
+      - task: api:generate

@@ -1,0 +1,41 @@
+ARG GO_IMAGE=golang:1.27.5-bookworm
+
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS builder
+
+WORKDIR /src
+RUN mkdir /identity
+
+COPY api/go.mod api/go.sum ./api/
+COPY gateway/go.mod gateway/go.sum ./gateway/
+WORKDIR /src/core
+COPY core/go.mod core/go.sum ./
+RUN go mod download
+
+COPY api /src/api
+COPY gateway /src/gateway
+COPY core .
+
+ARG VERSION=dev
+ARG COMMIT=unknown
+ARG BUILD_DATE=unknown
+ARG TARGETOS
+ARG TARGETARCH
+
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
+    go build -trimpath \
+      -ldflags="-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${BUILD_DATE}" \
+      -o /out/balda ./cmd/balda
+
+FROM scratch
+COPY --from=builder --chown=65532:65532 /identity /identity
+
+# CA bundle: the scratch base has no trust store, so any HTTPS call (the LLM
+# provider in particular) fails with 'x509: certificate signed by unknown
+# authority'. The builder stage is a Debian image and carries the bundle.
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+
+COPY --from=builder /out/balda /usr/local/bin/balda
+
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+
+ENTRYPOINT ["/usr/local/bin/balda"]

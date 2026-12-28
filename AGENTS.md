@@ -24,15 +24,15 @@
 Run before submitting changes:
 
 ```bash
-go test -race ./...
-go tool golangci-lint run
+task test
+task lint
 ```
 
 ## Logging Policy
 
 - Allowed: `github.com/rs/zerolog`, `log/slog`.
 - Disallowed: `logrus`, `zap`, direct standard `log` usage.
-- Initialize logging through `internal/logging.Init()`.
+- Initialize logging through `core/internal/logging.Init()`.
 - Prefer structured logging fields over formatted strings.
 
 ## Balda Guardrails
@@ -42,7 +42,7 @@ go tool golangci-lint run
 - Keep workspace mode behavior stable (`on|off|auto`) with safe defaults and explicit failures.
 - Keep Balda MCP/server contracts stable (`balda.workspace.*`).
 - Keep config loading via app-specific `.config/balda/config.yaml` with `BALDA_*` env overrides.
-- Keep transport-neutral delivery contracts in `internal/apps/balda/deliverycmd`; do not re-home shared locator/profile/progress/boundary contract types in `session` or concrete `channel/*` packages.
+- Keep transport-neutral delivery contracts in `core/internal/apps/balda/deliverycmd`; do not re-home shared locator/profile/progress/boundary contract types in `session` or concrete `channel/*` packages.
 - Keep `session` focused on lifecycle/create/restore/reset semantics; do not make it the owner of transport delivery contract types.
 - Keep `channel/*` packages as concrete transport adapters only; do not add imports from Balda application/use-case packages just to reuse types or formatting helpers.
 - Keep `locatorref` independent from concrete transport adapter packages; public `<channel_type>:<address_key>` parsing/formatting must stay transport-agnostic.
@@ -57,12 +57,12 @@ go tool golangci-lint run
 - Treat architecture work as enforcement of ownership boundaries, not only import cleanup.
 - Every package change should preserve a clear owner:
   - external module `github.com/baldaworks/go-actorlayer`: generic actor/runtime primitives only; no Balda product policy.
-  - `internal/apps/balda/execution`: runtime policy and host wiring only.
-  - `internal/apps/balda/jobs`: durable job state, event projection, outbox.
-  - `internal/apps/balda/actors`: product actor behavior and command handling.
-  - Ingress: conversational intake in `internal/apps/balda/chatapp`, command publication in `internal/apps/balda/commandfx`, webhook receiver in `internal/apps/balda/channel/webhook` and `internal/apps/balda/webhookapp`, transport adapters in `internal/apps/balda/handlersfx`.
-  - `internal/apps/balda/channel/*`: provider-specific delivery behavior only.
-  - `internal/apps/balda/state`: storage and read models only.
+  - `core/internal/apps/balda/execution`: runtime policy and host wiring only.
+  - `core/internal/apps/balda/jobs`: durable job state, event projection, outbox.
+  - `core/internal/apps/balda/actors`: product actor behavior and command handling.
+  - Ingress: conversational intake in `core/internal/apps/balda/chatapp`, command publication in `core/internal/apps/balda/commandfx`, HTTP webhook handler in `gateway/webhook`, Core wiring in `core/internal/apps/balda/channel/webhook` and `core/internal/apps/balda/webhookapp`, transport adapters in `core/internal/apps/balda/handlersfx`.
+  - `core/internal/apps/balda/channel/*`: provider-specific delivery behavior only.
+  - `core/internal/apps/balda/state`: storage and read models only.
 
 - Do not move shared transport-neutral contracts into concrete transport or session packages.
   - Shared locator/profile/progress/delivery boundary types belong in dedicated contract packages such as `deliverycmd`, `deliveryfmt`, `turncmd`, `controlcmd`, `goalkeepercmd`.
@@ -124,7 +124,7 @@ Use this checklist before merging any architecture-affecting change.
 
 - Enforcement
   - Were `.go-arch-lint.yml` rules updated with the architecture change?
-  - Did `go tool go-arch-lint check --project-path .` and `go tool golangci-lint run` pass after the change?
+  - Did `task arch-lint` and `task lint` pass after the change?
 
 ## Architecture Change Decision Rules
 
@@ -179,8 +179,8 @@ Recurring scheduling is owned either by `balda.scheduler.jobs` or Backoffice-man
 ## Backoffice Application
 
 - `balda start` serves the Core API, callbacks and compatibility redirects.
-- `internal/apps/balda` owns the shared provider and startup order.
-- `internal/apps/backoffice` owns the Core administration API and authentication.
+- `core/internal/apps/balda` owns the shared provider and startup order.
+- `core/internal/apps/backoffice` owns the Core administration API and authentication.
 - The standalone [Balda Backoffice](backoffice/README.md) owns the Laravel Go, Inertia and React browser UI.
 - Before changing these areas, you MUST read and follow `docs/reference/backoffice.md`.
 - `docs/reference/backoffice.md` is authoritative if this summary and the reference differ.

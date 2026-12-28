@@ -27,7 +27,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Dockerfile.release
+          file: core/Dockerfile.release
           build-args: |
             VERSION=${{ github.sha }}
             COMMIT=${{ github.sha }}

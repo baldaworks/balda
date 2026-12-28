@@ -17,35 +17,35 @@
 
 ## Текущее состояние
 
-[Шаблон YAML](../../../cmd/balda/balda.yaml) задаёт по одной секции на транспорт.
-Сегодня [`balda init`](../../../cmd/balda/init.go) требует токен Telegram,
-а [`start`, `validate`, `preflight` и `doctor`](../../../cmd/balda/command.go)
+[Шаблон YAML](../../../core/cmd/balda/balda.yaml) задаёт по одной секции на транспорт.
+Сегодня [`balda init`](../../../core/cmd/balda/init.go) требует токен Telegram,
+а [`start`, `validate`, `preflight` и `doctor`](../../../core/cmd/balda/command.go)
 требуют настройки хотя бы одного транспорта. В [Core API](../../../api/core/openapi.yaml)
-есть [обзор](../../../internal/apps/backoffice/configview.go) с фиксированными
+есть [обзор](../../../core/internal/apps/backoffice/configview.go) с фиксированными
 ID типов и чтение архива. Управления экземплярами и отправки сообщений из
 браузера этот контракт пока не предусматривает.
 
-[HTTP-реестр](../../../internal/apps/balda/httpfx/registry.go) фиксирует точные
-пути Gateway до запуска сервера. [Маршрутизатор доставки](../../../internal/apps/balda/channel/router.go)
-выбирает адаптер по типу транспорта. [Реестр привязок](../../../internal/apps/balda/auth/binding_channels.go)
-хранит одну запись на тип, хотя [приглашение](../../../internal/apps/balda/usercmd/invitation.go)
+[HTTP-реестр](../../../core/internal/apps/balda/httpfx/registry.go) фиксирует точные
+пути Gateway до запуска сервера. [Маршрутизатор доставки](../../../core/internal/apps/balda/channel/router.go)
+выбирает адаптер по типу транспорта. [Реестр привязок](../../../core/internal/apps/balda/auth/binding_channels.go)
+хранит одну запись на тип, хотя [приглашение](../../../core/internal/apps/balda/usercmd/invitation.go)
 уже учитывает проверенный ключ внешнего аккаунта.
 
-В Telegram [`session_id`](../../../internal/apps/balda/telegramref/locator_codec.go)
+В Telegram [`session_id`](../../../core/internal/apps/balda/telegramref/locator_codec.go)
 зависит только от чата и темы. По этому ID
-[SQLite](../../../internal/apps/balda/state/sqlite_session_store.go) и
-[PostgreSQL](../../../internal/apps/balda/state/postgres_session_store.go)
-обновляют запись сессии, а [`TurnDispatcher`](../../../internal/apps/balda/actors/turn_dispatcher.go)
+[SQLite](../../../core/internal/apps/balda/state/sqlite_session_store.go) и
+[PostgreSQL](../../../core/internal/apps/balda/state/postgres_session_store.go)
+обновляют запись сессии, а [`TurnDispatcher`](../../../core/internal/apps/balda/actors/turn_dispatcher.go)
 выбирает очередь. В одной теме два бота будут использовать одну запись и одну очередь.
-[Ключ актора доставки](../../../internal/apps/balda/deliverycmd/locator.go)
-и [область памяти сессии](../../../internal/apps/balda/sessionmemoryapp/capture.go)
+[Ключ актора доставки](../../../core/internal/apps/balda/deliverycmd/locator.go)
+и [область памяти сессии](../../../core/internal/apps/balda/sessionmemoryapp/capture.go)
 тоже совпадут, поскольку зависят от типа и адреса.
-Позиция polling в [SQLite](../../../internal/apps/balda/state/sqlite_offset_store.go)
-и [PostgreSQL](../../../internal/apps/balda/state/postgres_offset_store.go)
+Позиция polling в [SQLite](../../../core/internal/apps/balda/state/sqlite_offset_store.go)
+и [PostgreSQL](../../../core/internal/apps/balda/state/postgres_offset_store.go)
 хранится под общим ключом `balda-default`.
 
-[NATS JetStream](../../../internal/apps/balda/eventbus/nats/runtime.go)
-хранит потоки на диске. [Тест перезапуска](../../../internal/apps/balda/eventbus/nats/session_memory_integration_test.go)
+[NATS JetStream](../../../core/internal/apps/balda/eventbus/nats/runtime.go)
+хранит потоки на диске. [Тест перезапуска](../../../core/internal/apps/balda/eventbus/nats/session_memory_integration_test.go)
 проверяет, что ожидающее сообщение об экспорте памяти сохраняется.
 
 ## Предлагаемое решение
@@ -134,7 +134,7 @@ Core регистрирует его через `setWebhook` с отдельны
    и останавливает экземпляр. Удаление освобождает подключение, сохраняет
    привязку истории к старому ID и запрещает повторное использование ID.
 4. При старте Core запускает включённые экземпляры после общего HTTP-сервера
-   в [штатном порядке](../../../internal/apps/balda/application_lifecycle.go).
+   в [штатном порядке](../../../core/internal/apps/balda/application_lifecycle.go).
    Ошибка одного подключения не блокирует остальные. Изменения применяются
    без перезапуска Core.
 
@@ -152,7 +152,7 @@ Core регистрирует его через `setWebhook` с отдельны
 Адресата определяют `integration_id` и существующий локатор.
 Для Telegram это ID интеграции, чат и тема. Для других транспортов сохраняются
 их собственные адреса и треды. Внешнюю запись `<channel_type>:<address_key>`
-продолжает разбирать [`locatorref`](../../../internal/apps/balda/locatorref/locatorref.go).
+продолжает разбирать [`locatorref`](../../../core/internal/apps/balda/locatorref/locatorref.go).
 ID передаём отдельно в `deliverycmd` и сохраняем вместе с адресатом.
 Для отправки выбираем адаптер по типу и ID. При неоднозначности требуется
 явный выбор интеграции.
@@ -192,7 +192,7 @@ ID передаём отдельно в `deliverycmd` и сохраняем вм
 До восстановления заданий и приёма сообщений Core один раз импортирует
 [настройки](../../reference/configuration.md) четырёх транспортов из YAML
 с учётом `BALDA_*`. Пустые секции пропускаем,
-отключённые подключения сохраняем. Как и при [текущем запуске](../../../internal/apps/balda/app.go),
+отключённые подключения сохраняем. Как и при [текущем запуске](../../../core/internal/apps/balda/app.go),
 Telegram включён при наличии токена, а `telegram.webhook.enabled` выбирает
 режим приёма. Для остальных транспортов используем `slack.agent.enabled`,
 `mattermost.enabled` и `zulip.webhook.enabled`.

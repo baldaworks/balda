@@ -14,6 +14,11 @@ Use it for everyday engineering questions, focused tasks in separate topics,
 and longer goals that need several passes. Schedules and webhooks can start
 work from external events, too.
 
+[Core](core/) runs the agent and the administrative API.
+[Backoffice](backoffice/) is the browser application. [Gateway](gateway/)
+contains the incoming webhook handler. [API](api/) owns the shared contracts.
+See [development setup](CONTRIBUTING.md) for module tasks.
+
 ## Simple with Docker Compose
 
 In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),

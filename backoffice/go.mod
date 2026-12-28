@@ -4,14 +4,6 @@ go 1.27.5
 
 ignore ./node_modules
 
-replace github.com/baldaworks/balda => ..
-
-require (
-	github.com/baldaworks/balda v0.0.0
-	go.laravel.com v0.4.0
-	golang.org/x/crypto v0.61.0
-)
-
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -69,3 +61,11 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.62.0 // indirect
 )
+
+require (
+	github.com/baldaworks/balda/api v0.0.0
+	go.laravel.com v0.4.0
+	golang.org/x/crypto v0.61.0
+)
+
+replace github.com/baldaworks/balda/api => ../api

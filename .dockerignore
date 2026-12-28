@@ -1,6 +1,10 @@
 .git
 backoffice
 bin
+core/bin
+core/.tmp
+core/tmp
+core/.config
 .beads
 .config/balda
 .env

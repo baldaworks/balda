@@ -1,0 +1,465 @@
+package sessionmcp
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/baldaworks/balda/core/internal/mcptool"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+const (
+	codeValidationError  = "validation_error"
+	codeBackendError     = "backend_error"
+	maxProgressTextBytes = 4096
+	maxProgressKeyBytes  = 256
+)
+
+// RegisterTools adds session-state MCP tools to an existing server.
+func RegisterTools(server *mcp.Server, store Store, waitService SessionWaitService, questionService SessionQuestionService, sendAttachmentService SessionSendAttachmentService, progressService SessionProgressService) {
+	if server == nil || store == nil {
+		return
+	}
+	svc := &service{store: store, waitService: waitService, questionService: questionService, sendAttachmentService: sendAttachmentService, progressService: progressService}
+	svc.registerTools(server)
+}
+
+type service struct {
+	store                 Store
+	waitService           SessionWaitService
+	questionService       SessionQuestionService
+	sendAttachmentService SessionSendAttachmentService
+	progressService       SessionProgressService
+}
+
+func (s *service) registerTools(server *mcp.Server) {
+	// Basic key-value operations
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.get", Description: "Read a raw string value from persistent balda state by exact key."}, s.getKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.set", Description: "Write a raw string value to persistent balda state under an exact key."}, s.setKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.delete", Description: "Delete one exact key from persistent balda state."}, s.deleteKey)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.list", Description: "List persistent balda-state keys, optionally restricted to a prefix."}, s.listKeys)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.clear", Description: "Delete all keys stored by balda.state. This is destructive and affects every session using this state store."}, s.clearState)
+
+	// JSON operations
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.get_json", Description: "Read a key from persistent balda state and return its parsed JSON value."}, s.getJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.set_json", Description: "Write a JSON value to persistent balda state under an exact key."}, s.setJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.merge_json", Description: "Merge object fields into an existing JSON object stored at a key and return the merged object."}, s.mergeJSON)
+
+	// Namespaced operations for agent/session isolation
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_get", Description: "Read a raw string value from a namespace-scoped key. Use namespaces such as session IDs or agent names to avoid collisions."}, s.nsGet)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_set", Description: "Write a raw string value to a namespace-scoped key for session or agent isolation."}, s.nsSet)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_set_json", Description: "Write a JSON value to a namespace-scoped key for session or agent isolation."}, s.nsSetJSON)
+	mcptool.Add(server, &mcp.Tool{Name: "balda.state.ns_list", Description: "List keys stored inside one namespace without returning keys from other namespaces."}, s.nsList)
+
+	mcptool.Add(server, &mcp.Tool{
+		Name:        "balda.session.wait",
+		Description: "Manage one-shot wake-ups for a specific Balda session. Use action=schedule, list, or cancel. This is a session-level action, not an instance-level control action.",
+	}, s.sessionWait)
+	mcptool.Add(server, &mcp.Tool{
+		Name:        "balda.session.progress",
+		Description: "Report visible progress for the authenticated current Balda session. Conversation progress is delivered to that session; schedule and webhook progress is recorded on the owning job.",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "Report session progress",
+			DestructiveHint: boolPointer(false),
+			OpenWorldHint:   boolPointer(false),
+		},
+	}, s.sessionProgress)
+	mcptool.Add(server, &mcp.Tool{
+		Name:        "balda.session.question",
+		Description: "Start a generic interactive question in a specific Balda session and return immediately with its question_id. The settled answer resumes the session as a new turn. Supports transport-native buttons, optional default_option_id timeout fallback, and private requester-scoped questions.",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "Ask session question",
+			DestructiveHint: boolPointer(false),
+			OpenWorldHint:   boolPointer(false),
+		},
+	}, s.sessionQuestion)
+	mcptool.Add(server, &mcp.Tool{
+		Name:        "balda.session.send_attachments",
+		Description: "Send one or more attachments into a specific Balda session. Supports kind=photo or kind=document with source.engine=local.",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "Send session attachments",
+			DestructiveHint: boolPointer(false),
+			OpenWorldHint:   boolPointer(false),
+		},
+	}, s.sessionSendAttachments)
+}
+
+func (s *service) sessionProgress(ctx context.Context, req *mcp.CallToolRequest, in SessionProgressInput) (*mcp.CallToolResult, SessionProgressOutput, error) {
+	if s.progressService == nil {
+		result, out := backendFailure("balda.session.progress", fmt.Errorf("session progress service is required"))
+		return result, SessionProgressOutput{ToolOutcome: out}, nil
+	}
+	text := strings.TrimSpace(in.Text)
+	if text == "" {
+		result, out := validationFailure("balda.session.progress", "text is required")
+		return result, SessionProgressOutput{ToolOutcome: out}, nil
+	}
+	if len(text) > maxProgressTextBytes {
+		result, out := validationFailure("balda.session.progress", "text exceeds 4096 bytes")
+		return result, SessionProgressOutput{ToolOutcome: out}, nil
+	}
+	key := strings.TrimSpace(in.IdempotencyKey)
+	if key == "" {
+		result, out := validationFailure("balda.session.progress", "idempotency_key is required")
+		return result, SessionProgressOutput{ToolOutcome: out}, nil
+	}
+	if len(key) > maxProgressKeyBytes {
+		result, out := validationFailure("balda.session.progress", "idempotency_key exceeds 256 bytes")
+		return result, SessionProgressOutput{ToolOutcome: out}, nil
+	}
+	in.Text = text
+	in.IdempotencyKey = key
+	out, err := s.progressService.ReportSessionProgress(ctx, req, in)
+	if err != nil {
+		result, toolOut := backendFailure("balda.session.progress", err)
+		return result, SessionProgressOutput{ToolOutcome: toolOut}, nil
+	}
+	return jsonToolResult(out), out, nil
+}
+
+// nsKey builds a namespaced key for isolation.
+func nsKey(namespace, key string) string {
+	return fmt.Sprintf("ns:%s:%s", strings.TrimSpace(namespace), strings.TrimSpace(key))
+}
+
+// Basic key-value tools
+
+func (s *service) getKey(ctx context.Context, _ *mcp.CallToolRequest, in getKeyInput) (*mcp.CallToolResult, getKeyOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.get", "key is required")
+		return result, getKeyOutput{ToolOutcome: out}, nil
+	}
+
+	value, ok, err := s.store.Get(ctx, key)
+	if err != nil {
+		result, out := backendFailure("balda.state.get", err)
+		return result, getKeyOutput{ToolOutcome: out}, nil
+	}
+	return nil, getKeyOutput{ToolOutcome: okOutcome(), Value: value, Found: ok}, nil
+}
+
+func (s *service) setKey(ctx context.Context, _ *mcp.CallToolRequest, in setKeyInput) (*mcp.CallToolResult, basicOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.set", "key is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+
+	if err := s.store.Set(ctx, key, in.Value); err != nil {
+		result, out := backendFailure("balda.state.set", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+func (s *service) deleteKey(ctx context.Context, _ *mcp.CallToolRequest, in deleteKeyInput) (*mcp.CallToolResult, basicOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.delete", "key is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+
+	if err := s.store.Delete(ctx, key); err != nil {
+		result, out := backendFailure("balda.state.delete", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+func (s *service) listKeys(ctx context.Context, _ *mcp.CallToolRequest, in listKeysInput) (*mcp.CallToolResult, listKeysOutput, error) {
+	prefix := strings.TrimSpace(in.Prefix)
+
+	keys, err := s.store.List(ctx, prefix)
+	if err != nil {
+		result, out := backendFailure("balda.state.list", err)
+		return result, listKeysOutput{ToolOutcome: out}, nil
+	}
+	return nil, listKeysOutput{ToolOutcome: okOutcome(), Keys: keys}, nil
+}
+
+func (s *service) clearState(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, basicOutput, error) {
+	if err := s.store.Clear(ctx); err != nil {
+		result, out := backendFailure("balda.state.clear", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+// JSON tools
+
+func (s *service) getJSON(ctx context.Context, _ *mcp.CallToolRequest, in getJSONInput) (*mcp.CallToolResult, getJSONOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.get_json", "key is required")
+		return result, getJSONOutput{ToolOutcome: out}, nil
+	}
+
+	value, ok, err := s.store.GetJSON(ctx, key)
+	if err != nil {
+		result, out := backendFailure("balda.state.get_json", err)
+		return result, getJSONOutput{ToolOutcome: out}, nil
+	}
+	return nil, getJSONOutput{ToolOutcome: okOutcome(), Value: value, Found: ok}, nil
+}
+
+func (s *service) setJSON(ctx context.Context, _ *mcp.CallToolRequest, in setJSONInput) (*mcp.CallToolResult, basicOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.set_json", "key is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+
+	if err := s.store.SetJSON(ctx, key, in.Value); err != nil {
+		result, out := backendFailure("balda.state.set_json", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+func (s *service) mergeJSON(ctx context.Context, _ *mcp.CallToolRequest, in mergeJSONInput) (*mcp.CallToolResult, mergeJSONOutput, error) {
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.merge_json", "key is required")
+		return result, mergeJSONOutput{ToolOutcome: out}, nil
+	}
+	if len(in.Value) == 0 {
+		result, out := validationFailure("balda.state.merge_json", "value must have at least one field")
+		return result, mergeJSONOutput{ToolOutcome: out}, nil
+	}
+
+	merged, err := s.store.MergeJSON(ctx, key, in.Value)
+	if err != nil {
+		result, out := backendFailure("balda.state.merge_json", err)
+		return result, mergeJSONOutput{ToolOutcome: out}, nil
+	}
+	return nil, mergeJSONOutput{ToolOutcome: okOutcome(), Merged: merged}, nil
+}
+
+// Namespaced tools
+
+func (s *service) nsGet(ctx context.Context, _ *mcp.CallToolRequest, in keyspaceInput) (*mcp.CallToolResult, getKeyOutput, error) {
+	namespace := strings.TrimSpace(in.Namespace)
+	if namespace == "" {
+		result, out := validationFailure("balda.state.ns_get", "namespace is required")
+		return result, getKeyOutput{ToolOutcome: out}, nil
+	}
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.ns_get", "key is required")
+		return result, getKeyOutput{ToolOutcome: out}, nil
+	}
+
+	value, ok, err := s.store.Get(ctx, nsKey(namespace, key))
+	if err != nil {
+		result, out := backendFailure("balda.state.ns_get", err)
+		return result, getKeyOutput{ToolOutcome: out}, nil
+	}
+	return nil, getKeyOutput{ToolOutcome: okOutcome(), Value: value, Found: ok}, nil
+}
+
+func (s *service) nsSet(ctx context.Context, _ *mcp.CallToolRequest, in keyspaceValueInput) (*mcp.CallToolResult, basicOutput, error) {
+	namespace := strings.TrimSpace(in.Namespace)
+	if namespace == "" {
+		result, out := validationFailure("balda.state.ns_set", "namespace is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.ns_set", "key is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+
+	if err := s.store.Set(ctx, nsKey(namespace, key), in.Value); err != nil {
+		result, out := backendFailure("balda.state.ns_set", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+func (s *service) nsSetJSON(ctx context.Context, _ *mcp.CallToolRequest, in keyspaceJSONInput) (*mcp.CallToolResult, basicOutput, error) {
+	namespace := strings.TrimSpace(in.Namespace)
+	if namespace == "" {
+		result, out := validationFailure("balda.state.ns_set_json", "namespace is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	key := strings.TrimSpace(in.Key)
+	if key == "" {
+		result, out := validationFailure("balda.state.ns_set_json", "key is required")
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+
+	if err := s.store.SetJSON(ctx, nsKey(namespace, key), in.Value); err != nil {
+		result, out := backendFailure("balda.state.ns_set_json", err)
+		return result, basicOutput{ToolOutcome: out}, nil
+	}
+	return nil, basicOutput{ToolOutcome: okOutcome()}, nil
+}
+
+func (s *service) nsList(ctx context.Context, _ *mcp.CallToolRequest, in namespaceOnlyInput) (*mcp.CallToolResult, listKeysOutput, error) {
+	namespace := strings.TrimSpace(in.Namespace)
+	if namespace == "" {
+		result, out := validationFailure("balda.state.ns_list", "namespace is required")
+		return result, listKeysOutput{ToolOutcome: out}, nil
+	}
+
+	prefix := nsKey(namespace, "")
+	keys, err := s.store.List(ctx, prefix)
+	if err != nil {
+		result, out := backendFailure("balda.state.ns_list", err)
+		return result, listKeysOutput{ToolOutcome: out}, nil
+	}
+
+	// Strip prefix from returned keys
+	stripped := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if after, ok := strings.CutPrefix(k, prefix); ok {
+			stripped = append(stripped, after)
+		}
+	}
+	return nil, listKeysOutput{ToolOutcome: okOutcome(), Keys: stripped}, nil
+}
+
+func (s *service) sessionSendAttachments(ctx context.Context, req *mcp.CallToolRequest, in SessionSendAttachmentsInput) (*mcp.CallToolResult, SessionSendAttachmentsOutput, error) {
+	if s.sendAttachmentService == nil {
+		result, out := backendFailure("balda.session.send_attachments", fmt.Errorf("session attachment service is required"))
+		return result, SessionSendAttachmentsOutput{ToolOutcome: out}, nil
+	}
+	out, err := s.sendAttachmentService.SendSessionAttachments(ctx, req, in)
+	if err != nil {
+		result, toolOut := backendFailure("balda.session.send_attachments", err)
+		return result, SessionSendAttachmentsOutput{ToolOutcome: toolOut}, nil
+	}
+	return jsonToolResult(out), out, nil
+}
+
+func (s *service) sessionWait(ctx context.Context, req *mcp.CallToolRequest, in SessionWaitInput) (*mcp.CallToolResult, sessionWaitOutput, error) {
+	if s.waitService == nil {
+		result, out := backendFailure("balda.session.wait", fmt.Errorf("wait scheduler is required"))
+		return result, sessionWaitOutput{ToolOutcome: out}, nil
+	}
+	action := strings.TrimSpace(in.Action)
+	if action == "" {
+		action = "schedule"
+	}
+	if strings.TrimSpace(in.Locator.ChannelType) == "" || strings.TrimSpace(in.Locator.AddressKey) == "" {
+		result, out := validationFailure("balda.session.wait", "locator.channel_type and locator.address_key are required")
+		return result, sessionWaitOutput{ToolOutcome: out}, nil
+	}
+	switch action {
+	case "schedule":
+		if strings.TrimSpace(in.Content) == "" {
+			result, out := validationFailure("balda.session.wait", "content is required for action=schedule")
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		if in.DelaySeconds <= 0 {
+			result, out := validationFailure("balda.session.wait", "delay_seconds must be positive for action=schedule")
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		if err := s.waitService.ScheduleSessionWait(ctx, req, in); err != nil {
+			result, out := backendFailure("balda.session.wait", err)
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		message := "wait scheduled"
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: message}}}, sessionWaitOutput{ToolOutcome: okOutcome(), Accepted: true, Message: message}, nil
+	case "list":
+		items, err := s.waitService.ListSessionWaits(ctx, req, in.Locator)
+		if err != nil {
+			result, out := backendFailure("balda.session.wait", err)
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		out := sessionWaitOutput{ToolOutcome: okOutcome(), Items: items}
+		return jsonToolResult(out), out, nil
+	case "cancel":
+		if strings.TrimSpace(in.JobID) == "" {
+			result, out := validationFailure("balda.session.wait", "job_id is required for action=cancel")
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		deleted, err := s.waitService.CancelSessionWait(ctx, req, in.Locator, in.JobID)
+		if err != nil {
+			result, out := backendFailure("balda.session.wait", err)
+			return result, sessionWaitOutput{ToolOutcome: out}, nil
+		}
+		message := "wait not found"
+		if deleted {
+			message = "wait canceled"
+		}
+		out := sessionWaitOutput{ToolOutcome: okOutcome(), Deleted: deleted, Message: message}
+		return jsonToolResult(out), out, nil
+	default:
+		result, out := validationFailure("balda.session.wait", "action must be one of: schedule, list, cancel")
+		return result, sessionWaitOutput{ToolOutcome: out}, nil
+	}
+}
+
+func (s *service) sessionQuestion(ctx context.Context, req *mcp.CallToolRequest, in SessionQuestionInput) (*mcp.CallToolResult, SessionQuestionOutput, error) {
+	if s.questionService == nil {
+		result, out := backendFailure("balda.session.question", fmt.Errorf("session question service is required"))
+		return result, SessionQuestionOutput{ToolOutcome: out}, nil
+	}
+	if strings.TrimSpace(in.Locator.SessionID) == "" || strings.TrimSpace(in.Locator.ChannelType) == "" || strings.TrimSpace(in.Locator.AddressKey) == "" {
+		result, out := validationFailure("balda.session.question", "locator.session_id, locator.channel_type, and locator.address_key are required")
+		return result, SessionQuestionOutput{ToolOutcome: out}, nil
+	}
+	if strings.TrimSpace(in.Prompt) == "" {
+		result, out := validationFailure("balda.session.question", "prompt is required")
+		return result, SessionQuestionOutput{ToolOutcome: out}, nil
+	}
+	if !in.AllowFreeText && len(in.Options) == 0 {
+		result, out := validationFailure("balda.session.question", "options are required unless allow_free_text is true")
+		return result, SessionQuestionOutput{ToolOutcome: out}, nil
+	}
+	if in.TimeoutSeconds <= 0 {
+		result, out := validationFailure("balda.session.question", "timeout_seconds must be positive")
+		return result, SessionQuestionOutput{ToolOutcome: out}, nil
+	}
+
+	out, err := s.questionService.StartSessionQuestion(ctx, req, in)
+	if err != nil {
+		result, toolOut := backendFailure("balda.session.question", err)
+		return result, SessionQuestionOutput{ToolOutcome: toolOut}, nil
+	}
+	return jsonToolResult(out), out, nil
+}
+
+func boolPointer(value bool) *bool {
+	return &value
+}
+
+// Helpers
+
+func okOutcome() ToolOutcome {
+	return ToolOutcome{OK: true}
+}
+
+func validationFailure(operation string, message string) (*mcp.CallToolResult, ToolOutcome) {
+	return failure(operation, codeValidationError, message)
+}
+
+func backendFailure(operation string, err error) (*mcp.CallToolResult, ToolOutcome) {
+	return failure(operation, codeBackendError, err.Error())
+}
+
+func failure(operation string, code string, message string) (*mcp.CallToolResult, ToolOutcome) {
+	return &mcp.CallToolResult{
+			IsError: true,
+			Content: []mcp.Content{&mcp.TextContent{Text: message}},
+		}, ToolOutcome{
+			OK: false,
+			Error: &ToolError{
+				Operation: operation,
+				Code:      code,
+				Message:   message,
+			},
+		}
+}
+
+func jsonToolResult(v any) *mcp.CallToolResult {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "{}"}}}
+	}
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(data)}}}
+}

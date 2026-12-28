@@ -34,31 +34,31 @@ execution и callbacks. Несколько одновременно активн
 На момент рассмотрения 2026-10-19 Unit ещё не реализован. Этот ADR описывает
 предлагаемый контракт и будущую реализацию, а не существующее поведение.
 
-- [`SessionRecord`](../../../internal/apps/balda/state/types.go) не содержит
+- [`SessionRecord`](../../../core/internal/apps/balda/state/types.go) не содержит
   Unit-specific полей. Из provider/runtime pins он хранит только существующие
   `ProviderBindingJSON` и `RuntimeSnapshotID`.
-- [SQLite migration 67](../../../internal/apps/balda/state/migrations/00067_managed_providers.sql)
-  и [PostgreSQL migration 32](../../../internal/apps/balda/state/postgres_migrations/00032_managed_providers.sql)
+- [SQLite migration 67](../../../core/internal/apps/balda/state/migrations/00067_managed_providers.sql)
+  и [PostgreSQL migration 32](../../../core/internal/apps/balda/state/postgres_migrations/00032_managed_providers.sql)
   добавляют существующий inline provider binding рядом с runtime snapshot;
   отдельного Unit execution store в текущей схеме нет.
-- [`providers`](../../../internal/apps/balda/providers) остаётся единственным
+- [`providers`](../../../core/internal/apps/balda/providers) остаётся единственным
   сервисом managed provider state и выдаёт secret-free inventory; его текущие
   типы и tests не содержат Unit registration или Unit authentication.
-- [`go.mod`](../../../go.mod) закрепляет
+- [`go.mod`](../../../core/go.mod) закрепляет
   `github.com/metalagman/go-adk-acpagent/v2` v2.6.1. Его `Client` управляет одним
   ACP subprocess и несколькими ACP session IDs; upstream test создаёт на одном
   Client две сессии и выполняет concurrent prompts с раздельными updates и
   результатами. Это подтверждает protocol/client model, но не реализацию Unit
   или заявленную профилем production capacity.
-- Текущий [`RuntimeForSession`](../../../internal/apps/balda/agent/runtime_manager.go)
+- Текущий [`RuntimeForSession`](../../../core/internal/apps/balda/agent/runtime_manager.go)
   намеренно создаёт отдельный локальный ACP process/runtime на Balda session,
   потому что его MCP headers статичны на lifetime процесса. Это ограничение
   текущего host adapter, а не инвариант ACP или целевой Unit model.
-- [Backoffice client metadata](../../../internal/apps/backoffice/security/client.go)
+- [Backoffice client metadata](../../../core/internal/apps/backoffice/security/client.go)
   использует direct connection peer и игнорирует forwarded address headers,
   поскольку trusted proxy chain сейчас не настроена. Unit-specific WebSocket
   authentication и forwarding contract из этого ADR ещё отсутствуют.
-- [`cmd/balda`](../../../cmd/balda) остаётся единственным executable этого
+- [`cmd/balda`](../../../core/cmd/balda) остаётся единственным executable этого
   репозитория по [`AGENTS.md`](../../../AGENTS.md). Этот ADR не утверждает
   размещение второго `cmd/*` executable.
 - Текущие правила слоёв оставляют session lifecycle в `session`, storage/read

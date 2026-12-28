@@ -5,6 +5,9 @@ on:
     branches: [ master, main ]
   pull_request:
     branches: [ master, main ]
+defaults:
+  run:
+    working-directory: core
 jobs:
   sqlite-integration:
     runs-on: ubuntu-latest
@@ -14,7 +17,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Validate SQLite Goose migrations
         run: go tool goose -dir internal/apps/balda/state/migrations validate
       - name: SQLite state integration
@@ -49,7 +53,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Validate PostgreSQL Goose migrations
         run: go tool goose -dir internal/apps/balda/state/postgres_migrations validate
       - name: PostgreSQL state integration
@@ -70,12 +75,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Prepare test artifact workspace
         run: mkdir -p .tmp
       - name: Run unit, integration and end-to-end tests with coverage
         env:
-          TMPDIR: ${{ github.workspace }}/.tmp
+          TMPDIR: ${{ github.workspace }}/core/.tmp
           BALDA_CI_TIMING_DIR: ${{ runner.temp }}/balda-ci-timing/test
         run: ./scripts/ci/run-go-test-with-timing.sh test
       - name: Upload test timing
@@ -97,21 +103,21 @@ jobs:
         with:
           name: test-failure-artifacts
           path: |
-            govulncheck.log
-            .tmp/**/*.db
-            .tmp/**/.config/balda/nats/**
+            core/govulncheck.log
+            core/.tmp/**/*.db
+            core/.tmp/**/.config/balda/nats/**
           if-no-files-found: warn
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v7
         with:
           name: coverage.out
-          path: coverage.out
+          path: core/coverage.out
           if-no-files-found: error
       - name: Upload coverage to Codecov
         if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v6
         with:
-          files: coverage.out
+          files: core/coverage.out
           fail_ci_if_error: false
           use_oidc: true
 
@@ -123,7 +129,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Projection replay tests
         run: go test -race -timeout=20m -tags=integration -count=15 ./internal/apps/balda/jobs -run '^TestEventProjectorReplayAfterRestartRemainsIdempotent$'
 
@@ -135,7 +142,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Architecture lint
         run: go tool go-arch-lint check --project-path .
 
@@ -147,7 +155,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Embedded JetStream integration tests
         run: go test -race -timeout=20m -tags=unit,integration,e2e ./internal/apps/balda/eventbus/nats
 
@@ -159,8 +168,26 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: 'go.mod'
+          go-version-file: 'core/go.mod'
+          cache-dependency-path: core/go.sum
       - name: Webhook and shared HTTP ingress E2E tests
         run: >-
           go test -race -timeout=20m -tags=unit,integration,e2e ./internal/apps/balda
           -run '^Test(WebhookActorRuntimeFromHTTP|SharedHTTPIngress.*|TelegramRegistrationFollowsSharedBindAndUnwindsOnFailure|UnexpectedTelegramRunFailureRequestsShutdown)$'
+
+  contracts-and-gateway:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: |
+            api/go.sum
+            gateway/go.sum
+      - run: go test -race ./api/... ./gateway/...
+        working-directory: .
+      - run: go vet ./api/... ./gateway/...
+        working-directory: .
