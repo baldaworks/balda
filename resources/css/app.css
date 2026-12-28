@@ -210,27 +210,17 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 .login-box .eyebrow { color: var(--muted); font-size: .78rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
 .login-box .btn { min-height: 2.75rem; }
 
-.login-page.setup-page {
-  padding-block: 1.5rem;
-  font: .875rem/1.5 "Times New Roman", "Liberation Serif", "Nimbus Roman", serif;
-}
-.setup-page .login-box::before { font-size: .6875rem; margin-bottom: .5rem; }
+.login-page.setup-page { padding-block: 1.5rem; }
+.setup-page .login-box::before { margin-bottom: .5rem; }
 .setup-page .card-body { padding: 2rem; border-radius: .75rem; box-shadow: 0 1px 3px #1529440d; }
 .setup-page header { margin-bottom: 1.75rem; }
-.setup-page h1 { font-size: 2rem; }
 .setup-page strong { color: var(--ink); }
-.setup-page .form-label { display: block; margin-bottom: .375rem; line-height: 1.25; }
-.setup-page .form-control { box-shadow: none; }
-.setup-page .form-control, .setup-page .btn { min-height: 2.625rem; border-radius: .5rem; }
-.setup-page .btn, .setup-page .form-text { font-size: inherit; }
-.setup-page .form-text { line-height: 1.35; }
+.setup-page .form-control { min-height: 2.625rem; }
 .setup-page code {
   padding: .5rem .75rem;
   background: var(--surface-raised);
   border: 1px solid var(--border);
   color: var(--ink);
-  font-size: .75rem;
-  line-height: 1.35;
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -238,8 +228,6 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
   .setup-page .login-box::before { margin-bottom: .75rem; }
   .setup-page .card-body { padding: 1.25rem; }
   .setup-page header { margin-bottom: 1.25rem; }
-  .setup-page h1 { font-size: 1.5rem; }
-  .setup-page code { font-size: .8125rem; }
 }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .qa-guide-section { display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
