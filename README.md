@@ -48,8 +48,9 @@ the disposable Core and preview running, execute the following command.
 BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:ssh
 ```
 
-This writes disposable records on the QA host and checks a closed loopback
-port. It does not sign in to an external host or submit agent prompts.
+This writes disposable records on the QA host and checks both a closed port and
+a temporary loopback SSH server. The server accepts only the generated public
+key and rejects all channels. It does not sign in to an external host or submit agent prompts.
 
 ## Providers for schedules and webhooks
 

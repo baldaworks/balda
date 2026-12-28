@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const { generateKeyPairSync, randomBytes } = require('node:crypto');
 const { chromium } = require('playwright');
 
+const { spawn } = require('node:child_process');
+const { createInterface } = require('node:readline');
+
 const origin = process.env.BACKOFFICE_QA_URL;
 assert.equal(origin, 'http://localhost:8097');
 const password = process.env.BACKOFFICE_QA_PASSWORD;
@@ -13,7 +16,8 @@ async function exercise(browser, width) {
     const field = name => page.getByLabel(name, { exact: true });
     const button = name => page.getByRole('button', { name, exact: true });
     const tag = 'ssh-' + width + '-' + randomBytes(4).toString('hex');
-    const key = generateKeyPairSync('ed25519').privateKey.export({ format: 'pem', type: 'pkcs8' });
+    const pair = generateKeyPairSync('ed25519');
+    const key = pair.privateKey.export({ format: 'pem', type: 'pkcs8' });
     let leaked = false;
     const failures = [];
     page.on('pageerror', e => failures.push(e.name));
@@ -33,7 +37,11 @@ async function exercise(browser, width) {
             await page.screenshot({ path: '/tmp/balda-ssh-' + width + '-' + label + '.png', fullPage: true });
         }
     }
+    const host = spawn('go', ['run', './tests/browser/sshhost'], { stdio: ['pipe','pipe','inherit'] });
     try {
+        host.stdin.write(pair.publicKey.export({ format:'der', type:'spki' }).toString('base64') + '\n');
+        const lines = createInterface({input: host.stdout})[Symbol.asyncIterator]();
+        const {port, fingerprint} = JSON.parse((await lines.next()).value);
         await page.goto(origin + '/login');
         await field('Username').fill('administrator');
         await field('Password').fill(password);
@@ -76,12 +84,14 @@ async function exercise(browser, width) {
         await field('Name').fill(tag);
         await field('SSH user').fill('fixture');
         await field('Host').fill('127.0.0.1');
-        await field('Port').fill('1');
-        await field('SHA256 host key fingerprint').fill('SHA256:' + randomBytes(32).toString('base64').slice(0,43));
+        await field('Port').fill(String(port));
+        await field('SHA256 host key fingerprint').fill(fingerprint);
         await field('Private key').fill(key);
         await button('Save connection').click();
         await field('Replacement private key').waitFor();
         assert.notEqual(page.url(), detail);
+        await button('Check saved login').click();
+        await page.getByText('SSH login succeeded.', {exact:true}).waitFor();
         const saved = page.url();
         const id = new URL(saved).pathname.split('/').pop();
         for (const driver of ['OpenCode','Codex']) {
@@ -140,7 +150,7 @@ async function exercise(browser, width) {
     } catch (err) {
         console.error(new URL(page.url()).pathname, await page.locator('[role=alert], .invalid-feedback, h1').allTextContents());
         throw err;
-    } finally { await page.close(); }
+    } finally { host.stdin.end(); await page.close(); }
 }
 
 (async () => {
