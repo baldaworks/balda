@@ -1,6 +1,12 @@
 version: "3"
 
 tasks:
+  browser:simple:
+    desc: Verify first login and restored sessions with isolated Simple Compose volumes
+    requires:
+      vars: [SIMPLE_COMPOSE]
+    cmds:
+      - node tests/browser/simple.cjs
   browser:ssh:
     desc: Exercise SSH connections and provider assignment on the disposable QA host
     requires:
