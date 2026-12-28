@@ -1,3 +1,5 @@
+//go:build integration
+
 package feature
 
 import (
@@ -53,7 +55,8 @@ func TestSessionPersistence(t *testing.T) {
 		coreJSON(t, w, credentials("renewed-access", time.Now().Add(time.Hour)))
 	})
 	mux.HandleFunc("POST /api/core/v1/auth/logout", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
-	fallback := browserCore(t)
+	fallback := http.NewServeMux()
+	registerOverview(t, fallback)
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer renewed-access" {
 			t.Error("expected refreshed access token")
@@ -62,9 +65,7 @@ func TestSessionPersistence(t *testing.T) {
 		}
 		fallback.ServeHTTP(w, r)
 	}))
-	core := httptest.NewServer(mux)
-	defer core.Close()
-	t.Setenv("BALDA_CORE_URL", core.URL+"/api/core/v1")
+	serveCore(t, mux)
 	const origin = "https://test.example"
 	env := map[string]string{
 		"APP_ENV": "testing", "APP_URL": origin, "APP_KEY": "base64:" + base64.StdEncoding.EncodeToString(key[:]),
@@ -77,18 +78,12 @@ func TestSessionPersistence(t *testing.T) {
 		env["REDIS_URL"] = redisURL
 		env["REDIS_CACHE_DB"] = "1"
 	}
+	options := bootstrap.Options()
+	options.Env = config.NewEnv(env)
 	start := func() *laravel.App {
 		t.Helper()
-		options := bootstrap.Options()
-		options.Env = config.NewEnv(env)
 		app, err := laravel.New(options)
 		if err != nil {
-			t.Fatal(err)
-		}
-		ctx := app.Context(t.Context())
-		migrator := db.Migrator{DB: db.From(ctx), Migrations: options.Migrations}
-		if _, err := migrator.Migrate(ctx); err != nil {
-			_ = app.Close()
 			t.Fatal(err)
 		}
 		return app
@@ -118,12 +113,19 @@ func TestSessionPersistence(t *testing.T) {
 		return resp
 	}
 	app := start()
+	// Only the first boot starts with an empty database. Restarts must
+	// reopen the existing sessions without repairing the schema.
+	ctx := app.Context(t.Context())
+	migrator := db.Migrator{DB: db.From(ctx), Migrations: options.Migrations}
+	if _, err := migrator.Migrate(ctx); err != nil {
+		_ = app.Close()
+		t.Fatal(err)
+	}
 	request(app, "GET", "/login", "")
 	login := request(app, "POST", "/login", `{"username":"tester","password":"example"}`)
 	if login.Header.Get("Location") != "/" {
 		t.Fatalf("login: %d %s", login.StatusCode, login.Header.Get("Location"))
 	}
-	ctx := app.Context(t.Context())
 	if redisURL != "" {
 		if err := cache.Put(ctx, "restart", "stored", time.Minute); err != nil {
 			t.Fatal(err)

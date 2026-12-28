@@ -17,7 +17,7 @@ tasks:
         trap 'docker stop "$container" >/dev/null' EXIT
         port=$(docker port "$container" 6379/tcp | cut -d: -f2)
         export BACKOFFICE_TEST_REDIS_URL="redis://:$password@127.0.0.1:$port"
-        go test -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
+        go test -race -tags=integration -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
         test "$(docker exec -e REDISCLI_AUTH="$password" "$container" redis-cli -n 1 EXISTS backoffice_cache_restart)" = 1
         test "$(docker exec -e REDISCLI_AUTH="$password" "$container" redis-cli -n 0 EXISTS backoffice_cache_restart)" = 0
   test:postgres-sessions:
@@ -34,7 +34,7 @@ tasks:
           sleep 1
         done
         export BACKOFFICE_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/backoffice?sslmode=disable"
-        go test -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
+        go test -race -tags=integration -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
   db:make-migration:
     desc: Generate a Laravel migration and register it in the app
     requires:
@@ -85,7 +85,7 @@ tasks:
           printf 'Run gofmt on the following files\n%s\n' "$files" >&2
           exit 1
         fi
-      - go vet ./...
+      - go vet -tags=unit,integration,e2e ./...
       - go run . route:list
   core-client-update:
     desc: Update the typed Core API client to the requested Balda revision
@@ -107,15 +107,26 @@ tasks:
       - npm run build
       - go build -o bin/backoffice .
   test:
-    desc: Run Backoffice Go tests with the race detector
-    cmds:
-      - go test -race ./...
-  browser:test:
-    desc: Check the schedule and fact-memory workflows in Chromium
+    desc: Run unit tests under the race detector
+    cmds: &go_tests
+      - go test -race {{if .SUITE}}-tags={{.SUITE}} {{end}}{{if .RUN}}-run {{shellQuote .RUN}} {{end}}./...
+  test:integration:
+    desc: Exercise Laravel HTTP contracts and database session persistence
+    vars: {SUITE: integration}
+    cmds: *go_tests
+  test:e2e:
+    aliases: [browser:test]
+    desc: Build Backoffice and check workflows in Chromium against a synthetic Core
     cmds:
       - task: build
       - npx --no-install playwright install chromium
-      - BACKOFFICE_BROWSER_TEST=1 go test -race -count=1 -v -run '^TestBackofficeListBrowser$' ./tests/feature
+      - go test -race -tags=e2e -count=1 -v {{if .RUN}}-run {{shellQuote .RUN}} {{end}}./tests/feature
+  test:all:
+    desc: Run unit, integration and browser suites without external services
+    cmds:
+      - task: test
+      - task: test:integration
+      - task: test:e2e
   preview:
     preconditions:
       - sh: test -x bin/backoffice && test -f public/build/manifest.json
