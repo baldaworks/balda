@@ -3,11 +3,13 @@ import { type FormEvent, useRef, useState } from 'react';
 import Layout from '../Layout';
 import { type Connection, type Transport, transportIcons, transports } from '../IntegrationControls';
 
-type Props = { item?: Connection; action: string; list: string; webhookAvailable: boolean };
+type Props = { item?: Connection; action: string; list: string; webhookAvailable: boolean; callbacks?: boolean };
 const descriptions = { telegram: 'Webhook or long polling', slackagent: 'Assistant events and commands',
     mattermost: 'WebSocket and optional slash commands', zulip: 'Outgoing webhook and REST replies' };
 
 export default function IntegrationEditor(props: Props) {
+    const callbacks = props.callbacks ?? true;
+    const available = (type: Transport) => callbacks || type === 'telegram' || type === 'mattermost';
     const [kind, choose] = useState<Transport | undefined>(props.item?.channel_type);
     return <Layout title={props.item ? 'Edit integration' : 'Add integration'}
         description="Configure a messaging transport and verify its connection."
@@ -17,26 +19,28 @@ export default function IntegrationEditor(props: Props) {
                 {index > 0 && <i className="bi bi-chevron-right me-2" aria-hidden="true" />}{index + 1}. {name}
             </li>)}
         </ol>}
-        {kind ? <Settings key={props.item?.id ?? kind} {...props} kind={kind} change={() => choose(undefined)} /> :
+        {!callbacks && <p className="alert alert-info">Simple supports Telegram polling and Mattermost WebSocket. Incoming webhooks and slash commands require Advanced.</p>}
+        {kind && !available(kind) ? null : kind ? <Settings key={props.item?.id ?? kind} {...props}
+            webhookAvailable={callbacks && props.webhookAvailable} kind={kind} change={() => choose(undefined)} /> :
             <section className="card form-card">
                 <header className="card-header"><h2 className="card-title">Choose a transport</h2></header>
                 <div className="card-body detail-grid">
-                    {(Object.keys(transports) as Transport[]).map(type =>
+                    {(Object.keys(transports) as Transport[]).filter(available).map(type =>
                         <button type="button" key={type} className="integration-option" onClick={() => choose(type)}>
                             <i className={'bi bi-' + transportIcons[type]} aria-hidden="true" />
-                            <span><strong>{transports[type]}</strong><small className="d-block">{descriptions[type]}</small></span>
+                            <span><strong>{transports[type]}</strong><small className="d-block">{callbacks ? descriptions[type] : type === 'telegram' ? 'Long polling' : 'WebSocket'}</small></span>
                         </button>)}
                 </div>
             </section>}
     </Layout>;
 }
 
-function Settings({ item, list, action, kind, change, webhookAvailable }: Props & { kind: Transport; change: () => void }) {
+function Settings({ item, list, action, kind, change, webhookAvailable, callbacks = true }: Props & { kind: Transport; change: () => void }) {
     const { processing, transform, post, errors } = useForm<Record<string, string>>({});
     const { url } = usePage();
     const [checked, setChecked] = useState(false);
-    const [mode, setMode] = useState(item?.settings.mode || (webhookAvailable ? 'webhook' : 'polling'));
-    const [commands, setCommands] = useState(item?.settings.commands_enabled ?? false);
+    const [mode, setMode] = useState(callbacks ? item?.settings.mode || (webhookAvailable ? 'webhook' : 'polling') : 'polling');
+    const [commands, setCommands] = useState(callbacks && !!item?.settings.commands_enabled);
     const revision = useRef(item?.version);
     const stale = item && revision.current !== item.version;
     // A disabled radio is omitted by FormData. Require an explicit mode change.
@@ -111,15 +115,15 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
                     <fieldset>
                         <legend className="form-label fs-6">Delivery mode</legend>
                         <div className="action-row">
-                            {['webhook', 'polling'].map(value => <label key={value} className="form-check mb-0">
+                            {(callbacks ? ['webhook', 'polling'] : ['polling']).map(value => <label key={value} className="form-check mb-0">
                                 <input type="radio" className="form-check-input" name="setting-mode" value={value} checked={mode === value}
                                     disabled={value === 'webhook' && !webhookAvailable} onChange={() => setMode(value)} />
                                 {value === 'webhook' ? 'Webhook' : 'Polling'}
                             </label>)}
                         </div>
-                        {webhookUnavailable
+                        {callbacks && (webhookUnavailable
                             ? <div role="alert" className="alert alert-warning mt-2 mb-0">Restore the public HTTPS URL or select Polling before saving.</div>
-                            : <div className="form-text">{webhookAvailable ? 'Balda registers the HTTPS webhook when enabled.' : 'Webhook requires a public HTTPS URL. You can use polling now.'}</div>}
+                            : <div className="form-text">{webhookAvailable ? 'Balda registers the HTTPS webhook when enabled.' : 'Webhook requires a public HTTPS URL. You can use polling now.'}</div>)}
                     </fieldset>
                     <label>Formatting<select className="form-select mt-1" name="setting-formatting" defaultValue={options?.formatting || 'rich_markdown'}>
                         <option value="rich_markdown">Markdown</option><option value="rich_html">HTML</option><option value="none">Plain text</option>
@@ -140,8 +144,8 @@ function Settings({ item, list, action, kind, change, webhookAvailable }: Props 
                     {field('bot_user_id', 'Bot user ID', options?.bot_user_id)}
                     {field('bot_username', 'Bot username', options?.bot_username)}
                     {secret('token', 'Access token')}
-                    <label className="form-check form-switch mb-0"><input className="form-check-input" type="checkbox"
-                        name="commands_enabled" data-switch="" checked={commands} onChange={e => setCommands(e.target.checked)} />Slash commands</label>
+                    {callbacks && <label className="form-check form-switch mb-0"><input className="form-check-input" type="checkbox"
+                        name="commands_enabled" data-switch="" checked={commands} onChange={e => setCommands(e.target.checked)} />Slash commands</label>}
                     {commands && secret('commands_token', 'Command token')}
                 </>}
                 {kind === 'zulip' && <>

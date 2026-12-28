@@ -27,11 +27,13 @@ func TestBackofficeListBrowser(t *testing.T) {
 	for _, scenario := range []struct{ name, width, auth string }{
 		{"desktop", "1280", "session"},
 		{"mobile", "390", "session"},
+		{"simple-desktop", "1280", "simple"},
+		{"simple-mobile", "390", "simple"},
 		{"service-account", "390", "bearer"},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			coreHandler := browserCore(t)
-			if scenario.auth == "session" {
+			if scenario.auth == "simple" {
 				t.Setenv("BALDA_QUICKSTART", "simple")
 				coreHandler = withFirstRun(t, coreHandler)
 			}
@@ -82,6 +84,9 @@ func withFirstRun(t *testing.T, next http.Handler) http.Handler {
 	t.Helper()
 	var claimed atomic.Bool
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/core/v1/transport-capabilities", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, coreapi.TransportCapabilities{TelegramPolling: true})
+	})
 	mux.HandleFunc("GET /api/core/v1/setup/status", func(w http.ResponseWriter, _ *http.Request) {
 		state := "pending"
 		if claimed.Load() {

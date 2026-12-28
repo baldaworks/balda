@@ -2,6 +2,8 @@ package routes
 
 import (
 	"net/http"
+	"os"
+	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -37,6 +39,25 @@ func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.
 	}
 	switch viewer := result.(type) {
 	case *coreapi.Viewer:
+		webhooks := true
+		if viewer.Role == "administrator" && os.Getenv("BALDA_QUICKSTART") == "simple" {
+			res, err := client.GetTransportCapabilities(r)
+			caps, ok := res.(*coreapi.TransportCapabilities)
+			if err != nil || !ok {
+				if strings.HasPrefix(r.URL.Path, integrationsPath+"/") {
+					return nil, web.Abort(http.StatusServiceUnavailable)
+				}
+				// Keep unrelated administration pages available during a transport outage.
+				caps = &coreapi.TransportCapabilities{}
+			}
+			inertia.Share(r, "callbacks", caps.Callbacks)
+			if !caps.Webhooks {
+				if r.URL.Path == webhooksPath || strings.HasPrefix(r.URL.Path, webhooksPath+"/") {
+					return nil, web.Abort(http.StatusNotFound)
+				}
+				webhooks = false
+			}
+		}
 		groups := make([]coreapi.NavGroup, 0, len(viewer.Navigation))
 		for _, group := range viewer.Navigation {
 			if group.ID == "nav-administration" && viewer.Role == "administrator" {
@@ -45,7 +66,7 @@ func shareViewer(r *web.Request, client *coreapi.Client) (*coreapi.Client, *web.
 			items := make([]coreapi.NavItem, 0, len(group.Items))
 			for _, item := range group.Items {
 				href, published := navigationRoutes[item.Href]
-				if published {
+				if published && (webhooks || href != webhooksPath) {
 					item.Href = href
 					items = append(items, item)
 				}

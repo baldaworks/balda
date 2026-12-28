@@ -310,6 +310,8 @@ func integrationFailure(r *web.Request, back string, result any, err error) *web
 	}
 	message := "Could not reach Core. Check the saved state before trying again."
 	switch problem.Code {
+	case "callbacks_disabled":
+		return web.Redirect(back).WithError("integration", "Incoming callbacks are disabled. Use Telegram polling or Mattermost without slash commands.")
 	case "identity":
 		message = "Could not verify the bot. Check its credentials and try again."
 	case "different_account":

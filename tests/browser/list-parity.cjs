@@ -33,7 +33,7 @@ async function checkServiceAccount(page) {
     await disableLastSchedule(page, page.getByRole('region', { name: 'Recurring schedules' }));
 }
 
-async function checkLists(page) {
+async function checkSimple(page) {
     await page.goto(origin + '/');
     await page.getByRole('heading', { name: 'Set up Balda' }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -49,8 +49,21 @@ async function checkLists(page) {
     await submit('fresh-code');
     await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
     assert.equal(await page.evaluate(() => /fresh-code|expired-code|synthetic password/.test(JSON.stringify(history.state))), false);
+    await page.goto(origin + '/integrations/new');
+    await page.getByRole('button', { name: /Telegram/ }).click();
+    assert.equal(await page.getByRole('radio', { name: 'Polling' }).isChecked(), true);
+    assert.equal(await page.getByRole('radio', { name: 'Webhook' }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.getByRole('button', { name: 'Change transport' }).click();
+    assert.equal(await page.getByRole('button', { name: /Zulip|Slack/ }).count(), 0);
+    await page.getByRole('button', { name: /Mattermost/ }).click();
+    assert.equal(await page.getByLabel('Slash commands').count(), 0);
     await page.goto(origin + '/setup');
     await page.waitForURL(origin + '/login');
+}
+
+async function checkLists(page) {
+    await page.goto(origin + '/login');
     const login = page.getByRole('button', { name: 'Sign in', exact: true });
     assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
     await page.getByLabel('Username').fill('administrator');
@@ -214,6 +227,11 @@ async function main() {
         page.setDefaultTimeout(10000);
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
+        if (auth === 'simple') {
+            await checkSimple(page);
+            assert.deepEqual(pageErrors, []);
+            return;
+        }
         if (auth === 'bearer') {
             await checkServiceAccount(page);
             assert.deepEqual(pageErrors, []);
