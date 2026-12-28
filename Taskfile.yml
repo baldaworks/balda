@@ -78,7 +78,13 @@ tasks:
   laravel:check:
     desc: Check Go formatting, static analysis, and Laravel route registration
     cmds:
-      - gofmt -l bootstrap database routes tests main.go
+      - |
+        set -eu
+        files=$(gofmt -l bootstrap database resources routes tests main.go)
+        if [ -n "$files" ]; then
+          printf 'Run gofmt on the following files\n%s\n' "$files" >&2
+          exit 1
+        fi
       - go vet ./...
       - go run . route:list
   core-client-update:
