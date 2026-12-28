@@ -151,6 +151,9 @@ module.exports = async function jobProviders(page, origin, width) {
     await link('orders').click();
     await checkDetail('Automatic');
 
+    // Both widths exercised the forms and their distinct confirmation paths.
+    // Offline, stale and configuration-owned responses need one pass.
+    if (width !== 1280) return;
     for (const [path, edit, submit, changed] of [
         [schedules, '?edit=1', save, /The schedule changed/],
         [webhooks, '', button('Save webhook'), /this route changed/],

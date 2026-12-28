@@ -188,10 +188,20 @@ task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:e2e
 ```
 
-The browser task (`browser:test` remains an alias for `test:e2e`) builds the application, installs the pinned Chromium build,
-and checks login, schedule columns and list navigation after mutations at
-1280 px and 390 px. It starts Laravel and a synthetic Core on loopback
-listeners with temporary sessions and data.
+The browser task (`browser:test` aliases `test:e2e`) builds the application
+and installs the Chromium headless shell. Each case gets its own Laravel
+instance, synthetic Core and temporary data. Desktop exercises driver rules
+and job error states. Both session widths check layout, forms and confirmations.
+Mobile uses reduced motion and checks the navigation drawer. The mobile bearer
+case checks account controls, an authenticated schedule change and its redirect.
+
+When only browser tests change, reuse the existing build and Chromium.
+Rerun `test:e2e` after changing frontend assets or dependencies.
+
+```sh
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:run
+RUN='^TestBackofficeListBrowser$/^mobile$' task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:run
+```
 
 ## Integration browser suite
 

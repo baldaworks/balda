@@ -119,7 +119,14 @@ tasks:
     desc: Build Backoffice and check workflows in Chromium against a synthetic Core
     cmds:
       - task: build
-      - npx --no-install playwright install chromium
+      - npx --no-install playwright install --only-shell chromium
+      - task: browser:run
+  browser:run:
+    desc: Run Playwright against an existing production build
+    preconditions:
+      - sh: test -f public/build/manifest.json && test -x node_modules/.bin/playwright
+        msg: Run test:e2e first to build the assets and install Chromium.
+    cmds:
       - go test -race -tags=e2e -count=1 -v {{if .RUN}}-run {{shellQuote .RUN}} {{end}}./tests/feature
   test:all:
     desc: Run unit, integration and browser suites without external services

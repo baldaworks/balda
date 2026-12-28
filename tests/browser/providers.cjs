@@ -14,13 +14,15 @@ module.exports = async function providers(page, origin, width) {
     await button('OpenCode').waitFor();
     assert.equal(await byLabel('Provider ID').count(), 0);
     await capture('types');
-    for (const [name, fields] of [
+    // Driver rules need one pass. Exercise OpenCode at both widths.
+    const driverCases = width === 1280 ? [
         ['OpenAI', ['Model', 'New API key']],
         ['DeepSeek', ['Model', 'New API key']],
         ['Google AI Studio', ['Model']],
         ['Provider pool', ['Pool members']],
         ['ACP Registry', ['Registry ID']],
-    ]) {
+    ] : [];
+    for (const [name, fields] of driverCases) {
         await button(name).click();
         for (const field of fields) assert.ok(await byLabel(field).evaluate(input => input.required));
         if (name === 'Google AI Studio') {
@@ -98,5 +100,7 @@ module.exports = async function providers(page, origin, width) {
     await page.waitForURL(origin + '/providers?q=local');
     await page.goto(origin + '/providers/live');
     await page.getByText('dynamic-model', { exact: true }).waitFor();
+    await page.getByText('Fast forward: Supported', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal(await save.count(), 0);
 };
