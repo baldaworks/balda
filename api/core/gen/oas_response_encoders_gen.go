@@ -488,6 +488,49 @@ func encodeCheckSSHConnectionResponse(response CheckSSHConnectionRes, w http.Res
 	}
 }
 
+func encodeClaimSetupResponse(response ClaimSetupRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ClaimSetupCreated:
+		w.WriteHeader(201)
+
+		return nil
+
+	case *ClaimSetupBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ClaimSetupForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ClaimSetupConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ClaimSetupUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *ClaimSetupTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *ClaimSetupServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *AccessUser:
@@ -2770,6 +2813,36 @@ func encodeGetScheduleRunResponse(response GetScheduleRunRes, w http.ResponseWri
 	}
 }
 
+func encodeGetSetupStatusResponse(response GetSetupStatusRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SetupStatus:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetSetupStatusNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *GetSetupStatusServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetSkillContributionResponse(response GetSkillContributionRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SkillDetail:
@@ -2810,6 +2883,41 @@ func encodeGetSkillContributionResponse(response GetSkillContributionRes, w http
 		return nil
 
 	case *GetSkillContributionServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeGetTransportCapabilitiesResponse(response GetTransportCapabilitiesRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *TransportCapabilities:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetTransportCapabilitiesUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetTransportCapabilitiesForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetTransportCapabilitiesServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 

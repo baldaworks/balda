@@ -71,6 +71,15 @@ func (UnimplementedHandler) CheckSSHConnection(ctx context.Context, req *SSHConn
 	return r, ht.ErrNotImplemented
 }
 
+// ClaimSetup implements claimSetup operation.
+//
+// Create the first administrator using a single-use installation code.
+//
+// POST /setup/claim
+func (UnimplementedHandler) ClaimSetup(ctx context.Context, req *SetupClaim) (r ClaimSetupRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateAccessUser implements createAccessUser operation.
 //
 // POST /access/users
@@ -381,10 +390,28 @@ func (UnimplementedHandler) GetScheduleRun(ctx context.Context, params GetSchedu
 	return r, ht.ErrNotImplemented
 }
 
+// GetSetupStatus implements getSetupStatus operation.
+//
+// Read first-run state in Quickstart only.
+//
+// GET /setup/status
+func (UnimplementedHandler) GetSetupStatus(ctx context.Context) (r GetSetupStatusRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSkillContribution implements getSkillContribution operation.
 //
 // GET /skills/contributions/{id}
 func (UnimplementedHandler) GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (r GetSkillContributionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetTransportCapabilities implements getTransportCapabilities operation.
+//
+// Read allowed transport modes.
+//
+// GET /transport-capabilities
+func (UnimplementedHandler) GetTransportCapabilities(ctx context.Context) (r GetTransportCapabilitiesRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

@@ -1,6 +1,34 @@
 version: "3"
 
 tasks:
+  simple:bundle:
+    desc: Prepare a standalone Simple compose.yaml from the selected image pair
+    requires:
+      vars: [CORE_IMAGE, BACKOFFICE_IMAGE]
+    cmds:
+      - |
+        set -eu
+        mkdir -p dist/simple
+        tmp=$(mktemp dist/simple/compose.XXXXXXXX)
+        trap 'rm -f "$tmp"' EXIT
+        docker compose -p balda -f compose.simple.yaml config --no-normalize --no-path-resolution > "$tmp"
+        # Let each installation directory select its own Compose project and volumes.
+        sed -i '/^name: /d' "$tmp"
+        chmod 644 "$tmp"
+        docker compose -f "$tmp" config -q
+        mv "$tmp" dist/simple/compose.yaml
+  simple:image:
+    desc: Build the release Core for local Simple checks
+    cmds:
+      - docker build -f Dockerfile.release -t balda:simple-local .
+  simple:check:
+    desc: Check Simple with a local Core and a previously built Backoffice image
+    requires:
+      vars: [BACKOFFICE_IMAGE]
+    env:
+      CORE_IMAGE: balda:simple-local
+    cmds:
+      - sh scripts/qa/simple.sh
   build:
     desc: Build the Balda executable in bin/balda
     cmds:

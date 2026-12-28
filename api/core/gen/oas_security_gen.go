@@ -86,6 +86,7 @@ var operationRolesBearer = map[string][]string{
 	GetScheduleOperation:                 []string{},
 	GetScheduleRunOperation:              []string{},
 	GetSkillContributionOperation:        []string{},
+	GetTransportCapabilitiesOperation:    []string{},
 	GetViewerOperation:                   []string{},
 	GetWebhookOperation:                  []string{},
 	GetWebhookHistoryOperation:           []string{},

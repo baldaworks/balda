@@ -197,6 +197,11 @@ func (s *Service) Change(ctx context.Context, a integrationcmd.Authority, rev in
 	}
 	r.Deleted = action == integrationcmd.Delete
 	r.Enabled = enabled && !r.Deleted
+	if r.Enabled && s.gateway == "" {
+		if err := CheckOutboundRecord(r); err != nil {
+			return integrationcmd.Item{}, err
+		}
+	}
 	r.Version++
 	return s.commit(ctx, integrationcmd.Mutation{Action: action, Authority: a, Record: r, Expected: rev})
 }
@@ -226,6 +231,11 @@ func (s *Service) Retry(ctx context.Context, a integrationcmd.Authority, expecte
 	}
 	if !r.Enabled {
 		return integrationcmd.Item{}, integrationcmd.ErrConflict
+	}
+	if s.gateway == "" {
+		if err := CheckOutboundRecord(r); err != nil {
+			return integrationcmd.Item{}, err
+		}
 	}
 	if status, ok := s.live.Status(r.ID); ok && status.Revision == expected && status.Phase != integrationcmd.Failed {
 		return integrationcmd.Item{}, integrationcmd.ErrConflict

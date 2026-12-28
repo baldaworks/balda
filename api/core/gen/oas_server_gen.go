@@ -42,6 +42,12 @@ type Handler interface {
 	//
 	// POST /ssh-connections/{id}/check
 	CheckSSHConnection(ctx context.Context, req *SSHConnectionCheck, params CheckSSHConnectionParams) (CheckSSHConnectionRes, error)
+	// ClaimSetup implements claimSetup operation.
+	//
+	// Create the first administrator using a single-use installation code.
+	//
+	// POST /setup/claim
+	ClaimSetup(ctx context.Context, req *SetupClaim) (ClaimSetupRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -220,10 +226,22 @@ type Handler interface {
 	//
 	// GET /schedules/{id}/runs/{run_id}
 	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// GetSetupStatus implements getSetupStatus operation.
+	//
+	// Read first-run state in Quickstart only.
+	//
+	// GET /setup/status
+	GetSetupStatus(ctx context.Context) (GetSetupStatusRes, error)
 	// GetSkillContribution implements getSkillContribution operation.
 	//
 	// GET /skills/contributions/{id}
 	GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (GetSkillContributionRes, error)
+	// GetTransportCapabilities implements getTransportCapabilities operation.
+	//
+	// Read allowed transport modes.
+	//
+	// GET /transport-capabilities
+	GetTransportCapabilities(ctx context.Context) (GetTransportCapabilitiesRes, error)
 	// GetViewer implements getViewer operation.
 	//
 	// GET /viewer

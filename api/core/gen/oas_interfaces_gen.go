@@ -33,6 +33,10 @@ type CheckSSHConnectionRes interface {
 	checkSSHConnectionRes()
 }
 
+type ClaimSetupRes interface {
+	claimSetupRes()
+}
+
 type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
@@ -209,8 +213,16 @@ type GetScheduleRunRes interface {
 	getScheduleRunRes()
 }
 
+type GetSetupStatusRes interface {
+	getSetupStatusRes()
+}
+
 type GetSkillContributionRes interface {
 	getSkillContributionRes()
+}
+
+type GetTransportCapabilitiesRes interface {
+	getTransportCapabilitiesRes()
 }
 
 type GetViewerRes interface {

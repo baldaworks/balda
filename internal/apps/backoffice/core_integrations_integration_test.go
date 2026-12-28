@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
@@ -108,6 +109,38 @@ func TestCoreIntegrationManagement(t *testing.T) {
 	}
 	const list = "integrations"
 	const body = `{"channel_type":"telegram","display_name":"Alpha","settings":{"mode":"webhook","direct":false,"groups":false},"enabled":true,"token":"private-1"}`
+	normal := h
+	for _, mode := range []string{"simple", "advanced", ""} {
+		local := cfg
+		local.Quickstart = mode
+		runtime := Runtime{config: local, provider: provider}
+		gateway := "https://example.test/base/gateway"
+		if mode == "simple" {
+			gateway = ""
+		}
+		service := integrations.NewService(store, live, integrations.NewCredentials(protector), gateway, verifiers)
+		require.NoError(t, runtime.ConfigureIntegrations(integrationbackofficeapp.New(service)))
+		handler, err := runtime.CoreHandler()
+		require.NoError(t, err)
+		h = http.StripPrefix("/api/core/v1", handler)
+		caps := request("GET", "transport-capabilities", "", admin, 200)
+		require.Contains(t, caps, `"telegram_polling":true`)
+		if mode == "simple" {
+			require.Contains(t, caps, `"callbacks":false`)
+			require.Contains(t, caps, `"webhooks":false`)
+			require.Contains(t, request("POST", list, body, admin, 422), "callbacks_disabled")
+			request("POST", list+"/check", body, admin, 422)
+			request("POST", "webhooks", "{}", machine, 403)
+			require.Zero(t, probes)
+			request("POST", list+"/check", strings.Replace(body, "webhook", "polling", 1), admin, 204)
+			require.Equal(t, 1, probes)
+			probes = 0
+		} else {
+			require.Contains(t, caps, `"callbacks":true`)
+			require.Contains(t, caps, `"webhooks":true`)
+		}
+	}
+	h = normal
 	request("GET", list, "", "", 401)
 	request("POST", list, body, tokens[usercmd.RoleOperator], 403)
 	request("POST", list+"/check", body, admin, 204)

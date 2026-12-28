@@ -97,12 +97,7 @@ func (s *BootstrapService) Bootstrap(ctx context.Context, input BootstrapInput) 
 		if username != usercmd.PrimaryUsername || displayName != usercmd.PrimaryUsername {
 			return BootstrapResult{}, fmt.Errorf("%w: primary administrator identity must be %q", usercmd.ErrInvalid, usercmd.PrimaryUsername)
 		}
-		user := usercmd.User{
-			ID: s.newID(), DisplayName: displayName, Username: username, NormalizedUsername: users.NormalizeUsername(username),
-			Status: usercmd.StatusActive, Role: usercmd.RoleAdministrator,
-			Credential: usercmd.Credential{State: usercmd.CredentialStateActive, Version: 1},
-			Primary:    true, Version: 1, CreatedAt: now, UpdatedAt: now,
-		}
+		user := primaryAdministrator(s.newID(), now)
 		audit := bootstrapAudit(user.ID, "fresh administrator bootstrap", now, s.newID())
 		if err := s.store.CreateUser(ctx, user, usercmd.CredentialSecret{UserID: user.ID, PasswordHash: hash}, audit); err != nil {
 			return BootstrapResult{}, fmt.Errorf("create bootstrap administrator: %w", err)
@@ -118,6 +113,16 @@ func (s *BootstrapService) Bootstrap(ctx context.Context, input BootstrapInput) 
 		return BootstrapResult{}, fmt.Errorf("set bootstrap administrator credential: %w", err)
 	}
 	return BootstrapResult{UserID: target.ID, Username: target.Username}, nil
+}
+
+func primaryAdministrator(id string, now time.Time) usercmd.User {
+	const name = usercmd.PrimaryUsername
+	return usercmd.User{
+		ID: id, DisplayName: name, Username: name, NormalizedUsername: users.NormalizeUsername(name),
+		Status: usercmd.StatusActive, Role: usercmd.RoleAdministrator,
+		Credential: usercmd.Credential{State: usercmd.CredentialStateActive, Version: 1},
+		Primary:    true, Version: 1, CreatedAt: now, UpdatedAt: now,
+	}
 }
 
 func listBootstrapUsers(ctx context.Context, store bootstrapStore) ([]usercmd.User, error) {

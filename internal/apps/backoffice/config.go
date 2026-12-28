@@ -205,8 +205,9 @@ type WebhooksConfig struct {
 
 // ResolvedConfig contains the selected database and safe Backoffice runtime settings.
 type ResolvedConfig struct {
-	Agent    AgentConfig
-	Balda    BaldaConfig
-	Server   ResolvedServerConfig
-	Database state.DatabaseConfig
+	Quickstart string
+	Agent      AgentConfig
+	Balda      BaldaConfig
+	Server     ResolvedServerConfig
+	Database   state.DatabaseConfig
 }

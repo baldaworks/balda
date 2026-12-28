@@ -24,8 +24,12 @@ var managedTransportModule = fx.Module("managed_transports", fx.Provide(
 	integrationbackofficeapp.New,
 	func(p state.Provider) integrations.ManagementStore { return p.Integrations() },
 	func(m *integrationruntime.Manager) integrations.Live { return m },
-	func(store integrations.ManagementStore, m integrations.Live, c *integrations.Credentials, shared ResolvedHTTPConfig) *integrations.Service {
-		return integrations.NewService(store, m, c, shared.PublicURL(shared.BasePath+"/gateway"), map[string]integrations.Verify{
+	func(store integrations.ManagementStore, m integrations.Live, c *integrations.Credentials, shared ResolvedHTTPConfig, cfg BaldaConfig) *integrations.Service {
+		gateway := shared.PublicURL(shared.BasePath + "/gateway")
+		if cfg.Quickstart == "simple" {
+			gateway = ""
+		}
+		return integrations.NewService(store, m, c, gateway, map[string]integrations.Verify{
 			"telegram": telegramfx.VerifyAccount, "slackagent": slackagentfx.VerifyAccount, "mattermost": mattermostfx.VerifyAccount, "zulip": zulipfx.VerifyAccount,
 		})
 	},

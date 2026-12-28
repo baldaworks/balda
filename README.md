@@ -14,6 +14,20 @@ Use it for everyday engineering questions, focused tasks in separate topics,
 and longer goals that need several passes. Schedules and webhooks can start
 work from external events, too.
 
+## Simple with Docker Compose
+
+In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),
+run this once in an interactive terminal:
+
+```sh
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Open the private link within ten minutes. Save the generated password for
+`superuser` or enter your own, then select **Get started**. You can sign in
+before configuring a provider or connecting a bot. Simple runs Core and
+Backoffice with local SQLite, embedded JetStream and Telegram polling.
+
 ## What you can do
 
 - **Work from chat.** Ask questions, request changes, and continue with follow-up

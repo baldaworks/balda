@@ -131,6 +131,9 @@ func newRootCommand() (*cobra.Command, error) {
 	}
 
 	cmd.AddCommand(startCommand())
+	cmd.AddCommand(setupCodeCommand())
+	cmd.AddCommand(setupLinkCommand())
+	cmd.AddCommand(simpleHealthCommand())
 	cmd.AddCommand(validateCommand())
 	cmd.AddCommand(preflightCommand())
 	cmd.AddCommand(doctorCommand())

@@ -95,7 +95,7 @@ func backofficeRuntimeConfig(cfg BaldaConfig, runtimeCfg runtimeconfig.RuntimeCo
 			CommandsCallbackURL: callback(cfg.Mattermost.CommandsEnabled, "mattermost", "commands"),
 		},
 	}
-	return backoffice.ResolvedConfig{Agent: agent, Balda: projected, Server: server, Database: database}, nil
+	return backoffice.ResolvedConfig{Agent: agent, Balda: projected, Server: server, Database: database, Quickstart: cfg.Quickstart}, nil
 }
 
 func projectBackofficeAgent(cfg BaldaConfig, runtimeCfg runtimeconfig.RuntimeConfig, profile string) (backoffice.AgentConfig, error) {

@@ -2244,6 +2244,41 @@ type CheckSSHConnectionUnprocessableEntity SSHConnectionProblem
 
 func (*CheckSSHConnectionUnprocessableEntity) checkSSHConnectionRes() {}
 
+// ClaimSetupBadRequest is response for ClaimSetup operation.
+type ClaimSetupBadRequest struct{}
+
+func (*ClaimSetupBadRequest) claimSetupRes() {}
+
+// ClaimSetupConflict is response for ClaimSetup operation.
+type ClaimSetupConflict struct{}
+
+func (*ClaimSetupConflict) claimSetupRes() {}
+
+// ClaimSetupCreated is response for ClaimSetup operation.
+type ClaimSetupCreated struct{}
+
+func (*ClaimSetupCreated) claimSetupRes() {}
+
+// ClaimSetupForbidden is response for ClaimSetup operation.
+type ClaimSetupForbidden struct{}
+
+func (*ClaimSetupForbidden) claimSetupRes() {}
+
+// ClaimSetupServiceUnavailable is response for ClaimSetup operation.
+type ClaimSetupServiceUnavailable struct{}
+
+func (*ClaimSetupServiceUnavailable) claimSetupRes() {}
+
+// ClaimSetupTooManyRequests is response for ClaimSetup operation.
+type ClaimSetupTooManyRequests struct{}
+
+func (*ClaimSetupTooManyRequests) claimSetupRes() {}
+
+// ClaimSetupUnprocessableEntity is response for ClaimSetup operation.
+type ClaimSetupUnprocessableEntity struct{}
+
+func (*ClaimSetupUnprocessableEntity) claimSetupRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -3859,6 +3894,16 @@ type GetScheduleUnauthorized struct{}
 
 func (*GetScheduleUnauthorized) getScheduleRes() {}
 
+// GetSetupStatusNotFound is response for GetSetupStatus operation.
+type GetSetupStatusNotFound struct{}
+
+func (*GetSetupStatusNotFound) getSetupStatusRes() {}
+
+// GetSetupStatusServiceUnavailable is response for GetSetupStatus operation.
+type GetSetupStatusServiceUnavailable struct{}
+
+func (*GetSetupStatusServiceUnavailable) getSetupStatusRes() {}
+
 // GetSkillContributionBadRequest is response for GetSkillContribution operation.
 type GetSkillContributionBadRequest struct{}
 
@@ -3888,6 +3933,21 @@ func (*GetSkillContributionServiceUnavailable) getSkillContributionRes() {}
 type GetSkillContributionUnauthorized struct{}
 
 func (*GetSkillContributionUnauthorized) getSkillContributionRes() {}
+
+// GetTransportCapabilitiesForbidden is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesForbidden struct{}
+
+func (*GetTransportCapabilitiesForbidden) getTransportCapabilitiesRes() {}
+
+// GetTransportCapabilitiesServiceUnavailable is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesServiceUnavailable struct{}
+
+func (*GetTransportCapabilitiesServiceUnavailable) getTransportCapabilitiesRes() {}
+
+// GetTransportCapabilitiesUnauthorized is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesUnauthorized struct{}
+
+func (*GetTransportCapabilitiesUnauthorized) getTransportCapabilitiesRes() {}
 
 // GetViewerForbidden is response for GetViewer operation.
 type GetViewerForbidden struct{}
@@ -14503,6 +14563,90 @@ type SetScheduleEnabledUnauthorized struct{}
 
 func (*SetScheduleEnabledUnauthorized) setScheduleEnabledRes() {}
 
+// Ref: #/components/schemas/SetupClaim
+type SetupClaim struct {
+	Code     string `json:"code"`
+	Password string `json:"password"`
+}
+
+// GetCode returns the value of Code.
+func (s *SetupClaim) GetCode() string {
+	return s.Code
+}
+
+// GetPassword returns the value of Password.
+func (s *SetupClaim) GetPassword() string {
+	return s.Password
+}
+
+// SetCode sets the value of Code.
+func (s *SetupClaim) SetCode(val string) {
+	s.Code = val
+}
+
+// SetPassword sets the value of Password.
+func (s *SetupClaim) SetPassword(val string) {
+	s.Password = val
+}
+
+// Ref: #/components/schemas/SetupStatus
+type SetupStatus struct {
+	State SetupStatusState `json:"state"`
+}
+
+// GetState returns the value of State.
+func (s *SetupStatus) GetState() SetupStatusState {
+	return s.State
+}
+
+// SetState sets the value of State.
+func (s *SetupStatus) SetState(val SetupStatusState) {
+	s.State = val
+}
+
+func (*SetupStatus) getSetupStatusRes() {}
+
+type SetupStatusState string
+
+const (
+	SetupStatusStatePending SetupStatusState = "pending"
+	SetupStatusStateReady   SetupStatusState = "ready"
+)
+
+// AllValues returns all SetupStatusState values.
+func (SetupStatusState) AllValues() []SetupStatusState {
+	return []SetupStatusState{
+		SetupStatusStatePending,
+		SetupStatusStateReady,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SetupStatusState) MarshalText() ([]byte, error) {
+	switch s {
+	case SetupStatusStatePending:
+		return []byte(s), nil
+	case SetupStatusStateReady:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SetupStatusState) UnmarshalText(data []byte) error {
+	switch SetupStatusState(data) {
+	case SetupStatusStatePending:
+		*s = SetupStatusStatePending
+		return nil
+	case SetupStatusStateReady:
+		*s = SetupStatusStateReady
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // Ref: #/components/schemas/SkillAcceptRequest
 type SkillAcceptRequest struct {
 	Handle string `json:"handle"`
@@ -15174,6 +15318,45 @@ func (*TestWebhookServiceUnavailable) testWebhookRes() {}
 type TestWebhookUnauthorized struct{}
 
 func (*TestWebhookUnauthorized) testWebhookRes() {}
+
+// Ref: #/components/schemas/TransportCapabilities
+type TransportCapabilities struct {
+	TelegramPolling bool `json:"telegram_polling"`
+	Callbacks       bool `json:"callbacks"`
+	Webhooks        bool `json:"webhooks"`
+}
+
+// GetTelegramPolling returns the value of TelegramPolling.
+func (s *TransportCapabilities) GetTelegramPolling() bool {
+	return s.TelegramPolling
+}
+
+// GetCallbacks returns the value of Callbacks.
+func (s *TransportCapabilities) GetCallbacks() bool {
+	return s.Callbacks
+}
+
+// GetWebhooks returns the value of Webhooks.
+func (s *TransportCapabilities) GetWebhooks() bool {
+	return s.Webhooks
+}
+
+// SetTelegramPolling sets the value of TelegramPolling.
+func (s *TransportCapabilities) SetTelegramPolling(val bool) {
+	s.TelegramPolling = val
+}
+
+// SetCallbacks sets the value of Callbacks.
+func (s *TransportCapabilities) SetCallbacks(val bool) {
+	s.Callbacks = val
+}
+
+// SetWebhooks sets the value of Webhooks.
+func (s *TransportCapabilities) SetWebhooks(val bool) {
+	s.Webhooks = val
+}
+
+func (*TransportCapabilities) getTransportCapabilitiesRes() {}
 
 // UpdateAccessUserBadRequest is response for UpdateAccessUser operation.
 type UpdateAccessUserBadRequest struct{}

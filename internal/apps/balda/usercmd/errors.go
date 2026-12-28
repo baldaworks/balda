@@ -3,6 +3,8 @@ package usercmd
 import "errors"
 
 var (
+	// ErrSetupRateLimited indicates a temporary delay after failed setup proofs.
+	ErrSetupRateLimited = errors.New("setup temporarily rate limited")
 	// ErrInvalid identifies a contract value that violates a user invariant.
 	ErrInvalid = errors.New("invalid user contract")
 	// ErrNotFound identifies a requested canonical user or session that does not exist.

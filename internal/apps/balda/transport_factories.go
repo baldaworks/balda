@@ -36,6 +36,7 @@ type transportFactories []integrationruntime.Factory
 
 type transportParams struct {
 	fx.In
+	Config      BaldaConfig
 	Notifier    *startupnotifyapp.Service
 	HTTP        ResolvedHTTPConfig
 	Logger      zerolog.Logger
@@ -66,6 +67,11 @@ func newTransportFactories(p transportParams) transportFactories {
 }
 
 func (p transportParams) secrets(ctx context.Context, r integrationcmd.Record) (map[string]string, error) {
+	if p.Config.Quickstart == "simple" {
+		if err := integrations.CheckOutboundRecord(r); err != nil {
+			return nil, err
+		}
+	}
 	frames, err := p.Provider.Integrations().CredentialsFor(ctx, r.Revision)
 	if err != nil {
 		return nil, err
@@ -102,11 +108,15 @@ func (p transportParams) telegram(ctx context.Context, r integrationcmd.Record) 
 	if err != nil {
 		return c, telegram.ErrConfiguration
 	}
+	callback := p.HTTP.PublicURL(p.HTTP.GatewayPath("telegram", string(r.ID)))
+	if p.Config.Quickstart == "simple" {
+		callback, settings.PreviousURL = "", ""
+	}
 	return telegramfx.Connection{
 		OnStartup: p.notify(r.ID, startupnotifyfx.Telegram()),
 		API:       api, Token: token, Secret: keys["auth_token"], Logger: p.Logger, Channels: p.Channels, Commands: p.Registry,
 		Offsets:     p.Provider.IntegrationPollingOffsetStore(string(r.ID)),
-		CallbackURL: p.HTTP.PublicURL(p.HTTP.GatewayPath("telegram", string(r.ID))), PreviousURL: settings.PreviousURL,
+		CallbackURL: callback, PreviousURL: settings.PreviousURL,
 		Confirm: func(ctx context.Context, bot telegram.BotIdentity) error {
 			return p.Provider.Integrations().ConfirmOrigin(ctx, r.Revision, strconv.FormatInt(bot.ID, 10), "global")
 		},

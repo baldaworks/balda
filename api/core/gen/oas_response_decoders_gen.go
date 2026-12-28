@@ -723,6 +723,33 @@ func decodeCheckSSHConnectionResponse(resp *http.Response) (res CheckSSHConnecti
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeClaimSetupResponse(resp *http.Response) (res ClaimSetupRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		return &ClaimSetupCreated{}, nil
+	case 400:
+		// Code 400.
+		return &ClaimSetupBadRequest{}, nil
+	case 403:
+		// Code 403.
+		return &ClaimSetupForbidden{}, nil
+	case 409:
+		// Code 409.
+		return &ClaimSetupConflict{}, nil
+	case 422:
+		// Code 422.
+		return &ClaimSetupUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &ClaimSetupTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &ClaimSetupServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateAccessUserResponse(resp *http.Response) (res CreateAccessUserRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -3796,6 +3823,62 @@ func decodeGetScheduleRunResponse(resp *http.Response) (res GetScheduleRunRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetSetupStatusResponse(resp *http.Response) (res GetSetupStatusRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SetupStatus
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 404:
+		// Code 404.
+		return &GetSetupStatusNotFound{}, nil
+	case 503:
+		// Code 503.
+		return &GetSetupStatusServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetSkillContributionResponse(resp *http.Response) (res GetSkillContributionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3860,6 +3943,56 @@ func decodeGetSkillContributionResponse(resp *http.Response) (res GetSkillContri
 	case 503:
 		// Code 503.
 		return &GetSkillContributionServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetTransportCapabilitiesResponse(resp *http.Response) (res GetTransportCapabilitiesRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response TransportCapabilities
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 401:
+		// Code 401.
+		return &GetTransportCapabilitiesUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetTransportCapabilitiesForbidden{}, nil
+	case 503:
+		// Code 503.
+		return &GetTransportCapabilitiesServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

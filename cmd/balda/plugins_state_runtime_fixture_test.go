@@ -19,7 +19,7 @@ func pluginCLIFixture(t *testing.T) (string, string) {
 	return dir, root
 }
 
-func pluginCLIWorkspace(t *testing.T) (string, string) {
+func emptyCLIWorkspace(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	t.Cleanup(func() {
@@ -36,6 +36,12 @@ func pluginCLIWorkspace(t *testing.T) (string, string) {
 	t.Chdir(dir)
 	t.Setenv("HOME", filepath.Join(dir, "home"))
 	t.Setenv("CODEX_HOME", filepath.Join(dir, "codex"))
+	return dir
+}
+
+func pluginCLIWorkspace(t *testing.T) (string, string) {
+	t.Helper()
+	dir := emptyCLIWorkspace(t)
 	config := `runtime:
   providers:
     balda_agent:

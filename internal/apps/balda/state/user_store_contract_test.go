@@ -16,6 +16,79 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 )
 
+func checkInstallation(t *testing.T, open contractOpener, withCLI bool) {
+	provider := newContractProvider(t, open)
+	defer closeContractProvider(t, provider)
+	ctx := t.Context()
+	users := provider.Users().(*sqlUserStore)
+	i := &Installation{users: users, fingerprint: "test-installation"}
+	if _, err := i.Pending(ctx); err == nil {
+		t.Fatal("missing marker accepted")
+	}
+	if err := i.markFresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wrong := &Installation{users: users, fingerprint: "different"}
+	if _, err := wrong.Pending(ctx); err == nil {
+		t.Fatal("mismatched installation key accepted")
+	}
+	now := time.Now().UTC()
+	if err := i.Issue(ctx, "digest", now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	claim := func(id string) error {
+		user := contractUser(id, usercmd.PrimaryUsername, true, now)
+		audit := contractAudit("audit-"+id, usercmd.AuditActionCredentialChanged, id, now)
+		if withCLI && id == "second" {
+			return users.CreateUser(ctx, user, contractSecret(id), audit)
+		}
+		hash := func() (string, error) { return contractSecret(id).PasswordHash, nil }
+		return i.Claim(ctx, "digest", user, hash, audit)
+	}
+	// Force the last write to fail after both the proof and user row changed.
+	db := users.db
+	if _, err := db.ExecContext(ctx, "ALTER TABLE balda_security_audit_events RENAME COLUMN source TO unavailable_source"); err != nil {
+		t.Fatal(err)
+	}
+	if err := claim("rollback"); err == nil {
+		t.Fatal("claim succeeded without an audit record")
+	}
+	if _, err := db.ExecContext(ctx, "ALTER TABLE balda_security_audit_events RENAME COLUMN unavailable_source TO source"); err != nil {
+		t.Fatal(err)
+	}
+	if pending, err := i.Pending(ctx); err != nil || !pending {
+		t.Fatalf("pending after rollback = %t, error = %v", pending, err)
+	}
+	results := make(chan error, 2)
+	for _, id := range []string{"first", "second"} {
+		go func() { results <- claim(id) }()
+	}
+	wins := 0
+	for range 2 {
+		if err := <-results; err == nil {
+			wins++
+		} else if !errors.Is(err, usercmd.ErrConflict) {
+			t.Fatal(err)
+		}
+	}
+	if wins != 1 {
+		t.Fatalf("successful claims = %d", wins)
+	}
+	if pending, err := i.Pending(ctx); err != nil || pending {
+		t.Fatalf("pending after claim = %t, error = %v", pending, err)
+	}
+	if err := i.Issue(ctx, "replacement", now.Add(time.Hour)); !errors.Is(err, usercmd.ErrConflict) {
+		t.Fatalf("reissue after claim = %v", err)
+	}
+	if err := claim("third"); !errors.Is(err, usercmd.ErrConflict) {
+		t.Fatalf("replay = %v", err)
+	}
+	page, err := users.ListUsers(ctx, usercmd.PageRequest{Limit: 2})
+	if err != nil || len(page.Users) != 1 || !page.Users[0].Primary {
+		t.Fatalf("primary count = %d, error = %v", len(page.Users), err)
+	}
+}
+
 func checkUserStoreCanonicalLifecycle(t *testing.T, open contractOpener) {
 	provider := newContractProvider(t, open)
 	defer closeContractProvider(t, provider)

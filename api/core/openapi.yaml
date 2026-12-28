@@ -7,6 +7,65 @@ servers:
 security:
   - bearer: []
 paths:
+  /setup/status:
+    get:
+      operationId: getSetupStatus
+      summary: Read first-run state in Quickstart only
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '404':
+          description: Not found
+        '503':
+          description: Temporarily unavailable
+  /setup/claim:
+    post:
+      operationId: claimSetup
+      summary: Create the first administrator using a single-use installation code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupClaim'
+      responses:
+        '201':
+          description: Administrator created
+        '400':
+          description: Malformed request
+        '403':
+          description: Access denied
+        '409':
+          description: Conflict with current state
+        '422':
+          description: Invalid input
+        '429':
+          description: Rate limited
+        '503':
+          description: Temporarily unavailable
+  /transport-capabilities:
+    get:
+      operationId: getTransportCapabilities
+      summary: Read allowed transport modes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransportCapabilities'
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+        '503':
+          description: Temporarily unavailable
   /auth/login:
     post:
       operationId: loginSession
@@ -3862,6 +3921,24 @@ components:
       type: http
       scheme: bearer
   schemas:
+    SetupStatus:
+      type: object
+      required: [state]
+      properties:
+        state: {type: string, enum: [pending, ready]}
+    SetupClaim:
+      type: object
+      required: [code, password]
+      properties:
+        code: {type: string, writeOnly: true}
+        password: {type: string, writeOnly: true}
+    TransportCapabilities:
+      type: object
+      required: [telegram_polling, callbacks, webhooks]
+      properties:
+        telegram_polling: {type: boolean}
+        callbacks: {type: boolean}
+        webhooks: {type: boolean}
     IntegrationSettings:
       type: object
       properties:

@@ -1,0 +1,45 @@
+services:
+  core:
+    image: ${CORE_IMAGE:?Set the Core image for this build}
+    command: ["start"]
+    environment:
+      HOME: /tmp
+      BALDA_QUICKSTART: simple
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_WORKING_DIR: /data
+      BALDA_STATE_DIR: /data/state
+      BALDA_HTTP_LISTEN_ADDR: 127.0.0.1:8095
+      BALDA_HTTP_BASE_URL: http://localhost:8097
+      BALDA_HTTP_BASE_PATH: ""
+    volumes:
+      - core:/data
+      - identity:/identity
+    tmpfs: [/tmp]
+    # Backoffice shares this namespace. Only its browser port is published.
+    ports: ["127.0.0.1:${SIMPLE_PORT:-8097}:8097"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/balda", "simple-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+  backoffice:
+    image: ${BACKOFFICE_IMAGE:?Set the Backoffice image for this build}
+    entrypoint: ["/usr/local/bin/backoffice-simple"]
+    network_mode: service:core
+    depends_on:
+      core:
+        condition: service_healthy
+        restart: true
+    environment:
+      BALDA_QUICKSTART: simple
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
+    volumes:
+      - backoffice:/app/storage
+      - identity:/identity
+
+volumes:
+  core:
+  backoffice:
+  identity:

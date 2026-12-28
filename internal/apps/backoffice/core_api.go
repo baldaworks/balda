@@ -31,6 +31,7 @@ import (
 )
 
 type coreApplication struct {
+	quickstart     string
 	integrations   IntegrationOperations
 	accounts       usercmd.ServiceAccountStore
 	security       *security.Service
@@ -73,6 +74,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
+		quickstart:     r.config.Quickstart,
 		integrations:   r.integrations,
 		sshConnections: r.sshConnections, sshChecks: &r.sshChecks,
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,
@@ -165,6 +167,13 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 }
 
 func (a *coreApplication) HandleBearer(ctx context.Context, operation coreapi.OperationName, b coreapi.Bearer) (context.Context, error) {
+	if a.quickstart == "simple" {
+		switch operation {
+		case coreapi.CreateWebhookOperation, coreapi.UpdateWebhookOperation, coreapi.SelectWebhookOperation,
+			coreapi.TestWebhookOperation, coreapi.RotateWebhookOperation:
+			return nil, security.ErrForbidden
+		}
+	}
 	if isServiceToken(b.Token) {
 		p, err := authenticateService(ctx, a.accounts, b.Token)
 		if err != nil {
@@ -211,6 +220,8 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		return nil, security.ErrForbidden
 	}
 	switch operation {
+	case coreapi.GetTransportCapabilitiesOperation:
+		return context.WithValue(ctx, workspacePrincipalKey{}, p), nil
 	case coreapi.ListIntegrationsOperation, coreapi.GetIntegrationOperation, coreapi.CheckIntegrationOperation, coreapi.CreateIntegrationOperation,
 		coreapi.UpdateIntegrationOperation, coreapi.SetIntegrationEnabledOperation, coreapi.RetryIntegrationOperation, coreapi.DeleteIntegrationOperation:
 		return context.WithValue(ctx, integrationPrincipalKey{}, p), nil
