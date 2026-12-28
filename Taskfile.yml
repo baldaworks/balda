@@ -1,6 +1,12 @@
 version: "3"
 
 tasks:
+  browser:ssh:
+    desc: Exercise SSH connections and provider assignment on the disposable QA host
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/ssh-live.cjs
   test:redis:
     desc: Check Laravel cache and database-backed sessions with an isolated Redis
     cmds:
