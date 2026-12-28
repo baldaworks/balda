@@ -1,0 +1,32 @@
+package backoffice
+
+import (
+	"context"
+
+	coreapi "github.com/baldaworks/balda/api/core/gen"
+)
+
+// The regular API never accepts an installation claim.
+func (*coreApplication) ClaimSetup(context.Context, *coreapi.SetupClaim) (coreapi.ClaimSetupRes, error) {
+	return &coreapi.ClaimSetupConflict{}, nil
+}
+
+func (*coreApplication) GetSetupStatus(context.Context) (coreapi.GetSetupStatusRes, error) {
+	return &coreapi.GetSetupStatusNotFound{}, nil
+}
+
+func (*coreApplication) GetTransportCapabilities(context.Context) (coreapi.GetTransportCapabilitiesRes, error) {
+	return &coreapi.GetTransportCapabilitiesServiceUnavailable{}, nil
+}
+
+func (*coreApplication) GetWebChat(context.Context, coreapi.GetWebChatParams) (coreapi.GetWebChatRes, error) {
+	return &coreapi.GetWebChatServiceUnavailable{}, nil
+}
+
+func (*coreApplication) SelectWebChatProvider(context.Context, *coreapi.WebChatSelection) (coreapi.SelectWebChatProviderRes, error) {
+	return &coreapi.SelectWebChatProviderServiceUnavailable{}, nil
+}
+
+func (*coreApplication) SubmitWebChatTurn(context.Context, *coreapi.WebChatInput) (coreapi.SubmitWebChatTurnRes, error) {
+	return &coreapi.SubmitWebChatTurnServiceUnavailable{}, nil
+}

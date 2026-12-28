@@ -723,6 +723,33 @@ func decodeCheckSSHConnectionResponse(resp *http.Response) (res CheckSSHConnecti
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeClaimSetupResponse(resp *http.Response) (res ClaimSetupRes, _ error) {
+	switch resp.StatusCode {
+	case 201:
+		// Code 201.
+		return &ClaimSetupCreated{}, nil
+	case 400:
+		// Code 400.
+		return &ClaimSetupBadRequest{}, nil
+	case 403:
+		// Code 403.
+		return &ClaimSetupForbidden{}, nil
+	case 409:
+		// Code 409.
+		return &ClaimSetupConflict{}, nil
+	case 422:
+		// Code 422.
+		return &ClaimSetupUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &ClaimSetupTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &ClaimSetupServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeCreateAccessUserResponse(resp *http.Response) (res CreateAccessUserRes, _ error) {
 	switch resp.StatusCode {
 	case 201:
@@ -3796,6 +3823,62 @@ func decodeGetScheduleRunResponse(resp *http.Response) (res GetScheduleRunRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetSetupStatusResponse(resp *http.Response) (res GetSetupStatusRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response SetupStatus
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 404:
+		// Code 404.
+		return &GetSetupStatusNotFound{}, nil
+	case 503:
+		// Code 503.
+		return &GetSetupStatusServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetSkillContributionResponse(resp *http.Response) (res GetSkillContributionRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3864,6 +3947,56 @@ func decodeGetSkillContributionResponse(resp *http.Response) (res GetSkillContri
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeGetTransportCapabilitiesResponse(resp *http.Response) (res GetTransportCapabilitiesRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response TransportCapabilities
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 401:
+		// Code 401.
+		return &GetTransportCapabilitiesUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetTransportCapabilitiesForbidden{}, nil
+	case 503:
+		// Code 503.
+		return &GetTransportCapabilitiesServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeGetViewerResponse(resp *http.Response) (res GetViewerRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -3919,6 +4052,77 @@ func decodeGetViewerResponse(resp *http.Response) (res GetViewerRes, _ error) {
 	case 503:
 		// Code 503.
 		return &GetViewerServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeGetWebChatResponse(resp *http.Response) (res GetWebChatRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebChatPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &GetWebChatBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &GetWebChatUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &GetWebChatForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &GetWebChatNotFound{}, nil
+	case 422:
+		// Code 422.
+		return &GetWebChatUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &GetWebChatTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &GetWebChatServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -6656,6 +6860,80 @@ func decodeSelectProviderResponse(resp *http.Response) (res SelectProviderRes, _
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeSelectWebChatProviderResponse(resp *http.Response) (res SelectWebChatProviderRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebChatPage
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &SelectWebChatProviderBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SelectWebChatProviderUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SelectWebChatProviderForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &SelectWebChatProviderNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &SelectWebChatProviderConflict{}, nil
+	case 422:
+		// Code 422.
+		return &SelectWebChatProviderUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &SelectWebChatProviderTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &SelectWebChatProviderServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeSelectWebhookResponse(resp *http.Response) (res SelectWebhookRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -7003,6 +7281,77 @@ func decodeStartPasskeyLoginResponse(resp *http.Response) (res StartPasskeyLogin
 	case 503:
 		// Code 503.
 		return &StartPasskeyLoginServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeSubmitWebChatTurnResponse(resp *http.Response) (res SubmitWebChatTurnRes, _ error) {
+	switch resp.StatusCode {
+	case 202:
+		// Code 202.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response WebChatTurn
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 400:
+		// Code 400.
+		return &SubmitWebChatTurnBadRequest{}, nil
+	case 401:
+		// Code 401.
+		return &SubmitWebChatTurnUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &SubmitWebChatTurnForbidden{}, nil
+	case 409:
+		// Code 409.
+		return &SubmitWebChatTurnConflict{}, nil
+	case 422:
+		// Code 422.
+		return &SubmitWebChatTurnUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &SubmitWebChatTurnTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &SubmitWebChatTurnServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }

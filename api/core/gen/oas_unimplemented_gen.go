@@ -71,6 +71,15 @@ func (UnimplementedHandler) CheckSSHConnection(ctx context.Context, req *SSHConn
 	return r, ht.ErrNotImplemented
 }
 
+// ClaimSetup implements claimSetup operation.
+//
+// Create the first administrator using a single-use installation code.
+//
+// POST /setup/claim
+func (UnimplementedHandler) ClaimSetup(ctx context.Context, req *SetupClaim) (r ClaimSetupRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // CreateAccessUser implements createAccessUser operation.
 //
 // POST /access/users
@@ -381,6 +390,15 @@ func (UnimplementedHandler) GetScheduleRun(ctx context.Context, params GetSchedu
 	return r, ht.ErrNotImplemented
 }
 
+// GetSetupStatus implements getSetupStatus operation.
+//
+// Read first-run state in Quickstart only.
+//
+// GET /setup/status
+func (UnimplementedHandler) GetSetupStatus(ctx context.Context) (r GetSetupStatusRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetSkillContribution implements getSkillContribution operation.
 //
 // GET /skills/contributions/{id}
@@ -388,10 +406,28 @@ func (UnimplementedHandler) GetSkillContribution(ctx context.Context, params Get
 	return r, ht.ErrNotImplemented
 }
 
+// GetTransportCapabilities implements getTransportCapabilities operation.
+//
+// Read allowed transport modes.
+//
+// GET /transport-capabilities
+func (UnimplementedHandler) GetTransportCapabilities(ctx context.Context) (r GetTransportCapabilitiesRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // GetViewer implements getViewer operation.
 //
 // GET /viewer
 func (UnimplementedHandler) GetViewer(ctx context.Context) (r GetViewerRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// GetWebChat implements getWebChat operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// GET /web-chat
+func (UnimplementedHandler) GetWebChat(ctx context.Context, params GetWebChatParams) (r GetWebChatRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -704,6 +740,15 @@ func (UnimplementedHandler) SelectProvider(ctx context.Context, req *ProviderSel
 	return r, ht.ErrNotImplemented
 }
 
+// SelectWebChatProvider implements selectWebChatProvider operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// PUT /web-chat/provider
+func (UnimplementedHandler) SelectWebChatProvider(ctx context.Context, req *WebChatSelection) (r SelectWebChatProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SelectWebhook implements selectWebhook operation.
 //
 // PUT /webhooks/{name}/selection
@@ -738,6 +783,15 @@ func (UnimplementedHandler) StartAccountPasskey(ctx context.Context, req *StartA
 //
 // POST /auth/passkey/start
 func (UnimplementedHandler) StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (r StartPasskeyLoginRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// SubmitWebChatTurn implements submitWebChatTurn operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// POST /web-chat/turns
+func (UnimplementedHandler) SubmitWebChatTurn(ctx context.Context, req *WebChatInput) (r SubmitWebChatTurnRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

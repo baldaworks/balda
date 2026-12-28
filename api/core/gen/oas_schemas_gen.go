@@ -4,6 +4,7 @@ package coreapi
 
 import (
 	"time"
+	"uuid"
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
@@ -2244,6 +2245,41 @@ type CheckSSHConnectionUnprocessableEntity SSHConnectionProblem
 
 func (*CheckSSHConnectionUnprocessableEntity) checkSSHConnectionRes() {}
 
+// ClaimSetupBadRequest is response for ClaimSetup operation.
+type ClaimSetupBadRequest struct{}
+
+func (*ClaimSetupBadRequest) claimSetupRes() {}
+
+// ClaimSetupConflict is response for ClaimSetup operation.
+type ClaimSetupConflict struct{}
+
+func (*ClaimSetupConflict) claimSetupRes() {}
+
+// ClaimSetupCreated is response for ClaimSetup operation.
+type ClaimSetupCreated struct{}
+
+func (*ClaimSetupCreated) claimSetupRes() {}
+
+// ClaimSetupForbidden is response for ClaimSetup operation.
+type ClaimSetupForbidden struct{}
+
+func (*ClaimSetupForbidden) claimSetupRes() {}
+
+// ClaimSetupServiceUnavailable is response for ClaimSetup operation.
+type ClaimSetupServiceUnavailable struct{}
+
+func (*ClaimSetupServiceUnavailable) claimSetupRes() {}
+
+// ClaimSetupTooManyRequests is response for ClaimSetup operation.
+type ClaimSetupTooManyRequests struct{}
+
+func (*ClaimSetupTooManyRequests) claimSetupRes() {}
+
+// ClaimSetupUnprocessableEntity is response for ClaimSetup operation.
+type ClaimSetupUnprocessableEntity struct{}
+
+func (*ClaimSetupUnprocessableEntity) claimSetupRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -3859,6 +3895,16 @@ type GetScheduleUnauthorized struct{}
 
 func (*GetScheduleUnauthorized) getScheduleRes() {}
 
+// GetSetupStatusNotFound is response for GetSetupStatus operation.
+type GetSetupStatusNotFound struct{}
+
+func (*GetSetupStatusNotFound) getSetupStatusRes() {}
+
+// GetSetupStatusServiceUnavailable is response for GetSetupStatus operation.
+type GetSetupStatusServiceUnavailable struct{}
+
+func (*GetSetupStatusServiceUnavailable) getSetupStatusRes() {}
+
 // GetSkillContributionBadRequest is response for GetSkillContribution operation.
 type GetSkillContributionBadRequest struct{}
 
@@ -3889,6 +3935,21 @@ type GetSkillContributionUnauthorized struct{}
 
 func (*GetSkillContributionUnauthorized) getSkillContributionRes() {}
 
+// GetTransportCapabilitiesForbidden is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesForbidden struct{}
+
+func (*GetTransportCapabilitiesForbidden) getTransportCapabilitiesRes() {}
+
+// GetTransportCapabilitiesServiceUnavailable is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesServiceUnavailable struct{}
+
+func (*GetTransportCapabilitiesServiceUnavailable) getTransportCapabilitiesRes() {}
+
+// GetTransportCapabilitiesUnauthorized is response for GetTransportCapabilities operation.
+type GetTransportCapabilitiesUnauthorized struct{}
+
+func (*GetTransportCapabilitiesUnauthorized) getTransportCapabilitiesRes() {}
+
 // GetViewerForbidden is response for GetViewer operation.
 type GetViewerForbidden struct{}
 
@@ -3903,6 +3964,41 @@ func (*GetViewerServiceUnavailable) getViewerRes() {}
 type GetViewerUnauthorized struct{}
 
 func (*GetViewerUnauthorized) getViewerRes() {}
+
+// GetWebChatBadRequest is response for GetWebChat operation.
+type GetWebChatBadRequest struct{}
+
+func (*GetWebChatBadRequest) getWebChatRes() {}
+
+// GetWebChatForbidden is response for GetWebChat operation.
+type GetWebChatForbidden struct{}
+
+func (*GetWebChatForbidden) getWebChatRes() {}
+
+// GetWebChatNotFound is response for GetWebChat operation.
+type GetWebChatNotFound struct{}
+
+func (*GetWebChatNotFound) getWebChatRes() {}
+
+// GetWebChatServiceUnavailable is response for GetWebChat operation.
+type GetWebChatServiceUnavailable struct{}
+
+func (*GetWebChatServiceUnavailable) getWebChatRes() {}
+
+// GetWebChatTooManyRequests is response for GetWebChat operation.
+type GetWebChatTooManyRequests struct{}
+
+func (*GetWebChatTooManyRequests) getWebChatRes() {}
+
+// GetWebChatUnauthorized is response for GetWebChat operation.
+type GetWebChatUnauthorized struct{}
+
+func (*GetWebChatUnauthorized) getWebChatRes() {}
+
+// GetWebChatUnprocessableEntity is response for GetWebChat operation.
+type GetWebChatUnprocessableEntity struct{}
+
+func (*GetWebChatUnprocessableEntity) getWebChatRes() {}
 
 // GetWebhookBadRequest is response for GetWebhook operation.
 type GetWebhookBadRequest struct{}
@@ -10282,6 +10378,98 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+// NewOptUUID returns new OptUUID with value set to v.
+func NewOptUUID(v uuid.UUID) OptUUID {
+	return OptUUID{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUUID is optional uuid.UUID.
+type OptUUID struct {
+	Value uuid.UUID
+	Set   bool
+}
+
+// IsSet returns true if OptUUID was set.
+func (o OptUUID) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUUID) Reset() {
+	var v uuid.UUID
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUUID) SetTo(v uuid.UUID) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUUID) Get() (v uuid.UUID, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptWebChatTurn returns new OptWebChatTurn with value set to v.
+func NewOptWebChatTurn(v WebChatTurn) OptWebChatTurn {
+	return OptWebChatTurn{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptWebChatTurn is optional WebChatTurn.
+type OptWebChatTurn struct {
+	Value WebChatTurn
+	Set   bool
+}
+
+// IsSet returns true if OptWebChatTurn was set.
+func (o OptWebChatTurn) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptWebChatTurn) Reset() {
+	var v WebChatTurn
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptWebChatTurn) SetTo(v WebChatTurn) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptWebChatTurn) Get() (v WebChatTurn, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptWebChatTurn) Or(d WebChatTurn) WebChatTurn {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptWebhookHistoryCursor returns new OptWebhookHistoryCursor with value set to v.
 func NewOptWebhookHistoryCursor(v WebhookHistoryCursor) OptWebhookHistoryCursor {
 	return OptWebhookHistoryCursor{
@@ -14327,6 +14515,46 @@ type SelectProviderUnauthorized struct{}
 
 func (*SelectProviderUnauthorized) selectProviderRes() {}
 
+// SelectWebChatProviderBadRequest is response for SelectWebChatProvider operation.
+type SelectWebChatProviderBadRequest struct{}
+
+func (*SelectWebChatProviderBadRequest) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderConflict is response for SelectWebChatProvider operation.
+type SelectWebChatProviderConflict struct{}
+
+func (*SelectWebChatProviderConflict) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderForbidden is response for SelectWebChatProvider operation.
+type SelectWebChatProviderForbidden struct{}
+
+func (*SelectWebChatProviderForbidden) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderNotFound is response for SelectWebChatProvider operation.
+type SelectWebChatProviderNotFound struct{}
+
+func (*SelectWebChatProviderNotFound) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderServiceUnavailable is response for SelectWebChatProvider operation.
+type SelectWebChatProviderServiceUnavailable struct{}
+
+func (*SelectWebChatProviderServiceUnavailable) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderTooManyRequests is response for SelectWebChatProvider operation.
+type SelectWebChatProviderTooManyRequests struct{}
+
+func (*SelectWebChatProviderTooManyRequests) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderUnauthorized is response for SelectWebChatProvider operation.
+type SelectWebChatProviderUnauthorized struct{}
+
+func (*SelectWebChatProviderUnauthorized) selectWebChatProviderRes() {}
+
+// SelectWebChatProviderUnprocessableEntity is response for SelectWebChatProvider operation.
+type SelectWebChatProviderUnprocessableEntity struct{}
+
+func (*SelectWebChatProviderUnprocessableEntity) selectWebChatProviderRes() {}
+
 // SelectWebhookBadRequest is response for SelectWebhook operation.
 type SelectWebhookBadRequest struct{}
 
@@ -14502,6 +14730,90 @@ func (*SetScheduleEnabledServiceUnavailable) setScheduleEnabledRes() {}
 type SetScheduleEnabledUnauthorized struct{}
 
 func (*SetScheduleEnabledUnauthorized) setScheduleEnabledRes() {}
+
+// Ref: #/components/schemas/SetupClaim
+type SetupClaim struct {
+	Code     string `json:"code"`
+	Password string `json:"password"`
+}
+
+// GetCode returns the value of Code.
+func (s *SetupClaim) GetCode() string {
+	return s.Code
+}
+
+// GetPassword returns the value of Password.
+func (s *SetupClaim) GetPassword() string {
+	return s.Password
+}
+
+// SetCode sets the value of Code.
+func (s *SetupClaim) SetCode(val string) {
+	s.Code = val
+}
+
+// SetPassword sets the value of Password.
+func (s *SetupClaim) SetPassword(val string) {
+	s.Password = val
+}
+
+// Ref: #/components/schemas/SetupStatus
+type SetupStatus struct {
+	State SetupStatusState `json:"state"`
+}
+
+// GetState returns the value of State.
+func (s *SetupStatus) GetState() SetupStatusState {
+	return s.State
+}
+
+// SetState sets the value of State.
+func (s *SetupStatus) SetState(val SetupStatusState) {
+	s.State = val
+}
+
+func (*SetupStatus) getSetupStatusRes() {}
+
+type SetupStatusState string
+
+const (
+	SetupStatusStatePending SetupStatusState = "pending"
+	SetupStatusStateReady   SetupStatusState = "ready"
+)
+
+// AllValues returns all SetupStatusState values.
+func (SetupStatusState) AllValues() []SetupStatusState {
+	return []SetupStatusState{
+		SetupStatusStatePending,
+		SetupStatusStateReady,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s SetupStatusState) MarshalText() ([]byte, error) {
+	switch s {
+	case SetupStatusStatePending:
+		return []byte(s), nil
+	case SetupStatusStateReady:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *SetupStatusState) UnmarshalText(data []byte) error {
+	switch SetupStatusState(data) {
+	case SetupStatusStatePending:
+		*s = SetupStatusStatePending
+		return nil
+	case SetupStatusStateReady:
+		*s = SetupStatusStateReady
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Ref: #/components/schemas/SkillAcceptRequest
 type SkillAcceptRequest struct {
@@ -15145,6 +15457,41 @@ type StartPasskeyLoginUnauthorized struct{}
 
 func (*StartPasskeyLoginUnauthorized) startPasskeyLoginRes() {}
 
+// SubmitWebChatTurnBadRequest is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnBadRequest struct{}
+
+func (*SubmitWebChatTurnBadRequest) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnConflict is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnConflict struct{}
+
+func (*SubmitWebChatTurnConflict) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnForbidden is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnForbidden struct{}
+
+func (*SubmitWebChatTurnForbidden) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnServiceUnavailable is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnServiceUnavailable struct{}
+
+func (*SubmitWebChatTurnServiceUnavailable) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnTooManyRequests is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnTooManyRequests struct{}
+
+func (*SubmitWebChatTurnTooManyRequests) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnUnauthorized is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnUnauthorized struct{}
+
+func (*SubmitWebChatTurnUnauthorized) submitWebChatTurnRes() {}
+
+// SubmitWebChatTurnUnprocessableEntity is response for SubmitWebChatTurn operation.
+type SubmitWebChatTurnUnprocessableEntity struct{}
+
+func (*SubmitWebChatTurnUnprocessableEntity) submitWebChatTurnRes() {}
+
 // TestWebhookBadRequest is response for TestWebhook operation.
 type TestWebhookBadRequest struct{}
 
@@ -15174,6 +15521,45 @@ func (*TestWebhookServiceUnavailable) testWebhookRes() {}
 type TestWebhookUnauthorized struct{}
 
 func (*TestWebhookUnauthorized) testWebhookRes() {}
+
+// Ref: #/components/schemas/TransportCapabilities
+type TransportCapabilities struct {
+	TelegramPolling bool `json:"telegram_polling"`
+	Callbacks       bool `json:"callbacks"`
+	Webhooks        bool `json:"webhooks"`
+}
+
+// GetTelegramPolling returns the value of TelegramPolling.
+func (s *TransportCapabilities) GetTelegramPolling() bool {
+	return s.TelegramPolling
+}
+
+// GetCallbacks returns the value of Callbacks.
+func (s *TransportCapabilities) GetCallbacks() bool {
+	return s.Callbacks
+}
+
+// GetWebhooks returns the value of Webhooks.
+func (s *TransportCapabilities) GetWebhooks() bool {
+	return s.Webhooks
+}
+
+// SetTelegramPolling sets the value of TelegramPolling.
+func (s *TransportCapabilities) SetTelegramPolling(val bool) {
+	s.TelegramPolling = val
+}
+
+// SetCallbacks sets the value of Callbacks.
+func (s *TransportCapabilities) SetCallbacks(val bool) {
+	s.Callbacks = val
+}
+
+// SetWebhooks sets the value of Webhooks.
+func (s *TransportCapabilities) SetWebhooks(val bool) {
+	s.Webhooks = val
+}
+
+func (*TransportCapabilities) getTransportCapabilitiesRes() {}
 
 // UpdateAccessUserBadRequest is response for UpdateAccessUser operation.
 type UpdateAccessUserBadRequest struct{}
@@ -15716,6 +16102,334 @@ func (s *Viewer) SetNavigation(val []NavGroup) {
 }
 
 func (*Viewer) getViewerRes() {}
+
+// Ref: #/components/schemas/WebChatInput
+type WebChatInput struct {
+	RequestID uuid.UUID `json:"request_id"`
+	Text      string    `json:"text"`
+}
+
+// GetRequestID returns the value of RequestID.
+func (s *WebChatInput) GetRequestID() uuid.UUID {
+	return s.RequestID
+}
+
+// GetText returns the value of Text.
+func (s *WebChatInput) GetText() string {
+	return s.Text
+}
+
+// SetRequestID sets the value of RequestID.
+func (s *WebChatInput) SetRequestID(val uuid.UUID) {
+	s.RequestID = val
+}
+
+// SetText sets the value of Text.
+func (s *WebChatInput) SetText(val string) {
+	s.Text = val
+}
+
+// Ref: #/components/schemas/WebChatMessage
+type WebChatMessage struct {
+	ID        string             `json:"id"`
+	RequestID uuid.UUID          `json:"request_id"`
+	Role      WebChatMessageRole `json:"role"`
+	Text      string             `json:"text"`
+}
+
+// GetID returns the value of ID.
+func (s *WebChatMessage) GetID() string {
+	return s.ID
+}
+
+// GetRequestID returns the value of RequestID.
+func (s *WebChatMessage) GetRequestID() uuid.UUID {
+	return s.RequestID
+}
+
+// GetRole returns the value of Role.
+func (s *WebChatMessage) GetRole() WebChatMessageRole {
+	return s.Role
+}
+
+// GetText returns the value of Text.
+func (s *WebChatMessage) GetText() string {
+	return s.Text
+}
+
+// SetID sets the value of ID.
+func (s *WebChatMessage) SetID(val string) {
+	s.ID = val
+}
+
+// SetRequestID sets the value of RequestID.
+func (s *WebChatMessage) SetRequestID(val uuid.UUID) {
+	s.RequestID = val
+}
+
+// SetRole sets the value of Role.
+func (s *WebChatMessage) SetRole(val WebChatMessageRole) {
+	s.Role = val
+}
+
+// SetText sets the value of Text.
+func (s *WebChatMessage) SetText(val string) {
+	s.Text = val
+}
+
+type WebChatMessageRole string
+
+const (
+	WebChatMessageRoleUser      WebChatMessageRole = "user"
+	WebChatMessageRoleAssistant WebChatMessageRole = "assistant"
+)
+
+// AllValues returns all WebChatMessageRole values.
+func (WebChatMessageRole) AllValues() []WebChatMessageRole {
+	return []WebChatMessageRole{
+		WebChatMessageRoleUser,
+		WebChatMessageRoleAssistant,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s WebChatMessageRole) MarshalText() ([]byte, error) {
+	switch s {
+	case WebChatMessageRoleUser:
+		return []byte(s), nil
+	case WebChatMessageRoleAssistant:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *WebChatMessageRole) UnmarshalText(data []byte) error {
+	switch WebChatMessageRole(data) {
+	case WebChatMessageRoleUser:
+		*s = WebChatMessageRoleUser
+		return nil
+	case WebChatMessageRoleAssistant:
+		*s = WebChatMessageRoleAssistant
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/WebChatPage
+type WebChatPage struct {
+	Version    int64            `json:"version"`
+	ProviderID OptString        `json:"provider_id"`
+	Turn       OptWebChatTurn   `json:"turn"`
+	Messages   []WebChatMessage `json:"messages"`
+	// Opaque continuation scoped to this dialog.
+	Cursor string `json:"cursor"`
+}
+
+// GetVersion returns the value of Version.
+func (s *WebChatPage) GetVersion() int64 {
+	return s.Version
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *WebChatPage) GetProviderID() OptString {
+	return s.ProviderID
+}
+
+// GetTurn returns the value of Turn.
+func (s *WebChatPage) GetTurn() OptWebChatTurn {
+	return s.Turn
+}
+
+// GetMessages returns the value of Messages.
+func (s *WebChatPage) GetMessages() []WebChatMessage {
+	return s.Messages
+}
+
+// GetCursor returns the value of Cursor.
+func (s *WebChatPage) GetCursor() string {
+	return s.Cursor
+}
+
+// SetVersion sets the value of Version.
+func (s *WebChatPage) SetVersion(val int64) {
+	s.Version = val
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *WebChatPage) SetProviderID(val OptString) {
+	s.ProviderID = val
+}
+
+// SetTurn sets the value of Turn.
+func (s *WebChatPage) SetTurn(val OptWebChatTurn) {
+	s.Turn = val
+}
+
+// SetMessages sets the value of Messages.
+func (s *WebChatPage) SetMessages(val []WebChatMessage) {
+	s.Messages = val
+}
+
+// SetCursor sets the value of Cursor.
+func (s *WebChatPage) SetCursor(val string) {
+	s.Cursor = val
+}
+
+func (*WebChatPage) getWebChatRes()            {}
+func (*WebChatPage) selectWebChatProviderRes() {}
+
+// Ref: #/components/schemas/WebChatSelection
+type WebChatSelection struct {
+	ProviderID      string  `json:"provider_id"`
+	ExpectedVersion int64   `json:"expected_version"`
+	ConfirmReset    OptBool `json:"confirm_reset"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *WebChatSelection) GetProviderID() string {
+	return s.ProviderID
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *WebChatSelection) GetExpectedVersion() int64 {
+	return s.ExpectedVersion
+}
+
+// GetConfirmReset returns the value of ConfirmReset.
+func (s *WebChatSelection) GetConfirmReset() OptBool {
+	return s.ConfirmReset
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *WebChatSelection) SetProviderID(val string) {
+	s.ProviderID = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *WebChatSelection) SetExpectedVersion(val int64) {
+	s.ExpectedVersion = val
+}
+
+// SetConfirmReset sets the value of ConfirmReset.
+func (s *WebChatSelection) SetConfirmReset(val OptBool) {
+	s.ConfirmReset = val
+}
+
+// Ref: #/components/schemas/WebChatTurn
+type WebChatTurn struct {
+	RequestID uuid.UUID        `json:"request_id"`
+	Phase     WebChatTurnPhase `json:"phase"`
+	FinalID   OptString        `json:"final_id"`
+	// Safe application error code.
+	Reason OptString `json:"reason"`
+}
+
+// GetRequestID returns the value of RequestID.
+func (s *WebChatTurn) GetRequestID() uuid.UUID {
+	return s.RequestID
+}
+
+// GetPhase returns the value of Phase.
+func (s *WebChatTurn) GetPhase() WebChatTurnPhase {
+	return s.Phase
+}
+
+// GetFinalID returns the value of FinalID.
+func (s *WebChatTurn) GetFinalID() OptString {
+	return s.FinalID
+}
+
+// GetReason returns the value of Reason.
+func (s *WebChatTurn) GetReason() OptString {
+	return s.Reason
+}
+
+// SetRequestID sets the value of RequestID.
+func (s *WebChatTurn) SetRequestID(val uuid.UUID) {
+	s.RequestID = val
+}
+
+// SetPhase sets the value of Phase.
+func (s *WebChatTurn) SetPhase(val WebChatTurnPhase) {
+	s.Phase = val
+}
+
+// SetFinalID sets the value of FinalID.
+func (s *WebChatTurn) SetFinalID(val OptString) {
+	s.FinalID = val
+}
+
+// SetReason sets the value of Reason.
+func (s *WebChatTurn) SetReason(val OptString) {
+	s.Reason = val
+}
+
+func (*WebChatTurn) submitWebChatTurnRes() {}
+
+type WebChatTurnPhase string
+
+const (
+	WebChatTurnPhaseAccepted WebChatTurnPhase = "accepted"
+	WebChatTurnPhaseRunning  WebChatTurnPhase = "running"
+	WebChatTurnPhaseAnswered WebChatTurnPhase = "answered"
+	WebChatTurnPhaseFailed   WebChatTurnPhase = "failed"
+	WebChatTurnPhaseUnknown  WebChatTurnPhase = "unknown"
+)
+
+// AllValues returns all WebChatTurnPhase values.
+func (WebChatTurnPhase) AllValues() []WebChatTurnPhase {
+	return []WebChatTurnPhase{
+		WebChatTurnPhaseAccepted,
+		WebChatTurnPhaseRunning,
+		WebChatTurnPhaseAnswered,
+		WebChatTurnPhaseFailed,
+		WebChatTurnPhaseUnknown,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s WebChatTurnPhase) MarshalText() ([]byte, error) {
+	switch s {
+	case WebChatTurnPhaseAccepted:
+		return []byte(s), nil
+	case WebChatTurnPhaseRunning:
+		return []byte(s), nil
+	case WebChatTurnPhaseAnswered:
+		return []byte(s), nil
+	case WebChatTurnPhaseFailed:
+		return []byte(s), nil
+	case WebChatTurnPhaseUnknown:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *WebChatTurnPhase) UnmarshalText(data []byte) error {
+	switch WebChatTurnPhase(data) {
+	case WebChatTurnPhaseAccepted:
+		*s = WebChatTurnPhaseAccepted
+		return nil
+	case WebChatTurnPhaseRunning:
+		*s = WebChatTurnPhaseRunning
+		return nil
+	case WebChatTurnPhaseAnswered:
+		*s = WebChatTurnPhaseAnswered
+		return nil
+	case WebChatTurnPhaseFailed:
+		*s = WebChatTurnPhaseFailed
+		return nil
+	case WebChatTurnPhaseUnknown:
+		*s = WebChatTurnPhaseUnknown
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
 
 // Ref: #/components/schemas/WebhookChange
 type WebhookChange struct {

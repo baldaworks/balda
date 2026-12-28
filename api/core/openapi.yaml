@@ -7,6 +7,164 @@ servers:
 security:
   - bearer: []
 paths:
+  /setup/status:
+    get:
+      operationId: getSetupStatus
+      summary: Read first-run state in Quickstart only
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        '404':
+          description: Not found
+        '503':
+          description: Temporarily unavailable
+  /setup/claim:
+    post:
+      operationId: claimSetup
+      summary: Create the first administrator using a single-use installation code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupClaim'
+      responses:
+        '201':
+          description: Administrator created
+        '400':
+          description: Malformed request
+        '403':
+          description: Access denied
+        '409':
+          description: Conflict with current state
+        '422':
+          description: Invalid input
+        '429':
+          description: Rate limited
+        '503':
+          description: Temporarily unavailable
+  /transport-capabilities:
+    get:
+      operationId: getTransportCapabilities
+      summary: Read allowed transport modes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransportCapabilities'
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+        '503':
+          description: Temporarily unavailable
+  /web-chat:
+    get:
+      operationId: getWebChat
+      summary: Read personal messages and the current or requested turn
+      description: Requires a full administrator browser session. Service tokens are forbidden.
+      parameters:
+        - name: request_id
+          in: query
+          schema: {type: string, format: uuid}
+        - name: cursor
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebChatPage'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+        '404':
+          description: Not found
+        '422':
+          description: Invalid input
+        '429':
+          description: Rate limited
+        '503':
+          description: Temporarily unavailable
+  /web-chat/provider:
+    put:
+      operationId: selectWebChatProvider
+      summary: Select a personal provider with optimistic concurrency
+      description: Requires a full administrator browser session. Service tokens are forbidden.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebChatSelection'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebChatPage'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+        '404':
+          description: Not found
+        '409':
+          description: Conflict with current state
+        '422':
+          description: Invalid input
+        '429':
+          description: Rate limited
+        '503':
+          description: Temporarily unavailable
+  /web-chat/turns:
+    post:
+      operationId: submitWebChatTurn
+      summary: Accept or recover a turn by owner and request ID
+      description: Requires a full administrator browser session. Service tokens are forbidden.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebChatInput'
+      responses:
+        '202':
+          description: Read progress using GET /web-chat with the same request_id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebChatTurn'
+        '400':
+          description: Malformed request
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+        '409':
+          description: Conflict with current state
+        '422':
+          description: Invalid input
+        '429':
+          description: Rate limited
+        '503':
+          description: Temporarily unavailable
   /auth/login:
     post:
       operationId: loginSession
@@ -3862,6 +4020,64 @@ components:
       type: http
       scheme: bearer
   schemas:
+    SetupStatus:
+      type: object
+      required: [state]
+      properties:
+        state: {type: string, enum: [pending, ready]}
+    SetupClaim:
+      type: object
+      required: [code, password]
+      properties:
+        code: {type: string, writeOnly: true}
+        password: {type: string, writeOnly: true}
+    TransportCapabilities:
+      type: object
+      required: [telegram_polling, callbacks, webhooks]
+      properties:
+        telegram_polling: {type: boolean}
+        callbacks: {type: boolean}
+        webhooks: {type: boolean}
+    WebChatSelection:
+      type: object
+      required: [provider_id, expected_version]
+      properties:
+        provider_id: {type: string}
+        expected_version: {type: integer, format: int64}
+        confirm_reset: {type: boolean}
+    WebChatInput:
+      type: object
+      required: [request_id, text]
+      properties:
+        request_id: {type: string, format: uuid}
+        text: {type: string}
+    WebChatTurn:
+      type: object
+      required: [request_id, phase]
+      properties:
+        request_id: {type: string, format: uuid}
+        phase: {type: string, enum: [accepted, running, answered, failed, unknown]}
+        final_id: {type: string}
+        reason: {type: string, description: Safe application error code}
+    WebChatMessage:
+      type: object
+      required: [id, request_id, role, text]
+      properties:
+        id: {type: string}
+        request_id: {type: string, format: uuid}
+        role: {type: string, enum: [user, assistant]}
+        text: {type: string}
+    WebChatPage:
+      type: object
+      required: [version, messages, cursor]
+      properties:
+        version: {type: integer, format: int64}
+        provider_id: {type: string}
+        turn: {$ref: '#/components/schemas/WebChatTurn'}
+        messages:
+          type: array
+          items: {$ref: '#/components/schemas/WebChatMessage'}
+        cursor: {type: string, description: Opaque continuation scoped to this dialog}
     IntegrationSettings:
       type: object
       properties:

@@ -42,6 +42,12 @@ type Handler interface {
 	//
 	// POST /ssh-connections/{id}/check
 	CheckSSHConnection(ctx context.Context, req *SSHConnectionCheck, params CheckSSHConnectionParams) (CheckSSHConnectionRes, error)
+	// ClaimSetup implements claimSetup operation.
+	//
+	// Create the first administrator using a single-use installation code.
+	//
+	// POST /setup/claim
+	ClaimSetup(ctx context.Context, req *SetupClaim) (ClaimSetupRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -220,14 +226,32 @@ type Handler interface {
 	//
 	// GET /schedules/{id}/runs/{run_id}
 	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// GetSetupStatus implements getSetupStatus operation.
+	//
+	// Read first-run state in Quickstart only.
+	//
+	// GET /setup/status
+	GetSetupStatus(ctx context.Context) (GetSetupStatusRes, error)
 	// GetSkillContribution implements getSkillContribution operation.
 	//
 	// GET /skills/contributions/{id}
 	GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (GetSkillContributionRes, error)
+	// GetTransportCapabilities implements getTransportCapabilities operation.
+	//
+	// Read allowed transport modes.
+	//
+	// GET /transport-capabilities
+	GetTransportCapabilities(ctx context.Context) (GetTransportCapabilitiesRes, error)
 	// GetViewer implements getViewer operation.
 	//
 	// GET /viewer
 	GetViewer(ctx context.Context) (GetViewerRes, error)
+	// GetWebChat implements getWebChat operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// GET /web-chat
+	GetWebChat(ctx context.Context, params GetWebChatParams) (GetWebChatRes, error)
 	// GetWebhook implements getWebhook operation.
 	//
 	// GET /webhooks/{name}
@@ -408,6 +432,12 @@ type Handler interface {
 	//
 	// PUT /providers/{id}/selection
 	SelectProvider(ctx context.Context, req *ProviderSelectRequest, params SelectProviderParams) (SelectProviderRes, error)
+	// SelectWebChatProvider implements selectWebChatProvider operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// PUT /web-chat/provider
+	SelectWebChatProvider(ctx context.Context, req *WebChatSelection) (SelectWebChatProviderRes, error)
 	// SelectWebhook implements selectWebhook operation.
 	//
 	// PUT /webhooks/{name}/selection
@@ -430,6 +460,12 @@ type Handler interface {
 	//
 	// POST /auth/passkey/start
 	StartPasskeyLogin(ctx context.Context, req *StartPasskeyLoginRequest) (StartPasskeyLoginRes, error)
+	// SubmitWebChatTurn implements submitWebChatTurn operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// POST /web-chat/turns
+	SubmitWebChatTurn(ctx context.Context, req *WebChatInput) (SubmitWebChatTurnRes, error)
 	// TestWebhook implements testWebhook operation.
 	//
 	// POST /webhooks/{name}/test

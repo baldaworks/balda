@@ -63,6 +63,12 @@ type Invoker interface {
 	//
 	// POST /ssh-connections/{id}/check
 	CheckSSHConnection(ctx context.Context, request *SSHConnectionCheck, params CheckSSHConnectionParams) (CheckSSHConnectionRes, error)
+	// ClaimSetup invokes claimSetup operation.
+	//
+	// Create the first administrator using a single-use installation code.
+	//
+	// POST /setup/claim
+	ClaimSetup(ctx context.Context, request *SetupClaim) (ClaimSetupRes, error)
 	// CreateAccessUser invokes createAccessUser operation.
 	//
 	// POST /access/users
@@ -241,14 +247,32 @@ type Invoker interface {
 	//
 	// GET /schedules/{id}/runs/{run_id}
 	GetScheduleRun(ctx context.Context, params GetScheduleRunParams) (GetScheduleRunRes, error)
+	// GetSetupStatus invokes getSetupStatus operation.
+	//
+	// Read first-run state in Quickstart only.
+	//
+	// GET /setup/status
+	GetSetupStatus(ctx context.Context) (GetSetupStatusRes, error)
 	// GetSkillContribution invokes getSkillContribution operation.
 	//
 	// GET /skills/contributions/{id}
 	GetSkillContribution(ctx context.Context, params GetSkillContributionParams) (GetSkillContributionRes, error)
+	// GetTransportCapabilities invokes getTransportCapabilities operation.
+	//
+	// Read allowed transport modes.
+	//
+	// GET /transport-capabilities
+	GetTransportCapabilities(ctx context.Context) (GetTransportCapabilitiesRes, error)
 	// GetViewer invokes getViewer operation.
 	//
 	// GET /viewer
 	GetViewer(ctx context.Context) (GetViewerRes, error)
+	// GetWebChat invokes getWebChat operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// GET /web-chat
+	GetWebChat(ctx context.Context, params GetWebChatParams) (GetWebChatRes, error)
 	// GetWebhook invokes getWebhook operation.
 	//
 	// GET /webhooks/{name}
@@ -429,6 +453,12 @@ type Invoker interface {
 	//
 	// PUT /providers/{id}/selection
 	SelectProvider(ctx context.Context, request *ProviderSelectRequest, params SelectProviderParams) (SelectProviderRes, error)
+	// SelectWebChatProvider invokes selectWebChatProvider operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// PUT /web-chat/provider
+	SelectWebChatProvider(ctx context.Context, request *WebChatSelection) (SelectWebChatProviderRes, error)
 	// SelectWebhook invokes selectWebhook operation.
 	//
 	// PUT /webhooks/{name}/selection
@@ -451,6 +481,12 @@ type Invoker interface {
 	//
 	// POST /auth/passkey/start
 	StartPasskeyLogin(ctx context.Context, request *StartPasskeyLoginRequest) (StartPasskeyLoginRes, error)
+	// SubmitWebChatTurn invokes submitWebChatTurn operation.
+	//
+	// Requires a full administrator browser session. Service tokens are forbidden.
+	//
+	// POST /web-chat/turns
+	SubmitWebChatTurn(ctx context.Context, request *WebChatInput) (SubmitWebChatTurnRes, error)
 	// TestWebhook invokes testWebhook operation.
 	//
 	// POST /webhooks/{name}/test
@@ -1573,6 +1609,89 @@ func (c *Client) sendCheckSSHConnection(ctx context.Context, request *SSHConnect
 
 	stage = "DecodeResponse"
 	result, err := decodeCheckSSHConnectionResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ClaimSetup invokes claimSetup operation.
+//
+// Create the first administrator using a single-use installation code.
+//
+// POST /setup/claim
+func (c *Client) ClaimSetup(ctx context.Context, request *SetupClaim) (ClaimSetupRes, error) {
+	res, err := c.sendClaimSetup(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendClaimSetup(ctx context.Context, request *SetupClaim) (res ClaimSetupRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("claimSetup"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/setup/claim"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ClaimSetupOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/setup/claim"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeClaimSetupRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeClaimSetupResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -7206,6 +7325,86 @@ func (c *Client) sendGetScheduleRun(ctx context.Context, params GetScheduleRunPa
 	return result, nil
 }
 
+// GetSetupStatus invokes getSetupStatus operation.
+//
+// Read first-run state in Quickstart only.
+//
+// GET /setup/status
+func (c *Client) GetSetupStatus(ctx context.Context) (GetSetupStatusRes, error) {
+	res, err := c.sendGetSetupStatus(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetSetupStatus(ctx context.Context) (res GetSetupStatusRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getSetupStatus"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/setup/status"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetSetupStatusOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/setup/status"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetSetupStatusResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // GetSkillContribution invokes getSkillContribution operation.
 //
 // GET /skills/contributions/{id}
@@ -7335,6 +7534,119 @@ func (c *Client) sendGetSkillContribution(ctx context.Context, params GetSkillCo
 	return result, nil
 }
 
+// GetTransportCapabilities invokes getTransportCapabilities operation.
+//
+// Read allowed transport modes.
+//
+// GET /transport-capabilities
+func (c *Client) GetTransportCapabilities(ctx context.Context) (GetTransportCapabilitiesRes, error) {
+	res, err := c.sendGetTransportCapabilities(ctx)
+	return res, err
+}
+
+func (c *Client) sendGetTransportCapabilities(ctx context.Context) (res GetTransportCapabilitiesRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getTransportCapabilities"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/transport-capabilities"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetTransportCapabilitiesOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/transport-capabilities"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:Bearer"
+			switch err := c.securityBearer(ctx, GetTransportCapabilitiesOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"Bearer\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetTransportCapabilitiesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // GetViewer invokes getViewer operation.
 //
 // GET /viewer
@@ -7439,6 +7751,157 @@ func (c *Client) sendGetViewer(ctx context.Context) (res GetViewerRes, err error
 
 	stage = "DecodeResponse"
 	result, err := decodeGetViewerResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetWebChat invokes getWebChat operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// GET /web-chat
+func (c *Client) GetWebChat(ctx context.Context, params GetWebChatParams) (GetWebChatRes, error) {
+	res, err := c.sendGetWebChat(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetWebChat(ctx context.Context, params GetWebChatParams) (res GetWebChatRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("getWebChat"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.URLTemplateKey.String("/web-chat"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, GetWebChatOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/web-chat"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "request_id" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "request_id",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.RequestID.Get(); ok {
+				return e.EncodeValue(conv.UUIDOfToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:Bearer"
+			switch err := c.securityBearer(ctx, GetWebChatOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"Bearer\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeGetWebChatResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -14149,6 +14612,122 @@ func (c *Client) sendSelectProvider(ctx context.Context, request *ProviderSelect
 	return result, nil
 }
 
+// SelectWebChatProvider invokes selectWebChatProvider operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// PUT /web-chat/provider
+func (c *Client) SelectWebChatProvider(ctx context.Context, request *WebChatSelection) (SelectWebChatProviderRes, error) {
+	res, err := c.sendSelectWebChatProvider(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendSelectWebChatProvider(ctx context.Context, request *WebChatSelection) (res SelectWebChatProviderRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("selectWebChatProvider"),
+		semconv.HTTPRequestMethodKey.String("PUT"),
+		semconv.URLTemplateKey.String("/web-chat/provider"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, SelectWebChatProviderOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/web-chat/provider"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeSelectWebChatProviderRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:Bearer"
+			switch err := c.securityBearer(ctx, SelectWebChatProviderOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"Bearer\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeSelectWebChatProviderResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
 // SelectWebhook invokes selectWebhook operation.
 //
 // PUT /webhooks/{name}/selection
@@ -14738,6 +15317,122 @@ func (c *Client) sendStartPasskeyLogin(ctx context.Context, request *StartPasske
 
 	stage = "DecodeResponse"
 	result, err := decodeStartPasskeyLoginResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// SubmitWebChatTurn invokes submitWebChatTurn operation.
+//
+// Requires a full administrator browser session. Service tokens are forbidden.
+//
+// POST /web-chat/turns
+func (c *Client) SubmitWebChatTurn(ctx context.Context, request *WebChatInput) (SubmitWebChatTurnRes, error) {
+	res, err := c.sendSubmitWebChatTurn(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendSubmitWebChatTurn(ctx context.Context, request *WebChatInput) (res SubmitWebChatTurnRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("submitWebChatTurn"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/web-chat/turns"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, SubmitWebChatTurnOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/web-chat/turns"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeSubmitWebChatTurnRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+			stage = "Security:Bearer"
+			switch err := c.securityBearer(ctx, SubmitWebChatTurnOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"Bearer\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeSubmitWebChatTurnResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

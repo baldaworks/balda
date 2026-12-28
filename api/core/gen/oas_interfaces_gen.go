@@ -33,6 +33,10 @@ type CheckSSHConnectionRes interface {
 	checkSSHConnectionRes()
 }
 
+type ClaimSetupRes interface {
+	claimSetupRes()
+}
+
 type CreateAccessUserRes interface {
 	createAccessUserRes()
 }
@@ -209,12 +213,24 @@ type GetScheduleRunRes interface {
 	getScheduleRunRes()
 }
 
+type GetSetupStatusRes interface {
+	getSetupStatusRes()
+}
+
 type GetSkillContributionRes interface {
 	getSkillContributionRes()
 }
 
+type GetTransportCapabilitiesRes interface {
+	getTransportCapabilitiesRes()
+}
+
 type GetViewerRes interface {
 	getViewerRes()
+}
+
+type GetWebChatRes interface {
+	getWebChatRes()
 }
 
 type GetWebhookHistoryRes interface {
@@ -389,6 +405,10 @@ type SelectProviderRes interface {
 	selectProviderRes()
 }
 
+type SelectWebChatProviderRes interface {
+	selectWebChatProviderRes()
+}
+
 type SelectWebhookRes interface {
 	selectWebhookRes()
 }
@@ -407,6 +427,10 @@ type StartAccountPasskeyRes interface {
 
 type StartPasskeyLoginRes interface {
 	startPasskeyLoginRes()
+}
+
+type SubmitWebChatTurnRes interface {
+	submitWebChatTurnRes()
 }
 
 type TestWebhookRes interface {
