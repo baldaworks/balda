@@ -99,8 +99,9 @@ expiry, token rotation and explicit sign-out still apply.
   the connection string through a secret. The role must be able to run migrations.
 
 For the tested image pair, download [compose.yaml](deploy/simple/compose.yaml)
-into its own directory. Use a Docker login with package read access if GHCR
-requires it. In that directory, run
+into its own directory. Core is public. The Backoffice image currently
+requires a Docker login to `ghcr.io` with read access to the
+`baldaworks/backoffice` package. In that directory, run
 
 ```sh
 docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link

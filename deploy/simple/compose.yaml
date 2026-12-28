@@ -6,7 +6,7 @@ services:
       BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
       BALDA_QUICKSTART: simple
       BALDA_SIMPLE_IDENTITY_DIR: /identity
-    image: ghcr.io/baldaworks/backoffice@sha256:88d7305c916ea92e85b210a53f3e9d974bc046318d7130249e0d170c7ec630da
+    image: ghcr.io/baldaworks/backoffice@sha256:558ca115f1a9e5585a6a7df90df483cb0722396bae04851fcd2654b66d058362
     network_mode: service:core
     volumes:
       - type: volume
