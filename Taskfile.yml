@@ -100,6 +100,10 @@ tasks:
         sh: git rev-parse HEAD
     cmds:
       - docker build --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice:{{.REVISION}} .
+  test:simple-image:
+    desc: Verify Simple startup and storage across disposable Backoffice containers
+    cmds:
+      - sh docker/test-simple-image
   build:
     cmds:
       - npm ci --no-audit --no-fund

@@ -1,0 +1,59 @@
+#!/bin/sh
+set -eu
+image=backoffice:$(git rev-parse HEAD)
+volume=$(docker volume create)
+cookies=$(mktemp)
+name="simple-$volume"
+cleanup() {
+    rm -f "$cookies"
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    docker volume rm "$volume" >/dev/null
+}
+trap cleanup EXIT
+run() {
+    docker run --rm --network none -v "$volume:/app/storage" --entrypoint sh "$image" -ec "$1"
+}
+start() {
+    docker run -d --name "$name" -p 127.0.0.1::8097 -v "$volume:/app/storage" \
+        --entrypoint backoffice-simple "$image" >/dev/null
+    port=$(docker port "$name" 8097/tcp)
+    address="localhost:${port##*:}"
+    for attempt in $(seq 1 25); do
+        if curl -fsS --max-time 2 "http://$address/login" -o /dev/null 2>/dev/null; then
+            return
+        fi
+        [ "$(docker inspect -f '{{.State.Running}}' "$name")" = true ] || break
+        sleep .2
+    done
+    curl -sS --max-time 2 -o /dev/null -w 'Login HTTP %{http_code}\n' "http://$address/login" || true
+    docker logs "$name" 2>&1 | grep -v 'base64:' >&2
+    exit 1
+}
+stop() {
+    docker stop -t 3 "$name" >/dev/null
+    if docker logs "$name" 2>&1 | grep -q 'base64:'; then
+        echo "Possible application key in container log" >&2
+        exit 1
+    fi
+    docker rm "$name" >/dev/null
+}
+start
+curl -fsS -c "$cookies" "http://$address/login" -o /dev/null
+stop
+run 'test "$(id -u)" = 65532 && test -s storage/simple/backoffice.sqlite && test -s storage/simple/app.key'
+key=$(run 'sha256sum storage/simple/app.key')
+start
+# A CSRF-protected call needs both the old encrypted cookie and its stored session.
+token=$(awk '$6=="XSRF-TOKEN" {print $7}' "$cookies" | sed 's/%3D/=/g;s/%2B/+/g;s|%2F|/|g')
+test -n "$token"
+curl -fsS -b "$cookies" -H "X-XSRF-TOKEN: $token" -X POST \
+    "http://$address/login/passkey/cancel" -o /dev/null
+stop
+test "$key" = "$(run 'sha256sum storage/simple/app.key')"
+run 'mv storage/simple/app.key storage/simple/saved.key'
+run 'if timeout 5 backoffice-simple; then exit 1; else test "$?" = 1; fi; test ! -e storage/simple/app.key'
+docker volume rm "$volume" >/dev/null
+volume=$(docker volume create)
+start
+stop
+test "$key" != "$(run 'sha256sum storage/simple/app.key')"

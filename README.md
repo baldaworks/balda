@@ -98,7 +98,14 @@ expiry, token rotation and explicit sign-out still apply.
   `DATABASE_URL`. Provision a separate Backoffice database and role and supply
   the connection string through a secret. The role must be able to run migrations.
 
-Run the compiled image with arguments `migrate --force` before starting the
+For a fresh Simple installation, use `/usr/local/bin/backoffice-simple` as
+the image entrypoint with a dedicated volume at `/app/storage`. It creates
+`simple/app.key` and `simple/backoffice.sqlite` together, runs pending migrations
+on restart and serves the UI on port 8097. Keep both files private and back
+them up together. Restore the pair if either file is missing. Keep the normal
+entrypoint for deployments with an externally managed key and database.
+
+For those deployments run the compiled image with arguments `migrate --force` before starting the
 server. The MF chart runs that step in an init container. Use one active
 Backoffice process because refresh locking is local to each process. Moving
 from memory to a database requires signing in once. Changing the key or

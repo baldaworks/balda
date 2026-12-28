@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+umask 077
+
+cd /app
+state=/app/storage/simple
+export SESSION_DRIVER=database SESSION_ENCRYPT=true QUEUE_CONNECTION=sync
+export CACHE_STORE=memory APP_URL=http://localhost:8097
+
+fail() {
+    echo "Simple requires its original private key and session database in /app/storage/simple." >&2
+    exit 1
+}
+
+# Publish the first key and migrated database together. A failed initial
+# migration never leaves a live directory with only half the installation.
+if [ ! -e "$state" ]; then
+    [ ! -e /app/storage/backoffice.sqlite ] || fail
+    staging=$(mktemp -d /app/storage/.simple.XXXXXXXX)
+    export DATABASE_URL="sqlite://$staging/backoffice.sqlite"
+    backoffice key:generate --show > "$staging/app.key"
+    APP_KEY=$(cat "$staging/app.key")
+    export APP_KEY
+    backoffice migrate --force
+    mv -T "$staging" "$state"
+else
+    [ -d "$state" ] && [ ! -L "$state" ] || fail
+    for file in "$state/app.key" "$state/backoffice.sqlite"; do
+        [ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] || fail
+        [ "$(stat -c '%a:%u' "$file")" = "600:$(id -u)" ] || fail
+    done
+    APP_KEY=$(cat "$state/app.key")
+    export APP_KEY DATABASE_URL="sqlite://$state/backoffice.sqlite"
+    backoffice migrate --force
+fi
+export DATABASE_URL="sqlite://$state/backoffice.sqlite"
+exec backoffice serve --host 0.0.0.0 --port 8097
