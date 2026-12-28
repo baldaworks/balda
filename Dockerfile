@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS frontend
 WORKDIR /src
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
@@ -7,12 +7,14 @@ COPY tsconfig.json vite.config.ts ./
 COPY resources resources
 RUN npm run types:check && npm run build
 
-FROM golang:1.27.5-bookworm AS backend
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS backend
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -o /out/backoffice .
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -mod=readonly -trimpath -o /out/backoffice .
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates && rm -rf /var/lib/apt/lists/*
