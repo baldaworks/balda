@@ -71,7 +71,25 @@ func (s *sqlUserStore) CreateUser(ctx context.Context, user usercmd.User, secret
 		return s.wrapError("begin create user", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, s.bind(`
+	if err := s.insertUser(ctx, tx, user, secret, audit); err != nil {
+		return err
+	}
+	// A local bootstrap can win a race with the web wizard. Retire the
+	// pending proof in the same transaction as the primary administrator.
+	if user.Primary && user.Username == usercmd.PrimaryUsername && user.Credential.State == usercmd.CredentialStateActive {
+		if _, err := tx.ExecContext(ctx, `UPDATE balda_installation SET phase = 'claimed', code_hash = '', expires_at = 0
+			WHERE singleton = 1 AND phase = 'pending'`); err != nil {
+			return s.wrapError("complete local bootstrap", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return s.wrapError("commit create user", err)
+	}
+	return nil
+}
+
+func (s *sqlUserStore) insertUser(ctx context.Context, tx *sql.Tx, user usercmd.User, secret usercmd.CredentialSecret, audit usercmd.AuditEvent) error {
+	_, err := tx.ExecContext(ctx, s.bind(`
 		INSERT INTO balda_users (
 			user_id, display_name, username, normalized_username, status, role,
 			password_hash, credential_state, must_change, is_primary,
@@ -84,13 +102,7 @@ func (s *sqlUserStore) CreateUser(ctx context.Context, user usercmd.User, secret
 	if err != nil {
 		return s.mutationError("insert user", err)
 	}
-	if err := s.insertAudit(ctx, tx, audit); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return s.wrapError("commit create user", err)
-	}
-	return nil
+	return s.insertAudit(ctx, tx, audit)
 }
 
 func (s *sqlUserStore) UpdateUser(ctx context.Context, user usercmd.User, expectedVersion uint64, audit usercmd.AuditEvent) error {

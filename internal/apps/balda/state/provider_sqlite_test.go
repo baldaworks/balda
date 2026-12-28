@@ -17,6 +17,35 @@ func TestSQLiteSSHConnectionMigration(t *testing.T) {
 	checkSSHConnectionMigration(t, db, migrations, 86)
 }
 
+func TestSQLiteInstallationOrigin(t *testing.T) {
+	ctx := t.Context()
+	cfg := DatabaseConfig{Type: databaseSQLite, SQLite: SQLiteConfig{Path: t.TempDir() + "/new.db"}}
+	if _, err := OpenInstallation(ctx, cfg, "key", false); err == nil {
+		t.Fatal("maintenance created a missing database")
+	}
+	first, err := OpenInstallation(ctx, cfg, "key", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := OpenInstallation(ctx, cfg, "key", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = reopened.Close() }()
+	if pending, err := reopened.Pending(ctx); !pending || err != nil {
+		t.Fatalf("pending after restart = %t, error = %v", pending, err)
+	}
+	cfg.SQLite.Path = tempSQLitePath(t)
+	for _, fresh := range []bool{true, false} {
+		if _, err := OpenInstallation(ctx, cfg, "key", fresh); err == nil {
+			t.Fatalf("unmarked database accepted with fresh=%t", fresh)
+		}
+	}
+}
+
 func TestSQLiteProviderContract(t *testing.T) {
 	image := sqliteImage(t, 0)
 	runProviderContract(t, func(*testing.T) contractOpener {
