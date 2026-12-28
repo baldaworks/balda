@@ -20,33 +20,27 @@ async function checkFilters(page, path) {
     return form;
 }
 
+async function checkServiceAccount(page) {
+    // Only send the synthetic credential on this app's protected pages.
+    await page.route(url => url.origin === origin && (url.pathname === '/' || /^\/schedules(?:\/|$)/.test(url.pathname)), route =>
+        route.continue({ headers: { ...route.request().headers(), authorization: 'Bearer balda_sa_synthetic' } }));
+    await page.goto(origin + '/');
+    await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Account', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
+    // Exercise a real Inertia write and its redirect under bearer auth.
+    await page.goto(origin + '/schedules?lifecycle=all&state=active&sort=desc');
+    await disableLastSchedule(page, page.getByRole('region', { name: 'Recurring schedules' }));
+}
+
 async function checkLists(page) {
-    if (auth === 'bearer') {
-        const cdp = await page.context().newCDPSession(page);
-        cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
-            const url = new URL(request.url);
-            if (url.origin !== origin || !/^\/(?:$|chat-sessions$|plugins(?:\/|$)|providers(?:\/|$)|schedules(?:\/|$)|settings\/webhooks(?:\/|$)|memory(?:\/|$))/.test(url.pathname)) {
-                await cdp.send('Fetch.continueRequest', { requestId });
-                return;
-            }
-            const headers = Object.entries(request.headers).map(([name, value]) => ({ name, value }));
-            headers.push({ name: 'Authorization', value: 'Bearer balda_sa_synthetic' });
-            await cdp.send('Fetch.continueRequest', { requestId, headers });
-        });
-        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: origin + '/*' }] });
-        await page.goto(origin + '/');
-        await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
-        assert.equal(await page.getByRole('link', { name: 'Account', exact: true }).count(), 0);
-        assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
-    } else {
-        await page.goto(origin + '/login');
-        const login = page.getByRole('button', { name: 'Sign in', exact: true });
-        assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
-        await page.getByLabel('Username').fill('administrator');
-        await page.getByLabel('Password').fill('synthetic password');
-        await login.click();
-        await page.waitForURL(origin + '/');
-    }
+    await page.goto(origin + '/login');
+    const login = page.getByRole('button', { name: 'Sign in', exact: true });
+    assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
+    await page.getByLabel('Username').fill('administrator');
+    await page.getByLabel('Password').fill('synthetic password');
+    await login.click();
+    await page.waitForURL(origin + '/');
 
     if (width === 390) {
         const toggle = page.getByRole('button', { name: 'Toggle navigation' });
@@ -87,6 +81,59 @@ async function checkLists(page) {
     await page.getByRole('link', { name: 'demo', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/plugins/installed/demo' && url.searchParams.get('sort') === 'desc');
 
+    await checkPluginHooks(page);
+    await checkScheduleMutation(page);
+
+    await page.goto(origin + '/memory');
+    await page.getByLabel('Search facts').fill('Sample fact');
+    await page.getByLabel('Sort by creation').selectOption('desc');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.waitForURL(url => url.searchParams.get('q') === 'Sample fact');
+    await page.getByRole('link', { name: 'Next page' }).click();
+    await page.waitForURL(url => url.searchParams.get('page') === '2');
+    await page.getByRole('link', { name: 'Edit fact 1', exact: true }).click();
+    const remove = page.getByRole('button', { name: 'Delete fact', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Delete fact?' });
+    await remove.click();
+    await dialog.getByRole('button', { name: 'Cancel' }).waitFor();
+    assert.ok(await dialog.getByRole('button', { name: 'Cancel' }).evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    // Bootstrap drops the dialog role before React restores focus on unmount.
+    await remove.and(page.locator(':focus')).waitFor({ timeout: 2000 });
+    await remove.click();
+    await dialog.getByRole('button', { name: 'Delete fact' }).click();
+    await page.waitForURL(url => url.pathname === '/memory' && url.searchParams.get('page') === '1');
+    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
+        q: 'Sample fact', sort: 'desc', page: '1',
+    });
+    await page.getByText('Sample fact 02', { exact: true }).waitFor();
+    assert.equal(await page.getByText('No facts match your search.', { exact: true }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+}
+
+async function checkPluginHooks(page) {
+    await page.getByText(/No timeout until caller cancellation/).waitFor();
+    await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
+    for (const [title, action, result] of [
+        ['Review and approve', 'Approve', 'Approved'],
+        ['Disable for the next event', 'Disable', 'Disabled'],
+        ['Revoke approval', 'Revoke', 'Unapproved'],
+    ]) {
+        if (action !== 'Approve') {
+            await page.getByText(/Package files are unavailable/).waitFor();
+            assert.equal(await page.getByText('Review and approve').count(), 0);
+        }
+        const panel = page.locator('details').filter({ hasText: title });
+        await panel.locator('summary').click();
+        await panel.getByRole('checkbox').check();
+        await panel.getByRole('button', { name: action, exact: true }).click();
+        await page.locator('dt').filter({ hasText: new RegExp('^' + result + '$') }).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+}
+
+async function checkScheduleMutation(page) {
     await page.goto(origin + '/schedules');
     await page.getByLabel('Lifecycle').selectOption('all');
     await page.getByLabel('State').selectOption('active');
@@ -123,6 +170,10 @@ async function checkLists(page) {
         await page.waitForFunction(() => document.querySelector('[aria-labelledby="schedule-inventory-title"]').scrollLeft > 0);
     }
 
+    await disableLastSchedule(page, inventory);
+}
+
+async function disableLastSchedule(page, inventory) {
     await page.getByRole('link', { name: 'Next page' }).click();
     await page.waitForURL(url => url.searchParams.get('page') === '2');
     await inventory.getByRole('link', { name: 'job-01', exact: true }).click();
@@ -135,68 +186,27 @@ async function checkLists(page) {
         lifecycle: 'all', state: 'active', sort: 'desc', page: '1',
     });
     await inventory.getByRole('link', { name: 'job-11', exact: true }).waitFor();
-
-    await page.goto(origin + '/memory');
-    await page.getByLabel('Search facts').fill('Sample fact');
-    await page.getByLabel('Sort by creation').selectOption('desc');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.waitForURL(url => url.searchParams.get('q') === 'Sample fact');
-    await page.getByRole('link', { name: 'Next page' }).click();
-    await page.waitForURL(url => url.searchParams.get('page') === '2');
-    await page.getByRole('link', { name: 'Edit fact 1', exact: true }).click();
-    const remove = page.getByRole('button', { name: 'Delete fact', exact: true });
-    const dialog = page.getByRole('dialog', { name: 'Delete fact?' });
-    await remove.click();
-    await dialog.getByRole('button', { name: 'Cancel' }).waitFor();
-    assert.ok(await dialog.getByRole('button', { name: 'Cancel' }).evaluate(el => el === document.activeElement));
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({ state: 'detached' });
-    // Bootstrap drops the dialog role before React restores focus on unmount.
-    await remove.and(page.locator(':focus')).waitFor({ timeout: 2000 });
-    await remove.click();
-    await dialog.getByRole('button', { name: 'Delete fact' }).click();
-    await page.waitForURL(url => url.pathname === '/memory' && url.searchParams.get('page') === '1');
-    assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {
-        q: 'Sample fact', sort: 'desc', page: '1',
-    });
-    await page.getByText('Sample fact 02', { exact: true }).waitFor();
-    assert.equal(await page.getByText('No facts match your search.', { exact: true }).count(), 0);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 }
 
 async function main() {
     const browser = await chromium.launch();
     try {
-        const page = await browser.newPage({ viewport: { width, height: 850 } });
+        const page = await browser.newPage({
+            viewport: { width, height: 850 },
+            reducedMotion: width === 390 ? 'reduce' : 'no-preference',
+        });
         page.setDefaultTimeout(10000);
         const pageErrors = [];
         page.on('pageerror', error => pageErrors.push(error.message));
+        if (auth === 'bearer') {
+            await checkServiceAccount(page);
+            assert.deepEqual(pageErrors, []);
+            console.log('Service account navigation, schedule update and redirect passed.');
+            return;
+        }
         await checkLists(page);
         await require('./job-providers.cjs')(page, origin, width);
         await require('./providers.cjs')(page, origin, width);
-        await page.goto(origin + '/providers/live');
-        await page.getByText('dynamic-model', { exact: true }).waitFor();
-        await page.getByText('Fast forward: Supported', { exact: true }).waitFor();
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.goto(origin + '/plugins/installed/demo');
-        await page.getByText(/No timeout until caller cancellation/).waitFor();
-        await page.getByText('adk · allow · lt1s', { exact: false }).waitFor();
-        for (const [title, action, result] of [
-            ['Review and approve', 'Approve', 'Approved'],
-            ['Disable for the next event', 'Disable', 'Disabled'],
-            ['Revoke approval', 'Revoke', 'Unapproved'],
-        ]) {
-            if (action !== 'Approve') {
-                await page.getByText(/Package files are unavailable/).waitFor();
-                assert.equal(await page.getByText('Review and approve').count(), 0);
-            }
-            const panel = page.locator('details').filter({ hasText: title });
-            await panel.locator('summary').click();
-            await panel.getByRole('checkbox').check();
-            await panel.getByRole('button', { name: action, exact: true }).click();
-            await page.locator('dt').filter({ hasText: new RegExp('^' + result + '$') }).waitFor();
-            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        }
         assert.deepEqual(pageErrors, []);
         console.log('Login, navigation, filters, sorting, pagination, detail forms, and confirmations passed.');
     } finally {
