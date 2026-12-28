@@ -28,6 +28,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionapp"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemoryapp"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemorymcp"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/sessionmcp"
 	"github.com/baldaworks/balda/internal/git"
@@ -234,6 +235,8 @@ func PreflightRuntime(
 				return secrets.NewRoot(cfg.Balda.Security.Key)
 			},
 			newIntegrationCredentials,
+			newSSHConnections,
+			provideSSHRuntime(acpStartupTimeout),
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},
@@ -335,7 +338,7 @@ func PreflightRuntime(
 				return agentfactory.New(
 					normaCfg.Providers,
 					reg,
-					agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
+					agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
 					agentfactory.WithAvailabilityIndependentMCP(),
 					agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 				)
@@ -344,7 +347,7 @@ func PreflightRuntime(
 				return catalogapp.NewProviderFactory(
 					normaCfg.Providers,
 					reg,
-					agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
+					agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(permissionReviewer, logger)),
 					agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 				)
 			},
@@ -381,13 +384,16 @@ func PreflightRuntime(
 		questions.Module,
 		preflightScopeClassifiers(),
 		fx.Populate(&runtimeManager, &mcpManager),
-		fx.Invoke(func(lc fx.Lifecycle, manager *internalmcp.InternalMCPManager, runtimeManager *baldaagent.RuntimeManager, memoryRuntime *portableapp.Runtime, provider baldastate.Provider, mcpCredentials *mcpmanage.Service, providerCredentials *providers.Service, integrationCredentials *integrations.Credentials) {
+		fx.Invoke(func(lc fx.Lifecycle, manager *internalmcp.InternalMCPManager, runtimeManager *baldaagent.RuntimeManager, memoryRuntime *portableapp.Runtime, provider baldastate.Provider, mcpCredentials *mcpmanage.Service, providerCredentials *providers.Service, integrationCredentials *integrations.Credentials, sshCredentials *sshconnections.Service) {
 			lc.Append(fx.Hook{OnStart: func(ctx context.Context) error {
 				if err := mcpCredentials.ValidateCredentials(ctx, provider.MCP()); err != nil {
 					return fmt.Errorf("validate retained MCP credentials: %w", err)
 				}
 				if err := providerCredentials.ValidateCredentials(ctx); err != nil {
 					return fmt.Errorf("validate retained provider credentials: %w", err)
+				}
+				if err := sshCredentials.ValidateCredentials(ctx); err != nil {
+					return fmt.Errorf("validate retained SSH credentials: %w", err)
 				}
 				if err := integrationCredentials.ValidateCredentials(ctx, provider.Integrations()); err != nil {
 					return fmt.Errorf("validate retained integration credentials: %w", err)

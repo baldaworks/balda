@@ -227,6 +227,7 @@ func (m *Manager) PrepareFreshLifetime(ctx context.Context, request FreshLifetim
 	runtimeCandidate, err := scoped.BuildUnpublishedSessionRuntime(ctx, SessionRuntimeRequest{
 		Locator: topic.locator, UserID: value.userID, AgentSessionID: operation.TargetArchiveID,
 		WorkspaceDir: topic.workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
+		ProjectWorkspace:    m.projectWorkspace(topic.branchName),
 		ProviderBindingJSON: operation.TargetProviderBindingJSON,
 		ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel),
 	})
@@ -309,6 +310,7 @@ func (m *Manager) completeTerminalFreshLifetimePublication(ctx context.Context, 
 	candidate, adopted := scoped.AdoptPromotedSessionRuntime(operation.SessionID, 0, SessionRuntimeRequest{
 		Locator: topic.locator, UserID: value.userID, AgentSessionID: operation.TargetArchiveID,
 		WorkspaceDir: topic.workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
+		ProjectWorkspace:    m.projectWorkspace(topic.branchName),
 		ProviderBindingJSON: operation.TargetProviderBindingJSON,
 		ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel), ExpectedRecipeModel: operation.TargetModel,
 		RecoveryFence: true,

@@ -50,6 +50,11 @@ func TestPostgresInitializationCancellationClosesDatabase(t *testing.T) {
 	}
 }
 
+func TestPostgresSSHConnectionMigration(t *testing.T) {
+	db, migrations := newPostgresScheduleRunCloseMigrationDB(t)
+	checkSSHConnectionMigration(t, db, migrations, 51)
+}
+
 func TestPostgresProviderContract(t *testing.T) {
 	// Sequential cases can reuse one empty schema. A case with a concurrent
 	// sibling gets its own schema, never a connection to the sibling's data.

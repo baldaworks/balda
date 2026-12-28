@@ -14,6 +14,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
 type providerPrincipalKey struct{}
@@ -45,7 +46,8 @@ func coreProviderError(err error) error {
 func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 	return coreapi.ProviderRow{
 		ID: row.ID, Source: row.Source, Type: row.Type, ModelOrMode: row.ModelOrMode, Members: row.Members,
-		State: row.State, Revision: row.Revision, Reproducible: row.Reproducible, ReadOnly: row.ReadOnly,
+		SSHConnectionID: integrationString(row.SSHConnectionID),
+		State:           row.State, Revision: row.Revision, Reproducible: row.Reproducible, ReadOnly: row.ReadOnly,
 		Deleted: row.Deleted, Enabled: row.Enabled, Version: coreapi.ProviderVersion(strconv.FormatUint(row.Version, 10)),
 	}
 }
@@ -53,6 +55,7 @@ func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
 	return coreapi.ProviderType{
 		Type: editor.Type, DriverClass: editor.DriverClass, ShowAPIKey: editor.ShowAPIKey, RequireAPIKey: editor.RequireAPIKey,
+		SupportsSSH:     providers.SupportsSSH(editor.Type),
 		ShowEnvironment: editor.ShowEnvironment, ShowReasoning: editor.ShowReasoning, ShowTimeout: editor.ShowTimeout,
 		ShowBridgeVersion: editor.ShowBridgeVersion, ShowRegistryID: editor.ShowRegistryID,
 	}
@@ -106,21 +109,48 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 	caps := providers.Capabilities{Status: "unavailable"}
 	if !item.Record.Enabled || item.Record.Deleted {
 		caps.Status = "inactive"
-	} else if a.inspector != nil {
+	} else if a.inspector != nil && editor.Row.SSHConnectionID == "" {
+		// Inspecting a prepared remote session may open SSH and start its agent.
 		caps = a.inspector.ProviderCapabilities(ctx, providers.Entry{
 			ProviderID: item.Record.ID, Source: item.Source, RevisionID: item.Record.CurrentRevisionID,
 		})
 	}
 	return &coreapi.ProviderEditor{
 		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
-		Row: coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
+		Row:          coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
 		Settings: coreapi.ProviderSettings{
-			Model: editor.Model, ReasoningEffort: editor.ReasoningEffort, Mode: editor.Mode, Timeout: editor.Timeout,
+			SSHConnectionID: integrationString(editor.Row.SSHConnectionID),
+			Model:           editor.Model, ReasoningEffort: editor.ReasoningEffort, Mode: editor.Mode, Timeout: editor.Timeout,
 			BridgeVersion: editor.BridgeVersion, RegistryID: editor.RegistryID, ModelConfigID: editor.ModelConfigID,
 			ReasoningEffortConfigID: editor.ReasoningEffortConfigID, ExtraArgs: editor.ExtraArgs, InheritEnv: editor.InheritEnv,
 			PoolMembers: editor.PoolMembers, McpServers: editor.MCPServers, SystemInstructions: editor.SystemInstructions,
 		},
+	}, nil
+}
+
+func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderEditor, audit usercmd.AuditEvent) (providers.Change, error) {
+	if !req.SSHConnectionID.IsSet() {
+		if current != nil && current.Row.SSHConnectionID != "" {
+			return providers.Change{}, providers.ErrInvalid
+		}
+		return providerChange(coreProviderForm(req), current, audit)
+	}
+
+	// Compare before applying local defaults so even explicitly empty fields are rejected.
+	allowed := coreapi.ProviderForm{
+		ID: req.ID, Type: req.Type, ExpectedVersion: req.ExpectedVersion, SSHConnectionID: req.SSHConnectionID,
+	}
+	if *req != allowed || req.SSHConnectionID.Value == "" || !providers.SupportsSSH(req.Type) {
+		return providers.Change{}, providers.ErrInvalid
+	}
+	version, err := providerVersion(url.Values{"expected_version": {string(req.ExpectedVersion)}})
+	if err != nil {
+		return providers.Change{}, err
+	}
+	return providers.Change{
+		ID: strings.TrimSpace(req.ID), ExpectedVersion: version, Audit: audit,
+		Config: agentconfig.Config{Type: req.Type}, SSHConnectionID: req.SSHConnectionID.Value,
 	}, nil
 }
 
@@ -153,7 +183,7 @@ func (a *coreApplication) CreateProvider(ctx context.Context, request *coreapi.P
 	if err != nil {
 		return nil, err
 	}
-	change, err := providerChange(coreProviderForm(request), nil, providerAudit(p))
+	change, err := coreProviderChange(request, nil, providerAudit(p))
 	if err != nil {
 		return nil, coreProviderError(err)
 	}
@@ -179,7 +209,7 @@ func (a *coreApplication) UpdateProvider(ctx context.Context, request *coreapi.P
 	if request.ID != params.ID || request.Type != editor.Type {
 		return nil, usercmd.ErrInvalid
 	}
-	change, err := providerChange(coreProviderForm(request), editor, providerAudit(p))
+	change, err := coreProviderChange(request, editor, providerAudit(p))
 	if err != nil {
 		return nil, coreProviderError(err)
 	}

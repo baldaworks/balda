@@ -12,6 +12,83 @@ Status: active
   capability pins, conversation events and all later user/provider instructions.
   SQLite repair inspects the runtime schema first and preserves older placeholder
   tables that have no persisted ACP state.
+- ACP v3 uses the runtime agent name to select its own session state in
+  `acp_session_v3`. Existing local provider names and pool member identities
+  remain stable. The first turn after a [v2 upgrade](../reference/database.md#upgrading-acp-sessions-to-v3)
+  creates a fresh ACP conversation while retaining ADK history and the
+  original provider binding. Model inspection alone never sends a prompt.
+- Managed [provider bindings](adr/0002-backoffice-managed-runtime-providers.md)
+  pin a revision. Local revisions keep format 1. Format 2 is reserved for
+  managed `codex_acp` and `opencode_acp` agents and requires a public
+  `ssh_connection_id` in the revision definition. Sessions retain only the
+  provider and revision identities. Changing a connection assignment creates
+  a new revision. Existing sessions keep the original endpoint and become
+  unavailable if that endpoint has been retired.
+  Automatic recovery with current defaults stays local on both sides. Core
+  checks the saved revision and the selected graph before a fresh start.
+  A legacy session with no binding cannot inherit an SSH default.
+- `providers.Compiled.SSH` requires the exact provider ID. A remote graph
+  has one agent and no local launch recipe. It cannot join a pool or a
+  fallback chain. Configured and local providers never infer SSH access from
+  an ID or a driver name. Invalid transport data fails before agent launch.
+  See [SSH key protection and retention](application-encryption.md#ssh-connection-keys).
+- Core uses `sshtransport.Client` for SSH. Each login checks the pinned
+  SHA256 host key before user authentication. An explicit connection check
+  takes at most ten seconds and runs no command. It does not test ACP.
+  [Core administration](../reference/backoffice.md#ssh-connections) checks
+  `ManageProviders` before SSH access. One runtime-wide limit applies to
+  all administrators and service accounts. The administration port exposes
+  public connection data, versioned mutations and explicit login checks.
+  It gives the HTTP layer no signer, agent dialer or raw stored record.
+- To prepare remote ACP, discover the login directory with `pwd -P` and
+  disconnect. Accept a single absolute UTF-8 POSIX path of at most 4096
+  bytes followed by LF. Preserve spaces. On each dial, log in again and
+  confirm the same physical path before requesting a second SSH channel for
+  `opencode acp` or `codex-acp`. Both commands must be preinstalled and
+  authenticated on their respective hosts. No user input enters the command.
+  An equal path on another host does not establish project workspace access.
+- The caller bounds preparation and dial with its opening context. After
+  handoff the ACP owner must close the stream, including after EOF. Close
+  interrupts both directions and waits for the SSH session. SSH stderr is
+  drained separately and discarded. No automatic retry, forwarding, PTY,
+  local SSH executable or file transfer is involved.
+- Remote ACP is lazy. A catalog pin, a prepared agent, a restored session,
+  an inactive status check and a local reset require no SSH login. The first
+  turn or model operation verifies the exact provider revision, connection,
+  workspace and local policy. Directory discovery and the ACP handshake
+  share one startup deadline. A successful stream lives until disconnect or
+  runtime close. Reconnection on the next explicit operation uses the last
+  confirmed model. A failed prompt is never replayed by this adapter.
+- The ADK owner name for SSH encodes the provider ID, revision ID and
+  connection ID. Session control and turns read the remote directory through
+  an ADK session view. The persisted local working directory remains unchanged.
+  A new owner can recover its own parked ACP session ID. Foreign instructions
+  and arbitrary ACP metadata never become remote session settings.
+- Session preparation propagates project mode and any retained branch to
+  both provider switch candidates and to cold admission and recovery.
+  The SSH product also checks the ADK session branch before every operation.
+  After workspace mode is disabled, a retained project may only open in
+  its original directory when it matches the configured working directory.
+  A different checkout requires restoring workspace mode. Balda preserves
+  its history and files until then.
+  A working directory alone does not imply a project. A product that cannot
+  fast-forward can declare this without opening a connection for inspection.
+- SSH model control treats a sequence of ADK archive activation receipts from
+  the same epoch as zero turns. Each receipt is checked independently.
+  The system event must have no content. Its invocation must match the ready
+  token. The last receipt must match ADK state. Each delta must contain
+  exactly the committed epoch, token and binding.
+  The binding must match the user, stable session and epoch.
+  Missing or inconsistent evidence leaves the history visible. This view
+  never modifies stored events. Local model control keeps the full history.
+- `catalogapp` uses the `hookcmd` event contract to recognize tool hooks
+  in a retained snapshot. The native hook service also checks live policy
+  before opening or reusing the remote client. The network adapter never
+  receives a hook definition.
+- The SSH factory keeps Balda permission review and receives only the chosen
+  driver and its dialer. It has no local command, credential environment, MCP
+  registry or tool plugin. Core rejects mandatory local policy and project
+  worktrees before SSH access. See [remote tool and instruction policy](../reference/configuration.md#remote-acp-providers).
 - Startup order stays strict: config -> bundled MCP -> runtime contribution catalog reconstruction -> session/mailbox and durable actor infrastructure -> scheduler -> checked shared HTTP listener -> enabled channel transports -> best-effort readiness notification. The selected agent provider is resolved and built only by the first provider-backed operation. Shutdown runs started lifecycle stages in reverse.
 - Base startup is provider-independent. An empty selection or an unusable
   Backoffice-managed selection does not prevent Backoffice, channel delivery,

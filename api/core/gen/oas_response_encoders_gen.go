@@ -381,6 +381,113 @@ func encodeCheckIntegrationResponse(response CheckIntegrationRes, w http.Respons
 	}
 }
 
+func encodeCheckSSHConnectionResponse(response CheckSSHConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CheckSSHConnectionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *CheckSSHConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CheckSSHConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CheckSSHConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CheckSSHConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CheckSSHConnectionConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckSSHConnectionUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckSSHConnectionTooManyRequests:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(429)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckSSHConnectionBadGateway:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(502)
+		span.SetStatus(codes.Error, http.StatusText(502))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckSSHConnectionServiceUnavailable:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CheckSSHConnectionGatewayTimeout:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(504)
+		span.SetStatus(codes.Error, http.StatusText(504))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateAccessUserResponse(response CreateAccessUserRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *AccessUser:
@@ -832,6 +939,77 @@ func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWri
 	}
 }
 
+func encodeCreateSSHConnectionResponse(response CreateSSHConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SSHConnectionWriteResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateSSHConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *CreateSSHConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CreateSSHConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CreateSSHConnectionConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateSSHConnectionUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *CreateSSHConnectionServiceUnavailable:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeCreateScheduleResponse(response CreateScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -1230,6 +1408,75 @@ func encodeDeleteProviderResponse(response DeleteProviderRes, w http.ResponseWri
 	case *DeleteProviderServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeDeleteSSHConnectionResponse(response DeleteSSHConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DeleteSSHConnectionNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *DeleteSSHConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *DeleteSSHConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DeleteSSHConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DeleteSSHConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *DeleteSSHConnectionConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DeleteSSHConnectionUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DeleteSSHConnectionServiceUnavailable:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
 
 		return nil
 
@@ -2376,6 +2623,58 @@ func encodeGetProviderResponse(response GetProviderRes, w http.ResponseWriter, s
 	}
 }
 
+func encodeGetSSHConnectionResponse(response GetSSHConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SSHConnection:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *GetSSHConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *GetSSHConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *GetSSHConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *GetSSHConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *SSHConnectionProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeGetScheduleResponse(response GetScheduleRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Schedule:
@@ -3309,6 +3608,53 @@ func encodeListProvidersResponse(response ListProvidersRes, w http.ResponseWrite
 	case *ListProvidersServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeListSSHConnectionsResponse(response ListSSHConnectionsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SSHConnectionPage:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ListSSHConnectionsBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *ListSSHConnectionsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ListSSHConnectionsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SSHConnectionProblem:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
 
 		return nil
 
@@ -5190,6 +5536,82 @@ func encodeUpdateProviderResponse(response UpdateProviderRes, w http.ResponseWri
 	case *UpdateProviderServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeUpdateSSHConnectionResponse(response UpdateSSHConnectionRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SSHConnectionWriteResult:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateSSHConnectionBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *UpdateSSHConnectionUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *UpdateSSHConnectionForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *UpdateSSHConnectionNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *UpdateSSHConnectionConflict:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(409)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateSSHConnectionUnprocessableEntity:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(422)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *UpdateSSHConnectionServiceUnavailable:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
 
 		return nil
 

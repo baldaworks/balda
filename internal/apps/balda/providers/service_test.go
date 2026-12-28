@@ -17,7 +17,14 @@ import (
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
-type memoryStore struct{ state State }
+type memoryStore struct {
+	state       State
+	connections map[string]bool
+}
+
+func (s *memoryStore) HasSSHConnection(_ context.Context, id string) (bool, error) {
+	return s.connections[id], nil
+}
 
 func (s *memoryStore) Read(context.Context) (State, error) { return cloneState(s.state), nil }
 

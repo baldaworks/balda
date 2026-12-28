@@ -10,7 +10,11 @@ import (
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
-const StorageFormatVersion uint32 = 1
+const (
+	StorageFormatVersion uint32 = 1
+	// StorageFormatVersionSSH prevents local-only readers from running a remote revision.
+	StorageFormatVersionSSH uint32 = 2
+)
 
 var (
 	ErrInvalid     = errors.New("invalid provider definition")
@@ -47,6 +51,7 @@ type Record struct {
 // Definition is the persisted public envelope. Config never contains an API
 // key or environment value; protected fields only expose presence and names.
 type Definition struct {
+	SSHConnectionID  string `json:"ssh_connection_id,omitempty"`
 	Config           agentconfig.Config
 	HasAPIKey        bool
 	EnvironmentNames []string
@@ -97,6 +102,7 @@ type Mutation struct {
 
 // Store is the single persistence port for provider state.
 type Store interface {
+	HasSSHConnection(ctx context.Context, id string) (bool, error)
 	Read(ctx context.Context) (State, error)
 	Apply(ctx context.Context, mutation Mutation) (State, error)
 	Revisions(ctx context.Context, refs []RevisionRef) ([]Revision, error)
@@ -109,6 +115,7 @@ type ProtectedEdit struct {
 }
 
 type Change struct {
+	SSHConnectionID string
 	ExpectedVersion StateVersion
 	ID              string
 	Config          agentconfig.Config
@@ -130,6 +137,7 @@ type Binding struct {
 }
 
 type Compiled struct {
+	ssh     *SSHTransport
 	Binding Binding
 	Configs map[string]agentconfig.Config
 }

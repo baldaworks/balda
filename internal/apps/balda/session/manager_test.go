@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
@@ -748,6 +749,30 @@ func TestGetSessionInfo_UsesPersistedTransportUserID(t *testing.T) {
 	}
 }
 
+func TestSessionMetadataPreservesEmptyRemoteMCPSet(t *testing.T) {
+	locator := testTelegramLocator(10, 42)
+	runtime := &BuiltRuntime{
+		RuntimeSnapshotID: currentSnapshotID, RecipeModel: "requested", ProviderID: "remote",
+		PublicRuntimeMetadata: sessioncmd.PublicRuntimeMetadata{ProviderID: "remote", ProviderType: "opencode_acp"},
+	}
+	manager := &Manager{
+		baldaProviderName: "remote", baldaMCPServerIDs: []string{"balda", "host-only"},
+		runtimeManager: &fakeScopedRuntimeManager{
+			fakeBaldaRuntimeManager: fakeBaldaRuntimeManager{providerID: "remote"},
+			sessionRuntime:          runtime,
+		},
+		agentBuilder: &fakeAgentBuilder{}, workingDir: t.TempDir(), logger: zerolog.Nop(),
+		sessions: make(map[string]*TopicSession), sessionStore: &fakeSessionStore{},
+	}
+	if err := manager.CreateSession(t.Context(), SessionContext{Locator: locator, UserID: "user"}, "topic"); err != nil {
+		t.Fatal(err)
+	}
+	metadata := manager.SessionMetadata(locator.SessionID)
+	if metadata.Type != "opencode_acp" || metadata.Model != "requested" || len(metadata.MCPServers) != 0 {
+		t.Fatalf("welcome metadata = %+v", metadata)
+	}
+}
+
 func TestCreateSessionPersistsRuntimeSnapshot(t *testing.T) {
 	store := &fakeSessionStore{}
 	workingDir := t.TempDir()
@@ -1235,6 +1260,60 @@ func TestRestoreSessionSnapshotMismatchStartsFreshWithCurrentRuntime(t *testing.
 	}
 	if restartedBuilder.openRuntimeSessionCalls != 1 || restartedBuilder.freshRuntimeSessionCalls != 0 {
 		t.Fatalf("restart builder calls = open %d, fresh %d; want open 1, fresh 0", restartedBuilder.openRuntimeSessionCalls, restartedBuilder.freshRuntimeSessionCalls)
+	}
+}
+
+func TestRestoreFallbackCarriesSourceBeforeAnyFreshSession(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		binding string
+		open    bool
+	}{
+		{"binding unavailable", publicationBinding, false},
+		{"saved session unavailable", publicationBinding, true},
+		{"legacy session", "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			locator := testTelegramLocator(10, 42)
+			record := baldastate.SessionRecord{
+				SessionID: locator.SessionID, UserID: "tg-101", ChannelType: locator.ChannelType,
+				AddressKey: locator.AddressKey, AddressJSON: locator.AddressJSON, AgentName: "topic",
+				RuntimeSnapshotID: "persisted", ProviderBindingJSON: test.binding, Status: baldastate.SessionStatusActive,
+			}
+			store := &fakeSessionStore{recordsByAddress: map[string]baldastate.SessionRecord{
+				sessionAddressKey(locator.ChannelType, locator.AddressKey): record,
+			}}
+			builder := &fakeAgentBuilder{openRuntimeSessionErr: errors.New("saved session unavailable")}
+			blocked := errors.New("unsafe provider fallback")
+			runtime := &fakeScopedRuntimeManager{
+				fakeBaldaRuntimeManager: fakeBaldaRuntimeManager{providerID: "current"},
+				runtimeForSession: func(request SessionRuntimeRequest) (*BuiltRuntime, error) {
+					if request.RuntimeSnapshotID != "" && test.binding != "" {
+						if request.FallbackFromBinding != nil || request.ProviderBindingJSON != test.binding {
+							t.Fatal("exact restore changed the binding")
+						}
+						if test.open {
+							return &BuiltRuntime{RuntimeSnapshotID: record.RuntimeSnapshotID, ProviderBindingJSON: test.binding}, nil
+						}
+						return nil, errors.New("binding unavailable")
+					}
+					if request.FallbackFromBinding == nil || *request.FallbackFromBinding != test.binding {
+						t.Fatal("current graph selected without checking the old binding")
+					}
+					return nil, blocked
+				},
+			}
+			manager := &Manager{
+				baldaProviderName: "current", runtimeManager: runtime, agentBuilder: builder,
+				workingDir: t.TempDir(), logger: zerolog.Nop(), sessions: make(map[string]*TopicSession), sessionStore: store,
+			}
+			if _, err := manager.RestoreSession(t.Context(), SessionContext{Locator: locator}); !errors.Is(err, blocked) {
+				t.Fatalf("restore error = %v", err)
+			}
+			if len(runtime.sessionRequests) != 2 || builder.freshRuntimeSessionCalls != 0 || len(manager.sessions) != 0 {
+				t.Fatal("unsafe fallback reached fresh-session creation")
+			}
+		})
 	}
 }
 

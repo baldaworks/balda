@@ -487,7 +487,7 @@ func (h *telegramInboundHandler) notifyTelegramOwnerBootstrap(ctx context.Contex
 	if !result.activated || result.topic == nil {
 		return
 	}
-	metadata := h.sessionManager.GetAgentMetadata(h.sessionManager.BaldaProviderID())
+	metadata := h.sessionManager.SessionMetadata(result.topic.GetSessionID())
 	text := welcome.BuildAgentWelcomeMessage(
 		result.topic.GetAgentName(), result.topic.GetSessionID(), metadata.Type,
 		metadata.Model, metadata.ReasoningEffort, metadata.MCPServers,

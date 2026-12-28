@@ -162,8 +162,8 @@ github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPn
 github.com/bahlo/generic-list-go v0.2.0/go.mod h1:2KvAjgMlE5NNynlg/5iLrrCCZ2+5xWbdbCW3pNTGyYg=
 github.com/baldaworks/go-actorlayer v0.1.1 h1:WGpEGabO7+fitro842XEjMcXQNxNCKob44VLWOWUIb4=
 github.com/baldaworks/go-actorlayer v0.1.1/go.mod h1:ltEHBDxgIe234BeYZ0wU6eDm3KSX5EeZmGuCvbKVH7Y=
-github.com/baldaworks/runtime/v2 v2.11.0 h1:/RkA7CPfVtoCS5m3B277tv7f3aQzjcgOK0qE9Fmsu1Y=
-github.com/baldaworks/runtime/v2 v2.11.0/go.mod h1:8wxlHZew3bcx8AJ5BY736ywtOo4KTkmyl7FG8h5Yb3M=
+github.com/baldaworks/runtime/v2 v2.12.0 h1:49tApZBqRMRrP7CdCnoIrJZcKhpleQfl8Ck4FNs8LoY=
+github.com/baldaworks/runtime/v2 v2.12.0/go.mod h1:TrQ1+l7U1mTOhdryPnmAaImtVVZSwtwUdsZh2RBpCiY=
 github.com/beorn7/perks v0.0.0-20180321164747-3a771d992973/go.mod h1:Dwedo/Wpr24TaqPxmxbtue+5NUziq4I4S80YR8gNf3Q=
 github.com/beorn7/perks v1.0.0/go.mod h1:KWe93zE9D1o94FZ5RNwFwVgaQK1VOXiVxmqh+CedLV8=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
@@ -266,8 +266,8 @@ github.com/cncf/xds/go v0.0.0-20211001041855-01bcc9b48dfe/go.mod h1:eXthEFrGJvWH
 github.com/cncf/xds/go v0.0.0-20211011173535-cb28da3451f1/go.mod h1:eXthEFrGJvWHgFFCl3hGmgk+/aYT6PnTQLykKQRLhEs=
 github.com/coder/acp-go-sdk v0.13.5 h1:LI9jq5xon7xslaYlnoktvTVyDlE37yIk2daT7N9ASYk=
 github.com/coder/acp-go-sdk v0.13.5/go.mod h1:yKzM/3R9uELp4+nBAwwtkS0aN1FOFjo11CNPy37yFko=
-github.com/coder/websocket v1.8.15 h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=
-github.com/coder/websocket v1.8.15/go.mod h1:NX3SzP+inril6yawo5CQXx8+fk145lPDC6pumgx0mVg=
+github.com/coder/websocket v1.8.17 h1:nA5x7JVYEZI8GU0EG97skw9fhLA7pmsODOSM8En1JdU=
+github.com/coder/websocket v1.8.17/go.mod h1:slZlZ2RCpBuY7SoXP2ua+STdhFHqyi8S9HbNrP06H18=
 github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/curioswitch/go-reassign v0.3.0 h1:dh3kpQHuADL3cobV/sSGETA8DOv457dwl+fbBAhrQPs=
@@ -709,10 +709,10 @@ github.com/mazznoer/csscolorparser v0.1.3 h1:vug4zh6loQxAUxfU1DZEu70gTPufDPspamZ
 github.com/mazznoer/csscolorparser v0.1.3/go.mod h1:Aj22+L/rYN/Y6bj3bYqO3N6g1dtdHtGfQ32xZ5PJQic=
 github.com/metalagman/appkit v0.1.0 h1:Dz6Ampv0mFSUJ98t0NpqrsElF/8po6YEOVOPwnB67Dk=
 github.com/metalagman/appkit v0.1.0/go.mod h1:KkYJeIjAR/XC536vWyfSLl2j9p9psPzhnXWhecMYgns=
-github.com/metalagman/go-adk-acpagent/v2 v2.10.0 h1:wP4jvXWEo9VNueZu0ORoPpnsoQSOoOO3wQQtLCpfIqc=
-github.com/metalagman/go-adk-acpagent/v2 v2.10.0/go.mod h1:1BAxnIzI9g14d4gECF755hsBnsI6Y23KNe60PwLEQQM=
 github.com/metalagman/go-adk-acpagent/v2 v2.11.0 h1:4Oy13SE1MHBZDGP42kVlAfdiAc5ZZF5J/o6N+2uAj6I=
 github.com/metalagman/go-adk-acpagent/v2 v2.11.0/go.mod h1:QRFlHqQC4VIOmVYKLzAMNbRi3d7xT5u5mgc1Qvs6g74=
+github.com/metalagman/go-adk-acpagent/v3 v3.0.0 h1:Jfq9CQ3uN76gvwPoBAPjFq6vbtJ4e+3//aMigrPzr8s=
+github.com/metalagman/go-adk-acpagent/v3 v3.0.0/go.mod h1:gI5d3fpYayA889gcbXWgyIrKHZ7yYtE79v5f+qkbx0c=
 github.com/metalagman/omnidist v0.1.24 h1:WQaoE9pVss/XOZILd7sv502Dhbc3acINzFUXd35PcU0=
 github.com/metalagman/omnidist v0.1.24/go.mod h1:rjyG19hwC/Ar1meTk49xyhKqrunY7ePYfFxXnFp3dCc=
 github.com/mfridman/interpolate v0.0.2 h1:pnuTK7MQIxxFz1Gr+rjSIx9u7qVjf5VOoM/u6BbAxPY=

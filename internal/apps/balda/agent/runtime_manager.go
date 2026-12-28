@@ -34,16 +34,22 @@ var ErrProviderUnavailable = agentcmd.ErrProviderUnavailable
 // SessionRuntimeRequest identifies the authenticated session that owns a
 // scoped provider runtime and its internal MCP capability.
 type SessionRuntimeRequest struct {
-	Locator        deliverycmd.Locator
-	UserID         string
-	AgentSessionID string
-	LineageID      string
-	WorkspaceDir   string
+	// ProjectWorkspace indicates a pinned local project even when the
+	// deployment has since switched the default workspace mode off.
+	ProjectWorkspace bool
+	Locator          deliverycmd.Locator
+	UserID           string
+	AgentSessionID   string
+	LineageID        string
+	WorkspaceDir     string
 	// RuntimeSnapshotID requests an exact persisted capability snapshot.
 	RuntimeSnapshotID string
 	// ProviderBindingJSON requests the exact persisted provider graph.
 	// An empty value resolves the current committed graph.
 	ProviderBindingJSON string
+	// FallbackFromBinding carries the old binding only when restoring via
+	// current defaults. Legacy sessions have a non-nil, empty binding.
+	FallbackFromBinding *string
 	// TargetProviderID requests compilation of one explicit target provider
 	// graph with an empty model override. Mutually exclusive with
 	// ProviderBindingJSON and ModelOverride.
@@ -57,6 +63,8 @@ type SessionRuntimeRequest struct {
 	// RecoveryFence allows this exact candidate to adopt a previously installed
 	// cold-recovery child-lookup fence.
 	RecoveryFence bool
+	// SSHProvider requests a catalog pin without Core-local capabilities.
+	SSHProvider bool
 	// ProviderConfigs carries the already bound graph to capability projection.
 	ProviderConfigs map[string]agentconfig.Config
 }
@@ -500,7 +508,12 @@ func (m *RuntimeManager) CheckTargetProvider(ctx context.Context, id string) err
 	if service == nil {
 		return ErrProviderUnavailable
 	}
-	_, err := service.CompileCurrent(ctx, id)
+	compiled, err := service.CompileCurrent(ctx, id)
+	if err == nil {
+		if _, remote := compiled.SSH(id); remote {
+			_, _, _, err = m.resolveProviderGraph(ctx, m.builder, id, SessionRuntimeRequest{})
+		}
+	}
 	return providerUnavailableError(err)
 }
 
@@ -517,7 +530,7 @@ func (m *RuntimeManager) EnsureProviderAvailable(ctx context.Context) error {
 	if providerID == "" {
 		return fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
 	}
-	if _, _, _, err := m.resolveProviderGraph(ctx, builder, providerID, ""); err != nil {
+	if _, _, _, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{}); err != nil {
 		return providerUnavailableError(err)
 	}
 	_, err := m.Runtime(ctx)
@@ -545,18 +558,24 @@ func (m *RuntimeManager) Runtime(ctx context.Context) (*BuiltRuntime, error) {
 	if providerID == "" {
 		return nil, fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
 	}
-	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, "")
+	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{})
 	if err != nil {
 		return nil, providerUnavailableError(err)
 	}
+	if builder.ssh != nil {
+		extraMCPServerIDs = nil
+	}
 	var capabilities SessionCapabilityBinding
 	if binder != nil {
-		capabilities, err = binder.BindSessionCapabilities(ctx, providerID, SessionRuntimeRequest{WorkspaceDir: workingDir, ProviderConfigs: maps.Clone(builder.normaCfg.Providers)})
+		capabilities, err = binder.BindSessionCapabilities(ctx, providerID, SessionRuntimeRequest{WorkspaceDir: workingDir, SSHProvider: builder.ssh != nil, ProviderConfigs: maps.Clone(builder.normaCfg.Providers)})
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("bind provider capabilities: %w", err), closeSessionCapabilities(capabilities))
 		}
 		if capabilities.SnapshotID == "" || capabilities.Skills.Snapshot != capabilities.SnapshotID {
 			return nil, errors.Join(fmt.Errorf("provider capability binding is incomplete"), closeSessionCapabilities(capabilities))
+		}
+		if builder.ssh != nil && (len(capabilities.MCPServerIDs) > 0 || len(capabilities.ProviderMCPServerIDs) > 0) {
+			return nil, errors.Join(ErrSSHLocalPolicy, closeSessionCapabilities(capabilities))
 		}
 		builder, err = builder.withProviderMCP(capabilities.ProviderMCPServerIDs)
 		if err != nil {
@@ -657,7 +676,7 @@ func (m *RuntimeManager) CurrentSessionProvider(ctx context.Context) (string, st
 	if builder == nil {
 		return "", "", ErrProviderUnavailable
 	}
-	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, root, "")
+	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, root, SessionRuntimeRequest{})
 	if err != nil {
 		return "", "", providerUnavailableError(err)
 	}
@@ -678,7 +697,7 @@ func (m *RuntimeManager) DescribeSessionConfiguration(ctx context.Context, reque
 	providerID := m.providerID
 	builder := m.builder
 	m.mu.RUnlock()
-	builder, providerID, _, err := m.resolveProviderGraph(ctx, builder, providerID, request.ProviderBindingJSON)
+	builder, providerID, _, err := m.resolveProviderGraph(ctx, builder, providerID, request)
 	if err != nil {
 		return sessioncmd.ConfigurationSummary{}, providerUnavailableError(err)
 	}
@@ -687,6 +706,7 @@ func (m *RuntimeManager) DescribeSessionConfiguration(ctx context.Context, reque
 		return sessioncmd.ConfigurationSummary{}, ErrProviderUnavailable
 	}
 	request.ProviderConfigs = maps.Clone(builder.normaCfg.Providers)
+	request.SSHProvider = builder.ssh != nil
 	description, err := describer.DescribeSessionCapabilities(ctx, providerID, request)
 	if err != nil {
 		return sessioncmd.ConfigurationSummary{}, err
@@ -791,6 +811,9 @@ func (m *RuntimeManager) AdoptPromotedSessionRuntime(sessionID string, incumbent
 		candidate.runtime.RecipeModel != strings.TrimSpace(request.ExpectedRecipeModel) {
 		return nil, false
 	}
+	if candidate.base.builder != nil && candidate.base.builder.ssh != nil && (m.workspaceEnabled || request.ProjectWorkspace) {
+		return nil, false
+	}
 	return candidate, true
 }
 
@@ -809,7 +832,7 @@ func (m *RuntimeManager) buildSessionRuntime(ctx context.Context, request Sessio
 		}
 		providerID = targetProviderID
 	}
-	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request.ProviderBindingJSON)
+	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request)
 	if err != nil {
 		return nil, providerUnavailableError(err)
 	}
@@ -818,6 +841,7 @@ func (m *RuntimeManager) buildSessionRuntime(ctx context.Context, request Sessio
 	}
 	if builder != nil {
 		request.ProviderConfigs = maps.Clone(builder.normaCfg.Providers)
+		request.SSHProvider = builder.ssh != nil
 	}
 	capabilities, err := binder.BindSessionCapabilities(ctx, providerID, request)
 	if err != nil {
@@ -854,6 +878,13 @@ func (m *RuntimeManager) runtimeForSession(ctx context.Context, request SessionR
 	}
 	m.mu.RUnlock()
 	bindingEnabled := binder != nil && registry != nil
+	if builder != nil && builder.ssh != nil {
+		if len(capabilities.MCPServerIDs) > 0 || len(capabilities.ProviderMCPServerIDs) > 0 {
+			return nil, errors.Join(ErrSSHLocalPolicy, closeSessionCapabilities(capabilities))
+		}
+		bindingEnabled = false
+		hostMCPServerIDs = nil
+	}
 	if status, ok := binder.(sessionMCPBinderStatus); ok && !status.SessionMCPEnabled(capabilities) {
 		bindingEnabled = false
 	}
@@ -1121,14 +1152,14 @@ func (m *RuntimeManager) AdoptPromotedModelReplacement(
 	return candidate, true
 }
 
-func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Builder, rootID, bindingJSON string) (*Builder, string, string, error) {
+func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Builder, rootID string, request SessionRuntimeRequest) (*Builder, string, string, error) {
 	rootID = strings.TrimSpace(rootID)
-	bindingJSON = strings.TrimSpace(bindingJSON)
+	bindingJSON := strings.TrimSpace(request.ProviderBindingJSON)
 	m.mu.RLock()
 	service := m.providerService
 	m.mu.RUnlock()
 	if service == nil {
-		if bindingJSON != "" {
+		if bindingJSON != "" || request.FallbackFromBinding != nil && *request.FallbackFromBinding != "" {
 			return nil, "", "", fmt.Errorf("restore provider binding: %w", providers.ErrUnavailable)
 		}
 		return builder, rootID, "", nil
@@ -1149,7 +1180,26 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 	if err != nil {
 		return nil, "", "", fmt.Errorf("resolve provider graph: %w", err)
 	}
-	boundBuilder, err := builder.withProviders(compiled.Configs)
+	if request.FallbackFromBinding != nil {
+		if err := service.CheckRestoreFallback(ctx, *request.FallbackFromBinding, compiled); err != nil {
+			return nil, "", "", err
+		}
+	}
+	var boundBuilder *Builder
+	if transport, remote := compiled.SSH(compiled.Binding.RootProviderID); remote {
+		if m.workspaceEnabled || request.ProjectWorkspace {
+			return nil, "", "", ErrSSHWorkspace
+		}
+		for _, id := range m.baldaMCPServerIDs {
+			if id != "balda" && strings.TrimSpace(id) != "" {
+				return nil, "", "", ErrSSHLocalPolicy
+			}
+		}
+		boundBuilder, err = builder.withSSH(ctx, service, compiled.Binding, transport)
+	} else {
+		boundBuilder, err = builder.withProviders(compiled.Configs)
+	}
+
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -1172,9 +1222,12 @@ func (m *RuntimeManager) BuildDedicatedRuntime(ctx context.Context, providerID, 
 	m.mu.RLock()
 	builder := m.builder
 	m.mu.RUnlock()
-	bound, resolvedID, _, err := m.resolveProviderGraph(ctx, builder, providerID, "")
+	bound, resolvedID, _, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{})
 	if err != nil {
 		return nil, providerUnavailableError(err)
+	}
+	if bound.ssh != nil {
+		return nil, providerUnavailableError(ErrSSHLocalPolicy)
 	}
 	runtime, err := bound.BuildDedicatedRuntime(ctx, resolvedID, workspaceDir, instruction)
 	if err != nil {
@@ -1262,6 +1315,9 @@ func (m *RuntimeManager) PrepareGoalRun(
 	base, err := m.childRuntimeBase(ctx, sourceSessionID)
 	if err != nil {
 		return nil, err
+	}
+	if base.builder.ssh != nil {
+		return nil, providerUnavailableError(ErrSSHLocalPolicy)
 	}
 	goalSessionID := jobID
 	workerSessionID := goalSessionID + "-worker"

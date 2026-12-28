@@ -298,6 +298,11 @@ func (s *sqlChatArchiveStore) upsertLive(ctx context.Context, tx *sql.Tx, r Sess
 	if err != nil {
 		return chatarchivecmd.ErrInvalid
 	}
+	if r.Status == SessionStatusActive {
+		if err := requireSSHBindings(ctx, tx, s.users.bind, strings.TrimSpace(r.ProviderBindingJSON)); err != nil {
+			return archiveError(ctx, err)
+		}
+	}
 	result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_session_metadata(integration_id,session_id,user_id,chat_id,topic_id,channel_type,address_key,address_json,agent_name,workspace_dir,branch_name,runtime_snapshot_id,provider_binding_json,archive_id,runtime_generation,effective_model,runtime_outcome,status,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET user_id=excluded.user_id,chat_id=excluded.chat_id,topic_id=excluded.topic_id,channel_type=excluded.channel_type,address_key=excluded.address_key,address_json=excluded.address_json,agent_name=excluded.agent_name,workspace_dir=excluded.workspace_dir,branch_name=excluded.branch_name,runtime_snapshot_id=excluded.runtime_snapshot_id,provider_binding_json=excluded.provider_binding_json,archive_id=excluded.archive_id,runtime_generation=excluded.runtime_generation,effective_model=excluded.effective_model,runtime_outcome=excluded.runtime_outcome,status=excluded.status,updated_at=excluded.updated_at WHERE balda_session_metadata.integration_id = excluded.integration_id`), r.IntegrationID, r.SessionID, r.UserID, chat, topic, r.ChannelType, r.AddressKey, r.AddressJSON, r.AgentName, r.WorkspaceDir, r.BranchName, r.RuntimeSnapshotID, nullableSessionMetadata(strings.TrimSpace(r.ProviderBindingJSON)), r.ArchiveID, runtimeGeneration, r.EffectiveModel, r.RuntimeOutcome, r.Status, archiveTime(time.Now()))
 	if err != nil {
 		return archiveError(ctx, err)

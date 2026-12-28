@@ -169,15 +169,19 @@ type UnpublishedSessionRuntimeCandidate interface {
 }
 
 type SessionRuntimeRequest struct {
-	Locator        SessionLocator
-	UserID         string
-	AgentSessionID string
-	LineageID      string
-	WorkspaceDir   string
+	ProjectWorkspace bool
+	Locator          SessionLocator
+	UserID           string
+	AgentSessionID   string
+	LineageID        string
+	WorkspaceDir     string
 	// RuntimeSnapshotID requests an exact persisted capability snapshot.
 	// An empty value lets the runtime select the current effective snapshot.
 	RuntimeSnapshotID   string
 	ProviderBindingJSON string
+	// FallbackFromBinding identifies saved state being restored against
+	// current defaults. A non-nil empty value identifies a legacy session.
+	FallbackFromBinding *string
 	// TargetProviderID compiles an explicit target provider graph with nil
 	// ModelOverride when ProviderBindingJSON is empty.
 	TargetProviderID string
@@ -416,6 +420,26 @@ func (m *Manager) NotifySessionBoundary(ctx context.Context, boundary SessionBou
 	return m.notifyBoundaryRequest(ctx, boundary)
 }
 
+// SessionMetadata returns the receipt from the published runtime. Its MCP
+// set can intentionally be empty, even if the host has default servers.
+func (m *Manager) SessionMetadata(sessionID string) AgentMetadata {
+	if topic := m.activeTopicSession(sessionID); topic != nil {
+		lease, err := topic.AcquireRuntime()
+		if err != nil {
+			return AgentMetadata{}
+		}
+		defer lease.Release()
+		metadata := lease.PublicRuntimeMetadata()
+		if metadata.ProviderID != "" || lease.ProviderBindingJSON() != "" {
+			return AgentMetadata{
+				Type: metadata.ProviderType, Model: lease.EffectiveModel(),
+				ReasoningEffort: metadata.ReasoningEffort, MCPServers: metadata.MCPServers,
+			}
+		}
+	}
+	return m.GetAgentMetadata(m.BaldaProviderID())
+}
+
 // GetAgentMetadata returns balda-provider metadata with provider-scoped MCP IDs.
 func (m *Manager) GetAgentMetadata(agentName string) AgentMetadata {
 	m.mu.RLock()
@@ -535,6 +559,10 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		if !transient || !scopedRestore || strings.TrimSpace(target) != target {
 			return ErrRuntimeUnavailable
 		}
+	} else if local, ok := builder.(runtimeSessionServiceProvider); scopedRestore && ok && local.RuntimeSessionService() != nil {
+		// The exact session builds its own provider. Archive recovery only
+		// needs the shared ADK store, never a warm-up of the current default.
+		rootRuntime = &BuiltRuntime{SessionSvc: local.RuntimeSessionService(), AppName: baldaRuntimeAppName}
 	} else if persisted == nil || !scopedRestore || persisted.RuntimeOutcome != string(baldastate.RuntimeOperationOutcomeContextReset) {
 		if checker, ok := runtimeManager.(providerAvailabilityChecker); ok {
 			if err := checker.EnsureProviderAvailable(ctx); err != nil {
@@ -661,6 +689,7 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		sessionRuntime, err = m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
 			Locator: locator, UserID: userID, AgentSessionID: agentSessionID,
 			WorkspaceDir: workspaceDir, TargetProviderID: target,
+			ProjectWorkspace: m.projectWorkspace(branchName),
 		})
 		if err == nil {
 			if transient {
@@ -830,6 +859,18 @@ func (m *Manager) resolveExecutionContext(sessionCtx SessionContext) (SessionCon
 	return sessionCtx, nil
 }
 
+// A session can retain a local worktree after workspace mode is disabled.
+// A working directory alone is normal for plain chats.
+func (m *Manager) projectWorkspace(branchName string) bool {
+	return m.workspaceEnabled || strings.TrimSpace(branchName) != ""
+}
+
+// With workspaces disabled, only the configured working directory is
+// trusted. Do not mount a saved checkout or reset it to the default path.
+func (m *Manager) unavailableProject(record baldastate.SessionRecord) bool {
+	return !m.workspaceEnabled && strings.TrimSpace(record.BranchName) != "" && record.WorkspaceDir != m.workingDir
+}
+
 func (m *Manager) prepareSessionWorkspace(
 	ctx context.Context,
 	sessionID string,
@@ -837,6 +878,12 @@ func (m *Manager) prepareSessionWorkspace(
 ) (branchName, workspaceDir, startupNotice string, created bool, err error) {
 	workspaceDir = m.workingDir
 	if !m.workspaceEnabled {
+		if persisted != nil && strings.TrimSpace(persisted.BranchName) != "" {
+			if m.unavailableProject(*persisted) {
+				return "", "", "", false, ErrRuntimeUnavailable
+			}
+			return persisted.BranchName, workspaceDir, "", false, nil
+		}
 		return "", workspaceDir, "", false, nil
 	}
 
@@ -876,14 +923,21 @@ func (m *Manager) bindSessionRuntime(
 	ctx context.Context,
 	rootRuntime *BuiltRuntime,
 	locator SessionLocator,
-	userID, agentSessionID, workspaceDir, snapshotID, providerBindingJSON string,
+	userID, agentSessionID, workspaceDir, branchName, snapshotID, providerBindingJSON string,
 	modelOverride *string,
 ) (*BuiltRuntime, error) {
-	return m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
-		Locator: locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
+	request := SessionRuntimeRequest{
+		ProjectWorkspace: m.projectWorkspace(branchName),
+		Locator:          locator, UserID: userID, AgentSessionID: agentSessionID, WorkspaceDir: workspaceDir,
 		RuntimeSnapshotID: strings.TrimSpace(snapshotID), ProviderBindingJSON: strings.TrimSpace(providerBindingJSON),
 		ModelOverride: cloneOptionalModel(modelOverride),
-	})
+	}
+	if request.ProviderBindingJSON == "" {
+		// Unbound persisted sessions predate remote execution. They also need
+		// local-only selection on the first open, before any fallback attempt.
+		request.FallbackFromBinding = &providerBindingJSON
+	}
+	return m.openSessionRuntime(ctx, rootRuntime, request)
 }
 
 func (m *Manager) openSessionRuntime(ctx context.Context, rootRuntime *BuiltRuntime, request SessionRuntimeRequest) (*BuiltRuntime, error) {
@@ -893,7 +947,8 @@ func (m *Manager) openSessionRuntime(ctx context.Context, rootRuntime *BuiltRunt
 		if rootRuntime == nil {
 			return nil, fmt.Errorf("runtime is required")
 		}
-		if request.ProviderBindingJSON != "" || request.ModelOverride != nil || request.TargetProviderID != "" {
+		if request.ProviderBindingJSON != "" || request.ModelOverride != nil || request.TargetProviderID != "" ||
+			request.FallbackFromBinding != nil && *request.FallbackFromBinding != "" {
 			return nil, fmt.Errorf("persisted provider binding requires a scoped runtime manager")
 		}
 		nonOwningRuntime := *rootRuntime
@@ -956,7 +1011,7 @@ func (m *Manager) restoreRuntimeSession(
 		agentSessionID = sessionID
 	}
 	exactRuntime, restoreErr := m.bindSessionRuntime(
-		ctx, rootRuntime, locator, userID, agentSessionID, workspaceDir, record.RuntimeSnapshotID,
+		ctx, rootRuntime, locator, userID, agentSessionID, workspaceDir, record.BranchName, record.RuntimeSnapshotID,
 		record.ProviderBindingJSON, record.RequestedModel,
 	)
 	if restoreErr == nil {
@@ -972,6 +1027,9 @@ func (m *Manager) restoreRuntimeSession(
 			return exactRuntime, sess, false, nil, nil
 		}
 		closeBuiltRuntime(exactRuntime)
+	}
+	if !m.workspaceEnabled && strings.TrimSpace(record.BranchName) != "" {
+		return nil, nil, false, nil, fmt.Errorf("restore retained project: %w", restoreErr)
 	}
 	if replay, _ := ctx.Value(archiveReplayRestoreKey{}).(bool); replay {
 		return nil, nil, false, nil, fmt.Errorf("restore committed-final lifetime: %w", restoreErr)
@@ -990,9 +1048,11 @@ func (m *Manager) restoreRuntimeSession(
 		Bool("provider_binding_present", strings.TrimSpace(record.ProviderBindingJSON) != "").
 		Msg("saved session restore failed; starting fresh with current capabilities")
 
-	currentRuntime, err := m.bindSessionRuntime(
-		ctx, rootRuntime, locator, userID, sessionID, workspaceDir, "", "", record.RequestedModel,
-	)
+	currentRuntime, err := m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+		Locator: locator, UserID: userID, AgentSessionID: sessionID, WorkspaceDir: workspaceDir,
+		ProjectWorkspace:    m.projectWorkspace(record.BranchName),
+		FallbackFromBinding: &record.ProviderBindingJSON, ModelOverride: cloneOptionalModel(record.RequestedModel),
+	})
 	if err != nil {
 		return nil, nil, false, nil, fmt.Errorf("bind current runtime after restore failure: %w", err)
 	}

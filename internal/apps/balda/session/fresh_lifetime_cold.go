@@ -50,7 +50,7 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	if workspaceDir == "" && !m.workspaceEnabled {
 		workspaceDir = m.workingDir
 	}
-	if workspaceDir == "" {
+	if workspaceDir == "" || m.unavailableProject(record) {
 		return nil, freshLifetimeUnavailable(), ErrRuntimePublicationInvalid
 	}
 	workspaceDir, err = filepath.Abs(workspaceDir)
@@ -90,6 +90,7 @@ func (m *Manager) prepareColdFreshLifetime(ctx context.Context, request FreshLif
 	}
 	configuration, err := m.describeSessionConfiguration(ctx, SessionRuntimeRequest{
 		WorkspaceDir: workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
+		ProjectWorkspace:    m.projectWorkspace(record.BranchName),
 		ProviderBindingJSON: operation.TargetProviderBindingJSON,
 	})
 	if err != nil {

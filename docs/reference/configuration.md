@@ -137,6 +137,36 @@ the application-wide `balda.security.key`; see
 [Providers management](backoffice.md#providers-management) and
 [database backup and restore](database.md#backup-restore-and-changing-engines).
 
+### Remote ACP providers
+
+A managed SSH provider uses a preinstalled and authenticated `opencode acp`
+or `codex-acp` on the selected host. Balda opens SSH only for a turn or an
+active model operation. The login directory, a second SSH connection, the
+host checks and ACP initialization share `balda.acp_startup_timeout`. Changing
+the selected model keeps the same provider identity. The next explicit
+operation after a disconnect can reconnect. Balda does not replay the prompt.
+
+Use SSH for chats without a local Git worktree. A local project binding,
+local-only memory jobs and GoalKeeper workflows cannot use this driver.
+Separate agent sessions on one SSH account share its filesystem permissions.
+
+Only the remote agent's own tools are available. Balda still reviews ACP
+permission requests. The remote agent receives no bundled Balda MCP, automatic
+plugin MCP, local skill files, native hooks, host tokens or port forwarding.
+A required tool hook, an explicit `balda.mcp_servers` assignment other than
+`balda`, or a configured or managed MCP server targeting this provider
+(including a managed assignment to all providers) prevents SSH startup.
+Remove the incompatible assignment or use a local provider.
+
+Treat `balda.global_instruction` as information sent to the remote agent.
+Keep secrets and host-only paths out of it. The only supported template
+field is `{cwd}`, which resolves to the remote login directory. Other
+braces, including literal JSON such as `{"mode":"review"}`, prevent SSH
+startup because the ACP client interprets braces as possible reads from
+session state or artifacts. This safety check also applies to braces in
+the remote directory name. The local Balda prompt and local provider
+instructions are excluded.
+
 ### ACP startup timeout
 
 `balda.acp_startup_timeout` sets the ACP startup budget, default `60s`.
@@ -1080,7 +1110,8 @@ or non-regular paths return a stable build error.
   - Provider and `balda.mcp_servers` lists reference configured IDs; managed definitions use their Backoffice provider targets and do not require a duplicate YAML declaration or ID-list entry.
 - `balda.global_instruction`: optional balda-wide global instruction applied to all sessions
   - value: global instruction text included in balda prompt for all agents
-  - effective balda instruction order: built-in balda instructions + `balda.global_instruction` + `runtime.providers.<provider_id>.system_instructions`
+  - local provider instruction order: built-in balda instructions + `balda.global_instruction` + `runtime.providers.<provider_id>.system_instructions`
+  - [SSH providers](#remote-acp-providers) receive only safe remote instructions and the explicit global text
   - `balda init` generates a channel-aware example prompt
 - `balda.workspace.mode`: `on|off|auto` (default `auto`)
   - `on`: always use Git worktrees per session; startup fails if `working_dir` is not a Git repository

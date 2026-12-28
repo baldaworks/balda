@@ -30,6 +30,9 @@ func (m *Manager) recoverApplyingLifetimePreferenceOperation(ctx context.Context
 	if err != nil {
 		return ErrRuntimeRecoveryRequired
 	}
+	if m.unavailableProject(record) {
+		return ErrRuntimeRecoveryRequired
+	}
 	workspaceDir := strings.TrimSpace(record.WorkspaceDir)
 	if workspaceDir == "" && !m.workspaceEnabled {
 		workspaceDir = m.workingDir
@@ -100,6 +103,8 @@ func (m *Manager) bindLifetimePreferenceRecoveryRuntime(
 			Locator: locator, UserID: record.UserID, AgentSessionID: record.SessionID,
 			WorkspaceDir: workspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
 			ProviderBindingJSON: operation.TargetProviderBindingJSON,
+			ProjectWorkspace:    m.projectWorkspace(record.BranchName),
+			FallbackFromBinding: &record.ProviderBindingJSON,
 			ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel),
 		})
 		if err != nil {
@@ -112,7 +117,7 @@ func (m *Manager) bindLifetimePreferenceRecoveryRuntime(
 		return nil, err
 	}
 	return m.bindSessionRuntime(
-		ctx, root, locator, record.UserID, record.SessionID, workspaceDir,
+		ctx, root, locator, record.UserID, record.SessionID, workspaceDir, record.BranchName,
 		operation.TargetSnapshotID, operation.TargetProviderBindingJSON, operation.TargetRequestedModel,
 	)
 }

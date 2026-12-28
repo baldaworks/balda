@@ -17,6 +17,7 @@ func TestScopedDerivationKnownAnswerAndUniqueRegistry(t *testing.T) {
 	rootKey := bytes.Repeat([]byte{1}, 32)
 	want := map[Scope]string{
 		ScopeIntegrationCredential: "b032d8a799a2f4f8f455fa6518ee6231a1a22be316d343e9398a76b9d27eabc8",
+		ScopeSSHConnectionKey:      "6e4d2fe64d21906769270184db4ee557f11ad089a31f8b90feb448e0e696806a",
 		ScopeMCPRevision:           "343b469fc3269645f897b3949c34f459f65dbea4f86131e550d0e6ac5c4aca8f",
 		ScopeMCPGrant:              "493e6c761e6dcb0e0a73842a027484dd14f0e3cbb9af936c91bff7bd1bd3c526",
 		ScopeProviderRevision:      "957a40a6b434b88b45e8239e6d680fbf5a7b9ce89e068241d91ac00aa42bd16e",

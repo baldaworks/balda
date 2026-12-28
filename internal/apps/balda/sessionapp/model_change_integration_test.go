@@ -25,6 +25,7 @@ import (
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
+	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	adkagent "google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/plugin"
@@ -248,6 +249,149 @@ func (s *failBeforeCommitRuntimeOperations) Finalize(
 	return s.RuntimeOperationStore.Finalize(ctx, finalization)
 }
 
+func TestSSHModelChangeColdAndActive(t *testing.T) {
+	c := newSSHChats(t, "east")
+	first := c.create(t, "first")
+	otherChat := c.create(t, "other")
+	c.start(t, "west", false)
+	original := c.record(t, "first")
+	initial, err := c.svc.Get(t.Context(), &adksession.GetRequest{AppName: "norma-balda", UserID: "user", SessionID: "first"})
+	if err != nil || initial.Session.Events().Len() != 1 {
+		t.Fatalf("archive readiness event missing: %v", err)
+	}
+	marker := initial.Session.Events().At(0).InvocationID
+	for i := 0; i < 2; i++ {
+		got, err := c.models.Inspect(t.Context(), "first")
+		if err != nil || got.ActiveModel != "alpha" || got.HasRequestedModel || len(got.AvailableModels) != 2 {
+			t.Fatalf("inspect %d = %+v, %v; trace: %s", i, got, err, c.hosts.log())
+		}
+	}
+	trace := c.hosts.log()
+	if !strings.Contains(trace, sshEast+" session/new /srv/east") || strings.Contains(trace, "session/prompt") || strings.Contains(trace, "set_config_option") || strings.Contains(trace, sshWest) {
+		t.Fatalf("inspection dispatched or changed provider/model: %s", trace)
+	}
+	if raw := c.hosts.messages(); strings.Contains(raw, "{cwd}") || !strings.Contains(raw, "Global scope /srv/east.") || !strings.Contains(raw, "Your working directory is /srv/east.") {
+		t.Fatalf("literal template on inspection: %s", raw)
+	}
+	checked, err := c.svc.Get(t.Context(), &adksession.GetRequest{AppName: "norma-balda", UserID: "user", SessionID: "first"})
+	if err != nil || checked.Session.Events().Len() != 1 || checked.Session.Events().At(0).InvocationID != marker || c.record(t, "first").RequestedModel != nil {
+		t.Fatalf("inspection changed history or preference: %v", err)
+	}
+	change := func(model string) baldasession.ModelChangeResultStatus {
+		done, _, err := c.models.Submit(t.Context(), modelapp.Request{OperationID: uuid.NewString(), SessionID: "first", Model: model})
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := <-done
+		if result.Err != nil {
+			t.Fatal(result.Err)
+		}
+		return result.Result.Status
+	}
+	if status := change("beta"); status != baldasession.ModelChangeChangedLive {
+		t.Fatalf("change = %s: %s", status, c.hosts.log())
+	}
+	if status := change("unknown"); status != baldasession.ModelChangeRejected && status != baldasession.ModelChangeIncompatible {
+		t.Fatalf("unknown = %s", status)
+	}
+	current, err := c.models.Inspect(t.Context(), "first")
+	if err != nil || current.ActiveModel != "beta" || current.RequestedModel != "beta" || !current.HasRequestedModel {
+		t.Fatalf("active = %+v %v: %s", current, err, c.hosts.log())
+	}
+	if _, err := c.manager.RestoreSession(t.Context(), otherChat); err != nil {
+		t.Fatal(err)
+	}
+	restoredEmpty, err := c.svc.Get(t.Context(), &adksession.GetRequest{AppName: "norma-balda", UserID: "user", SessionID: "other"})
+	if err != nil || restoredEmpty.Session.Events().Len() != 2 {
+		t.Fatalf("expected repeated readiness: %v", err)
+	}
+	other, err := c.models.Inspect(t.Context(), "other")
+	if err != nil || other.ActiveModel != "alpha" || other.HasRequestedModel {
+		t.Fatalf("other = %+v %v", other, err)
+	}
+	updated := c.record(t, "first")
+	if updated.ArchiveID != original.ArchiveID || updated.ProviderBindingJSON != original.ProviderBindingJSON || updated.WorkspaceDir != c.dir || updated.RequestedModel == nil || *updated.RequestedModel != "beta" || strings.Contains(c.hosts.log(), "session/prompt") {
+		t.Fatalf("wrong state after change: %+v", updated)
+	}
+	if answer, err := c.run(t, first); err != nil || !strings.Contains(answer, sshEast) {
+		t.Fatalf("run = %q %v %s", answer, err, c.hosts.log())
+	}
+	c.start(t, "west", false)
+	if raw := c.hosts.messages(); strings.Contains(raw, "{cwd}") || strings.Contains(raw, c.dir) {
+		t.Fatalf("unresolved template or local directory in prompt: %s", raw)
+	}
+	restored, err := c.models.Inspect(t.Context(), "first")
+	if err != nil || restored.RequestedModel != "beta" || !strings.Contains(c.hosts.log(), sshEast+" session/resume /srv/east native-"+sshEast) {
+		t.Fatalf("restart = %+v %v: %s", restored, err, c.hosts.log())
+	}
+	if err = c.manager.UpdateRuntimeState(t.Context(), first.Locator, map[string]any{"acp_session_v3": map[string]any{"owner": "foreign-agent", "session_id": "foreign-session"}}); err != nil {
+		t.Fatal(err)
+	}
+	c.start(t, "west", false)
+	if _, err = c.models.Inspect(t.Context(), "first"); err == nil {
+		t.Fatal("foreign history without a matching ACP attachment treated as fresh")
+	}
+	if status := change("alpha"); status != baldasession.ModelChangeUnsupported {
+		t.Fatalf("unsupported control = %s", status)
+	}
+	if current := c.record(t, "first"); current.RequestedModel == nil || *current.RequestedModel != "beta" || current.ArchiveID != updated.ArchiveID || current.RuntimeGeneration != updated.RuntimeGeneration {
+		t.Fatalf("unsupported control changed session: %+v", current)
+	}
+	if answer, err := c.run(t, first); err != nil || !strings.Contains(answer, sshEast) {
+		t.Fatalf("run under new owner: %q %v: %s", answer, err, c.hosts.log())
+	}
+	if trace := c.hosts.log(); strings.Contains(trace, "foreign-session") || strings.Count(trace, sshEast+" session/new /srv/east") != 3 {
+		t.Fatalf("foreign ID reused or extra session created: %s", trace)
+	}
+}
+
+func TestSSHDisconnectNoReplayAndWorkspaceGuard(t *testing.T) {
+	c := newSSHChats(t, "east")
+	chat := c.create(t, "first")
+	change, _, err := c.models.Submit(t.Context(), modelapp.Request{OperationID: uuid.NewString(), SessionID: "first", Model: "beta"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result := <-change; result.Err != nil || result.Result.Status != baldasession.ModelChangeChangedLive {
+		t.Fatalf("set explicit model: %+v", result)
+	}
+	if _, err := c.run(t, chat); err != nil {
+		t.Fatal(err)
+	}
+	c.hosts.mu.Lock()
+	c.hosts.disconnect = true
+	c.hosts.mu.Unlock()
+	if _, err := c.run(t, chat); err == nil {
+		t.Fatal("lost response did not fail")
+	}
+	if trace := c.hosts.log(); strings.Count(trace, "session/prompt") != 2 || strings.Count(trace, "directory ") != 1 {
+		t.Fatalf("unexpected replay or redial: %s", trace)
+	}
+	if answer, err := c.run(t, chat); err != nil || !strings.Contains(answer, sshEast) {
+		t.Fatalf("explicit retry: %q %v %s", answer, err, c.hosts.log())
+	}
+	trace := c.hosts.log()
+	if strings.Count(trace, "session/prompt") != 3 || strings.Count(trace, "directory ") != 2 || strings.Count(trace, "session/set_config_option") != 2 || !strings.Contains(trace, sshEast+" session/resume /srv/east native-"+sshEast) {
+		t.Fatalf("retry did not revalidate and resume: %s", trace)
+	}
+	if err := c.manager.UpdateRuntimeState(t.Context(), chat.Locator, map[string]any{baldaagent.BaldaSessionBranchStateKey: "pinned"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.models.Inspect(t.Context(), "first"); err == nil {
+		t.Fatal("inspected a pinned project")
+	}
+	if _, err := c.run(t, chat); err == nil || trace != c.hosts.log() {
+		t.Fatalf("pinned project reached remote host: %v %s", err, c.hosts.log())
+	}
+	c.hosts.directories[sshWest] = "/srv/{artifact.secret}"
+	c.start(t, "west", false)
+	c.create(t, "braces")
+	before := c.hosts.messages()
+	if _, err := c.models.Inspect(t.Context(), "braces"); err == nil || c.hosts.messages() != before {
+		t.Fatal("directory became an instruction template")
+	}
+}
+
 func TestQueuedHostedModelChangeUsesProductionBoundaries(t *testing.T) {
 	baseService := adksession.InMemoryService()
 	service := &integrationSessionService{Service: baseService}
@@ -453,6 +597,11 @@ func TestHostedReplacementTransfersRealRuntimeBaseAcrossDrainAndReset(t *testing
 		MCPRegistry:      mcpregistry.New(nil),
 		Logger:           zerolog.Nop(),
 	})
+	// Scoped sessions no longer warm the root. Keep it live here to
+	// verify independent cleanup of both the root and replacement.
+	if _, err := runtimeManager.Runtime(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	manager, err := baldasession.NewManager(baldasession.ManagerParams{
 		Archive:            provider.ChatArchive(),
 		AgentBuilder:       SessionAgentBuilderAdapter{Builder: builder},
@@ -594,6 +743,11 @@ func TestApplyingHostedReplacementRecoveryAdoptsPromotedBaseAfterPreCommitFailur
 	})
 	operations := &failBeforeCommitRuntimeOperations{
 		RuntimeOperationStore: provider.RuntimeOperations(), operationID: "hosted-recovery",
+	}
+	// Scoped sessions no longer warm the root. Keep it live here to
+	// verify independent cleanup of both the root and replacement.
+	if _, err := runtimeManager.Runtime(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 	manager, err := baldasession.NewManager(baldasession.ManagerParams{
 		Archive: provider.ChatArchive(), AgentBuilder: SessionAgentBuilderAdapter{Builder: builder},

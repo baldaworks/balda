@@ -28,6 +28,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessionmemoryapp"
 	"github.com/baldaworks/balda/internal/apps/balda/shutdown"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/startupnotifyapp"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/tgbotkit"
@@ -179,6 +180,7 @@ type applicationLifecycleParams struct {
 	MCP                  *internalmcp.InternalMCPManager
 	MCPManagement        *mcpmanage.Service
 	ProviderManagement   *providers.Service
+	SSHConnections       *sshconnections.Service
 	IntegrationSecrets   *integrations.Credentials
 	Managed              *integrationruntime.Manager
 	MCPBridge            *mcpbridge.Bridge
@@ -230,6 +232,7 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 		// startup stage also closes pending browser authorization attempts.
 		{name: "MCP authorization attempts", stop: func(context.Context) error { p.MCPAuthorizations.Close(); return nil }},
 		{name: "user readiness", start: p.Backoffice.ValidateReady},
+		{name: "SSH credential readiness", start: p.SSHConnections.ValidateCredentials},
 		{name: "integration credential readiness", start: func(ctx context.Context) error {
 			return p.IntegrationSecrets.ValidateCredentials(ctx, p.StateProvider.Integrations())
 		}},

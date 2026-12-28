@@ -145,9 +145,13 @@ func (m *Manager) recoverApplyingIndependentFreshLifetime(ctx context.Context, o
 	if err != nil {
 		return ErrRuntimeRecoveryRequired
 	}
+	if m.unavailableProject(record) {
+		return ErrRuntimeRecoveryRequired
+	}
 	request := SessionRuntimeRequest{
 		Locator: locator, UserID: record.UserID, AgentSessionID: operation.TargetArchiveID,
 		WorkspaceDir: record.WorkspaceDir, RuntimeSnapshotID: operation.TargetSnapshotID,
+		ProjectWorkspace:    m.projectWorkspace(record.BranchName),
 		ProviderBindingJSON: operation.TargetProviderBindingJSON,
 		ModelOverride:       cloneOptionalModel(operation.TargetRequestedModel),
 		ExpectedRecipeModel: operation.TargetModel, RecoveryFence: true,

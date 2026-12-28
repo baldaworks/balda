@@ -112,6 +112,7 @@ func bindingWarningProvider(warning string, entries map[string]Source) (string, 
 	for id, source := range entries {
 		suffixes := []string{
 			" uses a floating registry artifact",
+			" uses an external SSH agent",
 			" inherits external process environment",
 		}
 		if source == SourceConfigured {

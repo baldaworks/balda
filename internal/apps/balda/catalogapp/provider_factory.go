@@ -14,6 +14,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/hooknative"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
+	"github.com/baldaworks/runtime/v2/agentproduct"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 	adkagent "google.golang.org/adk/v2/agent"
 )
@@ -306,6 +307,10 @@ func (f *ProviderFactory) BuildScopedProduct(ctx context.Context, request agentf
 	if err != nil {
 		return nil, err
 	}
+	return adaptCatalogProduct(product)
+}
+
+func adaptCatalogProduct(product *agentproduct.Product) (*baldaagent.RuntimeProduct, error) {
 	adapted, err := baldaagent.NewRuntimeProduct(product.Agent, product.Control, product.Close)
 	if err != nil {
 		var closeErr error

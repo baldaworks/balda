@@ -24,31 +24,34 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/internal/apps/balda/skillcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
+	"github.com/baldaworks/balda/internal/apps/balda/users"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookroutecmd"
 	"github.com/ogen-go/ogen/ogenerrors"
 )
 
 type coreApplication struct {
-	integrations IntegrationOperations
-	accounts     usercmd.ServiceAccountStore
-	security     *security.Service
-	schedules    SchedulesOperations
-	cards        []projection.CapabilityCard
-	agent        AgentConfig
-	access       *access.Service
-	invites      BindingInvitations
-	channels     BindingChannels
-	providers    ProvidersOperations
-	inspector    ProviderInspector
-	aliases      AliasesOperations
-	hooks        HookOperations
-	mcp          MCPOperations
-	skills       SkillsOperations
-	plugins      PluginsOperations
-	factMemory   FactMemoryOperations
-	chatArchive  ChatArchiveOperations
-	auditLog     *audit.Service
+	integrations   IntegrationOperations
+	accounts       usercmd.ServiceAccountStore
+	security       *security.Service
+	schedules      SchedulesOperations
+	cards          []projection.CapabilityCard
+	agent          AgentConfig
+	access         *access.Service
+	invites        BindingInvitations
+	channels       BindingChannels
+	providers      ProvidersOperations
+	sshConnections SSHConnectionsOperations
+	sshChecks      *sshCheckLimit
+	inspector      ProviderInspector
+	aliases        AliasesOperations
+	hooks          HookOperations
+	mcp            MCPOperations
+	skills         SkillsOperations
+	plugins        PluginsOperations
+	factMemory     FactMemoryOperations
+	chatArchive    ChatArchiveOperations
+	auditLog       *audit.Service
 
 	mcpAuthorizations  MCPAuthorizations
 	mcpBrowserHandoffs *mcpBrowserHandoffs
@@ -70,8 +73,9 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
-		integrations: r.integrations,
-		accounts:     r.provider.Users(), security: service, schedules: r.schedules,
+		integrations:   r.integrations,
+		sshConnections: r.sshConnections, sshChecks: &r.sshChecks,
+		accounts: r.provider.Users(), security: service, schedules: r.schedules,
 		cards: ProjectCapabilityCards(r.config.Balda), agent: r.config.Agent,
 		access: access.NewService(r.provider.Users()), invites: r.invitations, channels: r.bindingChannels,
 		providers: r.providers, inspector: r.inspector, aliases: r.aliases, hooks: r.hooks, mcp: r.mcp, skills: r.skills, plugins: r.plugins, factMemory: r.factMemory, chatArchive: r.chatArchive, auditLog: audit.NewService(r.provider.Users()),
@@ -111,6 +115,13 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 }
 
 func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err error) {
+	var sshProblem *sshAPIProblem
+	if errors.As(err, &sshProblem) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(sshProblem.status)
+		_ = json.NewEncoder(w).Encode(&sshProblem.problem)
+		return
+	}
 	code := ogenerrors.ErrorCode(err)
 	var problem integrationcmd.FieldError
 	switch {
@@ -232,8 +243,15 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 	case coreapi.ListAliasesOperation, coreapi.GetAliasOperation, coreapi.CreateAliasOperation,
 		coreapi.RetargetAliasOperation, coreapi.DeleteAliasOperation:
 		return context.WithValue(ctx, aliasPrincipalKey{}, p), nil
-	case coreapi.ListJobProvidersOperation, coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
+	case coreapi.ListJobProvidersOperation:
+		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
+	case coreapi.ListSSHConnectionsOperation, coreapi.GetSSHConnectionOperation, coreapi.CreateSSHConnectionOperation,
+		coreapi.UpdateSSHConnectionOperation, coreapi.DeleteSSHConnectionOperation, coreapi.CheckSSHConnectionOperation,
+		coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
 		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
+		if !users.BackofficeCapabilities(p.User).ManageProviders {
+			return nil, security.ErrForbidden
+		}
 		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
 	case coreapi.ListAccessUsersOperation, coreapi.CreateAccessUserOperation, coreapi.GetAccessUserOperation,
 		coreapi.UpdateAccessUserOperation, coreapi.ResetAccessCredentialOperation, coreapi.RemoveAccessBindingOperation,

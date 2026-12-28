@@ -29,6 +29,8 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/scheduledjobs"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
+	"github.com/baldaworks/balda/internal/apps/balda/sshtransport"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/webhookmanagement"
@@ -129,6 +131,9 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 		config: cfg, provider: provider, aliases: aliasService, schedules: scheduleService,
 	}
 	require.NoError(t, rt.ConfigureIntegrations(port))
+	sshKeys, err := root.Protector(secrets.ScopeSSHConnectionKey)
+	require.NoError(t, err)
+	require.NoError(t, rt.ConfigureSSHConnections(sshconnections.NewService(provider.SSHConnections(), sshKeys, &sshtransport.Client{})))
 	api, err := rt.CoreHandler()
 	require.NoError(t, err)
 	reg, err := httpfx.NewRegistry("")

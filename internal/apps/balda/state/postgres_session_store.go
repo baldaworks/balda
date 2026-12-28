@@ -3,9 +3,7 @@ package state
 import (
 	"context"
 	"database/sql"
-
 	"strings"
-	"time"
 )
 
 type postgresSessionStore struct {
@@ -13,76 +11,7 @@ type postgresSessionStore struct {
 }
 
 func (s *postgresSessionStore) Upsert(ctx context.Context, record SessionRecord) error {
-	sessionID := strings.TrimSpace(record.SessionID)
-	if sessionID == "" {
-		return postgresErrorf("session_id is required")
-	}
-	channelType := strings.TrimSpace(record.ChannelType)
-	if channelType == "" {
-		return postgresErrorf("channel_type is required")
-	}
-	addressKey := strings.TrimSpace(record.AddressKey)
-	if addressKey == "" {
-		return postgresErrorf("address_key is required")
-	}
-	addressJSON := strings.TrimSpace(record.AddressJSON)
-	if addressJSON == "" {
-		return postgresErrorf("address_json is required")
-	}
-
-	if strings.TrimSpace(record.Status) == "" {
-		record.Status = SessionStatusActive
-	}
-	runtimeGeneration, err := prepareSessionRuntimeMetadata(&record)
-	if err != nil {
-		return postgresErrorf("invalid runtime metadata: %w", err)
-	}
-
-	chatID, topicID := telegramAddressColumns(record)
-
-	result, err := s.db.ExecContext(ctx, postgresBind(`
-		INSERT INTO balda_session_metadata (
-			session_id, user_id, chat_id, topic_id, integration_id, channel_type, address_key, address_json, agent_name, workspace_dir, branch_name, runtime_snapshot_id, provider_binding_json, archive_id, runtime_generation, requested_model, effective_model, runtime_outcome, status, updated_at
-		)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(session_id) DO UPDATE SET
-			user_id = excluded.user_id,
-			chat_id = excluded.chat_id,
-			topic_id = excluded.topic_id,
-			channel_type = excluded.channel_type,
-			address_key = excluded.address_key,
-			address_json = excluded.address_json,
-			agent_name = excluded.agent_name,
-			workspace_dir = excluded.workspace_dir,
-			branch_name = excluded.branch_name,
-			status = excluded.status,
-			updated_at = excluded.updated_at
-		WHERE balda_session_metadata.integration_id = excluded.integration_id`), sessionID,
-		strings.TrimSpace(record.UserID),
-		chatID,
-		topicID,
-		record.IntegrationID,
-		channelType,
-		addressKey,
-		addressJSON,
-		record.AgentName,
-		record.WorkspaceDir,
-		record.BranchName,
-		strings.TrimSpace(record.RuntimeSnapshotID),
-		nullableSessionMetadata(strings.TrimSpace(record.ProviderBindingJSON)),
-		record.ArchiveID,
-		runtimeGeneration,
-		record.RequestedModel,
-		record.EffectiveModel,
-		record.RuntimeOutcome,
-		record.Status,
-		time.Now().UTC().Format(time.RFC3339),
-	)
-	if err != nil {
-		return postgresErrorf("upsert balda session %q: %w", sessionID, err)
-	}
-
-	return checkSessionOwner(result)
+	return upsertSession(ctx, newPostgresUserStore(s.db), record)
 }
 
 func (s *postgresSessionStore) GetByAddress(ctx context.Context, integrationID, channelType, addressKey string) (SessionRecord, bool, error) {

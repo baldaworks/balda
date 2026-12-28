@@ -12,6 +12,11 @@ import (
 	adksession "google.golang.org/adk/v2/session"
 )
 
+func TestSQLiteSSHConnectionMigration(t *testing.T) {
+	db, migrations := sqliteMigrationDB(t, sqlitePathAt(t, 86))
+	checkSSHConnectionMigration(t, db, migrations, 86)
+}
+
 func TestSQLiteProviderContract(t *testing.T) {
 	image := sqliteImage(t, 0)
 	runProviderContract(t, func(*testing.T) contractOpener {

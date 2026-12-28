@@ -21,6 +21,8 @@ type Runtime struct {
 	handlerStarted    bool
 	mcp               MCPOperations
 	providers         ProvidersOperations
+	sshConnections    SSHConnectionsOperations
+	sshChecks         sshCheckLimit
 	inspector         ProviderInspector
 	schedules         SchedulesOperations
 	webhooks          WebhooksOperations

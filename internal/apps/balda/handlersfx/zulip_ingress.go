@@ -405,7 +405,7 @@ func (h *zulipInboundHandler) handleStartOwnerCommand(ctx context.Context, locat
 	}
 	successMsg := "You are now registered as the bot owner."
 	if ts.Ready {
-		welcomeMsg := buildZulipTopicWelcome(h.sessionManager, h.sessionManager.BaldaProviderID(), "balda", ts.SessionID)
+		welcomeMsg := buildZulipTopicWelcome(h.sessionManager, "balda", ts.SessionID)
 		successMsg = fmt.Sprintf("%s\n\n%s", successMsg, welcomeMsg)
 	}
 	if bundle, ok := ownerBindTokenBundleMessage(ctx, h.channelAuth, fmt.Sprintf("%d", senderID)); ok {
@@ -509,7 +509,7 @@ func (h *zulipInboundHandler) handleTopicCommand(ctx context.Context, locator de
 		_ = h.sendPlain(ctx, locator, "Could not create topic session.")
 		return
 	}
-	welcomeMsg := buildZulipTopicWelcome(h.sessionManager, baldaProviderID, topicName, topicLocator.SessionID)
+	welcomeMsg := buildZulipTopicWelcome(h.sessionManager, topicName, topicLocator.SessionID)
 	if err := SendAgentReply(ctx, h.actorDispatcher, zulipHandlerActorAddress, topicLocator, welcomeMsg); err != nil {
 		h.logger.Warn().Err(err).Str("topic_name", topicName).Msg("failed to send welcome to new topic")
 		_ = h.sendPlain(ctx, locator, fmt.Sprintf("Session created for topic '%s'.", topicName))
@@ -910,11 +910,11 @@ func startWelcomeMessage() string {
 		"• /start invite=<your_invite_token>"
 }
 
-func buildZulipTopicWelcome(manager *baldasession.Manager, providerName string, topicName string, sessionID string) string {
+func buildZulipTopicWelcome(manager *baldasession.Manager, topicName string, sessionID string) string {
 	if manager == nil {
 		return ""
 	}
-	metadata := manager.GetAgentMetadata(providerName)
+	metadata := manager.SessionMetadata(sessionID)
 	return welcome.BuildAgentWelcomeMessage(topicName, sessionID, metadata.Type, metadata.Model, metadata.ReasoningEffort, metadata.MCPServers)
 }
 

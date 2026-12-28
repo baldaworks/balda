@@ -62,11 +62,11 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/memory"
 	"github.com/baldaworks/balda/internal/apps/balda/memorybackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/modelapp"
-	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/paths"
 	"github.com/baldaworks/balda/internal/apps/balda/permissions"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginapp"
 	"github.com/baldaworks/balda/internal/apps/balda/pluginbackofficeapp"
+	"github.com/baldaworks/balda/internal/apps/balda/providerapp"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/questions"
 	"github.com/baldaworks/balda/internal/apps/balda/schedulebackofficeapp"
@@ -79,6 +79,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/sessionturnapp"
 	"github.com/baldaworks/balda/internal/apps/balda/skillbackofficeapp"
 	"github.com/baldaworks/balda/internal/apps/balda/skillfx"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/startupnotifyapp"
 	"github.com/baldaworks/balda/internal/apps/balda/startupnotifyfx"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
@@ -462,13 +463,15 @@ func Module(
 				return provider, nil
 			},
 			newIntegrationCredentials,
+			newSSHConnections,
+			provideSSHRuntime(acpStartupTimeout),
 			func(root *secrets.Root) (*secrets.Protector, error) {
 				return root.Protector(secrets.ScopeProviderRevision)
 			},
 			func(provider baldastate.Provider, protector *secrets.Protector) *providers.Service {
 				return providers.New(normaCfg.Providers, provider.ProviderManagement(), protector)
 			},
-			func(provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, connections *integrationbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
+			func(provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, sshConnections *sshconnections.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, connections *integrationbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
 				runtime, err := backoffice.NewRuntime(backofficeConfig, provider)
 				if err != nil {
 					return nil, err
@@ -477,6 +480,9 @@ func Module(
 					return nil, err
 				}
 				if err := runtime.ConfigureMCPOperations(mcp); err != nil {
+					return nil, err
+				}
+				if err := runtime.ConfigureSSHConnections(sshConnections); err != nil {
 					return nil, err
 				}
 				if err := runtime.ConfigureProvidersOperations(providerOperations); err != nil {
@@ -949,7 +955,7 @@ func Module(
 			return agentfactory.New(
 				normaCfg.Providers,
 				reg,
-				agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(reviewer, logger)),
+				agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(reviewer, logger)),
 				agentfactory.WithAvailabilityIndependentMCP(),
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 			)
@@ -968,7 +974,7 @@ func Module(
 		}),
 		fx.Provide(func(reg *mcpregistry.MapRegistry, reviewer *permissions.Service, native *hooknativeapp.Service) baldaagent.ScopedRuntimeFactory {
 			factory := catalogapp.NewProviderFactory(normaCfg.Providers, reg,
-				agentfactory.WithPermissionHandler(baldaagent.NewPermissionHandler(reviewer, logger)),
+				agentfactory.WithPermissionHandlerV3(baldaagent.NewPermissionHandler(reviewer, logger)),
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout))
 			factory.ConfigureNativeHooks(native)
 			return factory

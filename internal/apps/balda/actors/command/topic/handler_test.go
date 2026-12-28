@@ -37,7 +37,7 @@ func (s *fakeTopicSessions) BaldaProviderID() string {
 	return s.providerID
 }
 
-func (s *fakeTopicSessions) GetAgentMetadata(agentName string) session.AgentMetadata {
+func (s *fakeTopicSessions) SessionMetadata(sessionID string) session.AgentMetadata {
 	return session.AgentMetadata{
 		Type:       "test-agent",
 		Model:      "test-model",

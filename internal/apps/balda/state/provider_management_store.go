@@ -76,6 +76,9 @@ func (s *sqlProviderManagementStore) Apply(ctx context.Context, mutation provide
 	if providers.StateVersion(version) != mutation.ExpectedVersion {
 		return providers.State{}, providers.ErrConflict
 	}
+	if err := s.checkProviderTransport(ctx, tx, mutation); err != nil {
+		return providers.State{}, err
+	}
 	if _, err := tx.ExecContext(ctx, s.bind(`
 		INSERT INTO balda_provider_records(provider_id,current_revision_id,enabled,deleted)
 		VALUES(?,?,?,?)
@@ -120,6 +123,31 @@ func (s *sqlProviderManagementStore) Apply(ctx context.Context, mutation provide
 		return providers.State{}, s.wrapError("commit provider mutation", err)
 	}
 	return state, nil
+}
+
+// The global state transaction protects both the provider CAS and the
+// connection lookup from concurrent retirement. Lifecycle mutations cannot
+// switch revisions or resurrect a deleted record.
+func (s *sqlProviderManagementStore) checkProviderTransport(ctx context.Context, tx *sql.Tx, m providers.Mutation) error {
+	revision := m.Revision
+	if revision == nil {
+		current, err := s.scanRevision(tx.QueryRowContext(ctx, s.bind(`
+			SELECT r.provider_id,r.revision_id,r.driver_type,r.contract_version,r.format_version,r.definition_json,r.protected_values,r.created_at
+			FROM balda_provider_revisions r JOIN balda_provider_records p
+			ON p.provider_id=r.provider_id AND p.current_revision_id=r.revision_id
+			WHERE p.provider_id=? AND p.current_revision_id=? AND p.deleted=0`), m.Record.ID, m.Record.CurrentRevisionID))
+		if err != nil {
+			return providers.ErrUnavailable
+		}
+		revision = &current
+	}
+	if err := providers.ValidateRevisionTransport(*revision); err != nil {
+		return err
+	}
+	if id := revision.Definition.SSHConnectionID; id != "" {
+		return requireSSHConnection(ctx, tx, s.bind, id)
+	}
+	return nil
 }
 
 func (s *sqlProviderManagementStore) Revisions(ctx context.Context, refs []providers.RevisionRef) ([]providers.Revision, error) {

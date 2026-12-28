@@ -15,7 +15,8 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
-	acpagent "github.com/metalagman/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v3"
+	"github.com/metalagman/go-adk-acpagent/v3/stdio"
 	"github.com/rs/zerolog"
 )
 
@@ -62,7 +63,8 @@ stream_max_retries=0
 		t.Fatal(err)
 	}
 	command := []string{"/usr/bin/env", "-i", "PATH="+bin+":/usr/bin:/bin", "HOME="+home, "CODEX_HOME="+home, "TEST_TOKEN=synthetic", "OPENAI_API_KEY=synthetic", "OPENAI_BASE_URL="+srv.URL+"/v1", "HTTPS_PROXY=http://127.0.0.1:1", "NO_PROXY=127.0.0.1", "CI=1", "codex-acp"}
-	ag, err := acpagent.NewWithContext(t.Context(), acpagent.Config{Command: command, WorkingDir: home})
+	cmd := stdio.Command{Args: command, Dir: home}
+	ag, err := acpagent.New(t.Context(), acpagent.Config{Name: "auth-probe", Dial: cmd.Dial, WorkingDir: home})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/authcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	adksession "google.golang.org/adk/v2/session"
 	_ "modernc.org/sqlite" // pure-Go SQLite driver
@@ -40,6 +41,7 @@ type sqliteProvider struct {
 	users          usercmd.Store
 	mcp            *sqlMCPStore
 	providers      *sqlProviderManagementStore
+	ssh            *sqlSSHConnectionStore
 }
 
 var _ Provider = (*sqliteProvider)(nil)
@@ -193,6 +195,7 @@ func NewSQLiteProvider(ctx context.Context, path string) (Provider, error) {
 		users:          newSQLiteUserStore(db),
 		mcp:            &sqlMCPStore{users: newSQLiteUserStore(db)},
 		providers:      newSQLiteProviderManagementStore(db),
+		ssh:            &sqlSSHConnectionStore{users: users},
 	}
 	provider.stopMonitor = monitorSQLitePool(db)
 	return provider, nil
@@ -283,6 +286,10 @@ func (p *sqliteProvider) Integrations() IntegrationStore {
 }
 
 func (p *sqliteProvider) ProviderManagement() providers.Store { return p.providers }
+
+func (p *sqliteProvider) SSHConnections() sshconnections.Store {
+	return p.ssh
+}
 
 func (p *sqliteProvider) MCP() MCPStore { return p.mcp }
 

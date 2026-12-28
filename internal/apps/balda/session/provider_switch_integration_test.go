@@ -263,7 +263,7 @@ func newProviderSwitchTestEnv(t *testing.T, controls map[string]agentproduct.Ses
 	// Seed resident TopicSession.
 	rtA, err := rtMgr.RuntimeForSession(t.Context(), SessionRuntimeRequest{
 		Locator: SessionLocator{ChannelType: baldastate.ChannelTypeTelegram, AddressKey: "100:0", SessionID: sessionID},
-		UserID: "user-1", AgentSessionID: archiveID, RuntimeSnapshotID: "snapshot-1", TargetProviderID: "provider-a",
+		UserID:  "user-1", AgentSessionID: archiveID, RuntimeSnapshotID: "snapshot-1", TargetProviderID: "provider-a",
 	})
 	if err != nil {
 		t.Fatalf("RuntimeForSession A: %v", err)
@@ -285,6 +285,79 @@ func newProviderSwitchTestEnv(t *testing.T, controls map[string]agentproduct.Ses
 	return &providerSwitchTestEnv{
 		manager: mgr, provider: stateProvider, rtManager: rtMgr,
 		sessionSvc: svc, sessionID: sessionID, archiveID: archiveID,
+	}
+}
+
+type guardResetCandidate struct{ *providerSwitchRuntimeManager }
+
+func (m guardResetCandidate) BuildUnpublishedSessionRuntime(ctx context.Context, req SessionRuntimeRequest) (UnpublishedSessionRuntimeCandidate, error) {
+	// Simulate a provider revision that becomes remote between preparations.
+	if req.ProjectWorkspace && len(m.buildReqs) == 2 {
+		m.buildReqs = append(m.buildReqs, req)
+		return nil, ErrRuntimeUnavailable
+	}
+	return m.providerSwitchRuntimeManager.BuildUnpublishedSessionRuntime(ctx, req)
+}
+
+func TestSwitchProviderChecksProjectOnBothCandidates(t *testing.T) {
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{"provider-b": &providerSwitchControl{}})
+	env.manager.activeTopicSession(env.sessionID).branchName = "feature/checkout"
+	env.manager.runtimeManager = guardResetCandidate{env.rtManager}
+	result, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "project", SessionID: env.sessionID, TargetProviderID: "provider-b", InputHash: strings.Repeat("f", 64),
+	})
+	requests := env.rtManager.buildReqs
+	if err != nil || result.Status != ProviderSwitchUnavailable || len(requests) != 3 || !requests[1].ProjectWorkspace || !requests[2].ProjectWorkspace || requests[1].AgentSessionID == requests[2].AgentSessionID {
+		t.Fatalf("unguarded candidate: %+v, %v, %+v", result, err, requests)
+	}
+	if current := env.manager.activeTopicSession(env.sessionID); current == nil || current.GetArchiveID() != env.archiveID {
+		t.Fatal("incumbent replaced")
+	}
+}
+
+type revisedProvider struct{ *providerSwitchRuntimeManager }
+
+func (m revisedProvider) BuildUnpublishedSessionRuntime(ctx context.Context, req SessionRuntimeRequest) (UnpublishedSessionRuntimeCandidate, error) {
+	candidate, err := m.providerSwitchRuntimeManager.BuildUnpublishedSessionRuntime(ctx, req)
+	if err == nil && len(m.buildReqs) == 3 {
+		candidate.Runtime().ProviderBindingJSON = strings.ReplaceAll(candidate.Runtime().ProviderBindingJSON, "rev-provider-b", "changed")
+	}
+	return candidate, err
+}
+
+func TestSwitchProviderRevisionChangedBeforeReset(t *testing.T) {
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{"provider-b": &providerSwitchControl{}})
+	env.manager.runtimeManager = revisedProvider{env.rtManager}
+	result, err := env.manager.SwitchProvider(t.Context(), ProviderSwitchRequest{
+		OperationID: "revision", SessionID: env.sessionID, TargetProviderID: "provider-b", InputHash: strings.Repeat("d", 64),
+	})
+	if err != nil || result.Status != ProviderSwitchUnavailable || len(env.rtManager.buildReqs) != 3 || env.manager.activeTopicSession(env.sessionID).GetArchiveID() != env.archiveID {
+		t.Fatalf("revision changed during preparation: %+v %v", result, err)
+	}
+	if _, found, err := env.provider.RuntimeOperations().Get(t.Context(), "revision"); found || err != nil {
+		t.Fatalf("operation started despite changed revision: %v", err)
+	}
+}
+
+type canceledProviderControl struct {
+	*providerSwitchControl
+	cancel context.CancelFunc
+}
+
+func (c canceledProviderControl) Inspect(ctx context.Context, sess adksession.Session) agentproduct.SessionControlSnapshot {
+	c.cancel()
+	return c.providerSwitchControl.Inspect(ctx, sess)
+}
+
+func TestSwitchProviderCancellationDoesNotReset(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	env := newProviderSwitchTestEnv(t, map[string]agentproduct.SessionControl{"provider-b": canceledProviderControl{&providerSwitchControl{}, cancel}})
+	result, err := env.manager.SwitchProvider(ctx, ProviderSwitchRequest{
+		OperationID: "canceled", SessionID: env.sessionID, TargetProviderID: "provider-b", InputHash: strings.Repeat("c", 64),
+	})
+	if err != nil || result.Status != ProviderSwitchUnavailable || len(env.rtManager.buildReqs) != 2 || env.manager.activeTopicSession(env.sessionID).GetArchiveID() != env.archiveID {
+		t.Fatalf("cancellation reset chat: %+v, %v, %+v", result, err, env.rtManager.buildReqs)
 	}
 }
 

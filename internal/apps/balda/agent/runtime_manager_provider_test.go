@@ -50,6 +50,10 @@ func (s *providerStateFixture) Revisions(_ context.Context, refs []providers.Rev
 	return result, nil
 }
 
+func (*providerStateFixture) HasSSHConnection(context.Context, string) (bool, error) {
+	return false, nil
+}
+
 func (s *providerStateFixture) ListRevisions(context.Context) ([]providers.Revision, error) {
 	return append([]providers.Revision(nil), s.state.Revisions...), nil
 }
@@ -88,6 +92,33 @@ func (f *graphFactory) BuildScoped(_ context.Context, request agentfactory.Build
 	}
 	f.capture.models = append(f.capture.models, model)
 	return adkagent.New(adkagent.Config{Name: request.Name, Description: request.Description})
+}
+
+func TestRuntimeManagerRefusesRestoreFallbackFromSSH(t *testing.T) {
+	previous := `{"RootProviderID":"worker","Entries":[{"ProviderID":"worker","Source":"managed","RevisionID":"old"}],"Reproducible":false,"Warnings":["provider worker uses an external SSH agent"]}`
+	store := &providerStateFixture{state: providers.State{
+		Revisions: []providers.Revision{{
+			ID: "old", ProviderID: "worker", DriverType: agentconfig.AgentTypeCodexACP, ContractVersion: 1,
+			FormatVersion: providers.StorageFormatVersionSSH, Definition: providers.Definition{
+				Config: agentconfig.Config{Type: agentconfig.AgentTypeCodexACP}, SSHConnectionID: "eac5149d-7062-442a-a7a5-93fdcacfce31",
+			},
+		}},
+	}}
+	configured := map[string]agentconfig.Config{
+		"worker": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "local"}},
+	}
+	service := providers.New(configured, store, nil)
+	builder := &Builder{scopedFactory: &graphFactory{}}
+	for _, svc := range []*providers.Service{service, nil} {
+		manager := &RuntimeManager{providerService: svc}
+		request := SessionRuntimeRequest{FallbackFromBinding: &previous}
+		if _, _, _, err := manager.resolveProviderGraph(t.Context(), builder, "worker", request); !errors.Is(err, providers.ErrUnavailable) {
+			t.Fatalf("remote session moved to the local provider: %v", err)
+		}
+	}
+	if _, _, _, err := (&RuntimeManager{providerService: service}).resolveProviderGraph(t.Context(), builder, "worker", SessionRuntimeRequest{}); err != nil {
+		t.Fatalf("new local session blocked: %v", err)
+	}
 }
 
 func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {

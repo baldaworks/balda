@@ -166,8 +166,9 @@ func (a SessionRuntimeManagerAdapter) CheckTargetProvider(ctx context.Context, i
 	return a.Manager.CheckTargetProvider(ctx, id)
 }
 
-func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, request baldasession.SessionRuntimeRequest) (*baldasession.BuiltRuntime, error) {
-	runtime, err := a.Manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{
+func agentRuntimeRequest(request baldasession.SessionRuntimeRequest) baldaagent.SessionRuntimeRequest {
+	return baldaagent.SessionRuntimeRequest{
+		ProjectWorkspace:    request.ProjectWorkspace,
 		Locator:             request.Locator,
 		UserID:              request.UserID,
 		AgentSessionID:      request.AgentSessionID,
@@ -175,9 +176,16 @@ func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, req
 		WorkspaceDir:        request.WorkspaceDir,
 		RuntimeSnapshotID:   request.RuntimeSnapshotID,
 		ProviderBindingJSON: request.ProviderBindingJSON,
+		FallbackFromBinding: request.FallbackFromBinding,
 		TargetProviderID:    request.TargetProviderID,
 		ModelOverride:       request.ModelOverride,
-	})
+		ExpectedRecipeModel: request.ExpectedRecipeModel,
+		RecoveryFence:       request.RecoveryFence,
+	}
+}
+
+func (a SessionRuntimeManagerAdapter) RuntimeForSession(ctx context.Context, request baldasession.SessionRuntimeRequest) (*baldasession.BuiltRuntime, error) {
+	runtime, err := a.Manager.RuntimeForSession(ctx, agentRuntimeRequest(request))
 	if err != nil {
 		return nil, err
 	}
@@ -196,21 +204,11 @@ func (a SessionRuntimeManagerAdapter) CurrentSessionProvider(ctx context.Context
 
 // DescribeSessionConfiguration forwards the metadata-only retained descriptor.
 func (a SessionRuntimeManagerAdapter) DescribeSessionConfiguration(ctx context.Context, request baldasession.SessionRuntimeRequest) (sessioncmd.ConfigurationSummary, error) {
-	return a.Manager.DescribeSessionConfiguration(ctx, baldaagent.SessionRuntimeRequest{
-		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
-		ProviderBindingJSON: request.ProviderBindingJSON, ModelOverride: request.ModelOverride,
-	})
+	return a.Manager.DescribeSessionConfiguration(ctx, agentRuntimeRequest(request))
 }
 
 func (a SessionRuntimeManagerAdapter) BuildUnpublishedSessionRuntime(ctx context.Context, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, error) {
-	candidate, err := a.Manager.BuildUnpublishedSessionRuntime(ctx, baldaagent.SessionRuntimeRequest{
-		Locator: request.Locator,
-		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
-		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
-		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
-		ModelOverride:       request.ModelOverride,
-		ExpectedRecipeModel: request.ExpectedRecipeModel, RecoveryFence: request.RecoveryFence,
-	})
+	candidate, err := a.Manager.BuildUnpublishedSessionRuntime(ctx, agentRuntimeRequest(request))
 	if err != nil {
 		return nil, err
 	}
@@ -247,14 +245,7 @@ func (a SessionRuntimeManagerAdapter) CompleteSessionRuntimeRecovery(sessionID s
 }
 
 func (a SessionRuntimeManagerAdapter) AdoptPromotedSessionRuntime(sessionID string, incumbentToken uint64, request baldasession.SessionRuntimeRequest) (baldasession.UnpublishedSessionRuntimeCandidate, bool) {
-	candidate, ok := a.Manager.AdoptPromotedSessionRuntime(sessionID, incumbentToken, baldaagent.SessionRuntimeRequest{
-		Locator: request.Locator,
-		UserID:  request.UserID, AgentSessionID: request.AgentSessionID, LineageID: request.LineageID,
-		WorkspaceDir: request.WorkspaceDir, RuntimeSnapshotID: request.RuntimeSnapshotID,
-		ProviderBindingJSON: request.ProviderBindingJSON, TargetProviderID: request.TargetProviderID,
-		ModelOverride:       request.ModelOverride,
-		ExpectedRecipeModel: request.ExpectedRecipeModel, RecoveryFence: request.RecoveryFence,
-	})
+	candidate, ok := a.Manager.AdoptPromotedSessionRuntime(sessionID, incumbentToken, agentRuntimeRequest(request))
 	if !ok {
 		return nil, false
 	}

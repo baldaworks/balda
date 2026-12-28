@@ -4,7 +4,9 @@ package balda
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"os"
 	"path/filepath"
@@ -16,10 +18,12 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/internal/apps/balda/secrets"
+	"github.com/baldaworks/balda/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
+	"golang.org/x/crypto/ssh"
 )
 
 func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing.T) {
@@ -30,11 +34,14 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 		seedIntegration  bool
 		seedMCP          bool
 		seedProvider     bool
+		seedSSH          bool
 		preflightKey     string
 		wantError        error
 		wantErrorContext string
 	}{
-		{name: "matching mixed state", seedMCP: true, seedProvider: true, seedIntegration: true, preflightKey: key},
+		{name: "matching mixed state", seedSSH: true, seedMCP: true, seedProvider: true, seedIntegration: true, preflightKey: key},
+		{name: "missing SSH root", seedSSH: true, wantError: sshconnections.ErrUnavailable, wantErrorContext: "retained SSH"},
+		{name: "wrong SSH root", seedSSH: true, preflightKey: wrongKey, wantError: sshconnections.ErrUnavailable, wantErrorContext: "retained SSH"},
 		{name: "wrong integration root", seedIntegration: true, preflightKey: wrongKey, wantError: secrets.ErrUnavailable, wantErrorContext: "retained integration"},
 		{name: "missing MCP root", seedMCP: true, wantError: mcpcmd.ErrCredentials, wantErrorContext: "retained MCP"},
 		{name: "wrong MCP root", seedMCP: true, preflightKey: wrongKey, wantError: mcpcmd.ErrCredentials, wantErrorContext: "retained MCP"},
@@ -47,6 +54,9 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 			provider, err := state.NewSQLiteProvider(t.Context(), filepath.Join(cfg.Balda.StateDir, "state.db"))
 			if err != nil {
 				t.Fatal(err)
+			}
+			if tc.seedSSH {
+				persistStartupSSHKey(t, provider, key)
 			}
 			if tc.seedIntegration {
 				persistIntegrationCredential(t, provider, key)
@@ -80,6 +90,29 @@ func TestPreflightValidatesRetainedEncryptedStateBeforeRuntimeStartup(t *testing
 				t.Fatalf("preflight launched selected provider before retained-state validation: %v", statErr)
 			}
 		})
+	}
+}
+
+func persistStartupSSHKey(t *testing.T, provider state.Provider, key string) {
+	t.Helper()
+	root, err := secrets.NewRoot(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := newSSHConnections(provider, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity, err := ssh.MarshalPrivateKey(ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x21}, 32)), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = service.Create(t.Context(), sshconnections.CreateInput{
+		Name: "Startup", Host: "offline.invalid", Port: 22, User: "fixture",
+		Fingerprint: "SHA256:" + strings.Repeat("A", 43), PrivateKey: pem.EncodeToMemory(identity),
+	}, usercmd.AuditEvent{ID: "startup-ssh-create", Source: "encryption-preflight", OccurredAt: time.Now().UTC()})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

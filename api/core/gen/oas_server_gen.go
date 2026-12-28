@@ -36,6 +36,12 @@ type Handler interface {
 	//
 	// POST /integrations/check
 	CheckIntegration(ctx context.Context, req *IntegrationInput, params CheckIntegrationParams) (CheckIntegrationRes, error)
+	// CheckSSHConnection implements checkSSHConnection operation.
+	//
+	// Verify the saved SSH login without starting an agent.
+	//
+	// POST /ssh-connections/{id}/check
+	CheckSSHConnection(ctx context.Context, req *SSHConnectionCheck, params CheckSSHConnectionParams) (CheckSSHConnectionRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -68,6 +74,10 @@ type Handler interface {
 	//
 	// POST /providers
 	CreateProvider(ctx context.Context, req *ProviderForm) (CreateProviderRes, error)
+	// CreateSSHConnection implements createSSHConnection operation.
+	//
+	// POST /ssh-connections
+	CreateSSHConnection(ctx context.Context, req *SSHConnectionCreate) (CreateSSHConnectionRes, error)
 	// CreateSchedule implements createSchedule operation.
 	//
 	// POST /schedules
@@ -100,6 +110,10 @@ type Handler interface {
 	//
 	// DELETE /providers/{id}
 	DeleteProvider(ctx context.Context, req *ProviderDeleteRequest, params DeleteProviderParams) (DeleteProviderRes, error)
+	// DeleteSSHConnection implements deleteSSHConnection operation.
+	//
+	// DELETE /ssh-connections/{id}
+	DeleteSSHConnection(ctx context.Context, req *SSHConnectionDelete, params DeleteSSHConnectionParams) (DeleteSSHConnectionRes, error)
 	// DeleteSchedule implements deleteSchedule operation.
 	//
 	// DELETE /schedules/{id}
@@ -194,6 +208,10 @@ type Handler interface {
 	//
 	// GET /providers/{id}
 	GetProvider(ctx context.Context, params GetProviderParams) (GetProviderRes, error)
+	// GetSSHConnection implements getSSHConnection operation.
+	//
+	// GET /ssh-connections/{id}
+	GetSSHConnection(ctx context.Context, params GetSSHConnectionParams) (GetSSHConnectionRes, error)
 	// GetSchedule implements getSchedule operation.
 	//
 	// GET /schedules/{id}
@@ -272,6 +290,10 @@ type Handler interface {
 	//
 	// GET /providers
 	ListProviders(ctx context.Context, params ListProvidersParams) (ListProvidersRes, error)
+	// ListSSHConnections implements listSSHConnections operation.
+	//
+	// GET /ssh-connections
+	ListSSHConnections(ctx context.Context, params ListSSHConnectionsParams) (ListSSHConnectionsRes, error)
 	// ListScheduleRuns implements listScheduleRuns operation.
 	//
 	// GET /schedules/{id}/runs
@@ -432,6 +454,10 @@ type Handler interface {
 	//
 	// PUT /providers/{id}
 	UpdateProvider(ctx context.Context, req *ProviderForm, params UpdateProviderParams) (UpdateProviderRes, error)
+	// UpdateSSHConnection implements updateSSHConnection operation.
+	//
+	// PUT /ssh-connections/{id}
+	UpdateSSHConnection(ctx context.Context, req *SSHConnectionUpdate, params UpdateSSHConnectionParams) (UpdateSSHConnectionRes, error)
 	// UpdateSchedule implements updateSchedule operation.
 	//
 	// PUT /schedules/{id}

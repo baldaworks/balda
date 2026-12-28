@@ -13,7 +13,7 @@ import (
 	adksession "google.golang.org/adk/v2/session"
 )
 
-const archiveStateAuthor = "system"
+const archiveStateAuthor = chatarchivecmd.ReadyStateAuthor
 
 // ArchiveLifecycle is the mandatory production journal for conversational lifetimes.
 // It is independent of optional semantic-memory boundary observers.
@@ -147,13 +147,19 @@ func (m *Manager) recoverArchiveActivation(ctx context.Context, root *BuiltRunti
 	if json.Unmarshal([]byte(archiveStateString(current, chatarchivecmd.BindingStateKey)), &live) != nil || live.ArchiveID != intent.Session.ID || live.SessionID != intent.Session.StableID || live.UserID != userID || live.IntegrationID != intent.Session.Location.IntegrationID || live.ChannelType != intent.Session.Location.Channel || live.AddressKey != intent.Session.Location.AddressKey {
 		return nil, fmt.Errorf("archive activation binding conflicts: %w", chatarchivecmd.ErrConflict)
 	}
+	if m.unavailableProject(live) {
+		return nil, ErrRuntimeUnavailable
+	}
 	loc, err := LocatorFromRecord(live)
 	if err != nil {
 		return nil, err
 	}
-	runtime, err := m.bindSessionRuntime(ctx, root, loc, userID, intent.Session.RuntimeID, live.WorkspaceDir, live.RuntimeSnapshotID, live.ProviderBindingJSON, live.RequestedModel)
+	runtime, err := m.bindSessionRuntime(ctx, root, loc, userID, intent.Session.RuntimeID, live.WorkspaceDir, live.BranchName, live.RuntimeSnapshotID, live.ProviderBindingJSON, live.RequestedModel)
 	if err != nil {
 		return nil, err
+	}
+	if runtime.ProviderID != "" {
+		provider = runtime.ProviderID
 	}
 	sess, err := builder.OpenExistingRuntimeSession(ctx, runtime, provider, userID, intent.Session.RuntimeID, live.WorkspaceDir, RuntimeSessionContext{BaldaSessionID: live.SessionID, SessionBranch: live.BranchName, ArchiveID: live.ArchiveID})
 	if err != nil {

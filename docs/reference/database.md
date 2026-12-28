@@ -121,6 +121,28 @@ migrations and checks canonical users before listeners become ready. Schema
 recovery is forward migration or backup restore, not automatic migration
 downgrade.
 
+### Upgrading ACP sessions to v3
+
+Before deploying Core with `go-adk-acpagent/v3`, stop all writers and take
+a consistent database backup as above. Retain the matching application key
+separately. Upgrade all workers together. SQLite and PostgreSQL follow the same
+transition and require no configuration change.
+
+Balda keeps ADK history, the exact provider binding, the requested model and
+session instructions. The first message opens a new ACP conversation. The
+external agent loses its previous conversation memory. Send any context it
+still needs with that first message. A conversation with existing history may
+report model control unavailable until then. Do not clear the chat to fix it.
+
+The agent stores new ACP state in `acp_session_v3`. Active and parked IDs in
+`acp_session` remain untouched. Never copy those IDs, protocol settings or
+metadata into the new key. After a restart the bound provider can resume its
+own v3 conversation when it supports resume.
+
+To roll back, stop all writers and restore the previous binaries, database
+snapshot and matching key together. Changes made since the snapshot will be
+lost. Verify startup and a test conversation before accepting traffic again.
+
 ### Embedded Backoffice compatibility after the extraction rollback
 
 The restored embedded application supports SQLite schema **72** and PostgreSQL
