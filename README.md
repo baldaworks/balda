@@ -166,10 +166,19 @@ to test cache writes and reads across application instances with a disposable Re
 
 ## Run regression tests
 
-From the Baldaworks workspace, use the name of your Backoffice worktree.
+Backoffice CI runs on pull requests targeting `main` and pushes to `main`.
+It checks Go formatting, vet, Laravel route registration and race detection,
+then verifies session persistence and cache isolation in disposable PostgreSQL
+and Redis containers. The browser step checks TypeScript and builds the
+production assets and Go binary. No deployed Core or credentials are required.
+
+To reproduce CI from the Baldaworks workspace, use your Backoffice worktree name.
 
 ```sh
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=laravel:check
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:test
 ```
 
