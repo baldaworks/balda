@@ -34,21 +34,78 @@ async function checkServiceAccount(page) {
 }
 
 async function checkSimple(page) {
+    const code = page.locator('#code');
+    const password = page.locator('#password');
+    const start = page.getByRole('button', { name: 'Get started' });
+    const token = 'x'.repeat(43);
+    const link = origin + '/setup#token=' + token;
+    let claims = 0;
+    page.on('request', request => {
+        if (request.method() === 'POST' && request.url() === origin + '/setup') claims++;
+        assert.ok(!request.url().includes(token) && !request.headers().referer?.includes(token));
+    });
     await page.goto(origin + '/');
-    await page.getByRole('heading', { name: 'Set up Balda' }).waitFor();
+    await code.waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    async function submit(code) {
-        await page.locator('#code').fill(code);
-        await page.locator('#password').fill('synthetic password');
-        await page.locator('#password_confirmation').fill('synthetic password');
-        await page.getByRole('button', { name: 'Create account and sign in' }).click();
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: async value => { window.lastCopy = value; } },
+    }));
+    await page.getByRole('button', { name: 'Copy command' }).click();
+    assert.equal(await page.evaluate(() => window.lastCopy), 'docker compose exec core /usr/local/bin/balda setup-code');
+    await page.goto(link);
+    await start.waitFor();
+    await code.waitFor({ state: 'detached' });
+    assert.equal(page.url(), origin + '/setup');
+    const first = await password.inputValue();
+    assert.match(first, /^[\w-]{32}$/);
+    await page.getByRole('button', { name: 'Copy password' }).click();
+    assert.ok(await page.evaluate(value => window.lastCopy === value, first));
+    await page.getByRole('button', { name: 'Show password' }).click();
+    assert.equal(await password.getAttribute('type'), 'text');
+    await page.getByRole('button', { name: 'Generate new password' }).click();
+    assert.notEqual(await password.inputValue(), first);
+    assert.equal(await password.getAttribute('type'), 'password');
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.getByRole('button', { name: 'Copy password' }).click();
+    await page.getByText(/Clipboard unavailable/).waitFor();
+    await page.reload();
+    await code.waitFor();
+    await page.goBack();
+    await page.goForward();
+    assert.ok(!page.url().includes(token));
+    await code.waitFor();
+    await page.goto(link);
+    await code.waitFor({ state: 'detached' });
+    for (const value of ['a'.repeat(11), 'я'.repeat(36) + 'a']) {
+        await password.fill(value);
+        await start.click();
+        await page.getByRole('alert').filter({ hasText: '12–72' }).waitFor();
     }
-    await submit('expired-code');
+    assert.equal(claims, 0);
+    await password.fill(width === 390 ? 'a'.repeat(12) : 'я'.repeat(36));
+    await start.dblclick();
     await page.getByRole('alert').filter({ hasText: 'expired' }).waitFor();
-    await page.waitForFunction(() => [...document.querySelectorAll('input')].every(input => !input.value));
-    await submit('fresh-code');
+    await code.waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'code');
+    assert.equal(claims, 1);
+    assert.equal(await code.inputValue(), '');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.getByRole('button', { name: 'Generate new password' }).click();
+    await page.evaluate(() => {
+        crypto.getRandomValues = () => {
+            delete crypto.getRandomValues;
+            throw Error('unavailable');
+        };
+    });
+    await page.getByRole('button', { name: 'Generate new password' }).click();
+    await page.getByText(/Could not generate/).waitFor();
+    await code.fill('fresh-code');
+    await password.fill('synthetic password');
+    await start.click();
     await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
-    assert.equal(await page.evaluate(() => /fresh-code|expired-code|synthetic password/.test(JSON.stringify(history.state))), false);
+    assert.equal(claims, 2);
+    const persisted = await page.evaluate(() => JSON.stringify([history.state, localStorage, sessionStorage]));
+    for (const value of [token, first, 'fresh-code', 'synthetic password']) assert.ok(!persisted.includes(value));
     await page.goto(origin + '/integrations/new');
     await page.getByRole('button', { name: /Telegram/ }).click();
     assert.equal(await page.getByRole('radio', { name: 'Polling' }).isChecked(), true);
@@ -58,8 +115,9 @@ async function checkSimple(page) {
     assert.equal(await page.getByRole('button', { name: /Zulip|Slack/ }).count(), 0);
     await page.getByRole('button', { name: /Mattermost/ }).click();
     assert.equal(await page.getByLabel('Slash commands').count(), 0);
-    await page.goto(origin + '/setup');
-    await page.waitForURL(origin + '/login');
+    await page.goto(link);
+    await page.getByLabel('Username').waitFor();
+    assert.equal(page.url(), origin + '/login');
 }
 
 async function checkLists(page) {

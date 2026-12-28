@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const origin = 'http://localhost:8097';
 const original = 'simple-qa-' + randomBytes(8).toString('hex');
 let project = original;
-const secret = randomBytes(24).toString('base64url');
 function docker(...args) {
     return execFileSync('docker', args, { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
@@ -33,15 +32,24 @@ async function run() {
         start();
         const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
         const overview = page.getByRole('heading', { name: 'Overview', exact: true });
-        await open(page);
-        await page.waitForURL(origin + '/setup');
-        const code = docker('exec', '-t', compose('ps', '-q', 'core'), '/usr/local/bin/balda', 'setup-code');
-        if (!/^[a-zA-Z0-9_-]{43}$/.test(code)) throw new Error('Setup code was not issued');
-        await page.locator('#code').fill(code);
-        await page.locator('#password').fill(secret);
-        await page.locator('#password_confirmation').fill(secret);
-        await page.getByRole('button', { name: 'Create account and sign in' }).click();
+        const core = compose('ps', '-q', 'core');
+        const issue = () => docker('exec', '-t', core, '/usr/local/bin/balda', 'setup-link');
+        const link = issue();
+        const code = link.split('#token=')[1];
+        if (!code || !/^[\w-]{43}$/.test(code) || link !== origin + '/setup#token=' + code) {
+            throw new Error('Expected a local setup link');
+        }
+        // Avoid including a live URL in browser failure diagnostics.
+        await page.goto(link).catch(() => { throw new Error('Could not open setup link'); });
+        const password = page.locator('#password');
+        await password.waitFor();
+        if (page.url() !== origin + '/setup') throw new Error('Setup URL was not cleared');
+        assert.equal(await page.locator('#code').count(), 0);
+        const secret = await password.inputValue();
+        if (!/^[\w-]{32}$/.test(secret)) throw new Error('Expected a generated password');
+        await page.getByRole('button', { name: 'Get started' }).click();
         await overview.waitFor();
+        assert.throws(issue);
         console.log('Administrator created and signed in without a provider');
         compose('down');
         start();

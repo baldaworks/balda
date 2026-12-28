@@ -216,6 +216,10 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 .setup-page header { margin-bottom: 1.75rem; }
 .setup-page strong { color: var(--ink); }
 .setup-page .form-control { min-height: 2.625rem; }
+.setup-page .form-control[readonly] { background: var(--surface-raised); }
+.setup-page .connection-button { width: 2.75rem; flex-shrink: 0; }
+.setup-page .d-flex > input { min-width: 0; }
+.setup-page .d-flex > code { min-width: 0; flex: 1; }
 .setup-page code {
   padding: .5rem .75rem;
   background: var(--surface-raised);

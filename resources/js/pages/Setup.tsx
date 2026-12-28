@@ -1,41 +1,167 @@
 import { Form, Head } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { attachTooltip } from '../IntegrationControls';
+import { forgetSetupLink, initialCode, readSetupLink } from '../setupLink';
 
-export default function Setup({ message }: { message: string }) {
+const command = 'docker compose exec core /usr/local/bin/balda setup-code';
+
+function generatePassword() {
+    try {
+        const bytes = crypto.getRandomValues(new Uint8Array(24));
+        return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_');
+    } catch {
+        return '';
+    }
+}
+
+function Action({ label, icon, click }: { label: string; icon: string; click: () => void }) {
+    return <button type="button" className="btn connection-button" ref={attachTooltip}
+        data-bs-custom-class="pe-none" data-bs-placement="top" onClick={click}>
+        <i className={'bi bi-' + icon} aria-hidden="true" /><span className="visually-hidden">{label}</span>
+    </button>;
+}
+
+export default function Setup({ field, message }: { field: string; message: string }) {
+    const [token, setToken] = useState(initialCode);
+    const [password, setPassword] = useState(generatePassword);
+    const [generated, setGenerated] = useState(Boolean(password));
+    const [visible, setVisible] = useState(false);
+    const [notice, setNotice] = useState('');
+    const [error, setError] = useState('');
+    const codeInput = useRef<HTMLInputElement>(null);
+    const passwordInput = useRef<HTMLInputElement>(null);
+    const busy = useRef(false);
+
+    useEffect(() => {
+        forgetSetupLink();
+        function followLink() {
+            setToken(readSetupLink());
+        }
+        function restore(event: PageTransitionEvent) {
+            if (event.persisted) location.reload();
+        }
+        function discard() {
+            setToken('');
+            setPassword('');
+            if (codeInput.current) codeInput.current.value = '';
+            if (passwordInput.current) passwordInput.current.value = '';
+        }
+        window.addEventListener('hashchange', followLink);
+        window.addEventListener('pagehide', discard);
+        window.addEventListener('pageshow', restore);
+        return () => {
+            window.removeEventListener('hashchange', followLink);
+            window.removeEventListener('pagehide', discard);
+            window.removeEventListener('pageshow', restore);
+        };
+    }, []);
+
+    function regenerate() {
+        const next = generatePassword();
+        if (!next) {
+            setNotice('Could not generate a password. Enter your own.');
+            return;
+        }
+        setPassword(next);
+        setGenerated(true);
+        setVisible(false);
+        setError('');
+        setNotice('New password generated.');
+    }
+
+    async function copy(kind: 'command' | 'password') {
+        const value = kind === 'command' ? command : passwordInput.current?.value;
+        if (!value) return;
+        try {
+            await navigator.clipboard.writeText(value);
+            setNotice(kind === 'command' ? 'Command copied.' : 'Password copied.');
+        } catch {
+            setNotice('Clipboard unavailable. Select and copy the ' + kind + ' manually.');
+        }
+    }
+
+    function validate() {
+        if (busy.current) return false;
+        const size = new TextEncoder().encode(passwordInput.current?.value).length;
+        if (size < 12 || size > 72) {
+            setError('Use 12–72 bytes. Some characters take more than one byte.');
+            passwordInput.current?.focus();
+            return false;
+        }
+        setNotice('');
+        setVisible(false);
+        busy.current = true;
+    }
+
     return <main className="login-page setup-page align-items-center" id="main-content">
-        <Head title="Set up Balda · Balda Backoffice" />
+        <Head title="Welcome to Balda · Balda Backoffice" />
         <section className="login-box" aria-labelledby="setup-heading">
             <div className="card card-body mb-0">
                 <header>
-                    <h1 className="h2" id="setup-heading">Set up Balda</h1>
-                    <p className="mt-1 mb-0">Create a password for your administrator account, <strong>superuser</strong>.</p>
+                    <h1 className="h2" id="setup-heading">Welcome to Balda</h1>
+                    <p className="mt-1 mb-0">Create your administrator account.</p>
                 </header>
-                {message && <p role="alert" className="alert alert-danger">{message}</p>}
-                <Form action="/setup" method="post" resetOnSuccess resetOnError>
-                    {({ processing }) => <>
-                        <div className="mb-3">
-                            <label className="form-label" htmlFor="code">Setup code</label>
-                            <input className="form-control" type="password" name="code" id="code"
-                                autoComplete="one-time-code" aria-describedby="code-help" required />
-                            <div className="form-text" id="code-help">Run this in your Compose directory.
-                                The code expires in 10 minutes.
-                                <code className="d-block mt-2 rounded-3">docker compose exec core /usr/local/bin/balda <span className="text-nowrap">setup-code</span></code>
+                {message && field !== 'password' && <p role="alert" id="setup-error" className="alert alert-danger">{message}</p>}
+                <Form action="/setup" method="post" options={{ replace: true }}
+                    transform={data => ({ code: token || data.code, password: data.password })}
+                    onBefore={validate}
+                    onSuccess={page => {
+                        if (page.component !== 'Setup') return;
+                        if (page.props.field === 'code') {
+                            setToken('');
+                            requestAnimationFrame(() => {
+                                if (codeInput.current) codeInput.current.value = '';
+                                codeInput.current?.focus();
+                            });
+                        } else if (page.props.field === 'password') {
+                            setError(String(page.props.message));
+                            passwordInput.current?.focus();
+                        }
+                    }}
+                    onFinish={() => { busy.current = false; }}>
+                    {({ processing }) => <fieldset disabled={processing}>
+                        {!token && <div className="mb-3">
+                            <div className="form-text mb-3" id="code-help">
+                                Run this in your Compose directory, then paste the code below. It expires in 10 minutes.
+                                <div className="d-flex align-items-center gap-2 mt-2">
+                                    <code className="rounded-3">{command}</code>
+                                    <Action label="Copy command" icon="copy" click={() => copy('command')} />
+                                </div>
                             </div>
-                        </div>
+                            <label className="form-label" htmlFor="code">Setup code</label>
+                            <input ref={codeInput} className="form-control" type="password" name="code" id="code"
+                                autoComplete="one-time-code" aria-invalid={field === 'code'}
+                                aria-describedby={field === 'code' ? 'setup-error code-help' : 'code-help'} required />
+                        </div>}
                         <div className="mb-3">
-                            <label className="form-label" htmlFor="password">New password</label>
-                            <input className="form-control" type="password" id="password" name="password"
-                                autoComplete="new-password" aria-describedby="password-help" required />
-                            <div className="form-text" id="password-help">Use 12–72 bytes. Some characters take more than one byte.</div>
+                            <label className="form-label" htmlFor="username">Username</label>
+                            <input className="form-control" id="username" name="username" autoComplete="username" value="superuser" readOnly />
                         </div>
-                        <div className="mb-3">
-                            <label className="form-label" htmlFor="password_confirmation">Confirm password</label>
-                            <input className="form-control" type="password" name="password_confirmation"
-                                id="password_confirmation" autoComplete="new-password" required />
+                        <label className="form-label" htmlFor="password">Password</label>
+                        <div className="d-flex gap-2">
+                            <input ref={passwordInput} className="form-control" type={visible ? 'text' : 'password'}
+                                id="password" name="password" autoComplete="new-password" required
+                                aria-describedby="password-help" aria-invalid={Boolean(error)}
+                                value={password} onChange={event => {
+                                    setPassword(event.target.value);
+                                    setGenerated(false);
+                                    setError('');
+                                    setNotice('');
+                                }} />
+                            <Action label={visible ? 'Hide password' : 'Show password'} icon={visible ? 'eye-slash' : 'eye'}
+                                click={() => setVisible(!visible)} />
+                            <Action label="Copy password" icon="copy" click={() => copy('password')} />
+                            <Action label="Generate new password" icon="arrow-clockwise" click={regenerate} />
                         </div>
-                        <button className="btn btn-primary w-100" type="submit" disabled={processing}>
-                            {processing ? 'Setting up…' : 'Create account and sign in'}
+                        <div id="password-help" className="form-text">
+                            {error ? <span role="alert" className="text-danger">{error}</span> :
+                                generated ? 'We generated a password for you. You can use your own.' : 'Use 12–72 bytes. Some characters take more than one byte.'}
+                        </div>
+                        <div role="status" className="form-text">{notice}</div>
+                        <button className="btn btn-primary w-100 mt-3" type="submit" disabled={processing}>
+                            {processing ? 'Setting up…' : 'Get started'}
                         </button>
-                    </>}
+                    </fieldset>}
                 </Form>
             </div>
         </section>

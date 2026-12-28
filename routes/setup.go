@@ -28,16 +28,17 @@ func (b backend) setupPending(r *web.Request) bool {
 	return b.setupStatus(r) == coreapi.SetupStatusStatePending
 }
 
-func setupPage(message string) *web.Response {
-	return inertia.Render("Setup", inertia.Props{"message": message}).WithHeader("Cache-Control", "no-store")
+func setupPage(field, message string) *web.Response {
+	return inertia.Render("Setup", inertia.Props{"field": field, "message": message}).WithHeader("Cache-Control", "no-store")
 }
 
 func (b backend) showSetup(r *web.Request) *web.Response {
 	switch b.setupStatus(r) {
 	case coreapi.SetupStatusStatePending:
-		return setupPage("")
+		return setupPage("", "")
 	case coreapi.SetupStatusStateReady:
-		return web.Redirect("/login").WithHeader("Cache-Control", "no-store")
+		// An explicit fragment prevents browsers forwarding the setup token.
+		return web.Redirect("/login#").WithHeader("Cache-Control", "no-store")
 	default:
 		return web.Abort(http.StatusServiceUnavailable)
 	}
@@ -52,13 +53,9 @@ func (b backend) claimSetup(r *web.Request) *web.Response {
 	var input struct {
 		Code     string `json:"code"`
 		Password string `json:"password"`
-		Confirm  string `json:"password_confirmation"`
 	}
 	if err := r.BindInto(&input); err != nil {
 		return web.Abort(http.StatusBadRequest)
-	}
-	if input.Password != input.Confirm {
-		return setupPage("The passwords do not match.")
 	}
 	client, err := b.client("")
 	if err != nil {
@@ -66,15 +63,19 @@ func (b backend) claimSetup(r *web.Request) *web.Response {
 	}
 	result, err := client.ClaimSetup(r, &coreapi.SetupClaim{Code: input.Code, Password: input.Password})
 	if err != nil {
-		return web.Redirect("/login")
+		// A lost response may mean the account was already created.
+		if b.setupStatus(r) == coreapi.SetupStatusStateReady {
+			return web.Redirect("/login")
+		}
+		return setupPage("", "Could not confirm setup. Reload to check the installation before trying again.")
 	}
 	switch result.(type) {
 	case *coreapi.ClaimSetupForbidden:
-		return setupPage("The setup code is invalid or expired. Generate a new code and try again.")
+		return setupPage("code", "This setup code is invalid or expired. Generate a new code and try again.")
 	case *coreapi.ClaimSetupUnprocessableEntity:
-		return setupPage("Use a password between 12 and 72 bytes.")
+		return setupPage("password", "Use a password between 12 and 72 bytes.")
 	case *coreapi.ClaimSetupTooManyRequests:
-		return setupPage("Too many attempts. Wait before trying again.")
+		return setupPage("", "Too many attempts. Wait before trying again.")
 	case *coreapi.ClaimSetupConflict:
 		return web.Redirect("/login")
 	case *coreapi.ClaimSetupCreated:
@@ -95,6 +96,6 @@ func (b backend) claimSetup(r *web.Request) *web.Response {
 		}
 		return response.WithHeader("Cache-Control", "no-store")
 	default:
-		return setupPage("Core is temporarily unavailable. Reload this page before trying again.")
+		return setupPage("", "Core is temporarily unavailable. Reload this page before trying again.")
 	}
 }
