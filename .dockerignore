@@ -6,3 +6,4 @@ bin
 public/build
 public/hot
 storage
+docker/test-simple-image
