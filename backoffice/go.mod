@@ -1,11 +1,13 @@
-module github.com/baldaworks/backoffice
+module github.com/baldaworks/balda/backoffice
 
 go 1.27.5
 
 ignore ./node_modules
 
+replace github.com/baldaworks/balda => ..
+
 require (
-	github.com/baldaworks/balda v0.9.1-0.20261228115140-b73ad21494ce
+	github.com/baldaworks/balda v0.0.0
 	go.laravel.com v0.4.0
 	golang.org/x/crypto v0.61.0
 )

@@ -1,0 +1,12 @@
+**
+!go.mod
+!go.sum
+!api/core/gen/**
+!backoffice/**
+backoffice/.env*
+backoffice/node_modules
+backoffice/bin
+backoffice/public/build
+backoffice/public/hot
+backoffice/storage
+backoffice/docker/test-simple-image

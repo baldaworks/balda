@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/baldaworks/backoffice/bootstrap"
+	"github.com/baldaworks/balda/backoffice/bootstrap"
 	"go.laravel.com/laraveltest"
 )
 

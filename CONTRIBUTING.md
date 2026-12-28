@@ -4,7 +4,13 @@ Thanks for contributing to `balda`.
 
 ## Development Setup
 
-1. Use Go `1.26.11` (see `go.mod`).
+Core and Gateway use the root Go module. [Backoffice](backoffice/README.md)
+has its own Go module and Node dependencies. Its generated API client comes
+from `api/core/gen` in the same checkout via a local Go module replacement.
+Run `task test` for Core and `task backoffice:test` for Backoffice.
+Use `task backoffice:test:e2e` for Chromium regression checks.
+
+1. Use Go `1.27.5` (see `go.mod`).
 2. Clone the repository and fetch dependencies:
 
 ```bash

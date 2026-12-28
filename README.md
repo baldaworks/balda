@@ -28,6 +28,20 @@ Open the private link within ten minutes. Save the generated password for
 before configuring a provider or connecting a bot. Simple runs Core and
 Backoffice with local SQLite, embedded JetStream and Telegram polling.
 
+### Build Simple from a checkout
+
+Core and [Backoffice](backoffice/README.md) run as separate containers.
+With Docker Compose and Task installed, run these commands at the repository root.
+
+```sh
+task simple:local
+cd dist/simple
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Use a fresh Compose project for a new installation. Keep the same project
+name and volumes for later starts.
+
 ## What you can do
 
 - **Work from chat.** Ask questions, request changes, and continue with follow-up

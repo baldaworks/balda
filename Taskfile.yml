@@ -1,10 +1,28 @@
 version: "3"
 
+includes:
+  backoffice:
+    taskfile: ./backoffice/Taskfile.yml
+    dir: ./backoffice
+
 tasks:
+  simple:local:
+    desc: Build both images and prepare dist/simple/compose.yaml without a registry
+    cmds:
+      - task: simple:image
+      - task: backoffice:image
+      - task: simple:bundle
+        vars:
+          CORE_IMAGE: balda:simple-local
+          BACKOFFICE_IMAGE:
+            sh: echo "backoffice:$(git rev-parse HEAD)"
   simple:bundle:
     desc: Prepare a standalone Simple compose.yaml from the selected image pair
     requires:
       vars: [CORE_IMAGE, BACKOFFICE_IMAGE]
+    env:
+      CORE_IMAGE: '{{.CORE_IMAGE}}'
+      BACKOFFICE_IMAGE: '{{.BACKOFFICE_IMAGE}}'
     cmds:
       - |
         set -eu

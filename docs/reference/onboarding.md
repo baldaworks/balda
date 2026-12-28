@@ -7,6 +7,10 @@ the original security key together.
 
 ## Simple with Docker Compose
 
+To build both services locally without GHCR access, run `task simple:local`
+from the repository root with Docker Compose and Task installed. Change to
+`dist/simple` and use the generated Compose file on that Docker host.
+
 Start in an empty directory with the packaged `compose.yaml` for your image
 pair. The repository's root `compose.yaml` is for development. The source
 template `compose.simple.yaml` needs image references before distribution.

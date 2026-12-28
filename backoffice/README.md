@@ -45,7 +45,7 @@ Follow the [integration browser setup](#integration-browser-suite). With
 the disposable Core and preview running, execute the following command.
 
 ```sh
-BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:ssh
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:ssh
 ```
 
 This writes disposable records on the QA host and checks both a closed port and
@@ -77,8 +77,8 @@ downgrading Core. Keep the additive database migrations in place.
 From the Baldaworks workspace, build and run the application with a reachable Core instance.
 
 ```sh
-task worktree:run PROJECT=backoffice WORK=mf-backoffice-mvp TARGET=build
-BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=backoffice WORK=mf-backoffice-mvp TARGET=preview
+task worktree:run PROJECT=balda WORK=mf-backoffice-mvp TARGET=backoffice:build
+BALDA_CORE_URL=http://127.0.0.1:8095/api/core/v1 task worktree:run PROJECT=balda WORK=mf-backoffice-mvp TARGET=backoffice:preview
 ```
 
 Open [the local inventory](http://127.0.0.1:8097/schedules). Building requires Go 1.27 and a Node version supported by package.json. The application stores Core credentials in the server-side Laravel session.
@@ -98,7 +98,8 @@ expiry, token rotation and explicit sign-out still apply.
   `DATABASE_URL`. Provision a separate Backoffice database and role and supply
   the connection string through a secret. The role must be able to run migrations.
 
-For the tested image pair, download [compose.yaml](deploy/simple/compose.yaml)
+For a local build, run `task simple:local` in the repository root and switch
+to `dist/simple`. For the prebuilt pair, download [compose.yaml](../deploy/simple/compose.yaml)
 into its own directory. Core is public. The Backoffice image currently
 requires a Docker login to `ghcr.io` with read access to the
 `baldaworks/backoffice` package. In that directory, run
@@ -109,7 +110,7 @@ docker compose up -d --wait && docker compose exec core /usr/local/bin/balda set
 
 Keep the one-time link private. Open it on the Docker host, save the generated
 password for `superuser` and select **Get started**. See the
-[Simple installation guide](https://github.com/baldaworks/balda/blob/main/docs/reference/onboarding.md#simple-with-docker-compose)
+[Simple installation guide](../docs/reference/onboarding.md#simple-with-docker-compose)
 for manual setup and recovery.
 
 For a fresh Simple installation, use `/usr/local/bin/backoffice-simple` as
@@ -129,7 +130,7 @@ The default Go test suite checks session restoration, token refresh and logout
 with SQLite. To repeat it against a disposable PostgreSQL instance, run
 
 ```sh
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:postgres-sessions
 ```
 
 ## Sign in with a passkey
@@ -158,9 +159,9 @@ for the build, synthetic password and printed `BALDA_CORE_URL`. Use the
 following commands in three terminals and stop both servers after the check.
 
 ```sh
-BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-browser
-APP_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=preview
-BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:passkey
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=qa:integration-browser
+APP_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:preview
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:passkey
 ```
 
 ### Local provider and job browser check
@@ -172,7 +173,7 @@ confirmation and explicit reset with the fixture providers `alpha` and `beta`.
 It does not invoke external providers or messengers.
 
 ```sh
-BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:job-providers
+BACKOFFICE_QA_URL=http://localhost:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:job-providers
 ```
 
 ## Redis cache
@@ -182,7 +183,7 @@ Laravel uses Redis database 1 for cache values and database 0 for locks.
 Use a dedicated cache database. Sessions stay encrypted in SQL and queues
 remain synchronous. The local default is the in-process memory cache.
 
-Run `task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis`
+Run `task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:redis`
 to test cache writes and reads across application instances with a disposable Redis.
 
 ## Run regression tests
@@ -198,15 +199,15 @@ a loopback Core fixture and a private SQLite file. The e2e suite runs
 Chromium on desktop and mobile with both session and service account access.
 `test:all` runs those three suites. The two Docker checks below are separate.
 
-To reproduce CI from the Baldaworks workspace, use your Backoffice worktree name.
+To reproduce CI from the Baldaworks workspace, use your Balda worktree name.
 
 ```sh
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=laravel:check
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:integration
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:e2e
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:laravel:check
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:integration
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:postgres-sessions
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:redis
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:test:e2e
 ```
 
 The browser task (`browser:test` aliases `test:e2e`) builds the application
@@ -220,13 +221,13 @@ When only browser tests change, reuse the existing build and Chromium.
 Rerun `test:e2e` after changing frontend assets or dependencies.
 
 ```sh
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:run
-RUN='^TestBackofficeListBrowser$/^mobile$' task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:run
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:run
+RUN='^TestBackofficeListBrowser$/^mobile$' task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:run
 ```
 
 ## Integration browser suite
 
-Use two separate worktrees with compatible Core and Backoffice revisions.
+Use one Balda worktree for both processes.
 This suite writes and deletes integrations. Point it at the disposable
 loopback fixture only. Its Core API, database and authorization are real.
 The four messenger adapters are synthetic and never call a provider.
@@ -235,14 +236,14 @@ Run the Core fixture and keep it open. Copy its printed API URL into
 `BALDA_CORE_URL` in the terminal running the preview.
 
 ```sh
-task worktree:run PROJECT=balda WORK=your-core-worktree TARGET=qa:integration-browser
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=qa:integration-browser
 ```
 
 Build and start the preview with the fixture URL exported.
 
 ```sh
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:test
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=preview
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:test
+task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:preview
 ```
 
 In a third terminal set `BACKOFFICE_QA_PASSWORD` to the synthetic
@@ -250,7 +251,7 @@ In a third terminal set `BACKOFFICE_QA_PASSWORD` to the synthetic
 Run the wizard suite and then stop both servers.
 
 ```sh
-BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:integrations
+BACKOFFICE_QA_URL=http://127.0.0.1:8097 task worktree:run PROJECT=balda WORK=your-worktree TARGET=backoffice:browser:integrations
 ```
 
 The suite checks all four forms, saved registration errors and retry, mode

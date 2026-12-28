@@ -1,6 +1,10 @@
 version: "3"
 
 tasks:
+  fmt:
+    desc: Format Backoffice Go sources
+    cmds:
+      - gofmt -w bootstrap database resources routes tests main.go
   browser:simple:
     desc: Verify first login and restored sessions with isolated Simple Compose volumes
     requires:
@@ -93,19 +97,13 @@ tasks:
         fi
       - go vet -tags=unit,integration,e2e ./...
       - go run . route:list
-  core-client-update:
-    desc: Update the typed Core API client to the requested Balda revision
-    requires:
-      vars: [CORE_REVISION]
-    cmds:
-      - go get github.com/baldaworks/balda/api/core/gen@{{.CORE_REVISION}}
   image:
     desc: Build the standalone Backoffice image from this checkout
     vars:
       REVISION:
         sh: git rev-parse HEAD
     cmds:
-      - docker build --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice:{{.REVISION}} .
+      - docker build -f Dockerfile --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice:{{.REVISION}} ..
   test:simple-image:
     desc: Verify Simple startup and storage across disposable Backoffice containers
     cmds:

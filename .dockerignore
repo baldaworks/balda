@@ -1,4 +1,6 @@
 .git
+backoffice
+bin
 .beads
 .config/balda
 .env

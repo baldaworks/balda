@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baldaworks/backoffice/bootstrap"
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/backoffice/bootstrap"
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
