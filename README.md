@@ -16,7 +16,7 @@ work from external events, too.
 
 [Core](core/) runs the agent and the administrative API.
 [Backoffice](backoffice/) is the browser application. [Gateway](gateway/)
-contains the incoming webhook handler. [API](api/) owns the shared contracts.
+serves public REST, webhooks and messenger callbacks via JetStream. [API](api/) owns the shared contracts.
 See [development setup](CONTRIBUTING.md) for module tasks.
 
 ## Simple with Docker Compose

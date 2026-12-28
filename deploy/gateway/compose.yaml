@@ -1,0 +1,20 @@
+# Standalone Gateway for an existing Core and a reachable external JetStream.
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:-balda-gateway:local}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8098:8098"]
+    environment:
+      BALDA_GATEWAY_NATS_URL: ${BALDA_GATEWAY_NATS_URL:?Set the private NATS address}
+      BALDA_GATEWAY_KEY_FILE: /run/secrets/gateway-key
+      BALDA_GATEWAY_NATS_CREDS: /run/secrets/gateway-creds
+      BALDA_HTTP_BASE_PATH: ${BALDA_HTTP_BASE_PATH:-}
+    secrets: [gateway-key, gateway-creds]
+secrets:
+  gateway-key:
+    file: ${BALDA_GATEWAY_KEY_FILE:?Set the path to the shared envelope key}
+  gateway-creds:
+    file: ${BALDA_GATEWAY_NATS_CREDS:?Set the path to the Gateway NATS credentials}

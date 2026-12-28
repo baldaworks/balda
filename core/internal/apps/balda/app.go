@@ -384,6 +384,15 @@ func Module(
 				return newSharedBackofficeMCP(cfg.Balda, grants, definitions, catalog)
 			},
 			func() (*httpfx.Registry, error) { return httpfx.NewRegistry(sharedHTTP.BasePath) },
+			fx.Annotate(func() (*httpfx.Registry, error) {
+				if !externalGateway() {
+					return nil, nil
+				}
+				if cfg.Balda.Quickstart == "simple" {
+					return nil, fmt.Errorf("public gateway is unavailable in Simple")
+				}
+				return httpfx.NewRegistry(sharedHTTP.BasePath)
+			}, fx.ResultTags(`name:"public_callbacks"`)),
 			sessionmemorymcp.NewContextBroker,
 			fx.Annotate(
 				func() bool { return cfg.Balda.SessionMemory.Enabled },

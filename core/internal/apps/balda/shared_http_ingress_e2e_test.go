@@ -238,6 +238,11 @@ func sharedHTTPTestParamsWithBasePath(t *testing.T, sharedAddress, basePath stri
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = provider.Close() })
+	return sharedHTTPWithProvider(t, sharedAddress, basePath, provider)
+}
+
+func sharedHTTPWithProvider(t *testing.T, sharedAddress, basePath string, provider state.Provider) applicationLifecycleParams {
+	t.Helper()
 	config := BaldaConfig{HTTP: HTTPConfig{ListenAddr: sharedAddress, BaseURL: "http://" + sharedAddress, BasePath: &basePath}}
 	backofficeConfig, err := backofficeRuntimeConfig(config, appconfig.RuntimeConfig{}, "", state.DatabaseConfig{})
 	if err != nil {

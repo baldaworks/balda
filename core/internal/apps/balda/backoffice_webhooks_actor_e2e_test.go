@@ -367,6 +367,9 @@ func TestWebhookActorRuntimeFromHTTP(t *testing.T) {
 		job.Objective != "Actor: alias input" || job.Result != browserManagedOutput {
 		t.Fatalf("retained managed alias job = %+v, found=%t err=%v", job, found, err)
 	}
+	t.Run("separate gateway", func(t *testing.T) {
+		checkGatewayProcess(t, provider, ingress, accepted.JobID)
+	})
 	stop()
 	select {
 	case err := <-runtimeDone:

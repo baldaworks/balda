@@ -116,8 +116,8 @@ plus `refresh_token_ttl`; the default is 30 elapsed days (`720h`), rather than a
 calendar month. Explicit YAML and environment values continue to override the
 default.
 
-`balda.http.listen_addr` is the one local bind for Backoffice, generic webhooks,
-and enabled HTTP transport callbacks. `base_url` is the public origin, without
+`balda.http.listen_addr` binds the Core API and browser callbacks. By default
+it also serves generic webhooks and enabled HTTP transport callbacks outside Simple. `base_url` is the public origin, without
 a path or trailing slash; it is independent of that bind. `base_path` is an
 optional canonical absolute deployment prefix without a trailing slash, for
 example `/balda`. An explicit empty value selects the origin root.
@@ -127,8 +127,10 @@ Route the standalone Backoffice at `/` as the fallback. Forward
 their paths intact. Core returns a temporary redirect to the corresponding
 root-relative UI path for old browser bookmarks, preserving their queries. The old
 browser tree continues to expose `/backoffice/healthz` and the registered MCP
-OAuth callback paths. The shared listener also handles the configured
-`<base_path>/webhooks` and `<base_path>/gateway` endpoints.
+OAuth callback paths. With [standalone Gateway](../../gateway/README.md), route
+`<base_path>/webhooks/`, `<base_path>/gateway/` and the public REST prefix
+`<base_path>/api/v1/webhooks/` to Gateway. Keep `/api/core/v1` private. Gateway
+checks readiness independently of the Backoffice and Core HTTP listeners.
 
 For example, an installation at `https://balda.example.com` with the Core
 prefix `/balda` serves the management page at

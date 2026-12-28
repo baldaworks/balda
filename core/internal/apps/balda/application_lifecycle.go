@@ -32,6 +32,7 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/startupnotifyapp"
 	"github.com/baldaworks/balda/core/internal/apps/balda/state"
 	"github.com/baldaworks/balda/core/internal/apps/balda/tgbotkit"
+	"github.com/baldaworks/balda/core/internal/apps/balda/webhookapp"
 	"github.com/baldaworks/balda/core/internal/apps/balda/webhookfx"
 	portableapp "github.com/baldaworks/balda/core/sessionmemory/app"
 	"github.com/rs/zerolog"
@@ -172,6 +173,8 @@ type applicationLifecycleParams struct {
 	Config               BaldaConfig
 	HTTPConfig           ResolvedHTTPConfig
 	HTTPRegistry         *httpfx.Registry
+	PublicCallbacks      *httpfx.Registry `name:"public_callbacks"`
+	WebhookIngress       *webhookapp.Ingress
 	WebhookHTTP          webhookfx.HTTPContribution
 	GatewayCallbacks     []httpfx.GatewayCallbackProvider `group:"balda_http_gateway_callback_providers"`
 	TelegramSource       runtime.UpdateSource
@@ -315,6 +318,9 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 		stages = append(stages, lifecycleStage{name: "telegram ingress", start: telegram.Start, stop: telegram.Stop})
 		stages = append(stages, lifecycleStage{name: "startup readiness notification", start: p.StartupNotifier.Notify})
 	}
+	if p.PublicCallbacks != nil {
+		stages = append(stages, gatewayStage(p))
+	}
 	return stages
 }
 
@@ -356,7 +362,7 @@ func startSharedHTTPIngress(ctx context.Context, p applicationLifecycleParams) (
 		return nil, err
 	}
 	if p.Config.Quickstart != "simple" {
-		if err := registerInboundRoutes(ctx, p); err != nil {
+		if err := prepareGateway(ctx, p); err != nil {
 			return nil, err
 		}
 	}
@@ -383,8 +389,10 @@ func registerInboundRoutes(ctx context.Context, p applicationLifecycleParams) er
 			}
 		}
 	}
-	if err := p.WebhookHTTP(ctx, p.HTTPRegistry); err != nil {
-		return fmt.Errorf("prepare generic webhooks: %w", err)
+	if p.PublicCallbacks == nil {
+		if err := p.WebhookHTTP(ctx, p.HTTPRegistry); err != nil {
+			return fmt.Errorf("prepare generic webhooks: %w", err)
+		}
 	}
 	if source, ok := p.TelegramSource.(tgbotkit.SharedWebhookSource); ok {
 		if err := source.UseSharedListener(); err != nil {
