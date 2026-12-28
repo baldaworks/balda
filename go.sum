@@ -1,7 +1,7 @@
 filippo.io/edwards25519 v1.2.0 h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
 filippo.io/edwards25519 v1.2.0/go.mod h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=
-github.com/baldaworks/balda v0.9.1-0.20261227211836-4e5fde19f78c h1:1AxBrCa94Cn1HPU0oI1/30F9WZfwGng8X+A5KP8Zrww=
-github.com/baldaworks/balda v0.9.1-0.20261227211836-4e5fde19f78c/go.mod h1:+fdLvf+Zz+yUs20XoDyCQDRRgnBXyqkqM6zxrR+J8Pg=
+github.com/baldaworks/balda v0.9.1-0.20261228044808-11158834875c h1:TN4WjHnJJ1ioK2Xqa2mmdn1cCmRovL9JXA38X/VExIY=
+github.com/baldaworks/balda v0.9.1-0.20261228044808-11158834875c/go.mod h1:+fdLvf+Zz+yUs20XoDyCQDRRgnBXyqkqM6zxrR+J8Pg=
 github.com/bsm/ginkgo/v2 v2.12.0 h1:Ny8MWAHyOepLGlLKYmXG4IEkioBysk6GpaRTLC8zwWs=
 github.com/bsm/ginkgo/v2 v2.12.0/go.mod h1:SwYbGRRDovPVboqFv0tPTcG1sN61LM1Z4ARdbAV9g4c=
 github.com/bsm/gomega v1.27.10 h1:yeMWxP2pV2fG3FgAODIY8EiRE3dy0aeFYt4l7wh6yKA=
