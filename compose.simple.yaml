@@ -32,6 +32,7 @@ services:
         condition: service_healthy
         restart: true
     environment:
+      BALDA_QUICKSTART: simple
       BALDA_SIMPLE_IDENTITY_DIR: /identity
       BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
     volumes:
