@@ -14,13 +14,14 @@ toolchain with static release flags and the scratch stage of each release
 Dockerfile. The images use local `balda-transport-qa` tags. Run one rehearsal
 at a time. The scripts use disposable data, a private Docker network and a
 separate PostgreSQL 17.6 container. No provider credentials are needed.
+Set `work` to the worktree name shared by the two projects.
 
 ```sh
-work=codex/transport-integrations-adr
+work=transport-integrations-adr
 task worktree:run PROJECT=balda WORK="$work" TARGET=qa:transport-db
 task worktree:run PROJECT=balda WORK="$work" TARGET=qa:transport-images
 task worktree:run PROJECT=balda WORK="$work" TARGET=qa:transport-rollback
-task worktree:run PROJECT=balda WORK="$work" TARGET=test
+task worktree:run PROJECT=balda WORK="$work" TARGET=test:all
 task worktree:run PROJECT=balda WORK="$work" TARGET=lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=arch-lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=core-api-generate

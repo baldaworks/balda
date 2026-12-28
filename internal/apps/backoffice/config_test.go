@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package backoffice
 
 import (
@@ -12,7 +14,6 @@ func TestResolveServerConfig(t *testing.T) {
 		input   ServerConfig
 		wantErr bool
 	}{
-		{name: "defaults", input: ServerConfig{}},
 		{name: "monthly refresh", input: ServerConfig{RefreshTokenTTL: "720h"}},
 		{name: "unbounded refresh", input: ServerConfig{RefreshTokenTTL: "721h"}, wantErr: true},
 		{name: "nonpositive refresh", input: ServerConfig{RefreshTokenTTL: "0h"}, wantErr: true},

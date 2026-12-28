@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package handlersfx
 
 import (
@@ -6,7 +8,6 @@ import (
 
 	"github.com/baldaworks/balda/internal/apps/balda/auth"
 	baldatelegram "github.com/baldaworks/balda/internal/apps/balda/channel/telegram"
-	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliveryfmt"
 	"github.com/baldaworks/balda/internal/apps/balda/telegramref"
@@ -18,15 +19,6 @@ import (
 	runtimehandlers "github.com/tgbotkit/runtime/handlers"
 	"github.com/tgbotkit/runtime/messagetype"
 )
-
-type recordingCommandIngress struct {
-	requests []commandcmd.Request
-}
-
-func (r *recordingCommandIngress) PublishCommand(_ context.Context, req commandcmd.Request) error {
-	r.requests = append(r.requests, req)
-	return nil
-}
 
 type fakeCommandRegistry struct {
 	handler runtimehandlers.CommandHandler

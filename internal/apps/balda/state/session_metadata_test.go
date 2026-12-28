@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package state
 
 import (
@@ -35,8 +37,6 @@ func TestPrepareSessionRuntimeMetadata(t *testing.T) {
 		}
 	}
 }
-
-func stringPointer(value string) *string { return &value }
 
 func TestValidateRuntimeOperationRecord(t *testing.T) {
 	now := time.Date(2026, 10, 26, 0, 0, 0, 0, time.UTC)

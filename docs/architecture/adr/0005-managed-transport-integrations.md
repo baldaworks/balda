@@ -45,7 +45,7 @@ ID типов и чтение архива. Управления экземпл�
 хранится под общим ключом `balda-default`.
 
 [NATS JetStream](../../../internal/apps/balda/eventbus/nats/runtime.go)
-хранит потоки на диске. [Тест перезапуска](../../../internal/apps/balda/eventbus/nats/session_memory_test.go)
+хранит потоки на диске. [Тест перезапуска](../../../internal/apps/balda/eventbus/nats/session_memory_integration_test.go)
 проверяет, что ожидающее сообщение об экспорте памяти сохраняется.
 
 ## Предлагаемое решение

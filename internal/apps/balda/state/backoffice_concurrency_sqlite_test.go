@@ -4,7 +4,6 @@ package state
 
 import (
 	"errors"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -13,7 +12,7 @@ import (
 )
 
 func TestSQLiteBackofficeAndBotOperationsRemainAtomicAcrossProviders(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.db")
+	path := tempSQLitePath(t)
 	first, err := NewSQLiteProvider(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)

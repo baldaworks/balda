@@ -1,3 +1,5 @@
+//go:build integration
+
 package sessionapp
 
 import (
@@ -19,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/providers"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
@@ -188,7 +191,7 @@ type sshChats struct {
 
 func newSSHChats(t *testing.T, provider string) *sshChats {
 	t.Helper()
-	db, err := baldastate.NewSQLiteProvider(t.Context(), ":memory:")
+	db, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

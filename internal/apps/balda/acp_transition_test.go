@@ -34,7 +34,12 @@ func TestACPTransition(t *testing.T) {
 	}
 	ctx := t.Context()
 	phase := strings.TrimSpace(string(readTransitionFile(t, filepath.Join(dir, "phase"))))
-	cfg, runtime, _ := startupRegressionConfig(t, "30s", "0s")
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("CODEX_HOME", home)
+	cfg, runtime, _ := acpWiringConfig(t, "30s", "0s")
+	cfg.Balda.Sessions.Persistence = "sqlite"
 	work := filepath.Join(dir, "work")
 	cfg.Balda.WorkingDir, cfg.Balda.StateDir = work, filepath.Join(work, "state")
 	key := filepath.Join(work, "key")

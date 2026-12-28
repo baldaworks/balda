@@ -1,3 +1,5 @@
+//go:build integration
+
 package sessionturnapp
 
 import (
@@ -25,9 +27,6 @@ import (
 	adksession "google.golang.org/adk/v2/session"
 	"google.golang.org/genai"
 )
-
-// Keep the protocol fixture independent of the production classification constant.
-const fixtureOverloadCode = "serverOverloaded"
 
 type poolFixtureCreator map[string]adkagent.Agent
 

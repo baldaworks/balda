@@ -1,13 +1,15 @@
+//go:build unit || (!integration && !e2e)
+
 package actors
 
 import (
 	"context"
 	"testing"
 
-	"github.com/baldaworks/go-actorlayer"
 	"github.com/baldaworks/balda/internal/apps/balda/actorcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/permissioncmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
+	"github.com/baldaworks/go-actorlayer"
 )
 
 type testPermissionSink struct {

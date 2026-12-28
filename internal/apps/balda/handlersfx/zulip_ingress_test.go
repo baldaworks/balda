@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package handlersfx
 
 import (
@@ -19,7 +21,6 @@ import (
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/execution"
 	"github.com/baldaworks/balda/internal/apps/balda/ingressapp"
-	"github.com/baldaworks/balda/internal/apps/balda/runtimecatalogcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 	"github.com/baldaworks/go-actorlayer"
 	actortransport "github.com/baldaworks/go-actorlayer/transport"
@@ -47,12 +48,6 @@ type recordingZulipDispatcher struct {
 }
 
 type recordingZulipCommandIngress struct{ requests []commandcmd.Request }
-
-type fixedZulipSnapshotResolver struct{}
-
-func (fixedZulipSnapshotResolver) ResolveEffectiveSnapshot(context.Context, commandfx.SnapshotRequest) (runtimecatalogcmd.SnapshotID, error) {
-	return "snapshot-1", nil
-}
 
 func (r *recordingZulipCommandIngress) PublishCommand(_ context.Context, req commandcmd.Request) error {
 	r.requests = append(r.requests, req)

@@ -331,9 +331,10 @@ Status: active
 - `internal/apps/balda/execution/config_test.go`
 - `internal/apps/balda/eventbus/config_test.go`
 - `internal/apps/balda/application_lifecycle_test.go`
-- `internal/apps/balda/application_mcp_startup_test.go`
+- `internal/apps/balda/application_lifecycle_integration_test.go`
+- `internal/apps/balda/application_mcp_startup_e2e_test.go`
 - `internal/apps/balda/actors/turn_dispatcher_test.go`
-- `internal/apps/balda/jobs/service_test.go`
+- `internal/apps/balda/jobs/service_integration_test.go`
 
 ## Related packages
 

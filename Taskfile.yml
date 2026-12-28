@@ -14,7 +14,7 @@ tasks:
   qa:integration-browser:
     desc: Serve a disposable loopback Core for the Backoffice integration browser suite
     cmds:
-      - BALDA_LOCAL_QA=1 go test -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
+      - BALDA_LOCAL_QA=1 go test -tags=e2e -race -v -timeout 40m -count=1 ./internal/apps/backoffice -run '^TestLocalIntegrationBrowserHost$'
   qa:auth-loss:
     desc: Exercise a synthetic mid-turn HTTP 401 with isolated Codex executables
     platforms: [linux/amd64]
@@ -24,7 +24,7 @@ tasks:
         fixture=$(mktemp -d)
         trap 'rm -rf "$fixture"' EXIT
         npm install --prefix "$fixture" --no-audit --no-fund --ignore-scripts --prefer-offline @openai/codex@0.163.0 codex-acp@1.10.1
-        BALDA_AUTH_PROBE_BIN="$fixture/node_modules/.bin" go test -race -count=1 -timeout=90s ./internal/apps/balda/sessionturnapp -run '^TestAuthLossProbe$'
+        BALDA_AUTH_PROBE_BIN="$fixture/node_modules/.bin" go test -tags=e2e -race -count=1 -timeout=90s ./internal/apps/balda/sessionturnapp -run '^TestAuthLossProbe$'
   qa:package-hook-db:
     desc: Verify package hook lifecycle on SQLite and PostgreSQL
     env:
@@ -44,6 +44,12 @@ tasks:
           export BALDA_TEST_PIN_PORT=$(docker port "$cid" 5432/tcp | cut -d: -f2)
           go test -race -tags=integration,postgres ./internal/apps/balda/catalogapp -run '^TestPostgresConfiguredPinRestore$' -count=1
         fi
+
+  qa:db:
+    desc: Run database tests on SQLite and disposable PostgreSQL, optionally filtered by RUN
+    env:
+      STATE_TESTS: '{{default "." .RUN}}'
+    cmds: *state_db_tests
 
   qa:jobs-passkey-db:
     desc: Verify passkey login and job provider selection on SQLite and disposable PostgreSQL
@@ -117,10 +123,30 @@ tasks:
     cmds:
       - go fmt {{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}
 
-  test:
-    desc: Run Go tests with the race detector
+  test:timing:
+    desc: Measure a focused or complete uncached race run (PACKAGES and RUN as environment variables)
     cmds:
-      - go test -race {{if .PACKAGES}}{{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}{{else}}./...{{end}} {{if .RUN}}-run {{shellQuote .RUN}}{{end}}
+      - bash scripts/ci/run-go-test-with-timing.sh local
+
+  test:
+    desc: Run unit tests with the race detector
+    cmds: &go_tests
+      - go test -race {{if .SUITE}}-tags={{.SUITE}} -timeout=20m {{end}}{{if .PACKAGES}}{{range splitList " " .PACKAGES}}{{shellQuote .}} {{end}}{{else}}./...{{end}} {{if .RUN}}-run {{shellQuote .RUN}}{{end}}
+
+  test:integration:
+    desc: Run integration tests with local dependencies
+    vars: {SUITE: integration}
+    cmds: *go_tests
+
+  test:e2e:
+    desc: Run end-to-end tests
+    vars: {SUITE: e2e}
+    cmds: *go_tests
+
+  test:all:
+    desc: Run unit, integration and end-to-end tests together
+    vars: {SUITE: 'unit,integration,e2e'}
+    cmds: *go_tests
 
   lint:
     desc: Run the Go linter

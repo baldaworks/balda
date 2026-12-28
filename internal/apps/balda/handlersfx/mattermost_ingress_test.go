@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package handlersfx
 
 import (
@@ -489,10 +491,6 @@ func TestMattermostHandlerNilHandlerIsSafe(t *testing.T) {
 	if err := h.HandleUnsupportedCommand(context.Background(), mattermost.InboundCommand{}); err == nil {
 		t.Fatal("HandleUnsupportedCommand() error = nil on a nil handler, want an error")
 	}
-}
-
-func TestMattermostHandlerImplementsInboundProcessor(t *testing.T) {
-	var _ mattermost.InboundProcessor = (*mattermostInboundHandler)(nil)
 }
 
 func TestNewMattermostInboundHandlerWiresCanonicalChatHandler(t *testing.T) {

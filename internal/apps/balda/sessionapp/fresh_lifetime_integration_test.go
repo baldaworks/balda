@@ -1,9 +1,10 @@
+//go:build integration
+
 package sessionapp
 
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"sync/atomic"
@@ -18,6 +19,7 @@ import (
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 
 	"github.com/rs/zerolog"
 	adkagent "google.golang.org/adk/v2/agent"
@@ -154,7 +156,7 @@ func TestColdFreshLifetimeUsesProductionAdapterWithoutProviderRuntime(t *testing
 	agentRuntime.ProviderID = freshLifetimeIntegrationProviderID
 	t.Cleanup(func() { _ = agentRuntime.Close() })
 
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +257,7 @@ func TestQueuedFreshLifetimeUsesProductionBoundariesWithoutProviderControl(t *te
 	agentRuntime.ProviderBindingJSON = integrationProviderBindingJSON
 	t.Cleanup(func() { _ = agentRuntime.Close() })
 
-	provider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	provider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatal(err)
 	}

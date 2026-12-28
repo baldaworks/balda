@@ -1,3 +1,5 @@
+//go:build integration
+
 package sshtransport_test
 
 import (

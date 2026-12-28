@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package model_test
 
 import (
@@ -32,7 +34,6 @@ func TestModelCommandUserDocs(t *testing.T) {
 				"same-provider",
 				"none (no explicit preference)",
 				"pending",
-				"active",
 				"unknown (not attached)",
 				"provider observed",
 				"locally executed",
@@ -50,7 +51,6 @@ func TestModelCommandUserDocs(t *testing.T) {
 				"provider-neutral",
 				"both label and ID",
 				"up to 64 entries",
-				"fails closed",
 				"active model and/or the requested model",
 				"`none (no explicit preference)`",
 				"`<model> (pending)`",

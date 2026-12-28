@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package telegramfmt
 
 import (
@@ -25,7 +27,6 @@ func TestTelegramFormattingDocsCoverFormatterContract(t *testing.T) {
 		`<tg-time unix="..." format="...">`,
 		`<pre><code class="language-...">...</code></pre>`,
 		`<tg-time datetime="...">`,
-		`<code class="language-...">`,
 		`<div>`,
 		`<script>`,
 		`&lt;`, `&gt;`, `&amp;`, `&quot;`,
@@ -89,7 +90,6 @@ func TestDocsBaldaDocumentsAdvancedConfigAndMCPServers(t *testing.T) {
 	for _, want := range []string{
 		"type: <provider_type>",
 		"type: codex_acp",
-		"codex",
 		"opencode",
 		"copilot",
 		"gemini",

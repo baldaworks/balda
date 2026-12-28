@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package mattermost
 
 import (
@@ -11,9 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
-	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
 )
 
 func TestSupportedCommandsAdvertiseSessionControls(t *testing.T) {
@@ -26,67 +26,6 @@ func TestSupportedCommandsAdvertiseSessionControls(t *testing.T) {
 	commands[0] = "mutated"
 	if slices.Contains(SupportedCommands(), "mutated") {
 		t.Fatal("SupportedCommands returned mutable registry storage")
-	}
-}
-
-// commandRecorder captures the commands the server forwards.
-type commandRecorder struct {
-	commands []InboundCommand
-	unsup    []InboundCommand
-	err      error
-}
-
-func (r *commandRecorder) ProcessInbound(context.Context, InboundMessage) (turncmd.InboundSettlement, error) {
-	return turncmd.InboundSettlement{}, nil
-}
-
-func (r *commandRecorder) HandleCommand(_ context.Context, cmd InboundCommand) error {
-	r.commands = append(r.commands, cmd)
-	return r.err
-}
-
-func (r *commandRecorder) HandleUnsupportedCommand(_ context.Context, cmd InboundCommand) error {
-	r.unsup = append(r.unsup, cmd)
-	return nil
-}
-
-func newTestCommandServer(recorder *commandRecorder) *CommandServer {
-	server := NewCommandServer(CommandServerParams{
-		Processor: recorder,
-		Commands: commandcmd.NewRegistryWithAdvertisements([]commandcmd.Advertisement{{
-			Transport: ChannelType,
-			Enabled:   true,
-			Names:     SupportedCommands(),
-		}}),
-		Config: CommandServerConfig{Enabled: true, Path: "/mattermost/commands", Token: testCommandToken},
-	})
-	server.channelLookup = func(context.Context, string) (Channel, error) {
-		return Channel{ID: testChannelID, Type: channelTypeDirect}, nil
-	}
-	return server
-}
-
-func TestCommandHTTPCallbackChecksIdentityAndToken(t *testing.T) {
-	server := newTestCommandServer(&commandRecorder{})
-	server.client = newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(User{ID: "bot-1", Username: "balda"})
-	}))
-	server.config.BotUserID = "bot-1"
-	server.config.BotUsername = "balda"
-	handler, legacyPath, err := server.HTTPCallback(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if legacyPath != "/mattermost/commands" {
-		t.Fatalf("legacy path = %q", legacyPath)
-	}
-	request := httptest.NewRequest(http.MethodPost, "/balda/gateway/mattermost/commands", strings.NewReader(url.Values{
-		"token": {"wrong-token"}, "command": {"/locator"}, "channel_id": {testChannelID}, "user_id": {testUserID},
-	}.Encode()))
-	recorder := httptest.NewRecorder()
-	handler.ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", recorder.Code)
 	}
 }
 

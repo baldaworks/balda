@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package actors
 
 import (
@@ -5,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baldaworks/go-actorlayer"
 	baldaexecution "github.com/baldaworks/balda/internal/apps/balda/actorcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/goalkeepercmd"
 	"github.com/baldaworks/balda/internal/apps/balda/questioncmd"
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
+	"github.com/baldaworks/go-actorlayer"
 )
 
 const testQuestionID = "question-1"

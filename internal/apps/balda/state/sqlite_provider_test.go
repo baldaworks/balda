@@ -5,53 +5,22 @@ package state
 import (
 	"context"
 	"database/sql"
-	"io/fs"
 	"path/filepath"
 	"strings"
 
 	"testing"
 
 	"github.com/baldaworks/balda/internal/apps/balda/usercmd"
-	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 )
 
 func TestSQLiteWebhookHistoryMigration(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
+	db, provider := sqliteMigrationDB(t, sqlitePathAt(t, 58))
 	checkWebhookHistoryMigration(t, db, provider, 58, 59, func(query string) string { return query })
 }
 
 func TestSQLitePrimaryAdministratorUsernameMigration(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := provider.UpTo(t.Context(), 37); err != nil {
-		t.Fatal(err)
-	}
+	db, provider := sqliteMigrationDB(t, sqlitePathAt(t, 37))
 	insertSQLiteUser(t, db, "admin-1", "telegram-10001-368dcc50", true)
 	insertSQLiteUser(t, db, "operator-1", "telegram-202", false)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO balda_user_bindings
@@ -94,23 +63,7 @@ func TestSQLitePrimaryAdministratorUsernameMigration(t *testing.T) {
 }
 
 func TestSQLiteTelegramBindingProfileBackfill(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := provider.UpTo(t.Context(), 40); err != nil {
-		t.Fatal(err)
-	}
+	db, provider := sqliteMigrationDB(t, sqlitePathAt(t, 40))
 	insertSQLiteUser(t, db, "admin-1", usercmd.PrimaryUsername, true)
 	insertSQLiteUser(t, db, "operator-1", "operator", false)
 	if _, err := db.ExecContext(t.Context(), `INSERT INTO balda_user_migrations
@@ -150,7 +103,7 @@ func TestSQLiteTelegramBindingProfileBackfill(t *testing.T) {
 }
 
 func TestSQLiteProvider_SessionStoreUpsert_PopulatesTelegramAddressColumns(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "state.db")
+	dbPath := tempSQLitePath(t)
 	ctx := context.Background()
 
 	provider, err := NewSQLiteProvider(ctx, dbPath)
@@ -836,23 +789,7 @@ func TestPollingOffsetStore_DecoupledFromVendor(t *testing.T) {
 }
 
 func TestSQLiteRollingRefreshUpgrade(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "state.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	registerBaldaGoMigrations()
-	migrations, err := fs.Sub(baldaMigrationsFS, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := goose.NewProvider(goose.DialectSQLite3, db, migrations)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := p.UpTo(t.Context(), 46); err != nil {
-		t.Fatal(err)
-	}
+	db, p := sqliteMigrationDB(t, sqlitePathAt(t, 46))
 	insertSQLiteUser(t, db, "admin-1", usercmd.PrimaryUsername, true)
 	insertSQLiteSession(t, db)
 	insertSQLiteRefresh(t, db, "refresh-1", 1, "active", "", "2026-09-24T00:00:00Z")

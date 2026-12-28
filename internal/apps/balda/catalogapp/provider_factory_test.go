@@ -1,21 +1,17 @@
+//go:build unit || (!integration && !e2e)
+
 package catalogapp
 
 import (
 	"context"
 	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	baldaagent "github.com/baldaworks/balda/internal/apps/balda/agent"
-	"github.com/baldaworks/runtime/v2/agentconfig"
-	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/agentproduct"
-	"github.com/baldaworks/runtime/v2/mcpregistry"
 	adkagent "google.golang.org/adk/v2/agent"
 	adksession "google.golang.org/adk/v2/session"
 )
@@ -36,41 +32,6 @@ func (*catalogTestControl) ChangeModel(context.Context, adksession.Session, stri
 
 func (*catalogTestControl) FastForward(context.Context, adksession.Session, agentproduct.ContextPackage) agentproduct.ContextChange {
 	return agentproduct.ContextChange{}
-}
-
-func TestProviderFactoryConstructsCompleteUnavailableMCPShells(t *testing.T) {
-	var requests atomic.Int32
-	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		requests.Add(1)
-		w.WriteHeader(http.StatusServiceUnavailable)
-	}))
-	defer remote.Close()
-	configs := map[string]agentconfig.Config{
-		"hosted": {Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{APIKey: "fixture", Model: "fixture"}},
-		"acp":    {Type: agentconfig.AgentTypeGenericACP, GenericACP: &agentconfig.ACPConfig{Cmd: []string{"/does/not/exist"}}},
-	}
-	registry := mcpregistry.New(map[string]agentconfig.MCPServerConfig{
-		"revision-one": {Type: agentconfig.MCPServerTypeHTTP, URL: remote.URL + "/one", Headers: map[string]string{"X-Revision": "one"}},
-		"revision-two": {Type: agentconfig.MCPServerTypeSSE, URL: remote.URL + "/two"},
-	})
-	factory := NewProviderFactory(configs, registry)
-	for _, id := range []string{"hosted", "acp"} {
-		t.Run(id, func(t *testing.T) {
-			built, err := factory.BuildScoped(t.Context(), agentfactory.BuildRequest{AgentID: id, WorkingDirectory: t.TempDir()}, map[string][]string{id: {"revision-one", "revision-two"}})
-			if err != nil {
-				t.Fatalf("construct complete unavailable shell: %v", err)
-			}
-			if err := built.(io.Closer).Close(); err != nil {
-				t.Fatal(err)
-			}
-			if requests.Load() != 0 {
-				t.Fatal("provider construction contacted a selected remote")
-			}
-			if _, err := factory.BuildScoped(t.Context(), agentfactory.BuildRequest{AgentID: id, WorkingDirectory: t.TempDir()}, map[string][]string{id: {"revision-one", "missing-revision"}}); err == nil {
-				t.Fatal("missing exact selected config accepted")
-			}
-		})
-	}
 }
 
 func TestRuntimeProductWithReleaseClosesInReverseAcquisitionOrder(t *testing.T) {

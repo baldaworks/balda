@@ -18,7 +18,7 @@ git archive "$previous" | tar -xC "$root/previous"
 cp "$pkg/acp_transition_test.go" "$root/previous/$pkg/"
 build() {
     echo "Building $(basename "$1")"
-    go test -c -race -tags acp_transition -o "$1" "./$pkg"
+    go test -c -race -tags acp_transition,e2e -o "$1" "./$pkg"
 }
 (cd "$root/previous" && build "$root/previous.test")
 build "$root/current.test"

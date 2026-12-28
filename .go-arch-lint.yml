@@ -665,6 +665,15 @@ components:
     in:
       - internal/apps/balda/state
 
+  # SQLite fixtures are shared only by tests, which are excluded above.
+  state_testkit:
+    in:
+      - internal/apps/balda/statetest
+
+  acp_test_peer:
+    in:
+      - internal/apps/balda/testdata/acpfixture
+
   # Repository-local CI diagnostics use only the standard library.
   ci_tools:
     in:
@@ -1706,6 +1715,16 @@ deps:
     anyVendorDeps: false
     canUse:
       - state_adapters
+
+  state_testkit:
+    mayDependOn:
+      - storage
+    anyVendorDeps: false
+
+  acp_test_peer:
+    mayDependOn:
+      - acp_test_peer
+    anyVendorDeps: false
 
   ci_tools:
     mayDependOn:

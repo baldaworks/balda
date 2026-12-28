@@ -1,3 +1,5 @@
+//go:build integration
+
 package sessionapp
 
 import (
@@ -23,6 +25,7 @@ import (
 	baldasession "github.com/baldaworks/balda/internal/apps/balda/session"
 	"github.com/baldaworks/balda/internal/apps/balda/sessioncmd"
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
+	"github.com/baldaworks/balda/internal/apps/balda/statetest"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/agentproduct"
@@ -187,7 +190,7 @@ func wrapManagedProductControl(t *testing.T, control agentproduct.SessionControl
 
 func TestSwitchProviderToManagedProviderAndResetUsesRealBuilderWithStaticCodexFactory(t *testing.T) {
 	workspaceDir := t.TempDir()
-	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider: %v", err)
 	}
@@ -576,7 +579,7 @@ func TestSSHDefaultCannotAdoptColdLegacyChat(t *testing.T) {
 
 func TestSwitchProviderThroughRealRuntimeManagerAdapterDoesNotFenceRecovery(t *testing.T) {
 	workspaceDir := t.TempDir()
-	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), filepath.Join(t.TempDir(), "state.db"))
+	stateProvider, err := baldastate.NewSQLiteProvider(t.Context(), statetest.TempSQLite(t))
 	if err != nil {
 		t.Fatalf("NewSQLiteProvider: %v", err)
 	}

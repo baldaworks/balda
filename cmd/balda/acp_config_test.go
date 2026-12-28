@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package main
 
 import (
@@ -55,87 +57,6 @@ balda:
 	want := []string{"CODEX_HOME=/state/providers/isolated", "EMPTY_VALUE="}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("Environment.Resolve() = %q, want %q", got, want)
-	}
-}
-
-func TestLoadACPStartupTimeout(t *testing.T) {
-	for _, tt := range []struct {
-		name, setting, profile, env string
-		want                        time.Duration
-		invalid                     bool
-	}{
-		{name: "omitted", want: time.Minute},
-		{name: "default only env discovery", env: "30s", want: 30 * time.Second},
-		{name: "file", setting: `"30s"`, want: 30 * time.Second},
-		{name: "profile over file", setting: `"30s"`, profile: "2m", want: 2 * time.Minute},
-		{name: "env over profile and file", setting: `"30s"`, profile: "2m", env: "3m", want: 3 * time.Minute},
-		{name: "empty env retains file", setting: `"2m"`, env: "", want: 2 * time.Minute},
-		{name: "empty env retains profile", setting: `"30s"`, profile: "2m", env: "", want: 2 * time.Minute},
-		{name: "empty", setting: `""`, want: time.Minute},
-		{name: "whitespace", setting: `"  "`, want: time.Minute},
-		{name: "null", setting: "null", want: time.Minute},
-		{name: "whitespace env selects default", setting: `"2m"`, env: "  ", want: time.Minute},
-		{name: "trim", setting: `" 2m "`, want: 2 * time.Minute},
-		{name: "positive nanosecond", setting: `"1ns"`, want: time.Nanosecond},
-		{name: "maximum duration", setting: `"9223372036854775807ns"`, want: time.Duration(1<<63 - 1)},
-		{name: "zero", setting: "0", invalid: true},
-		{name: "zero duration", setting: `"0s"`, invalid: true},
-		{name: "negative", setting: `"-1s"`, invalid: true},
-		{name: "malformed", setting: `"bad"`, invalid: true},
-		{name: "overflow", setting: `"9223372036854775808ns"`, invalid: true},
-		{name: "unitless", setting: "30", invalid: true},
-		{name: "invalid env wins valid file", setting: `"2m"`, env: "bad", invalid: true},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", tt.env)
-			content := acpTestRuntime + "balda:\n  provider: test-provider\n"
-			if tt.setting != "" {
-				content += "  acp_startup_timeout: " + tt.setting + "\n"
-			}
-			profile := ""
-			if tt.profile != "" {
-				profile = "selected"
-				content += "profiles:\n  selected:\n    balda:\n      acp_startup_timeout: " + tt.profile + "\n"
-			}
-			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), content); err != nil {
-				t.Fatal(err)
-			}
-			var doc baldaConfigDocument
-			if _, err := appconfig.LoadConfigDocument(
-				appconfig.RuntimeLoadOptions{WorkingDir: dir, Profile: profile},
-				appconfig.AppLoadOptions{AppName: "balda", DefaultsYAML: defaultBaldaConfig, UseDotConfigAppDir: true},
-				&doc,
-			); err != nil {
-				t.Fatal(err)
-			}
-			got, err := doc.Balda.ResolveACPStartupTimeout()
-			if tt.invalid {
-				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
-					t.Fatalf("ResolveACPStartupTimeout() = %s, %v; want key-specific validation error", got, err)
-				}
-			} else if err != nil || got != tt.want {
-				t.Fatalf("ResolveACPStartupTimeout() = %s, %v; want %s", got, err, tt.want)
-			}
-			t.Chdir(dir)
-			oldProfile := viper.Get("profile")
-			viper.Set("profile", profile)
-			t.Cleanup(func() { viper.Set("profile", oldProfile) })
-			prepared, err := loadBaldaCommandConfig()
-			if tt.invalid {
-				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
-					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err = prepared.baldaCfg.Balda.ResolveACPStartupTimeout()
-			if err != nil || got != tt.want {
-				t.Fatalf("command startup timeout = %s, %v; want %s", got, err, tt.want)
-			}
-		})
 	}
 }
 
@@ -213,10 +134,82 @@ func TestCommandsRejectInvalidACPStartupBeforeStartup(t *testing.T) {
 	}
 }
 
-const acpTestRuntime = `runtime:
-  providers:
-    test-provider:
-      type: opencode_acp
-      opencode_acp:
-        model: opencode/big-pickle
-`
+func TestLoadACPStartupTimeout(t *testing.T) {
+	for _, tt := range []struct {
+		name, setting, profile, env string
+		want                        time.Duration
+		invalid                     bool
+	}{
+		{name: "omitted", want: time.Minute},
+		{name: "default only env discovery", env: "30s", want: 30 * time.Second},
+		{name: "file", setting: `"30s"`, want: 30 * time.Second},
+		{name: "env over profile and file", setting: `"30s"`, profile: "2m", env: "3m", want: 3 * time.Minute},
+		{name: "empty env retains file", setting: `"2m"`, env: "", want: 2 * time.Minute},
+		{name: "empty env retains profile", setting: `"30s"`, profile: "2m", env: "", want: 2 * time.Minute},
+		{name: "empty", setting: `""`, want: time.Minute},
+		{name: "whitespace", setting: `"  "`, want: time.Minute},
+		{name: "null", setting: "null", want: time.Minute},
+		{name: "whitespace env selects default", setting: `"2m"`, env: "  ", want: time.Minute},
+		{name: "trim", setting: `" 2m "`, want: 2 * time.Minute},
+		{name: "positive nanosecond", setting: `"1ns"`, want: time.Nanosecond},
+		{name: "maximum duration", setting: `"9223372036854775807ns"`, want: time.Duration(1<<63 - 1)},
+		{name: "zero", setting: "0", invalid: true},
+		{name: "zero duration", setting: `"0s"`, invalid: true},
+		{name: "negative", setting: `"-1s"`, invalid: true},
+		{name: "malformed", setting: `"bad"`, invalid: true},
+		{name: "overflow", setting: `"9223372036854775808ns"`, invalid: true},
+		{name: "unitless", setting: "30", invalid: true},
+		{name: "invalid env wins valid file", setting: `"2m"`, env: "bad", invalid: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("BALDA_ACP_STARTUP_TIMEOUT", tt.env)
+			content := acpTestRuntime + "balda:\n  provider: test-provider\n"
+			if tt.setting != "" {
+				content += "  acp_startup_timeout: " + tt.setting + "\n"
+			}
+			profile := ""
+			if tt.profile != "" {
+				profile = "selected"
+				content += "profiles:\n  selected:\n    balda:\n      acp_startup_timeout: " + tt.profile + "\n"
+			}
+			if err := writeFile(filepath.Join(dir, ".config", "balda", "config.yaml"), content); err != nil {
+				t.Fatal(err)
+			}
+			var doc baldaConfigDocument
+			if _, err := appconfig.LoadConfigDocument(
+				appconfig.RuntimeLoadOptions{WorkingDir: dir, Profile: profile},
+				appconfig.AppLoadOptions{AppName: "balda", DefaultsYAML: defaultBaldaConfig, UseDotConfigAppDir: true},
+				&doc,
+			); err != nil {
+				t.Fatal(err)
+			}
+			got, err := doc.Balda.ResolveACPStartupTimeout()
+			if tt.invalid {
+				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
+					t.Fatalf("ResolveACPStartupTimeout() = %s, %v; want key-specific validation error", got, err)
+				}
+			} else if err != nil || got != tt.want {
+				t.Fatalf("ResolveACPStartupTimeout() = %s, %v; want %s", got, err, tt.want)
+			}
+			t.Chdir(dir)
+			oldProfile := viper.Get("profile")
+			viper.Set("profile", profile)
+			t.Cleanup(func() { viper.Set("profile", oldProfile) })
+			prepared, err := loadBaldaCommandConfig()
+			if tt.invalid {
+				if err == nil || !strings.Contains(err.Error(), "balda.acp_startup_timeout") {
+					t.Fatalf("loadBaldaCommandConfig() error = %v; want key-specific validation error", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err = prepared.baldaCfg.Balda.ResolveACPStartupTimeout()
+			if err != nil || got != tt.want {
+				t.Fatalf("command startup timeout = %s, %v; want %s", got, err, tt.want)
+			}
+		})
+	}
+}

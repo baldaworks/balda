@@ -1,3 +1,5 @@
+//go:build unit || (!integration && !e2e)
+
 package session
 
 import (
@@ -7,12 +9,6 @@ import (
 	baldastate "github.com/baldaworks/balda/internal/apps/balda/state"
 	"github.com/rs/zerolog"
 	adksession "google.golang.org/adk/v2/session"
-)
-
-const (
-	recoveryProviderID = "provider"
-	recoverySessionID  = "session"
-	recoveryUserID     = "user"
 )
 
 func TestRestoreSessionAbortsPreparedRuntimeOperation(t *testing.T) {

@@ -1,85 +1,19 @@
+//go:build unit || (!integration && !e2e)
+
 package mattermost
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/baldaworks/balda/internal/apps/balda/commandcmd"
 	"github.com/baldaworks/balda/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/internal/apps/balda/turncmd"
-	"github.com/gorilla/websocket"
 	"github.com/rs/zerolog"
 )
-
-// recordingProcessor captures everything the ingress hands to the processor.
-type recordingProcessor struct {
-	mu                sync.Mutex
-	inbound           []InboundMessage
-	commands          []InboundCommand
-	unsupported       []InboundCommand
-	inboundResult     turncmd.InboundSettlement
-	inboundErr        error
-	inboundRetryCount int
-	inboundAttempts   int
-	inboundDone       chan struct{}
-}
-
-func (p *recordingProcessor) ProcessInbound(_ context.Context, msg InboundMessage) (turncmd.InboundSettlement, error) {
-	p.mu.Lock()
-	p.inbound = append(p.inbound, msg)
-	p.inboundAttempts++
-	attempt := p.inboundAttempts
-	p.mu.Unlock()
-	if p.inboundDone != nil {
-		select {
-		case p.inboundDone <- struct{}{}:
-		default:
-		}
-	}
-	if attempt <= p.inboundRetryCount {
-		return turncmd.InboundSettlement{Outcome: turncmd.InboundRetry}, errors.New("transient processing failure")
-	}
-	return p.inboundResult, p.inboundErr
-}
-
-func (p *recordingProcessor) HandleCommand(_ context.Context, cmd InboundCommand) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.commands = append(p.commands, cmd)
-	return nil
-}
-
-func (p *recordingProcessor) HandleUnsupportedCommand(_ context.Context, cmd InboundCommand) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.unsupported = append(p.unsupported, cmd)
-	return nil
-}
-
-func (p *recordingProcessor) inboundMessages() []InboundMessage {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundMessage(nil), p.inbound...)
-}
-
-func (p *recordingProcessor) commandInvocations() []InboundCommand {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundCommand(nil), p.commands...)
-}
-
-func (p *recordingProcessor) unsupportedInvocations() []InboundCommand {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return append([]InboundCommand(nil), p.unsupported...)
-}
 
 // postedEventPayload builds a websocket "posted" frame whose data payload mirrors
 // Mattermost: the post itself is a JSON-encoded string under "post".
@@ -103,26 +37,6 @@ func postedEventPayload(t *testing.T, post Post, channelType, senderName string)
 		t.Fatalf("marshal frame: %v", err)
 	}
 	return frame
-}
-
-func newTestIngress(processor InboundProcessor, botUserID, botUsername string) *Ingress {
-	ingress := NewIngress(IngressParams{
-		Processor: processor,
-		Client:    NewClient("http://localhost:8065", "token", botUserID),
-		Commands: commandcmd.NewRegistryWithAdvertisements([]commandcmd.Advertisement{{
-			Transport: ChannelType,
-			Enabled:   true,
-			Names:     []string{"locator", "reset", "new", "usage", "auto", "cancel", "goalkeeper", "topic", "close", "start", "user", "skill"},
-		}}),
-		Enabled:     true,
-		BotUserID:   botUserID,
-		BotUsername: botUsername,
-		Logger:      zerolog.Nop(),
-	})
-	ingress.threadLookup = func(context.Context, string) (PostThread, error) {
-		return PostThread{Posts: map[string]Post{"bot-reply": {UserID: botUserID}}}, nil
-	}
-	return ingress
 }
 
 func TestHandleFrameDispatchesChannelMentionToProcessor(t *testing.T) {
@@ -160,7 +74,7 @@ func TestHandleFrameDispatchesChannelMentionToProcessor(t *testing.T) {
 }
 
 func TestHandleFrameIgnoresChannelPostWithoutMention(t *testing.T) {
-	processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+	processor := &recordingProcessor{}
 	ingress := newTestIngress(processor, "bot-1", "balda")
 
 	frame := postedEventPayload(t, Post{
@@ -172,10 +86,9 @@ func TestHandleFrameIgnoresChannelPostWithoutMention(t *testing.T) {
 
 	ingress.handleFrame(context.Background(), frame)
 
-	select {
-	case <-processor.inboundDone:
+	ingress.processWG.Wait()
+	if len(processor.inboundMessages()) != 0 {
 		t.Fatal("an unmentioned channel post must not reach the processor")
-	case <-time.After(200 * time.Millisecond):
 	}
 }
 
@@ -209,7 +122,7 @@ func TestHandleFrameProcessesThreadReplyWithoutMention(t *testing.T) {
 }
 
 func TestHandleFrameDropsReplyToThreadWithoutBotPost(t *testing.T) {
-	processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+	processor := &recordingProcessor{}
 	ingress := newTestIngress(processor, "bot-1", "balda")
 	ingress.threadLookup = func(context.Context, string) (PostThread, error) {
 		return PostThread{Posts: map[string]Post{"user-post": {UserID: "user-2"}}}, nil
@@ -224,10 +137,9 @@ func TestHandleFrameDropsReplyToThreadWithoutBotPost(t *testing.T) {
 	}, channelTypeOpen, "Alice")
 	ingress.handleFrame(context.Background(), frame)
 
-	select {
-	case <-processor.inboundDone:
+	ingress.processWG.Wait()
+	if len(processor.inboundMessages()) != 0 {
 		t.Fatal("reply to a thread without a bot post must not reach the processor")
-	case <-time.After(200 * time.Millisecond):
 	}
 }
 
@@ -256,7 +168,7 @@ func TestHandleFrameProcessesDirectMessageWithoutMention(t *testing.T) {
 }
 
 func TestHandleFrameDropsBotEcho(t *testing.T) {
-	processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+	processor := &recordingProcessor{}
 	ingress := newTestIngress(processor, "bot-1", "balda")
 
 	frame := postedEventPayload(t, Post{
@@ -268,10 +180,9 @@ func TestHandleFrameDropsBotEcho(t *testing.T) {
 
 	ingress.handleFrame(context.Background(), frame)
 
-	select {
-	case <-processor.inboundDone:
+	ingress.processWG.Wait()
+	if len(processor.inboundMessages()) != 0 {
 		t.Fatal("the bot's own post must not be processed back")
-	case <-time.After(200 * time.Millisecond):
 	}
 }
 
@@ -282,15 +193,14 @@ func TestHandleFrameDropsSystemAndDeletedPosts(t *testing.T) {
 	}
 	for name, post := range cases {
 		t.Run(name, func(t *testing.T) {
-			processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+			processor := &recordingProcessor{}
 			ingress := newTestIngress(processor, "bot-1", "balda")
 
 			ingress.handleFrame(context.Background(), postedEventPayload(t, post, channelTypeOpen, "Alice"))
 
-			select {
-			case <-processor.inboundDone:
+			ingress.processWG.Wait()
+			if len(processor.inboundMessages()) != 0 {
 				t.Fatalf("%s must not reach the processor", name)
-			case <-time.After(200 * time.Millisecond):
 			}
 		})
 	}
@@ -309,22 +219,16 @@ func TestHandleFrameRoutesCommandToCommandHandler(t *testing.T) {
 
 	ingress.handleFrame(context.Background(), frame)
 
-	deadline := time.After(2 * time.Second)
-	for {
-		if commands := processor.commandInvocations(); len(commands) == 1 {
-			if got, want := commands[0].Command, "topic"; got != want {
-				t.Fatalf("command = %q, want %q", got, want)
-			}
-			if got, want := commands[0].Args, "ops"; got != want {
-				t.Fatalf("args = %q, want %q", got, want)
-			}
-			return
-		}
-		select {
-		case <-deadline:
-			t.Fatalf("HandleCommand was not called; invocations = %+v", processor.commandInvocations())
-		case <-time.After(10 * time.Millisecond):
-		}
+	ingress.processWG.Wait()
+	commands := processor.commandInvocations()
+	if len(commands) != 1 {
+		t.Fatalf("expected one invocation, got %+v", commands)
+	}
+	if got, want := commands[0].Command, "topic"; got != want {
+		t.Fatalf("command = %q, want %q", got, want)
+	}
+	if got, want := commands[0].Args, "ops"; got != want {
+		t.Fatalf("args = %q, want %q", got, want)
 	}
 }
 
@@ -341,26 +245,20 @@ func TestHandleFrameRoutesUnsupportedCommandToItsHandler(t *testing.T) {
 
 	ingress.handleFrame(context.Background(), frame)
 
-	deadline := time.After(2 * time.Second)
-	for {
-		if unsupported := processor.unsupportedInvocations(); len(unsupported) == 1 {
-			if got, want := unsupported[0].Command, "nonsense"; got != want {
-				t.Fatalf("unsupported command = %q, want %q", got, want)
-			}
-			return
-		}
-		select {
-		case <-deadline:
-			t.Fatalf("HandleUnsupportedCommand was not called; invocations = %+v", processor.unsupportedInvocations())
-		case <-time.After(10 * time.Millisecond):
-		}
+	ingress.processWG.Wait()
+	unsupported := processor.unsupportedInvocations()
+	if len(unsupported) != 1 {
+		t.Fatalf("expected one invocation, got %+v", unsupported)
+	}
+	if got, want := unsupported[0].Command, "nonsense"; got != want {
+		t.Fatalf("unsupported command = %q, want %q", got, want)
 	}
 }
 
 func TestHandleFrameIgnoresEditedAndDeletedEvents(t *testing.T) {
 	for _, event := range []string{eventPostEdited, eventPostDeleted} {
 		t.Run(event, func(t *testing.T) {
-			processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+			processor := &recordingProcessor{}
 			ingress := newTestIngress(processor, "bot-1", "balda")
 
 			frame, err := json.Marshal(map[string]any{
@@ -373,17 +271,16 @@ func TestHandleFrameIgnoresEditedAndDeletedEvents(t *testing.T) {
 
 			ingress.handleFrame(context.Background(), frame)
 
-			select {
-			case <-processor.inboundDone:
+			ingress.processWG.Wait()
+			if len(processor.inboundMessages()) != 0 {
 				t.Fatalf("%s must not trigger processing", event)
-			case <-time.After(200 * time.Millisecond):
 			}
 		})
 	}
 }
 
 func TestHandleFrameLogsRejectedClientFrameWithoutDispatching(t *testing.T) {
-	processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+	processor := &recordingProcessor{}
 	ingress := newTestIngress(processor, "bot-1", "balda")
 
 	// Mirrors the real "bad_seq" rejection Mattermost sends for a client frame
@@ -392,15 +289,14 @@ func TestHandleFrameLogsRejectedClientFrameWithoutDispatching(t *testing.T) {
 
 	ingress.handleFrame(context.Background(), frame)
 
-	select {
-	case <-processor.inboundDone:
+	ingress.processWG.Wait()
+	if len(processor.inboundMessages()) != 0 {
 		t.Fatal("a FAIL status frame must not dispatch work")
-	case <-time.After(200 * time.Millisecond):
 	}
 }
 
 func TestHandleFrameToleratesUndecodablePayload(t *testing.T) {
-	processor := &recordingProcessor{inboundDone: make(chan struct{}, 1)}
+	processor := &recordingProcessor{}
 	ingress := newTestIngress(processor, "bot-1", "balda")
 
 	for _, frame := range [][]byte{
@@ -412,10 +308,9 @@ func TestHandleFrameToleratesUndecodablePayload(t *testing.T) {
 		ingress.handleFrame(context.Background(), frame)
 	}
 
-	select {
-	case <-processor.inboundDone:
+	ingress.processWG.Wait()
+	if len(processor.inboundMessages()) != 0 {
 		t.Fatal("malformed frames must not dispatch work")
-	case <-time.After(200 * time.Millisecond):
 	}
 }
 
@@ -519,66 +414,6 @@ func TestNextSeqIsSafeForConcurrentUse(t *testing.T) {
 	if _, ok := seen[0]; ok {
 		t.Fatal("nextSeq() returned 0, which Mattermost rejects as an invalid sequence")
 	}
-}
-
-func TestWriteEventAlwaysIncludesSeqAndAction(t *testing.T) {
-	// This is the regression guard for the "bad_seq" defect: Mattermost stops
-	// pushing events (without closing the socket) if any client frame omits seq.
-	upgrader := websocket.Upgrader{}
-	received := make(chan map[string]any, 8)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		conn, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			return
-		}
-		defer func() { _ = conn.Close() }()
-		for {
-			var frame map[string]any
-			if err := conn.ReadJSON(&frame); err != nil {
-				return
-			}
-			received <- frame
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	client, _, err := websocket.DefaultDialer.Dial(wsURL(server.URL), nil)
-	if err != nil {
-		t.Fatalf("dial websocket: %v", err)
-	}
-	t.Cleanup(func() { _ = client.Close() })
-
-	ingress := newTestIngress(nil, "bot-1", "balda")
-	if err := ingress.writeEvent(client, websocketActionPing, nil); err != nil {
-		t.Fatalf("writeEvent(ping) error = %v", err)
-	}
-	if err := ingress.writeEvent(client, "custom_action", map[string]string{"k": "v"}); err != nil {
-		t.Fatalf("writeEvent(custom) error = %v", err)
-	}
-
-	var previous float64
-	for i := 0; i < 2; i++ {
-		select {
-		case frame := <-received:
-			seq, ok := frame["seq"].(float64)
-			if !ok {
-				t.Fatalf("frame %d has no numeric seq field: %+v", i, frame)
-			}
-			if seq <= previous {
-				t.Fatalf("frame %d seq = %v, want it greater than %v", i, seq, previous)
-			}
-			previous = seq
-			if _, ok := frame["action"].(string); !ok {
-				t.Fatalf("frame %d has no action field: %+v", i, frame)
-			}
-		case <-time.After(2 * time.Second):
-			t.Fatalf("only %d of 2 frames arrived; writeEvent must always emit seq", i)
-		}
-	}
-}
-
-func wsURL(httpURL string) string {
-	return "ws" + strings.TrimPrefix(httpURL, "http")
 }
 
 func TestAcquireSlotBoundsConcurrency(t *testing.T) {
