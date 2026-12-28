@@ -172,17 +172,23 @@ then verifies session persistence and cache isolation in disposable PostgreSQL
 and Redis containers. The browser step checks TypeScript and builds the
 production assets and Go binary. No deployed Core or credentials are required.
 
+Plain `go test ./...` selects unit tests only. The integration suite uses
+a loopback Core fixture and a private SQLite file. The e2e suite runs
+Chromium on desktop and mobile with both session and service account access.
+`test:all` runs those three suites. The two Docker checks below are separate.
+
 To reproduce CI from the Baldaworks workspace, use your Backoffice worktree name.
 
 ```sh
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=laravel:check
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:integration
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:postgres-sessions
 task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:redis
-task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=browser:test
+task worktree:run PROJECT=backoffice WORK=your-worktree TARGET=test:e2e
 ```
 
-The browser task builds the application, installs the pinned Chromium build,
+The browser task (`browser:test` remains an alias for `test:e2e`) builds the application, installs the pinned Chromium build,
 and checks login, schedule columns and list navigation after mutations at
 1280 px and 390 px. It starts Laravel and a synthetic Core on loopback
 listeners with temporary sessions and data.

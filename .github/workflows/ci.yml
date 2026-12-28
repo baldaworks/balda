@@ -34,11 +34,13 @@ jobs:
           version: '3.x'
       - name: Go formatting, vet and Laravel routes
         run: task laravel:check
-      - name: Go tests with race detection
+      - name: Unit tests with race detection
         run: task test
+      - name: Laravel HTTP and SQLite integration tests
+        run: task test:integration
       - name: PostgreSQL session persistence
         run: task test:postgres-sessions
       - name: Redis cache isolation
         run: task test:redis
       - name: TypeScript, production build and Chromium regression suite
-        run: task browser:test
+        run: task test:e2e

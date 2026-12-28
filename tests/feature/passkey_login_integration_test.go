@@ -1,9 +1,10 @@
+//go:build integration
+
 package feature
 
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -48,9 +49,7 @@ func TestPasskeyLoginSessionBinding(t *testing.T) {
 				coreJSON(t, w, coreapi.SessionCredentials{Assurance: test.assurance, AccessToken: "new-access",
 					RefreshToken: "new-refresh", CsrfToken: "new-csrf", AccessExpiresAt: time.Now().Add(time.Hour), RefreshExpiresAt: time.Now().Add(24 * time.Hour)})
 			})
-			server := httptest.NewServer(core)
-			t.Cleanup(server.Close)
-			t.Setenv("BALDA_CORE_URL", server.URL+"/api/core/v1")
+			serveCore(t, core)
 			client := laraveltest.New(t, bootstrap.Options()).WithoutRedirects()
 			client.WithSession(map[string]any{"old-session": "previous", "transaction": "password-mfa"}).
 				PostJSON(startLogin, nil).AssertOK().AssertHeaderContains("Cache-Control", "no-store").
@@ -73,9 +72,7 @@ func TestPasskeyLoginFailures(t *testing.T) {
 		finishes.Add(1)
 		w.WriteHeader(http.StatusUnauthorized)
 	})
-	server := httptest.NewServer(core)
-	t.Cleanup(server.Close)
-	t.Setenv("BALDA_CORE_URL", server.URL+"/api/core/v1")
+	serveCore(t, core)
 	client := laraveltest.New(t, bootstrap.Options()).WithoutRedirects()
 	assertion := map[string]string{"assertion": `{"id":"signed"}`}
 	for _, path := range []string{startLogin, finishLogin, cancelLogin} {
@@ -97,15 +94,13 @@ func TestPasskeyLoginFailures(t *testing.T) {
 
 func TestPasskeyLoginThrottling(t *testing.T) {
 	var starts atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	serveCore(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		if starts.Add(1) == 1 {
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
-	t.Cleanup(server.Close)
-	t.Setenv("BALDA_CORE_URL", server.URL+"/api/core/v1")
 	client := laraveltest.New(t, bootstrap.Options())
 	client.Freeze()
 	client.PostJSON(startLogin, nil).AssertStatus(http.StatusTooManyRequests)

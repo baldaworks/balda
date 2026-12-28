@@ -1,3 +1,5 @@
+//go:build e2e
+
 package feature
 
 import (
@@ -7,7 +9,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -23,9 +24,6 @@ import (
 )
 
 func TestBackofficeListBrowser(t *testing.T) {
-	if os.Getenv("BACKOFFICE_BROWSER_TEST") != "1" {
-		t.Skip("run the browser:test task to install Chromium and build assets")
-	}
 	for _, scenario := range []struct{ name, width, auth string }{
 		{"desktop", "1280", "session"},
 		{"mobile", "390", "session"},
@@ -33,15 +31,13 @@ func TestBackofficeListBrowser(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			coreHandler := browserCore(t)
-			core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			serveCore(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if scenario.auth == "bearer" && r.Header.Get("Authorization") != "Bearer balda_sa_synthetic" {
 					w.WriteHeader(http.StatusUnauthorized)
 					return
 				}
 				coreHandler.ServeHTTP(w, r)
 			}))
-			defer core.Close()
-			t.Setenv("BALDA_CORE_URL", core.URL+"/api/core/v1")
 
 			server := httptest.NewUnstartedServer(nil)
 			defer server.Close()
@@ -144,12 +140,7 @@ func browserCore(t *testing.T) http.Handler {
 			Assurance: "password",
 		})
 	})
-	core.HandleFunc("GET /api/core/v1/viewer", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.Viewer{Username: "administrator", Role: "administrator", Navigation: []coreapi.NavGroup{}})
-	})
-	core.HandleFunc("GET /api/core/v1/overview", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.Overview{Integrations: []coreapi.OverviewIntegration{}})
-	})
+	registerOverview(t, core)
 
 	var disabled atomic.Bool
 	const cron = "0 9 * * *"
