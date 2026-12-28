@@ -7,8 +7,10 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
 	"github.com/baldaworks/balda/internal/apps/balda"
@@ -18,14 +20,30 @@ import (
 )
 
 func setupCodeCommand() *cobra.Command {
+	return setupCommand("setup-code", "Issue a one-time code for a pending Quickstart installation", "")
+}
+
+func setupLinkCommand() *cobra.Command {
+	return setupCommand("setup-link", "Print a one-time Simple setup link", "http://localhost:8097/setup#token=")
+}
+
+func setupCommand(name, description, prefix string) *cobra.Command {
 	return &cobra.Command{
-		Use:   "setup-code",
-		Short: "Issue a one-time code for a pending Quickstart installation",
+		Use:   name,
+		Short: description,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out, ok := cmd.OutOrStdout().(*os.File)
 			if !ok || !term.IsTerminal(int(out.Fd())) {
-				return errors.New("setup-code requires an interactive terminal")
+				return fmt.Errorf("%s requires an interactive terminal", name)
+			}
+			if prefix != "" {
+				if os.Getenv("BALDA_QUICKSTART") != "simple" {
+					return errors.New("setup-link requires Simple")
+				}
+				if err := waitForSetupPage(cmd.Context()); err != nil {
+					return err
+				}
 			}
 			prepared, err := loadBaldaCommandConfig()
 			if err != nil {
@@ -41,9 +59,47 @@ func setupCodeCommand() *cobra.Command {
 				return err
 			}
 			defer clear(code)
-			_, err = fmt.Fprintf(out, "%s\n", code)
+			_, err = fmt.Fprintf(out, "%s%s\n", prefix, code)
 			return err
 		},
+	}
+}
+
+// Compose can report Backoffice running while it is still migrating.
+func waitForSetupPage(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	client := &http.Client{
+		Timeout:   2 * time.Second,
+		Transport: &http.Transport{DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1:8097/setup", nil)
+	if err != nil {
+		return err
+	}
+	req.Host = "localhost:8097"
+	req.Header.Set("Accept", "text/html")
+	var status int
+	for {
+		resp, err := client.Do(req)
+		if err == nil {
+			status = resp.StatusCode
+			_ = resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
+			if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+				return errors.New("setup is closed, use the normal login")
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for Backoffice setup (last HTTP status %d): %w", status, ctx.Err())
+		case <-time.After(500 * time.Millisecond):
+		}
 	}
 }
 

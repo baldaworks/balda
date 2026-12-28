@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/baldaworks/balda/internal/apps/backoffice"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
 
@@ -89,10 +90,11 @@ func TestStartQuickstart(t *testing.T) {
 	wait("pending")
 	status, _ := request(http.MethodGet, "/overview", "")
 	require.Equal(t, http.StatusNotFound, status)
-	nonInteractive := setupCodeCommand()
-	nonInteractive.SetOut(io.Discard)
-	nonInteractive.SetArgs([]string{})
-	require.ErrorContains(t, nonInteractive.ExecuteContext(ctx), "interactive terminal")
+	for _, nonInteractive := range []*cobra.Command{setupCodeCommand(), setupLinkCommand()} {
+		nonInteractive.SetOut(io.Discard)
+		nonInteractive.SetArgs([]string{})
+		require.ErrorContains(t, nonInteractive.ExecuteContext(ctx), "interactive terminal")
+	}
 	prepared, err := loadBaldaCommandConfig()
 	require.NoError(t, err)
 	store, err := openQuickstart(ctx, &prepared, false)

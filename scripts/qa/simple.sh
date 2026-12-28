@@ -30,6 +30,27 @@ probe() {
 }
 compose config -q
 check
+core=$(compose ps -q core)
+curl -fsS -o /dev/null -H 'Host: localhost:8097' "http://${address}/setup"
+if compose exec -T core /usr/local/bin/balda setup-link >/dev/null 2>&1; then
+    echo "Expected non-interactive link issuance to fail" >&2
+    exit 1
+fi
+link=$(docker exec -t "$core" /usr/local/bin/balda setup-link) || {
+    echo "Setup link issuance failed"
+    exit 1
+}
+link=$(printf '%s' "$link" | tr -d '\r')
+printf '%s\n' "$link" | grep -Eq '^http://localhost:8097/setup#token=[A-Za-z0-9_-]{43}$' || {
+    echo "Invalid setup link format"
+    exit 1
+}
+code=$(docker exec -t "$core" /usr/local/bin/balda setup-code | tr -d '\r')
+printf '%s\n' "$code" | grep -Eq '^[A-Za-z0-9_-]{43}$'
+test "$code" != "${link##*=}"
+logs=$(compose logs)
+case "$logs" in *"$code"*|*"${link##*=}"*) echo "Setup credential in logs" >&2; exit 1 ;; esac
+unset link code logs
 before=$(compose exec -T backoffice sha256sum /identity/core /identity/backoffice)
 compose restart backoffice
 probe
