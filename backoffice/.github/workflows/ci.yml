@@ -1,0 +1,46 @@
+name: Backoffice CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backoffice-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: go-task/setup-task@v2
+        with:
+          version: '3.x'
+      - name: Go formatting, vet and Laravel routes
+        run: task laravel:check
+      - name: Unit tests with race detection
+        run: task test
+      - name: Laravel HTTP and SQLite integration tests
+        run: task test:integration
+      - name: PostgreSQL session persistence
+        run: task test:postgres-sessions
+      - name: Redis cache isolation
+        run: task test:redis
+      - name: TypeScript, production build and Chromium regression suite
+        run: task test:e2e

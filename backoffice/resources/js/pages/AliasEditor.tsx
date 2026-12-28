@@ -1,0 +1,58 @@
+import ConfirmAction from '../ConfirmAction';
+import { Form, Link, usePage } from '@inertiajs/react';
+import Layout from '../Layout';
+import { AliasDestination, type Destination } from '../Destination';
+import type { Alias } from './Aliases';
+
+export default function AliasEditor({ alias, connections, list = '/aliases' }: { alias?: Alias; connections: Destination[]; list?: string }) {
+    const { alias: invalid, conflict } = usePage().props.errors;
+    const message = conflict || invalid;
+    const describedBy = message ? 'alias-form-error' : undefined;
+    const path = alias ? '/aliases/' + encodeURIComponent(alias.name) : '/aliases';
+    return (
+        <Layout title={alias?.name ?? 'Add alias'} action={<Link href={list} className="btn btn-outline-secondary">All aliases</Link>}>
+            {message && <div className="alert alert-danger" role="alert" id="alias-form-error">
+                <p className="mb-0">{message}</p>
+                {conflict && <a href={path}>Reopen alias</a>}
+            </div>}
+            <section className="card mb-4">
+                <header className="card-header"><h2 className="card-title">{alias ? 'Destination mapping' : 'New alias'}</h2></header>
+                <div className="card-body">
+                    <p>A schedule run or webhook request selects the current locator when accepted. Earlier work keeps the locator it selected.</p>
+                    <Form action={path} method="post" autoComplete="off" aria-describedby={describedBy}>
+                        {({ processing }) => <>
+                            {alias && <input type="hidden" name="expected_version" value={alias.version} />}
+                            <div className="row g-3">
+                                <div className="col-md-6">
+                                    <label className="form-label" htmlFor="alias-name">Alias name</label>
+                                    <input id="alias-name" className="form-control" name={alias ? undefined : 'name'}
+                                        value={alias?.name} readOnly={!!alias} required maxLength={64}
+                                        pattern={'[a-z][a-z0-9_\\-]*'} placeholder="main_chat" aria-describedby="alias-name-hint" />
+                                    <p className="form-text" id="alias-name-hint">Start with a lowercase letter. Use lowercase letters, digits, underscores and hyphens. Names are fixed after creation.</p>
+                                </div>
+                                <AliasDestination key={alias?.version} initial={alias?.locator_ref ?? ''} id={alias?.integration_id ?? ''}
+                                    connections={connections} invalid={!!invalid} />
+                            </div>
+                            <div className="form-actions">
+                                <button type="submit" className="btn btn-primary" disabled={processing || !!conflict}>
+                                    {alias ? 'Save destination' : 'Create alias'}
+                                </button>
+                                <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
+                            </div>
+                        </>}
+                    </Form>
+                </div>
+            </section>
+            {alias && <section className="card danger-zone">
+                <header className="card-header"><h2 className="card-title">Delete alias</h2></header>
+                <div className="card-body">
+                    <p>Future requests using this name will fail until it is created again. Already accepted work keeps its selected destination.</p>
+                    <ConfirmAction action={path + '/delete'} data={{ confirm: 'true', expected_version: alias.version }}
+                        label="Delete alias" danger disabled={!!conflict}>
+                        Delete <strong>{alias.name}</strong>? Future requests using this alias will fail.
+                    </ConfirmAction>
+                </div>
+            </section>}
+        </Layout>
+    );
+}

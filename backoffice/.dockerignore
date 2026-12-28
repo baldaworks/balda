@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+node_modules
+bin
+public/build
+public/hot
+storage
+docker/test-simple-image
