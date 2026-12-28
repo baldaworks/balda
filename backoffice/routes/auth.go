@@ -13,9 +13,10 @@ import (
 )
 
 func (b backend) authRoutes(router *routing.Router) {
-	simple := os.Getenv("BALDA_QUICKSTART") == "simple"
+	mode := os.Getenv("BALDA_QUICKSTART")
+	quickstart := mode == "simple" || mode == "advanced"
 	router.Get("/login", func(r *web.Request) *web.Response {
-		if simple && b.setupPending(r) {
+		if quickstart && b.setupPending(r) {
 			return web.Redirect("/setup").WithHeader("Cache-Control", "no-store")
 		}
 		return loginPage(r, "")
@@ -23,7 +24,7 @@ func (b backend) authRoutes(router *routing.Router) {
 	router.Post("/login", b.login)
 	router.Post("/login/verify", b.verify)
 	browser := router.Middleware(web.MiddlewareFunc(browserSessionOnly))
-	if simple {
+	if quickstart {
 		browser.Get("/setup", b.showSetup)
 		browser.Post("/setup", b.claimSetup).Middleware(middleware.ThrottlePerMinute(15).WithBucket("setup"))
 	}

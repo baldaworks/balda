@@ -19,6 +19,16 @@ work from external events, too.
 serves public REST, webhooks and messenger callbacks via JetStream. [API](api/) owns the shared contracts.
 See [development setup](CONTRIBUTING.md) for module tasks.
 
+## Choose a setup profile
+
+Choose a profile before creating volumes. Both start without an AI provider
+and use the same one-time administrator setup link.
+
+| Profile | Local build | Directory | Services |
+|---|---|---|---|
+| Simple | `task simple:local` | `dist/simple` | Core with SQLite and embedded JetStream, Backoffice |
+| [Advanced](docs/reference/onboarding.md#advanced-with-docker-compose) | `task advanced:local` | `dist/advanced` | Core, Backoffice, Gateway, PostgreSQL and NATS JetStream |
+
 ## Simple with Docker Compose
 
 In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),

@@ -1,6 +1,12 @@
 version: "3"
 
 tasks:
+  browser:advanced:
+    desc: Verify Advanced installation, Gateway readiness and restored sessions
+    requires:
+      vars: [ADVANCED_COMPOSE]
+    cmds:
+      - node tests/browser/simple.cjs
   fmt:
     desc: Format Backoffice Go sources
     cmds:

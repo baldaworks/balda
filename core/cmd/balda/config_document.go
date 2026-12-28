@@ -73,6 +73,21 @@ func loadBaldaInfrastructure(runtime appconfig.RuntimeLoadOptions, opts appconfi
 		root := ""
 		doc.Balda.HTTP.BasePath = &root
 	}
+	if mode == "advanced" {
+		if dir := os.Getenv("BALDA_ADVANCED_SECRETS"); dir != "" {
+			db, err := os.ReadFile(dir + "/postgres")
+			if err != nil || len(db) == 0 {
+				return "", nil, fmt.Errorf("missing Advanced database secret")
+			}
+			broker, err := os.ReadFile(dir + "/nats")
+			if err != nil || len(broker) == 0 {
+				return "", nil, fmt.Errorf("missing Advanced broker secret")
+			}
+			doc.Balda.Database.Postgres.Password = strings.TrimSpace(string(db))
+			doc.Balda.NATS.Embedded = false
+			doc.Balda.NATS.URLs = []string{strings.TrimSpace(string(broker))}
+		}
+	}
 	return profile, previous, nil
 }
 

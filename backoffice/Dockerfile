@@ -23,6 +23,7 @@ FROM debian:bookworm-slim
 RUN apt-get update && apt-get install --no-install-recommends -y ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=backend /out/backoffice /usr/local/bin/backoffice
+COPY --chmod=755 backoffice/docker/advanced-init /usr/local/bin/advanced-init
 COPY --chmod=755 backoffice/docker/backoffice-simple /usr/local/bin/backoffice-simple
 COPY backoffice/public/theme public/theme
 COPY --from=frontend /src/public/build public/build

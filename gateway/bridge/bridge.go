@@ -36,6 +36,13 @@ type Link struct {
 }
 
 func Connect(url, keyFile, creds string) (*Link, error) {
+	if path := os.Getenv("BALDA_GATEWAY_NATS_URL_FILE"); url == "" && path != "" {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, errors.New("cannot read gateway NATS URL file")
+		}
+		url = strings.TrimSpace(string(data))
+	}
 	if url == "" || keyFile == "" {
 		return nil, errors.New("gateway requires a NATS URL and a key file")
 	}

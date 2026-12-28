@@ -22,14 +22,18 @@ func prepareSimpleVolume(ctx context.Context, prepared preparedBaldaCommand) err
 		return nil
 	}
 	dir := prepared.stateDir
-	if os.Getenv("BALDA_QUICKSTART") != "simple" || !filepath.IsAbs(pair) ||
-		prepared.database.SQLite.Path != filepath.Join(dir, "state.db") {
-		return errors.New("invalid Simple volume configuration")
+	mode := os.Getenv("BALDA_QUICKSTART")
+	if !filepath.IsAbs(pair) {
+		return errors.New("invalid identity directory")
+	}
+	if mode != "advanced" && (mode != "simple" ||
+		prepared.database.SQLite.Path != filepath.Join(dir, "state.db")) {
+		return errors.New("invalid Quickstart volume configuration")
 	}
 	marker := filepath.Join(pair, "core")
 	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
 		if _, err := os.Lstat(marker); !errors.Is(err, os.ErrNotExist) {
-			return errors.New("missing Simple state, restore the original Core volume")
+			return errors.New("missing Quickstart state, restore the original Core volume")
 		}
 		if err := stageSimple(ctx, prepared); err != nil {
 			return err
@@ -41,12 +45,12 @@ func prepareSimpleVolume(ctx context.Context, prepared preparedBaldaCommand) err
 	if err != nil {
 		return err
 	}
-	id := fmt.Sprintf("%x", sha256.Sum256([]byte("simple:"+key)))
+	id := fmt.Sprintf("%x", sha256.Sum256([]byte(mode+":"+key)))
 	data, err := os.ReadFile(marker)
 	if errors.Is(err, os.ErrNotExist) {
 		// The marker may be published only for a freshly staged installation.
 		if _, err := os.Stat(filepath.Join(dir, "publishing")); err != nil {
-			return errors.New("missing Simple identity, restore the original volume")
+			return errors.New("missing Quickstart identity, restore the original volume")
 		}
 		tmp, err := os.CreateTemp(pair, ".core-*")
 		if err != nil {
@@ -61,7 +65,7 @@ func prepareSimpleVolume(ctx context.Context, prepared preparedBaldaCommand) err
 			return err
 		}
 	} else if err != nil || string(data) != id {
-		return errors.New("mismatched Simple installation")
+		return errors.New("mismatched Quickstart installation")
 	}
 	if err := os.Remove(filepath.Join(dir, "publishing")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -78,7 +82,7 @@ func stageSimple(ctx context.Context, prepared preparedBaldaCommand) error {
 	}
 	for _, entry := range entries {
 		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), ".simple-") {
-			return errors.New("expected an empty Simple volume")
+			return errors.New("expected an empty Quickstart volume")
 		}
 	}
 	tmp, err := os.MkdirTemp(parent, ".simple-*")
@@ -86,7 +90,9 @@ func stageSimple(ctx context.Context, prepared preparedBaldaCommand) error {
 		return err
 	}
 	prepared.stateDir = tmp
-	prepared.database.SQLite.Path = filepath.Join(tmp, "state.db")
+	if prepared.database.Type == "sqlite" {
+		prepared.database.SQLite.Path = filepath.Join(tmp, "state.db")
+	}
 	store, err := openQuickstart(ctx, &prepared, true)
 	if err != nil {
 		return err

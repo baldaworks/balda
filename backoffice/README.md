@@ -95,8 +95,10 @@ expiry, token rotation and explicit sign-out still apply.
   writable volume at `/app/storage` for UID/GID 65532. Local preview uses
   `storage/backoffice.sqlite` and migrates it before serving.
 - Advanced deployments use the same session settings with a PostgreSQL URL in
-  `DATABASE_URL`. Provision a separate Backoffice database and role and supply
-  the connection string through a secret. The role must be able to run migrations.
+  `DATABASE_URL`. The [Advanced Compose bundle](../docs/reference/onboarding.md#advanced-with-docker-compose)
+  provisions a dedicated Backoffice database and role. For a custom deployment
+  supply the connection through a secret and grant migration rights on that
+  database only.
 
 For a local build, run `task simple:local` in the repository root and switch
 to `dist/simple`. For the prebuilt pair, download [compose.yaml](../deploy/simple/compose.yaml)

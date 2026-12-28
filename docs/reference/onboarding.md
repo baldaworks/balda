@@ -59,6 +59,43 @@ and the matching Compose file. For rollback, restore the snapshot with its
 original images. This discards writes made since the backup. Removing volumes
 with `down -v` permanently deletes installation state.
 
+## Advanced with Docker Compose
+
+Build with `task advanced:local` from the repository root. Change to
+`dist/advanced` and use a fresh Compose project. Keep its name stable.
+Simple and Advanced bind the same browser port. Stop one before running
+the other. Switching templates does not migrate an installation.
+
+```sh
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Open the link locally within ten minutes. Save the password, then select
+**Get started**. The manual code, link replacement and normal login work
+as in Simple. No provider, integration or external account is required.
+
+The one-shot initializer provisions random secrets in local volumes.
+PostgreSQL creates separate Core and Backoffice roles and databases.
+NATS stores JetStream on disk and grants Gateway access to the ingress
+and reply subjects. Neither infrastructure service publishes a host port.
+Backoffice uses database sessions and its own persistent application key.
+The browser address is [localhost:8097](http://localhost:8097).
+[Gateway](../../gateway/README.md) binds to loopback on port 8098.
+Its `/readyz` returns 204 after the administrator is created and the
+regular Core consumer starts. The setup listener does not consume events.
+
+For public callbacks, put a TLS proxy in front of port 8098 and set
+`BALDA_HTTP_BASE_URL` in the Core service to the corresponding HTTPS origin
+before registering integrations. Keep the private API and probes off the
+public proxy. Use the same installation volumes on restart.
+
+Stop with `docker compose down` before a cold backup. Copy **all** named
+volumes, including PostgreSQL, JetStream, keys, identity, broker configuration
+and role credentials, together with the Compose file and image references.
+Restore the complete set into a stopped project. Treat backups as secrets.
+Never use `down -v` for an upgrade or create replacement keys for an existing
+database. If a component fails, restore the matching snapshot and images.
+
 ## CLI onboarding
 
 The primary onboarding path runs Balda as a single app with its built-in

@@ -66,7 +66,7 @@ compose run --rm --no-deps --entrypoint sh backoffice -ec '
 compose down
 docker volume rm "${project}_core" >/dev/null
 if timeout 15 docker compose -p "$project" -f compose.simple.yaml run --rm --no-deps core start 2>&1 |
-    grep -q 'missing Simple state'; then
+    grep -q 'missing Quickstart state'; then
     echo "Lost Core volume rejected"
 else
     echo "Expected explicit rejection of a lost Core volume" >&2

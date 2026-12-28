@@ -15,6 +15,36 @@ includes:
     dir: ./backoffice
 
 tasks:
+  advanced:local:
+    desc: Build the Advanced Compose bundle locally
+    cmds:
+      - task: simple:image
+      - task: gateway:image
+      - task: backoffice:image
+      - task: advanced:bundle
+        vars:
+          CORE_IMAGE: balda:simple-local
+          GATEWAY_IMAGE: balda-gateway:local
+          BACKOFFICE_IMAGE:
+            sh: echo "backoffice:$(git rev-parse HEAD)"
+  advanced:bundle:
+    desc: Prepare a standalone Advanced Compose file
+    requires:
+      vars: [CORE_IMAGE, BACKOFFICE_IMAGE, GATEWAY_IMAGE]
+    env:
+      CORE_IMAGE: '{{.CORE_IMAGE}}'
+      BACKOFFICE_IMAGE: '{{.BACKOFFICE_IMAGE}}'
+      GATEWAY_IMAGE: '{{.GATEWAY_IMAGE}}'
+    cmds:
+      - |
+        set -eu
+        mkdir -p dist/advanced
+        tmp=$(mktemp dist/advanced/compose.XXXXXXXX)
+        trap 'rm -f "$tmp"' EXIT
+        docker compose -p balda -f compose.advanced.yaml config --no-normalize --no-path-resolution > "$tmp"
+        sed -i '/^name: /d' "$tmp"
+        docker compose -f "$tmp" config -q
+        mv "$tmp" dist/advanced/compose.yaml
   simple:local:
     desc: Build both images and prepare dist/simple/compose.yaml without a registry
     cmds:

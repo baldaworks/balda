@@ -5,11 +5,19 @@ umask 077
 cd /app
 state=/app/storage/simple
 pair=${BALDA_SIMPLE_IDENTITY_DIR:-}
+database() {
+    if [ "${BALDA_QUICKSTART:-}" = advanced ]; then
+        DATABASE_URL="postgres://backoffice:$(cat /private/postgres)@postgres:5432/backoffice?sslmode=disable"
+    else
+        DATABASE_URL="sqlite://$1/backoffice.sqlite"
+    fi
+    export DATABASE_URL
+}
 export SESSION_DRIVER=database SESSION_ENCRYPT=true QUEUE_CONNECTION=sync
 export CACHE_STORE=memory APP_URL=http://localhost:8097
 
 fail() {
-    echo "Simple requires its original private key and session database in /app/storage/simple." >&2
+    echo "Restore the original Backoffice key and session database." >&2
     exit 1
 }
 
@@ -22,7 +30,7 @@ if [ ! -e "$state" ]; then
     [ -z "$pair" ] || [ ! -e "$pair/backoffice" ] || fail
     [ ! -e /app/storage/backoffice.sqlite ] || fail
     staging=$(mktemp -d /app/storage/.simple.XXXXXXXX)
-    export DATABASE_URL="sqlite://$staging/backoffice.sqlite"
+    database "$staging"
     backoffice key:generate --show > "$staging/app.key"
     APP_KEY=$(cat "$staging/app.key")
     export APP_KEY
@@ -34,7 +42,9 @@ if [ ! -e "$state" ]; then
     mv -T "$staging" "$state"
 else
     [ -d "$state" ] && [ ! -L "$state" ] || fail
-    for file in "$state/app.key" "$state/backoffice.sqlite"; do
+    set -- "$state/app.key"
+    if [ "${BALDA_QUICKSTART:-}" != advanced ]; then set -- "$@" "$state/backoffice.sqlite"; fi
+    for file in "$@"; do
         [ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] || fail
         [ "$(stat -c '%a:%u' "$file")" = "600:$(id -u)" ] || fail
     done
@@ -42,7 +52,8 @@ else
         [ "$(cat "$state/core")" = "$(cat "$pair/core")" ] || fail
     fi
     APP_KEY=$(cat "$state/app.key")
-    export APP_KEY DATABASE_URL="sqlite://$state/backoffice.sqlite"
+    export APP_KEY
+    database "$state"
     backoffice migrate --force
 fi
 if [ -n "$pair" ]; then
@@ -55,5 +66,5 @@ if [ -n "$pair" ]; then
     [ "$(sha256sum "$state/app.key")" = "$(cat "$pair/backoffice")" ] || fail
     rm -f "$state/publishing"
 fi
-export DATABASE_URL="sqlite://$state/backoffice.sqlite"
+database "$state"
 exec backoffice serve --host 0.0.0.0 --port 8097

@@ -1,4 +1,4 @@
-name: Simple local images
+name: Quickstart local images
 
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
       - 'core/**'
       - 'go.work*'
       - 'compose.simple.yaml'
+      - 'compose.advanced.yaml'
       - '.dockerignore'
       - 'Taskfile.yml'
       - '.github/workflows/simple-smoke.yml'
@@ -41,3 +42,7 @@ jobs:
       - run: task backoffice:browser:simple
         env:
           SIMPLE_COMPOSE: ${{ github.workspace }}/dist/simple/compose.yaml
+      - run: task advanced:local
+      - run: task backoffice:browser:advanced
+        env:
+          ADVANCED_COMPOSE: ${{ github.workspace }}/dist/advanced/compose.yaml

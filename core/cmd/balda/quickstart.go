@@ -24,7 +24,7 @@ func setupCodeCommand() *cobra.Command {
 }
 
 func setupLinkCommand() *cobra.Command {
-	return setupCommand("setup-link", "Print a one-time Simple setup link", "http://localhost:8097/setup#token=")
+	return setupCommand("setup-link", "Print a one-time Quickstart setup link", "http://localhost:8097/setup#token=")
 }
 
 func setupCommand(name, description, prefix string) *cobra.Command {
@@ -38,8 +38,8 @@ func setupCommand(name, description, prefix string) *cobra.Command {
 				return fmt.Errorf("%s requires an interactive terminal", name)
 			}
 			if prefix != "" {
-				if os.Getenv("BALDA_QUICKSTART") != "simple" {
-					return errors.New("setup-link requires Simple")
+				if mode := os.Getenv("BALDA_QUICKSTART"); mode != "simple" && mode != "advanced" {
+					return errors.New("setup-link requires Simple or Advanced")
 				}
 				if err := waitForSetupPage(cmd.Context()); err != nil {
 					return err
