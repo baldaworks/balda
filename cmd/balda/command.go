@@ -64,7 +64,12 @@ func startCommand() *cobra.Command {
 				return fmt.Errorf("acquire Balda state ownership: %w", err)
 			}
 			defer func() { _ = owner.Close() }()
-			prepared, err = prepareOwnedBaldaCommand(cmd.Context(), prepared, true, owner)
+			ctx, cancel := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
+			defer cancel()
+			if err := prepareQuickstart(ctx, &prepared); err != nil {
+				return fmt.Errorf("prepare quickstart: %w", err)
+			}
+			prepared, err = prepareOwnedBaldaCommand(ctx, prepared, true, owner)
 			if err != nil {
 				return err
 			}
@@ -76,9 +81,6 @@ func startCommand() *cobra.Command {
 				prepared.runtimeLoadOpts,
 				defaultBaldaConfig,
 			)
-
-			ctx, cancel := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
-			defer cancel()
 
 			if err := app.Start(ctx); err != nil {
 				return fmt.Errorf("starting Balda app: %w", err)

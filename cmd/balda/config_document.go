@@ -33,12 +33,17 @@ func loadBaldaInfrastructure(runtime appconfig.RuntimeLoadOptions, opts appconfi
 	if err != nil {
 		return "", nil, err
 	}
-	runtimeSettings, ok := settings["runtime"].(map[string]any)
-	if !ok {
-		return "", nil, fmt.Errorf("runtime config is required")
-	}
-	if err := appconfig.ValidateSettings(runtimeSettings); err != nil {
-		return "", nil, fmt.Errorf("validate runtime config: %w", err)
+	// A blank Quickstart gets its first provider from the managed catalog.
+	// Explicit runtime settings always pass through the normal validator.
+	mode := os.Getenv("BALDA_QUICKSTART")
+	if raw, present := settings["runtime"]; present || (mode != "simple" && mode != "advanced") {
+		runtimeSettings, ok := raw.(map[string]any)
+		if !ok {
+			return "", nil, fmt.Errorf("runtime config is required")
+		}
+		if err := appconfig.ValidateSettings(runtimeSettings); err != nil {
+			return "", nil, fmt.Errorf("validate runtime config: %w", err)
+		}
 	}
 	previous := previousSections{}
 	if app, ok := settings["balda"].(map[string]any); ok {

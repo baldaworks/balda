@@ -11,7 +11,10 @@ func (*coreApplication) ClaimSetup(context.Context, *coreapi.SetupClaim) (coreap
 	return &coreapi.ClaimSetupConflict{}, nil
 }
 
-func (*coreApplication) GetSetupStatus(context.Context) (coreapi.GetSetupStatusRes, error) {
+func (a *coreApplication) GetSetupStatus(context.Context) (coreapi.GetSetupStatusRes, error) {
+	if a.quickstart != "" {
+		return &coreapi.SetupStatus{State: coreapi.SetupStatusStateReady}, nil
+	}
 	return &coreapi.GetSetupStatusNotFound{}, nil
 }
 

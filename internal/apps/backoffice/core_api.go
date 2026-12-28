@@ -31,6 +31,7 @@ import (
 )
 
 type coreApplication struct {
+	quickstart     string
 	integrations   IntegrationOperations
 	accounts       usercmd.ServiceAccountStore
 	security       *security.Service
@@ -73,6 +74,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
+		quickstart:     r.config.Quickstart,
 		integrations:   r.integrations,
 		sshConnections: r.sshConnections, sshChecks: &r.sshChecks,
 		accounts: r.provider.Users(), security: service, schedules: r.schedules,

@@ -34,6 +34,7 @@ type SecurityConfig struct {
 
 // BaldaConfig holds the balda-specific configuration.
 type BaldaConfig struct {
+	Quickstart          string                    `mapstructure:"-"`
 	Security            SecurityConfig            `mapstructure:"security"`
 	Provider            string                    `mapstructure:"provider"`
 	ACPStartupTimeout   string                    `mapstructure:"acp_startup_timeout"`
