@@ -34,7 +34,23 @@ async function checkServiceAccount(page) {
 }
 
 async function checkLists(page) {
-    await page.goto(origin + '/login');
+    await page.goto(origin + '/');
+    await page.getByRole('heading', { name: 'Set up Balda' }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    async function submit(code) {
+        await page.locator('#code').fill(code);
+        await page.locator('#password').fill('synthetic password');
+        await page.locator('#password_confirmation').fill('synthetic password');
+        await page.getByRole('button', { name: 'Create account and sign in' }).click();
+    }
+    await submit('expired-code');
+    await page.getByRole('alert').filter({ hasText: 'expired' }).waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('input')].every(input => !input.value));
+    await submit('fresh-code');
+    await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => /fresh-code|expired-code|synthetic password/.test(JSON.stringify(history.state))), false);
+    await page.goto(origin + '/setup');
+    await page.waitForURL(origin + '/login');
     const login = page.getByRole('button', { name: 'Sign in', exact: true });
     assert.equal((await login.boundingBox()).width, (await page.getByLabel('Username').boundingBox()).width);
     await page.getByLabel('Username').fill('administrator');

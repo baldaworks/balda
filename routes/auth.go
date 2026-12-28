@@ -3,6 +3,7 @@ package routes
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -12,10 +13,20 @@ import (
 )
 
 func (b backend) authRoutes(router *routing.Router) {
-	router.Get("/login", func(r *web.Request) *web.Response { return loginPage(r, "") })
+	simple := os.Getenv("BALDA_QUICKSTART") == "simple"
+	router.Get("/login", func(r *web.Request) *web.Response {
+		if simple && b.setupPending(r) {
+			return web.Redirect("/setup").WithHeader("Cache-Control", "no-store")
+		}
+		return loginPage(r, "")
+	})
 	router.Post("/login", b.login)
 	router.Post("/login/verify", b.verify)
 	browser := router.Middleware(web.MiddlewareFunc(browserSessionOnly))
+	if simple {
+		browser.Get("/setup", b.showSetup)
+		browser.Post("/setup", b.claimSetup).Middleware(middleware.ThrottlePerMinute(15).WithBucket("setup"))
+	}
 	browser.Post("/login/passkey/start", b.startPasskeyLogin).Middleware(middleware.ThrottlePerMinute(15).WithBucket("passkey-login"))
 	browser.Post("/login/passkey/finish", b.finishPasskeyLogin)
 	browser.Post("/login/passkey/cancel", func(r *web.Request) *web.Response {
@@ -57,12 +68,15 @@ func (b backend) login(r *web.Request) *web.Response {
 	if err := r.BindInto(&input); err != nil {
 		return web.Abort(400)
 	}
+	return b.passwordLogin(r, input.Username, input.Password)
+}
+func (b backend) passwordLogin(r *web.Request, username, password string) *web.Response {
 	r.Session().Forget("transaction", "mfaOptions", passkeyLoginKey)
 	client, err := b.client("")
 	if err != nil {
 		return web.Abort(503)
 	}
-	res, err := client.LoginSession(r, &coreapi.LoginRequest{Username: input.Username, Password: input.Password, Browser: r.Session().ID(), Csrf: r.Session().Token()})
+	res, err := client.LoginSession(r, &coreapi.LoginRequest{Username: username, Password: password, Browser: r.Session().ID(), Csrf: r.Session().Token()})
 	if err != nil {
 		return web.Abort(503)
 	}

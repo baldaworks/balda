@@ -31,6 +31,10 @@ func TestBackofficeListBrowser(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			coreHandler := browserCore(t)
+			if scenario.auth == "session" {
+				t.Setenv("BALDA_QUICKSTART", "simple")
+				coreHandler = withFirstRun(t, coreHandler)
+			}
 			serveCore(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if scenario.auth == "bearer" && r.Header.Get("Authorization") != "Bearer balda_sa_synthetic" {
 					w.WriteHeader(http.StatusUnauthorized)
@@ -72,6 +76,34 @@ func TestBackofficeListBrowser(t *testing.T) {
 			t.Logf("Playwright at %s px passed: %s", scenario.width, output)
 		})
 	}
+}
+
+func withFirstRun(t *testing.T, next http.Handler) http.Handler {
+	t.Helper()
+	var claimed atomic.Bool
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/core/v1/setup/status", func(w http.ResponseWriter, _ *http.Request) {
+		state := "pending"
+		if claimed.Load() {
+			state = "ready"
+		}
+		coreJSON(t, w, map[string]string{"state": state})
+	})
+	mux.HandleFunc("POST /api/core/v1/setup/claim", func(w http.ResponseWriter, r *http.Request) {
+		var input coreapi.SetupClaim
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Code != "fresh-code" || input.Password != "synthetic password" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		if claimed.Swap(true) {
+			t.Error("replayed setup")
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	})
+	mux.Handle("/", next)
+	return mux
 }
 
 func browserCore(t *testing.T) http.Handler {
