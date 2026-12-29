@@ -320,10 +320,13 @@ func (s *Grants) prepareAuthorization(ctx context.Context, revision mcpcmd.Revis
 	if err != nil {
 		return mcpcmd.Grant{}, OAuthMetadata{}, err
 	}
-	if (flow == authorizationBrowser && !supportsBrowserAuthorization(metadata)) || (flow == authorizationDevice && (!supportsDeviceAuthorization(metadata) || client.ID == "")) {
-		return mcpcmd.Grant{}, OAuthMetadata{}, mcpcmd.ErrUnavailable
+	if flow == authorizationDevice && !supportsDeviceAuthorization(metadata) {
+		return mcpcmd.Grant{}, OAuthMetadata{}, mcpcmd.ErrAuthRequired
 	}
 	if flow == authorizationBrowser {
+		if !supportsBrowserAuthorization(metadata) {
+			return mcpcmd.Grant{}, OAuthMetadata{}, mcpcmd.ErrUnavailable
+		}
 		redirectURI, err = browserRedirectURI(redirectURI, metadata)
 		if err != nil {
 			return mcpcmd.Grant{}, OAuthMetadata{}, err
@@ -351,8 +354,12 @@ func (s *Grants) prepareAuthorization(ctx context.Context, revision mcpcmd.Revis
 	g.Generation++
 	g.Status, g.Scopes, g.TokenEndpointAuthMethod = mcpcmd.GrantAuthRequired, scopes, client.AuthMethod
 	g.ClientSecretExpiresAt, g.AccessExpiresAt, g.UpdatedAt = client.SecretExpiresAt, time.Time{}, authority.At
-	if err := s.save(ctx, previous, g, GrantSecrets{ClientSecret: client.Secret}, mcpcmd.GrantRegister, &authority, ""); err != nil {
-		return mcpcmd.Grant{}, OAuthMetadata{}, err
+	// BeginDevice registers the grant only after the issuer returns a usable
+	// device code. A rejected request must leave an existing grant intact.
+	if flow != authorizationDevice {
+		if err := s.save(ctx, previous, g, GrantSecrets{ClientSecret: client.Secret}, mcpcmd.GrantRegister, &authority, ""); err != nil {
+			return mcpcmd.Grant{}, OAuthMetadata{}, err
+		}
 	}
 	// Return public metadata only; the private payload remains behind the store.
 	g.ProtectedValues = nil

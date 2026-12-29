@@ -8515,6 +8515,9 @@ func (s *Server) handleGetMCPConnectionRequest(args [1]string, argsEscaped bool,
 
 // handleGetMCPDeviceAuthorizationRequest handles getMCPDeviceAuthorization operation.
 //
+// Read safe progress for a browser or device attempt. Only the initiating administrator session can
+// poll.
+//
 // GET /mcp/oauth/device/{id}
 func (s *Server) handleGetMCPDeviceAuthorizationRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it

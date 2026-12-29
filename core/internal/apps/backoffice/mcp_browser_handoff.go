@@ -4,11 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/hex"
 	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -18,21 +15,22 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 )
 
-const mcpHandoffCookie = "balda_v2_mcp_callback"
-
+// An administrator may delegate one worker authorization to another browser.
+// Only the server knows the initiating authority. Opening an invitation never
+// creates a Backoffice session or reveals any administrator credentials.
 type mcpBrowserHandoffs struct {
 	mu      sync.Mutex
-	entries map[[sha256.Size]byte]mcpBrowserHandoff
+	entries map[[sha256.Size]byte]*mcpBrowserHandoff
 }
 
 type mcpBrowserHandoff struct {
-	connectionID         string
-	access               string
-	serviceAccountDigest string
-	ticketDigest         [sha256.Size]byte
-	expiresAt            time.Time
-	cookiePath           string
-	secure               bool
+	progress         coreapi.MCPDeviceStatus
+	owner            mcpcmd.Authority
+	access           string
+	callbackPath     string
+	launchDigest     [sha256.Size]byte
+	authorizationURL string
+	consumed         bool
 }
 
 func (s *mcpBrowserHandoffs) begin(started mcpcmd.BrowserAuthorization, principal mcpPrincipal) (*coreapi.MCPAuthorizationStarted, error) {
@@ -43,119 +41,201 @@ func (s *mcpBrowserHandoffs) begin(started mcpcmd.BrowserAuthorization, principa
 	query := authorization.Query()
 	callback, err := url.Parse(query.Get("redirect_uri"))
 	state := query.Get("state")
-	if err != nil || !mcpBrowserURL(callback) || callback.Path == "" || len(query["state"]) != 1 || state == "" {
+	if err != nil || !mcpBrowserURL(callback) || callback.Path == "" || callback.RawQuery != "" || callback.Fragment != "" || len(query["redirect_uri"]) != 1 || len(query["state"]) != 1 || state == "" || started.ID == "" || started.ConnectionID == "" {
 		return nil, mcpcmd.ErrInvalid
 	}
-	now := time.Now()
 	expires := started.ExpiresAt
-	digestServiceAccount := principal.Principal.ServiceAccountDigest
-	if digestServiceAccount == "" && principal.Principal.AccessExpiresAt.Before(expires) {
+	owner := mcpAuthority(principal.Principal)
+	if owner.ServiceAccountDigest == "" && principal.Principal.AccessExpiresAt.Before(expires) {
 		expires = principal.Principal.AccessExpiresAt
 	}
-	if !expires.After(now) || (principal.AccessToken == "" && digestServiceAccount == "") {
+	if !expires.After(time.Now()) || (principal.AccessToken == "" && owner.ServiceAccountDigest == "") {
 		return nil, mcpcmd.ErrForbidden
 	}
+
+	// Keep the invitation out of URL queries, HTTP logs and link previews.
+	ticket := rand.Text()
 	digest := sha256.Sum256([]byte(state))
-	ticket := hex.EncodeToString(digest[:]) + "." + rand.Text()
-	handoff := mcpBrowserHandoff{connectionID: started.ConnectionID, access: principal.AccessToken, serviceAccountDigest: digestServiceAccount,
-		ticketDigest: sha256.Sum256([]byte(ticket)), expiresAt: expires, cookiePath: callback.EscapedPath(), secure: callback.Scheme == "https"}
+	handoff := &mcpBrowserHandoff{
+		progress: coreapi.MCPDeviceStatus{ID: started.ID, ConnectionID: started.ConnectionID, ExpiresAt: expires, Status: coreapi.MCPDeviceStatusStatusPending},
+		owner:    owner, access: principal.AccessToken, callbackPath: callback.EscapedPath(),
+		launchDigest: sha256.Sum256([]byte(ticket)), authorizationURL: started.AuthorizationURL,
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.entries == nil {
-		s.entries = make(map[[sha256.Size]byte]mcpBrowserHandoff)
-	}
-	for id, entry := range s.entries {
-		if !entry.expiresAt.After(now) {
-			delete(s.entries, id)
-		}
+		s.entries = make(map[[sha256.Size]byte]*mcpBrowserHandoff)
 	}
 	s.entries[digest] = handoff
+	time.AfterFunc(time.Until(expires), func() { s.expire(digest) })
+	callback.RawQuery = "launch"
+	callback.Fragment = ticket
 	result := &coreapi.MCPAuthorizationStarted{ID: started.ID, ConnectionID: started.ConnectionID, ExpiresAt: expires}
-	result.Browser.SetTo(coreapi.MCPBrowserStart{AuthorizationURL: started.AuthorizationURL,
-		CallbackPath: handoff.cookiePath, CallbackSecure: handoff.secure, CallbackTicket: ticket})
+	result.Browser.SetTo(coreapi.MCPBrowserStart{AuthorizationURL: callback.String()})
 	return result, nil
+}
+
+// Let a slow poll see the outcome if authorization finished just before
+// the deadline. Never extend the lifetime of the invitation or credentials.
+func (s *mcpBrowserHandoffs) expire(key [sha256.Size]byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entry := s.entries[key]
+	if entry == nil || entry.progress.ExpiresAt.After(time.Now()) {
+		return
+	}
+	if !entry.consumed {
+		delete(s.entries, key)
+		return
+	}
+	time.AfterFunc(time.Minute, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.entries[key] == entry {
+			delete(s.entries, key)
+		}
+	})
 }
 
 func mcpBrowserURL(target *url.URL) bool {
 	return target != nil && (target.Scheme == "https" || target.Scheme == "http") && target.Hostname() != "" && target.User == nil
 }
 
-func (e mcpBrowserHandoff) authenticated() bool {
-	return e.access != "" || e.serviceAccountDigest != ""
+func (s *mcpBrowserHandoffs) launch(ticket, path string) string {
+	digest := sha256.Sum256([]byte(ticket))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range s.entries {
+		if e.launchDigest == digest && e.callbackPath == path && e.progress.ExpiresAt.After(time.Now()) {
+			location := e.authorizationURL
+			e.authorizationURL = ""
+			return location
+		}
+	}
+	return ""
 }
 
-func (e *mcpBrowserHandoff) clearCredentials() {
-	e.access = ""
-	e.serviceAccountDigest = ""
-}
-
-func (s *mcpBrowserHandoffs) take(state, ticket string, valid bool) (mcpBrowserHandoff, bool) {
+func (s *mcpBrowserHandoffs) take(state, path string) (mcpBrowserHandoff, bool) {
 	digest := sha256.Sum256([]byte(state))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entry, found := s.entries[digest]
-	if !found {
-		// On restart or expiry, an old ticket can still identify its own
-		// return surface. It carries no reusable Core credential.
-		return mcpBrowserHandoff{}, strings.HasPrefix(ticket, hex.EncodeToString(digest[:])+".")
+	e := s.entries[digest]
+	if e == nil || e.consumed || e.authorizationURL != "" || e.callbackPath != path || !e.progress.ExpiresAt.After(time.Now()) {
+		return mcpBrowserHandoff{}, false
 	}
-	ticketDigest := sha256.Sum256([]byte(ticket))
-	if !valid || !entry.expiresAt.After(time.Now()) || subtle.ConstantTimeCompare(ticketDigest[:], entry.ticketDigest[:]) != 1 {
-		entry.clearCredentials()
-		return entry, true
-	}
-	consumed := entry
-	consumed.clearCredentials()
-	s.entries[digest] = consumed
+	e.consumed = true
+	entry := *e
+	e.access = ""
 	return entry, true
 }
 
+func (s *mcpBrowserHandoffs) finish(state, result string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e := s.entries[sha256.Sum256([]byte(state))]
+	if e == nil {
+		return
+	}
+	switch result {
+	case mcpOAuthAuthorizedPending:
+		e.progress.Status = coreapi.MCPDeviceStatusStatusAuthorized
+	case mcpOAuthDenied, mcpOAuthForbidden:
+		e.progress.Status = coreapi.MCPDeviceStatusStatusDenied
+	case mcpOAuthEnded:
+		e.progress.Status = coreapi.MCPDeviceStatusStatusExpired
+	default:
+		e.progress.Status = coreapi.MCPDeviceStatusStatusFailed
+	}
+}
+
+func (s *mcpBrowserHandoffs) status(id string, actor mcpcmd.Authority) (*coreapi.MCPDeviceStatus, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range s.entries {
+		if e.progress.ID != id {
+			continue
+		}
+		if actor.SessionID != e.owner.SessionID || actor.UserID != e.owner.UserID || actor.ServiceAccountDigest != e.owner.ServiceAccountDigest {
+			return nil, mcpcmd.ErrForbidden
+		}
+		result := e.progress
+		if result.Status == coreapi.MCPDeviceStatusStatusPending && !result.ExpiresAt.After(time.Now()) {
+			result.Status = coreapi.MCPDeviceStatusStatusExpired
+		}
+		return &result, nil
+	}
+	return nil, nil
+}
+
+func (s *mcpBrowserHandoffs) forget(attempt, connection string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key, e := range s.entries {
+		if (attempt != "" && e.progress.ID == attempt) || (connection != "" && e.progress.ConnectionID == connection) {
+			delete(s.entries, key)
+		}
+	}
+}
+
 func (a *oauthCallback) serveMCPBrowserHandoff(w http.ResponseWriter, r *http.Request, query url.Values, parseErr error) bool {
-	if a.handoffs == nil || len(query["state"]) != 1 || query.Get("state") == "" {
+	if a.handoffs == nil {
 		return false
 	}
-	var ticket string
-	if cookie, err := r.Cookie(mcpHandoffCookie); err == nil {
-		ticket = cookie.Value
+	if parseErr == nil && r.URL.RawQuery == "launch" {
+		serveMCPLaunch(w)
+		return true
 	}
-	valid := parseErr == nil && (query.Get("code") != "" || query.Get("error") != "")
-	entry, matched := a.handoffs.take(query.Get("state"), ticket, valid)
+	state := query.Get("state")
+	if parseErr != nil || state == "" || len(query["state"]) != 1 || query.Has("code") == query.Has("error") || (query.Get("code") == "" && query.Get("error") == "") {
+		return false
+	}
+	entry, matched := a.handoffs.take(state, r.URL.EscapedPath())
 	if !matched {
 		return false
 	}
-
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	if entry.cookiePath != "" && entry.authenticated() {
-		http.SetCookie(w, &http.Cookie{Name: mcpHandoffCookie, Path: entry.cookiePath, MaxAge: -1,
-			HttpOnly: true, Secure: entry.secure, SameSite: http.SameSiteLaxMode})
+	result := mcpOAuthForbidden
+	if p, err := a.validateMCPBrowserHandoff(r.Context(), entry); err == nil && p.Assurance == usercmd.SessionAssuranceNormal && p.User.Role == usercmd.RoleAdministrator && a.authorizations != nil {
+		item, err := a.authorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{
+			State: state, Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"),
+			CallbackPath: r.URL.EscapedPath(), Denied: query.Has("error"), Authority: mcpAuthority(p),
+		})
+		result = mcpCallbackOutcome(item, err)
 	}
-	result := mcpOAuthEnded
-	switch {
-	case !valid:
-		result = mcpOAuthInvalid
-	case entry.authenticated():
-		if p, err := a.validateMCPBrowserHandoff(r.Context(), entry); err != nil || p.Assurance != usercmd.SessionAssuranceNormal || p.User.Role != usercmd.RoleAdministrator {
-			result = mcpOAuthForbidden
-		} else if a.authorizations != nil {
-			item, err := a.authorizations.CompleteBrowser(r.Context(), mcpcmd.BrowserCallback{
-				State: query.Get("state"), Code: query.Get("code"), Issuer: query.Get("iss"), IssuerPresent: query.Has("iss"),
-				CallbackPath: r.URL.EscapedPath(), Denied: query.Get("error") != "", Authority: mcpAuthority(p),
-			})
-			result = mcpCallbackOutcome(item, err)
-		}
-	}
-	values := url.Values{"result": {result}}
-	if entry.connectionID != "" {
-		values.Set("connection", entry.connectionID)
-	}
-	http.Redirect(w, r, "/mcp/oauth/return?"+values.Encode(), http.StatusSeeOther)
+	a.handoffs.finish(state, result)
+	http.Redirect(w, r, "/mcp/oauth/return?result="+result, http.StatusSeeOther)
 	return true
 }
 
 func (a *oauthCallback) validateMCPBrowserHandoff(ctx context.Context, e mcpBrowserHandoff) (security.Principal, error) {
-	if e.serviceAccountDigest != "" {
-		return lookupServiceAccount(ctx, a.store, e.serviceAccountDigest)
+	if e.owner.ServiceAccountDigest != "" {
+		return lookupServiceAccount(ctx, a.store, e.owner.ServiceAccountDigest)
 	}
 	return a.security.ValidateAccess(ctx, e.access)
+}
+
+// The public landing page exchanges a URL fragment for one redirect on an
+// explicit click. A preview GET cannot spend the link or grant access.
+func serveMCPLaunch(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+	_, _ = w.Write([]byte(`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect an MCP account · Balda</title>
+<style>body{font:1rem/1.5 system-ui;color:#102949;background:#faf8f5}main{max-width:30rem;margin:10vh auto;padding:2rem;background:white;border:1px solid #ccd7e4;border-radius:1rem}button{background:#164fc6;color:white;border:none;border-radius:.5rem;padding:.7rem 1rem;font:inherit;cursor:pointer}</style>
+<main><h1>Connect an MCP account</h1><p>Continuing will let this Balda installation use the account you authorize. Only continue if you trust the person who sent the link.</p>
+<form method="post"><input type="hidden" name="ticket"><button disabled>Continue to authorization</button></form>
+<noscript>Enable JavaScript to open this link.</noscript></main>
+<script>const ticket=location.hash.slice(1);history.replaceState(null,"",location.pathname+location.search);
+if(ticket){document.querySelector("input").value=ticket;document.querySelector("button").disabled=false}
+else{document.querySelector("p").textContent="Open the full authorization link from the administrator."}</script></html>`))
+}
+
+func (a *oauthCallback) launch(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if a.handoffs != nil && r.URL.RawQuery == "launch" && a.isCallbackPath(r.URL.EscapedPath()) && r.ParseForm() == nil && len(r.PostForm["ticket"]) == 1 {
+		if location := a.handoffs.launch(r.PostForm.Get("ticket"), r.URL.EscapedPath()); location != "" {
+			http.Redirect(w, r, location, http.StatusSeeOther)
+			return
+		}
+	}
+	http.Redirect(w, r, "/mcp/oauth/return?result="+mcpOAuthEnded, http.StatusSeeOther)
 }

@@ -51,6 +51,36 @@ func TestWorkerDeviceDiscoveryAndAuthorizationWithoutBrowserCapabilities(t *test
 	}
 }
 
+func TestWorkerDeviceStartDistinguishesRejectionFromOutage(t *testing.T) {
+	for _, tc := range []struct {
+		code string
+		want error
+	}{
+		{"unsupported_grant_type", mcpcmd.ErrAuthRequired},
+		{"unauthorized_client", mcpcmd.ErrAuthRequired},
+		{"invalid_client", mcpcmd.ErrAuthRequired},
+		{"temporarily_unavailable", mcpcmd.ErrUnavailable},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil || r.Form.Get("client_id") != "device-client" || r.Form.Has("client_secret") || r.Header.Get("Authorization") != "" {
+					t.Error("invalid public device request")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": tc.code, "error_description": "private issuer explanation"})
+			}))
+			defer server.Close()
+			p := NewOAuthProvider(server.Client())
+			metadata := mcpmanage.OAuthMetadata{Resource: server.URL + "/mcp", Issuer: server.URL, TokenEndpoint: server.URL + "/token", DeviceAuthorizationEndpoint: server.URL + "/device", GrantTypes: []string{deviceGrantType}}
+			g := mcpcmd.Grant{Binding: mcpcmd.AuthBinding{Resource: metadata.Resource, Issuer: metadata.Issuer, ClientID: "device-client"}, TokenEndpointAuthMethod: mcpcmd.ClientAuthNone}
+			if _, err := p.BeginDevice(t.Context(), metadata, g, mcpmanage.GrantSecrets{}); !errors.Is(err, tc.want) {
+				t.Fatalf("device error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestWorkerDevicePollingRespectsPendingSlowDownAndWorkerBinding(t *testing.T) {
 	var base string
 	times := make(chan time.Time, 3)

@@ -784,6 +784,14 @@ with device** starts a native flow from its current trusted definition. A static
 managed definition before authorization. Configuration-owned definitions never
 enter this Backoffice OAuth flow.
 
+Choose **Open authorization** to continue in a new tab or **Copy authorization
+link** to use another browser, device or trusted operator. Anyone with the link
+can choose which external account the installation will use. The recipient
+clicks **Continue to authorization**, signs in with the provider and closes
+the tab after the result appears. No Backoffice sign-in is needed there.
+The initiating tab checks progress automatically. The link works once and
+expires within ten minutes. Cancel and restart if the link is lost.
+
 Open **Client settings — optional** when the service requires a client ID,
 authentication method, client secret or scopes. The operator enters service
 account credentials at the external service, never in Balda. The authorization
@@ -841,21 +849,22 @@ attempt; update the external client registration before retrying. Distinct
 callbacks provide the [OAuth mix-up fallback](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2.2)
 when issuer-response support is unavailable. They rely on exact redirect
 registration and do not provide all the guarantees of an explicit issuer
-response; PKCE, state and browser-authority checks remain required.
+response. Core checks PKCE, state and the initiating authority.
 
-Begin, cancel, disconnect and retry are native forms with the existing normal
-administrator, current assurance, CSRF and same-origin checks. The callback uses
-one-use protocol state bound to the initiating browser family and issuer. Browser
-start also sets a host-only, HttpOnly callback credential with `SameSite=Lax`,
-scoped to that callback and expiring no later than the current access credential
-or attempt. Callback validation uses the same current administrator and fresh
-assurance checks, then clears this temporary cookie. Ordinary session cookies
-remain `SameSite=Strict`.
+Begin, cancel, disconnect and retry require current administrator privileges
+and the normal Backoffice request protections. Route both GET and POST for
+the callback path and its issuer-specific variants to Core. The invitation
+secret travels in the URL fragment. The landing page clears it from the URL
+and submits it in a POST only on explicit confirmation. A link preview cannot
+start the provider redirect. Keep invitation links and OAuth parameters out
+of logs and support tickets.
 
-Core redirects OAuth callbacks to `/mcp/oauth/return` with a sanitized
-result. The continuation request contains only result and connection metadata.
-Device instructions appear once in the Core begin response. Status requests
-show progress. If instructions are lost, cancel and start a fresh attempt.
+The public callback matches a launched, unexpired attempt and rechecks the
+initiating administrator or service account. It ignores the recipient's
+session. Core redirects to the public `/mcp/oauth/return` with only a result.
+The initiating session can read progress after a reload. A link may expire
+earlier if the initiating access credential expires or is revoked.
+Device instructions appear once. Cancel and start a fresh attempt if lost.
 Pending attempts live in memory, so a Core restart invalidates them.
 Already saved encrypted worker grants survive restart.
 

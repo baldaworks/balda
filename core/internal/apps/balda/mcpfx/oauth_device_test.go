@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baldaworks/balda/core/internal/apps/balda/mcpcmd"
@@ -75,5 +76,64 @@ func TestWorkerDeviceBeginCancelsHTTPAlreadyInProgress(t *testing.T) {
 	}
 	if err := <-done; !errors.Is(err, mcpcmd.ErrUnavailable) {
 		t.Fatalf("cancelled start returned unsafe result: %v", err)
+	}
+}
+
+type timeoutDeviceTransport struct {
+	slowDown bool
+	calls    int
+}
+
+func (t *timeoutDeviceTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	t.calls++
+	if t.slowDown && t.calls == 1 {
+		return &http.Response{
+			StatusCode: http.StatusBadRequest,
+			Header:     http.Header{"Content-Type": {"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"error":"slow_down"}`)),
+		}, nil
+	}
+	if t.calls == 1 || (t.slowDown && t.calls == 2) {
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	}
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": {"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(`{"access_token":"worker-access","token_type":"Bearer"}`)),
+	}, nil
+}
+
+func TestWorkerDevicePollingBacksOffAfterHTTPTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		slowDown    bool
+		lifetime    time.Duration
+		wantCalls   int
+		wantElapsed time.Duration
+		wantErr     error
+	}{
+		// One second until the first poll, a 15s timeout, then double the interval.
+		{"live", false, time.Minute, 2, 18 * time.Second, nil},
+		{"slow down before timeout", true, time.Minute, 3, 34 * time.Second, nil},
+		{"expires while waiting", false, 17 * time.Second, 1, 17 * time.Second, mcpcmd.ErrAuthAttempt},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				transport := &timeoutDeviceTransport{slowDown: tc.slowDown}
+				p := NewOAuthProvider(&http.Client{Transport: transport})
+				metadata := mcpmanage.OAuthMetadata{Resource: "https://resource.example.org/mcp", Issuer: "https://issuer.example.org", TokenEndpoint: "https://issuer.example.org/token"}
+				g := mcpcmd.Grant{Binding: mcpcmd.AuthBinding{Resource: metadata.Resource, Issuer: metadata.Issuer, ClientID: "device-client"}, TokenEndpointAuthMethod: mcpcmd.ClientAuthNone}
+				start := time.Now()
+				device := mcpmanage.OAuthDevice{Code: "private-code", ExpiresAt: start.Add(tc.lifetime), Interval: 1}
+				token, err := p.PollDevice(t.Context(), metadata, g, mcpmanage.GrantSecrets{}, device)
+				if !errors.Is(err, tc.wantErr) || transport.calls != tc.wantCalls || time.Since(start) != tc.wantElapsed {
+					t.Fatalf("timeout retry after %v (%d requests): %v", time.Since(start), transport.calls, err)
+				}
+				if err == nil && token.Secrets.AccessToken != "worker-access" {
+					t.Fatal("lost token after timeout")
+				}
+			})
+		})
 	}
 }

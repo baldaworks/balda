@@ -2056,6 +2056,7 @@ paths:
   /mcp/oauth/device/{id}:
     get:
       operationId: getMCPDeviceAuthorization
+      description: Read safe progress for a browser or device attempt. Only the initiating administrator session can poll.
       parameters:
         - name: id
           in: path
@@ -5232,16 +5233,11 @@ components:
           $ref: '#/components/schemas/MCPDeviceInstructions'
     MCPBrowserStart:
       type: object
-      required: [authorization_url, callback_path, callback_secure, callback_ticket]
+      required: [authorization_url]
       properties:
         authorization_url:
           type: string
-        callback_path:
-          type: string
-        callback_secure:
-          type: boolean
-        callback_ticket:
-          type: string
+          description: Single-use link for this worker authorization. Open or share privately before expires_at.
     MCPDeviceInstructions:
       type: object
       required: [verification_uri, verification_uri_complete, user_code]

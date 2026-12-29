@@ -143,7 +143,7 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
 
     return (<>
         <form onSubmit={submit} autoComplete="off" aria-describedby={describedBy}>
-            <fieldset disabled={form.processing || conflict || authorization.busy || !!authorization.device || !!authorization.savedConnection}>
+            <fieldset disabled={form.processing || conflict || authorization.busy || !!authorization.pending || !!authorization.savedConnection}>
                 <div className="row g-3">
                     <div className="col-md-6">
                         <label className="form-label" htmlFor="mcp-id">Server ID</label>
@@ -208,11 +208,7 @@ export default function MCPForm({ connection, providerChoices, path, list, confl
                 </div>
                 {!connection && !local && authorizationEnabled && <fieldset className="mt-4">
                     <legend className="h5">Worker authorization</legend>
-                    <AuthorizationFields />
-                    <div className="form-actions">
-                        <button className="btn btn-primary" type="submit" value="browser">Create and authorize in browser</button>
-                        <button className="btn btn-outline-secondary" type="submit" value="device">Create with device code</button>
-                    </div>
+                    <AuthorizationFields creating />
                 </fieldset>}
             </fieldset>
         </form>

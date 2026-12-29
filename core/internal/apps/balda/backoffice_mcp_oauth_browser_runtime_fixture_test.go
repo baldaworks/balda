@@ -362,12 +362,26 @@ func beginCoreBrowserOAuth(t *testing.T, core http.Handler, token string, reques
 	return started, browser
 }
 
-func approveFixtureOAuth(t *testing.T, issuer *backofficeOAuthIssuer, browser coreapi.MCPBrowserStart) *url.URL {
+func launchFixtureOAuth(t *testing.T, handler http.Handler, browser coreapi.MCPBrowserStart) *url.URL {
 	t.Helper()
-	authorizationURL, err := url.Parse(browser.AuthorizationURL)
-	if err != nil {
-		t.Fatal(err)
+	link, err := url.Parse(browser.AuthorizationURL)
+	if err != nil || link.Fragment == "" {
+		t.Fatal("missing invitation")
 	}
+	form := url.Values{"ticket": {link.Fragment}}
+	req := httptest.NewRequest(http.MethodPost, link.RequestURI(), strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	dest, err := url.Parse(w.Header().Get("Location"))
+	if w.Code != http.StatusSeeOther || err != nil || dest.Query().Get("state") == "" {
+		t.Fatalf("invalid issuer redirect, status %d", w.Code)
+	}
+	return dest
+}
+
+func approveFixtureOAuth(t *testing.T, issuer *backofficeOAuthIssuer, authorizationURL *url.URL) *url.URL {
+	t.Helper()
 	issuerResponse, err := issuer.server.Client().Get(authorizationURL.String())
 	if err != nil {
 		t.Fatal(err)
@@ -412,9 +426,8 @@ func approveFixtureOAuth(t *testing.T, issuer *backofficeOAuthIssuer, browser co
 	return callbackLocation
 }
 
-func callCoreBrowserOAuthCallback(handler http.Handler, callbackLocation *url.URL, browser coreapi.MCPBrowserStart) *httptest.ResponseRecorder {
+func callCoreBrowserOAuthCallback(handler http.Handler, callbackLocation *url.URL) *httptest.ResponseRecorder {
 	callbackRequest := httptest.NewRequest(http.MethodGet, callbackLocation.String(), nil)
-	callbackRequest.AddCookie(&http.Cookie{Name: "balda_v2_mcp_callback", Value: browser.CallbackTicket})
 	callback := httptest.NewRecorder()
 	handler.ServeHTTP(callback, callbackRequest)
 	return callback

@@ -11366,25 +11366,10 @@ func (s *MCPBrowserStart) encodeFields(e *jx.Encoder) {
 		e.FieldStart("authorization_url")
 		e.Str(s.AuthorizationURL)
 	}
-	{
-		e.FieldStart("callback_path")
-		e.Str(s.CallbackPath)
-	}
-	{
-		e.FieldStart("callback_secure")
-		e.Bool(s.CallbackSecure)
-	}
-	{
-		e.FieldStart("callback_ticket")
-		e.Str(s.CallbackTicket)
-	}
 }
 
-var jsonFieldsNameOfMCPBrowserStart = [4]string{
+var jsonFieldsNameOfMCPBrowserStart = [1]string{
 	0: "authorization_url",
-	1: "callback_path",
-	2: "callback_secure",
-	3: "callback_ticket",
 }
 
 // Decode decodes MCPBrowserStart from json.
@@ -11408,42 +11393,6 @@ func (s *MCPBrowserStart) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"authorization_url\"")
 			}
-		case "callback_path":
-			requiredBitSet[0] |= 1 << 1
-			if err := func() error {
-				v, err := d.Str()
-				s.CallbackPath = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"callback_path\"")
-			}
-		case "callback_secure":
-			requiredBitSet[0] |= 1 << 2
-			if err := func() error {
-				v, err := d.Bool()
-				s.CallbackSecure = bool(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"callback_secure\"")
-			}
-		case "callback_ticket":
-			requiredBitSet[0] |= 1 << 3
-			if err := func() error {
-				v, err := d.Str()
-				s.CallbackTicket = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"callback_ticket\"")
-			}
 		default:
 			return d.Skip()
 		}
@@ -11454,7 +11403,7 @@ func (s *MCPBrowserStart) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00001111,
+		0b00000001,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

@@ -213,6 +213,9 @@ type Invoker interface {
 	GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (GetMCPConnectionRes, error)
 	// GetMCPDeviceAuthorization invokes getMCPDeviceAuthorization operation.
 	//
+	// Read safe progress for a browser or device attempt. Only the initiating administrator session can
+	// poll.
+	//
 	// GET /mcp/oauth/device/{id}
 	GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (GetMCPDeviceAuthorizationRes, error)
 	// GetManagedSkill invokes getManagedSkill operation.
@@ -6125,6 +6128,9 @@ func (c *Client) sendGetMCPConnection(ctx context.Context, params GetMCPConnecti
 }
 
 // GetMCPDeviceAuthorization invokes getMCPDeviceAuthorization operation.
+//
+// Read safe progress for a browser or device attempt. Only the initiating administrator session can
+// poll.
 //
 // GET /mcp/oauth/device/{id}
 func (c *Client) GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (GetMCPDeviceAuthorizationRes, error) {

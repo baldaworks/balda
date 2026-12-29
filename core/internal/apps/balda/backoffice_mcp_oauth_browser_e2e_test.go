@@ -181,7 +181,7 @@ func TestCoreMCPOAuthWorkerLifecycle(t *testing.T) {
 			authorize := func(request *coreapi.MCPBeginAuthorization) {
 				t.Helper()
 				started, browser := beginCoreBrowserOAuth(t, core, token, request)
-				callback := callCoreBrowserOAuthCallback(handler, approveFixtureOAuth(t, issuer, browser), browser)
+				callback := callCoreBrowserOAuthCallback(handler, approveFixtureOAuth(t, issuer, launchFixtureOAuth(t, handler, browser)))
 				location, err := url.Parse(callback.Header().Get("Location"))
 				if err != nil || callback.Code != http.StatusSeeOther || location.Path != "/mcp/oauth/return" || location.Query().Get("result") != "authorized_pending" {
 					t.Fatalf("OAuth callback = %d %q", callback.Code, callback.Header().Get("Location"))

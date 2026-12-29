@@ -13,7 +13,7 @@
             <div class="card-body">
                 <h1 class="h3">MCP authorization</h1>
                 <p>{{.Message}}</p>
-                <a class="btn btn-primary" href="{{.Location}}">Continue to MCP</a>
+                {{if .Location}}<a class="btn btn-primary" href="{{.Location}}">Continue to MCP</a>{{end}}
             </div>
         </section>
     </main>
