@@ -85,6 +85,7 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
     return (
         <>
             {driver.show_api_key && <div className="col-12">
+                {!provider && driver.require_api_key ? <input type="hidden" name="api_key_action" value="replace" /> : <>
                 <label className="form-label" htmlFor="provider-api-key-action">API key</label>
                 {provider?.has_api_key && <p className="form-text">An API key is configured.</p>}
                 <select className="form-select" id="provider-api-key-action" name="api_key_action" value={apiKey}
@@ -92,7 +93,7 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
                     {!driver.require_api_key && <option value="keep">{provider?.has_api_key ? 'Keep current value' : 'No API key'}</option>}
                     <option value="replace">Set new API key</option>
                     {provider?.has_api_key && !['openai', 'deepseek'].includes(driver.type) && <option value="clear">Clear API key</option>}
-                </select>
+                </select></>}
                 {apiKey === 'replace' && <div className="mt-2">
                     <label className="form-label" htmlFor="provider-api-key">New API key</label>
                     <input type="password" className="form-control" id="provider-api-key" name="api_key" autoComplete="off" required
@@ -123,10 +124,25 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
     );
 }
 
-export default function ProviderEditor({ driver, version, provider, title, change, list, connections }: {
-    connections?: SSHOption[];
+export default function ProviderEditor({ driver, version, provider, title, change, list, connections, checked, onCheck }: {
+    connections?: SSHOption[]; checked?: boolean; onCheck?: (checked: boolean) => void;
     driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
 }) {
+    const fields = useRef<HTMLFieldSetElement>(null);
+    const [review, setReview] = useState<[string, string][]>([]);
+    const checking = !provider && !checked;
+    function summarize() {
+        const form = fields.current?.form;
+        if (!form) return;
+        const data = new FormData(form);
+        const rows: [string, string][] = [['Preset', title], ['Provider ID', String(data.get('id'))]];
+        if (driver.supports_ssh) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Local host']);
+        if (hosted || (acp && !ssh)) rows.push(['Model', String(data.get('model') || 'Provider default')]);
+        if (driver.show_registry_id) rows.push(['Registry ID', String(data.get('registry_id'))]);
+        if (driver.driver_class === 'pool') rows.push(['Members', String(data.get('pool_members'))]);
+        if (driver.show_api_key) rows.push(['API key', data.get('api_key') ? 'Provided' : 'Not provided']);
+        setReview(rows);
+    }
     const initialSSH = provider?.row.ssh_connection_id || '';
     const [ssh, setSSH] = useState(initialSSH);
     const settings = provider?.settings;
@@ -136,25 +152,37 @@ export default function ProviderEditor({ driver, version, provider, title, chang
     const path = '/providers' + (provider ? '/' + encodeURIComponent(provider.row.id) : '');
     const query = list.slice('/providers'.length);
     function showErrors(errors: Record<string, string>) {
+        onCheck?.(false);
         const section = advanced.current;
         if (!section) return;
         if (errors.timeout || errors.environment || errors.provider) section.open = true;
         requestAnimationFrame(() => section.closest('form')?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert]')?.focus());
     }
     return (
-        <Form action={path + query} method="post" onError={showErrors}
-            resetOnError={['api_key', 'environment']} resetOnSuccess={['api_key', 'environment']}>
+        <Form action={(checking ? '/providers/check/configuration' : path) + query} method="post"
+            onBefore={() => { if (checking) summarize(); }}
+            onSuccess={() => { if (checking) onCheck?.(true); }} onError={showErrors}
+            resetOnError={['api_key', 'environment']} resetOnSuccess={checking ? false : ['api_key', 'environment']}>
             {({ processing, errors }) => <FieldErrors value={errors}>
                 <header className="card-header action-row justify-content-between">
-                    <h2 className="card-title">{title}</h2>
-                    {change && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing}>Change type</button>}
+                    <h2 className="card-title">{checked ? 'Check configuration' : title}</h2>
+                    {change && !checked && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing}>Change preset</button>}
                 </header>
                 <input type="hidden" name="type" value={driver.type} />
                 <input type="hidden" name="expected_version" value={version} />
-                <fieldset className="card-body" disabled={processing}>
+                {checked && <div className="card-body">
+                    <p role="status" className="alert alert-success">Configuration fields checked. Nothing has been saved yet.</p>
+                    <dl className="row">
+                        {review.map(([key, value]) => <div className="col-md-6 mb-2" key={key}>
+                            <dt>{key}</dt><dd className="text-break">{value}</dd>
+                        </div>)}
+                    </dl>
+                    <p className="form-text mb-0">This check does not connect to the provider or verify credentials.</p>
+                </div>}
+                <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
-                        <Field name="id" title="Provider ID" value={provider?.row.id} readOnly={!!provider} required
+                        <Field name="id" title="Provider ID" value={provider?.row.id ?? driver.type.replace(/_acp$/, '')} readOnly={!!provider} required
                             hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
                         {driver.supports_ssh && <div className="col-md-6">
                             <label className="form-label" htmlFor="provider-ssh">Run on</label>
@@ -211,7 +239,11 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                     </details>}
                 </fieldset>
                 <footer className="card-footer form-actions mt-0">
-                    <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>
+                    <button className="btn btn-primary" type="submit" disabled={processing}>
+                        {checking ? 'Check configuration' : 'Save provider'}
+                    </button>
+                    {checked && <button className="btn btn-outline-secondary" type="button" disabled={processing}
+                        onClick={() => onCheck?.(false)}>Back</button>}
                     <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
                 </footer>
             </FieldErrors>}

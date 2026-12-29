@@ -39,8 +39,10 @@ async function exercise(browser, width) {
         }
 
         await page.goto(origin + '/providers?new=1');
+        await page.getByRole('button', { name: /ACP agent/ }).click();
         await page.getByRole('button', { name: /OpenCode/ }).click();
         await field('Provider ID').fill(id);
+        await button('Check configuration').click();
         await button('Save provider').click();
         await page.waitForURL(url => url.pathname === '/providers/' + id);
         await page.reload();

@@ -101,6 +101,7 @@ func (d providerInput) request() *coreapi.ProviderForm {
 func (b backend) providerRoutes(router *routing.Router) {
 	router.Get("/providers", b.providerList)
 	router.Post("/providers", b.providerCreate)
+	router.Post("/providers/check/configuration", b.providerCheck)
 	router.Get("/providers/{id}", b.providerDetail)
 	router.Post("/providers/{id}", b.providerUpdate)
 	router.Post("/providers/{id}/selection", b.providerSelection)
@@ -225,7 +226,17 @@ func providerReturnQuery(r *web.Request) (string, error) {
 	return strings.TrimPrefix(f.listPath(), providersPath), nil
 }
 
+// providerCheck validates the draft against the current catalog without writing
+// credentials, starting an agent or contacting a hosted provider.
+func (b backend) providerCheck(r *web.Request) *web.Response {
+	return b.providerDraft(r, true)
+}
+
 func (b backend) providerCreate(r *web.Request) *web.Response {
+	return b.providerDraft(r, false)
+}
+
+func (b backend) providerDraft(r *web.Request, check bool) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
 		return fail
@@ -244,6 +255,59 @@ func (b backend) providerCreate(r *web.Request) *web.Response {
 	}
 	if fail := input.validate(location); fail != nil {
 		return fail
+	}
+	if check {
+		id := strings.TrimSpace(input.ID)
+		query := []rune(id)
+		params := coreapi.ListProvidersParams{
+			Q:       coreapi.NewOptString(string(query[:min(100, len(query))])),
+			PerPage: coreapi.NewOptInt(100),
+		}
+		var types []coreapi.ProviderType
+		for number := 1; ; number++ {
+			params.Page = coreapi.NewOptInt(number)
+			res, err := client.ListProviders(r, params)
+			page, ok := res.(*coreapi.ProviderPage)
+			if err != nil || !ok {
+				return providerFailure(r, location, res, err)
+			}
+			if page.Version != input.Version {
+				return web.Redirect(location).WithError("provider", "The provider list changed. Reload before continuing.")
+			}
+			for _, item := range page.Items {
+				if item.ID == id {
+					return web.Redirect(location).WithError("id", "This provider ID is already in use.")
+				}
+			}
+			if len(page.Items) == 0 || number*100 >= page.Total {
+				types = page.Types
+				break
+			}
+		}
+		for _, preset := range types {
+			if preset.Type != input.Type {
+				continue
+			}
+			if preset.RequireAPIKey && strings.TrimSpace(input.APIKey) == "" {
+				return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
+			}
+			if input.SSHConnectionID == "" {
+				return web.Redirect(location)
+			}
+			if preset.SupportsSSH {
+				options, fail := sshOptions(r, client)
+				if fail != nil {
+					return fail
+				}
+				for _, option := range options {
+					if option.ID == input.SSHConnectionID {
+						return web.Redirect(location)
+					}
+				}
+			}
+			return web.Redirect(location).WithError("provider", "Choose an available SSH connection.")
+		}
+		return web.Redirect(location).WithError("provider", "Choose an available preset.")
 	}
 	res, err := client.CreateProvider(r, input.request())
 	if result, ok := res.(*coreapi.ProviderWriteResult); ok && err == nil {

@@ -97,11 +97,13 @@ async function exercise(browser, width) {
         for (const driver of ['OpenCode','Codex']) {
             const provider = tag + '-' + driver.toLowerCase();
             await page.goto(origin + '/providers?new=1');
+            await page.getByRole('button', { name: /ACP agent/ }).click();
             await page.getByRole('button', {name: new RegExp('^' + driver)}).click();
             await field('Provider ID').fill(provider);
             await field('Run on').selectOption(id);
             assert.equal(await field('Model (optional)').count(), 0);
             await verify(driver);
+            await button('Check configuration').click();
             await button('Save provider').press('Enter');
             await page.waitForURL(url => url.pathname === '/providers/' + provider);
             await page.reload();

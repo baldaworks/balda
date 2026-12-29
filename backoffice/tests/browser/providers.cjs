@@ -11,7 +11,8 @@ module.exports = async function providers(page, origin, width) {
     const save = button('Save provider');
     const advanced = page.locator('summary').filter({ hasText: 'Advanced settings' });
     await page.goto(origin + '/providers?new=1&q=local');
-    await button('OpenCode').waitFor();
+    await button('ACP agent').waitFor();
+    const check = button('Check configuration');
     assert.equal(await byLabel('Provider ID').count(), 0);
     await capture('types');
     // Driver rules need one pass. Exercise OpenCode at both widths.
@@ -23,6 +24,7 @@ module.exports = async function providers(page, origin, width) {
         ['ACP Registry', ['Registry ID']],
     ] : [];
     for (const [name, fields] of driverCases) {
+        await button(name === 'Provider pool' ? name : name === 'ACP Registry' ? 'ACP agent' : 'Cloud API').click();
         await button(name).click();
         for (const field of fields) assert.ok(await byLabel(field).evaluate(input => input.required));
         if (name === 'Google AI Studio') {
@@ -32,7 +34,7 @@ module.exports = async function providers(page, origin, width) {
             await byLabel('Model').fill('gemini');
             await byLabel('API key').selectOption('replace');
             await byLabel('New API key').fill('   ');
-            await save.click();
+            await check.click();
             await page.getByText('Enter a non-empty API key.').waitFor();
             assert.equal(await byLabel('New API key').inputValue(), '');
         }
@@ -51,21 +53,37 @@ module.exports = async function providers(page, origin, width) {
             await advanced.click();
             await byLabel('Timeout').fill('invalid');
             await advanced.click();
-            await save.click();
+            await check.click();
             await page.getByText('Enter a positive duration such as 30s.').waitFor();
             assert.equal(await byLabel('New API key').inputValue(), '');
             assert.equal(await byLabel('Model').inputValue(), 'model-a');
             assert.ok(await byLabel('Timeout').isVisible());
             assert.ok(!(await page.content()).includes('synthetic-secret'));
+            await byLabel('Timeout').fill('30s');
+            await byLabel('New API key').fill('synthetic-secret');
+            await check.click();
+            await save.waitFor();
+            assert.ok(!(await page.locator('body').innerText()).includes('synthetic-secret'));
+            await button('Back').click();
+            assert.equal(await byLabel('New API key').inputValue(), 'synthetic-secret');
         }
-        await button('Change type').click();
+        await button('Change preset').click();
+        await button('Back').click();
     }
+    await button('ACP agent').click();
+    await capture('presets');
     await button('OpenCode').focus();
     await page.keyboard.press('Enter');
     assert.equal(await byLabel('Extra arguments').isVisible(), false);
     assert.equal(await byLabel('New API key').count(), 0);
     await byLabel('Provider ID').fill('local');
     await capture('basic');
+    await check.click();
+    await save.waitFor();
+    await capture('check');
+    await button('Back').click();
+    assert.equal(await byLabel('Provider ID').inputValue(), 'local');
+    await check.click();
     await save.click();
     await page.waitForURL(origin + '/providers/local?q=local');
     await page.reload();
