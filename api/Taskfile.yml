@@ -1,0 +1,16 @@
+version: "3"
+
+tasks:
+  build:
+    cmds:
+      - go build ./...
+  test:
+    cmds:
+      - go test -race ./...
+  lint:
+    cmds:
+      - go vet ./...
+  generate:
+    desc: Generate the Core API server and typed client
+    cmds:
+      - go run github.com/ogen-go/ogen/cmd/ogen@v1.27.0 --target core/gen --package coreapi core/openapi.yaml

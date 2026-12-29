@@ -2,7 +2,7 @@ profiles:
   balda:
     tool:
       name: balda
-      main: ./cmd/balda
+      main: ./core/cmd/balda
     readme-path: ./README.md
     version:
       source: git-tag

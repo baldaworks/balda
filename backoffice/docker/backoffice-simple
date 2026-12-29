@@ -1,0 +1,70 @@
+#!/bin/sh
+set -eu
+umask 077
+
+cd /app
+state=/app/storage/simple
+pair=${BALDA_SIMPLE_IDENTITY_DIR:-}
+database() {
+    if [ "${BALDA_QUICKSTART:-}" = advanced ]; then
+        DATABASE_URL="postgres://backoffice:$(cat /private/postgres)@postgres:5432/backoffice?sslmode=disable"
+    else
+        DATABASE_URL="sqlite://$1/backoffice.sqlite"
+    fi
+    export DATABASE_URL
+}
+export SESSION_DRIVER=database SESSION_ENCRYPT=true QUEUE_CONNECTION=sync
+export CACHE_STORE=memory APP_URL=http://localhost:8097
+
+fail() {
+    echo "Restore the original Backoffice key and session database." >&2
+    exit 1
+}
+
+# Publish the first key and migrated database together. A failed initial
+# migration never leaves a live directory with only half the installation.
+if [ -n "$pair" ]; then
+    [ -s "$pair/core" ] || fail
+fi
+if [ ! -e "$state" ]; then
+    [ -z "$pair" ] || [ ! -e "$pair/backoffice" ] || fail
+    [ ! -e /app/storage/backoffice.sqlite ] || fail
+    staging=$(mktemp -d /app/storage/.simple.XXXXXXXX)
+    database "$staging"
+    backoffice key:generate --show > "$staging/app.key"
+    APP_KEY=$(cat "$staging/app.key")
+    export APP_KEY
+    backoffice migrate --force
+    if [ -n "$pair" ]; then
+        cp "$pair/core" "$staging/core"
+        touch "$staging/publishing"
+    fi
+    mv -T "$staging" "$state"
+else
+    [ -d "$state" ] && [ ! -L "$state" ] || fail
+    set -- "$state/app.key"
+    if [ "${BALDA_QUICKSTART:-}" != advanced ]; then set -- "$@" "$state/backoffice.sqlite"; fi
+    for file in "$@"; do
+        [ -f "$file" ] && [ ! -L "$file" ] && [ -s "$file" ] || fail
+        [ "$(stat -c '%a:%u' "$file")" = "600:$(id -u)" ] || fail
+    done
+    if [ -n "$pair" ]; then
+        [ "$(cat "$state/core")" = "$(cat "$pair/core")" ] || fail
+    fi
+    APP_KEY=$(cat "$state/app.key")
+    export APP_KEY
+    database "$state"
+    backoffice migrate --force
+fi
+if [ -n "$pair" ]; then
+    if [ -f "$state/publishing" ] && [ ! -e "$pair/backoffice" ]; then
+        marker=$(mktemp "$pair/.backoffice.XXXXXXXX")
+        sha256sum "$state/app.key" > "$marker"
+        ln "$marker" "$pair/backoffice"
+        rm "$marker"
+    fi
+    [ "$(sha256sum "$state/app.key")" = "$(cat "$pair/backoffice")" ] || fail
+    rm -f "$state/publishing"
+fi
+database "$state"
+exec backoffice serve --host 0.0.0.0 --port 8097

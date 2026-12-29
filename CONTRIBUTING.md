@@ -4,22 +4,20 @@ Thanks for contributing to `balda`.
 
 ## Development Setup
 
-1. Use Go `1.26.11` (see `go.mod`).
-2. Clone the repository and fetch dependencies:
+The root [go.work](go.work) joins four Go modules. Use Go 1.27.5 and Task
+from the checkout root. Core owns the CLI and runtime. Gateway owns the
+HTTP webhook handler. Backoffice owns the UI. The API module contains the
+OpenAPI contract, generated client and server, and webhook admission types.
+Backoffice also requires Node.js 22 and npm.
 
-```bash
-go mod tidy
-```
-
-3. Run balda locally when needed:
-
-```bash
-go run ./cmd/balda --help
-```
+Run `task build` to build the workspace. For a single module, run
+`task core:build`, `task backoffice:build`, `task gateway:build` or
+`task api:build`. Run `task api:generate` after editing the contract.
+The CLI is available as `core/bin/balda`.
 
 ## Test suites
 
-Use `go test ./...` or `task test` for the unit suite. Both work without
+Use `task test` for the unit suite. It runs without
 a running database, a listener or a helper process. The Taskfile also enables
 the race detector. From the workspace root, replace `test-layout` with your worktree.
 
@@ -146,7 +144,7 @@ approving review is required. Auto-merge is currently disabled for this
 repository; enabling it later does not remove these required checks.
 
 The `test` and `sqlite-integration` jobs run through
-`scripts/ci/run-go-test-with-timing.sh`. The runner preserves the race,
+`core/scripts/ci/run-go-test-with-timing.sh`. The runner preserves the race,
 coverage, timeout, and integration-tag scope while publishing a Markdown job
 summary and an artifact containing the exact command, sorted package inventory,
 raw `go test -json` stream, readable test log, and the 20 slowest packages and
@@ -169,9 +167,9 @@ branch checks. Keep every required job enabled for all pull requests to `main`.
 State database integration suites are explicitly tagged and run separately:
 
 ```bash
-GOFLAGS=-tags=integration,sqlite PACKAGES=./internal/apps/balda/state task test
+GOFLAGS=-tags=integration,sqlite PACKAGES=./internal/apps/balda/state task core:test
 BALDA_TEST_POSTGRES_DSN='postgres://postgres:test-only@localhost:5432/postgres?sslmode=disable' \
-  GOFLAGS=-tags=integration,postgres PACKAGES=./internal/apps/balda/state task test
+  GOFLAGS=-tags=integration,postgres PACKAGES=./internal/apps/balda/state task core:test
 ```
 
 Use a disposable PostgreSQL database with permission to create/drop test schemas.
@@ -194,8 +192,8 @@ Both backends have separate required CI jobs.
 Create sequential SQL migration files with the project-pinned Goose CLI:
 
 ```bash
-go tool goose -s -dir internal/apps/balda/state/migrations create <name> sql
-go tool goose -s -dir internal/apps/balda/state/postgres_migrations create <name> sql
+go -C core tool goose -s -dir internal/apps/balda/state/migrations create <name> sql
+go -C core tool goose -s -dir internal/apps/balda/state/postgres_migrations create <name> sql
 ```
 
 Use the SQLite or PostgreSQL command for the backend being changed. Fill in
@@ -215,8 +213,8 @@ belongs to Backoffice and runs separately from database upgrades.
 Validate both embedded SQL migration directories:
 
 ```bash
-go tool goose -dir internal/apps/balda/state/migrations validate
-go tool goose -dir internal/apps/balda/state/postgres_migrations validate
+go -C core tool goose -dir internal/apps/balda/state/migrations validate
+go -C core tool goose -dir internal/apps/balda/state/postgres_migrations validate
 ```
 
 Balda applies migrations through the embedded Goose providers when it opens

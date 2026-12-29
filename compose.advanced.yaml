@@ -1,0 +1,125 @@
+services:
+  initialize:
+    image: ${BACKOFFICE_IMAGE:?Set the Backoffice image}
+    entrypoint: ["/usr/local/bin/advanced-init"]
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    volumes:
+      - identity:/identity
+      - web_secret:/web
+      - core_secrets:/core
+      - gateway_secrets:/gateway
+      - broker_config:/broker
+      - db_secret:/database
+      - jetstream:/stream
+  postgres:
+    image: postgres:17-alpine
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /database/password
+    networks: [database]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - db_secret:/database:ro
+      - db_secret:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "balda", "-d", "balda"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  nats:
+    image: nats:2.11-alpine
+    command: ["-c", "/broker/server.conf"]
+    user: "65532:65532"
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+    networks: [broker]
+    volumes:
+      - jetstream:/data
+      - broker_config:/broker:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  core:
+    image: ${CORE_IMAGE:?Set the Core image}
+    command: ["start"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    networks: [database, broker, outbound]
+    environment:
+      HOME: /tmp
+      BALDA_QUICKSTART: advanced
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_WORKING_DIR: /data
+      BALDA_STATE_DIR: /data/state
+      BALDA_HTTP_LISTEN_ADDR: 127.0.0.1:8095
+      BALDA_HTTP_BASE_URL: http://localhost:8098
+      BALDA_HTTP_BASE_PATH: ""
+      BALDA_DATABASE_TYPE: postgres
+      BALDA_DATABASE_POSTGRES_HOST: postgres
+      BALDA_ADVANCED_SECRETS: /private
+      BALDA_GATEWAY_NATS_URL_FILE: /private/nats
+      BALDA_GATEWAY_KEY_FILE: /private/key
+    volumes:
+      - core:/data
+      - identity:/identity
+      - core_secrets:/private:ro
+    tmpfs: [/tmp]
+    ports: ["127.0.0.1:8097:8097"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/balda", "simple-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+  backoffice:
+    image: ${BACKOFFICE_IMAGE:?Set the Backoffice image}
+    entrypoint: ["/usr/local/bin/backoffice-simple"]
+    network_mode: service:core
+    depends_on:
+      core: {condition: service_healthy, restart: true}
+    environment:
+      BALDA_QUICKSTART: advanced
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
+    volumes:
+      - web_secret:/private:ro
+      - backoffice:/app/storage
+      - identity:/identity
+  gateway:
+    image: ${GATEWAY_IMAGE:?Set the Gateway image}
+    depends_on:
+      nats: {condition: service_healthy}
+    networks: [broker, edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8098:8098"]
+    environment:
+      BALDA_GATEWAY_NATS_URL_FILE: /private/nats
+      BALDA_GATEWAY_KEY_FILE: /private/key
+    volumes:
+      - gateway_secrets:/private:ro
+networks:
+  database: {internal: true}
+  broker: {internal: true}
+  edge: {}
+  outbound: {}
+volumes:
+  core:
+  backoffice:
+  identity:
+  postgres:
+  jetstream:
+  core_secrets:
+  gateway_secrets:
+  web_secret:
+  db_secret:
+  broker_config:

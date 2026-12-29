@@ -1,0 +1,15 @@
+version: "3"
+
+tasks:
+  build:
+    cmds:
+      - go build -o bin/gateway ./cmd/gateway
+  image:
+    cmds:
+      - docker build -f Dockerfile -t balda-gateway:local ..
+  test:
+    cmds:
+      - go test -race ./...
+  lint:
+    cmds:
+      - go vet ./...

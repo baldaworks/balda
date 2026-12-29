@@ -14,7 +14,7 @@ toolchain with static release flags and the scratch stage of each release
 Dockerfile. The images use local `balda-transport-qa` tags. Run one rehearsal
 at a time. The scripts use disposable data, a private Docker network and a
 separate PostgreSQL 17.6 container. No provider credentials are needed.
-Set `work` to the worktree name shared by the two projects.
+Set `work` to the worktree name for Balda.
 
 ```sh
 work=transport-integrations-adr
@@ -26,13 +26,13 @@ task worktree:run PROJECT=balda WORK="$work" TARGET=lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=arch-lint
 task worktree:run PROJECT=balda WORK="$work" TARGET=core-api-generate
 task worktree:git PROJECT=balda WORK="$work" -- diff --exit-code -- api/core/gen
-task worktree:run PROJECT=backoffice WORK="$work" TARGET=test
-task worktree:run PROJECT=backoffice WORK="$work" TARGET=browser:test
-task worktree:run PROJECT=backoffice WORK="$work" TARGET=laravel:check
+task worktree:run PROJECT=balda WORK="$work" TARGET=backoffice:test
+task worktree:run PROJECT=balda WORK="$work" TARGET=backoffice:browser:test
+task worktree:run PROJECT=balda WORK="$work" TARGET=backoffice:laravel:check
 ```
 
 For the cross-application Playwright run follow the
-[Backoffice integration browser suite](https://github.com/baldaworks/backoffice/blob/ea5b04a/README.md#integration-browser-suite).
+[Backoffice integration browser suite](../../backoffice/README.md#integration-browser-suite).
 It uses `qa:integration-browser`, `preview` and `browser:integrations`. Never
 point this write and delete test at a shared server.
 

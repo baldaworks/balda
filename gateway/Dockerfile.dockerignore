@@ -1,0 +1,8 @@
+**
+!api/go.mod
+!api/go.sum
+!api/ingress/**
+!api/webhook/**
+!gateway/go.mod
+!gateway/go.sum
+!gateway/**/*.go

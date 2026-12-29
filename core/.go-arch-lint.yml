@@ -1,0 +1,1827 @@
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: false
+
+excludeFiles:
+  - "^.*_test\\.go$"
+
+exclude:
+  - .config
+
+vendors:
+  webhook_admission:
+    in:
+      - github.com/baldaworks/balda/api/webhook
+
+  rollback_probe_dependencies:
+    in:
+      - github.com/baldaworks/go-actorlayer
+      - github.com/nats-io/nats-server/v2/server
+      - github.com/nats-io/nats.go
+      - github.com/nats-io/nats.go/jetstream
+
+  native_hook_process_runtime:
+    in:
+      - golang.org/x/sys/unix
+
+  native_hook_provider_config:
+    in:
+      - github.com/baldaworks/runtime/v2/agentconfig
+
+  ssh_runtime:
+    in:
+      - golang.org/x/crypto/ssh
+
+  uuid_dependency:
+    in:
+      - github.com/google/uuid
+
+  hook_wiring_dependencies:
+    in:
+      - go.uber.org/fx
+
+  adk_hook_dependencies:
+    in:
+      - google.golang.org/adk/v2/agent
+      - google.golang.org/adk/v2/plugin
+      - google.golang.org/adk/v2/tool
+
+  command_outbox_runtime:
+    in:
+      - github.com/baldaworks/go-actorlayer
+      - github.com/baldaworks/go-actorlayer/transport
+      - github.com/rs/zerolog
+
+  state_adapters:
+    in:
+      - github.com/jackc/pgx/v5
+      - github.com/jackc/pgx/v5/**
+      - github.com/pressly/goose/v3
+      - github.com/pressly/goose/v3/**
+      # Data upgrades preserve canonical user IDs with the original UUID namespace.
+      - github.com/google/uuid
+      - modernc.org/sqlite
+      - github.com/rs/zerolog/log
+      - google.golang.org/adk/v2/session
+      - google.golang.org/adk/v2/platform
+
+components:
+  mcp_tool:
+    in:
+      - internal/mcptool
+
+  rollback_probe:
+    in:
+      - scripts/qa/testdata
+
+  integration_contracts:
+    in:
+      - internal/apps/balda/integrationcmd
+
+  integration_runtime:
+    in:
+      - internal/apps/balda/integrationruntime
+
+  integration_backoffice_wiring:
+    in:
+      - internal/apps/balda/integrationbackofficeapp
+
+  integration_policy:
+    in:
+      - internal/apps/balda/integrations
+
+  chat_archive_app:
+    in:
+      - internal/apps/balda/chatarchiveapp
+
+  chat_archive_backoffice_wiring:
+    in:
+      - internal/apps/balda/chatarchivebackofficeapp
+
+  chat_archive_wiring:
+    in:
+      - internal/apps/balda/chatarchivefx
+
+  chat_archive_contracts:
+    in:
+      - internal/apps/balda/chatarchivecmd
+
+  # Extraction-ready session-memory values and semantic API. This package may
+  # use only the standard library and must remain independent of Balda policy.
+  session_memory_core:
+    in:
+      - sessionmemory
+
+  # Portable application use cases and consumer-owned capability ports. This
+  # package may depend on the core only and must remain free of Balda policy
+  # and vendor runtime imports.
+  session_memory_app:
+    in:
+      - sessionmemory/app
+
+  # Canonical Badger truth and lifecycle adapter. The host supplies paths;
+  # this component must not depend on Balda application policy.
+  session_memory_badger:
+    in:
+      - sessionmemory/store/badger
+
+  # Disposable lexical recall projection.  Bleve and its analyzers are
+  # isolated here; canonical hydration and consistency policy remain in app.
+  session_memory_bleve:
+    in:
+      - sessionmemory/index/bleve
+
+  # Neutral MCP search/trace surface.  Scope resolution and authenticated
+  # host context are injected; Balda transport policy stays outside.
+  session_memory_mcp:
+    in:
+      - sessionmemory/mcp
+
+  # Public deterministic test support for canonical adapter contracts.
+  session_memory_contract_testkit:
+    in:
+      - sessionmemory/sessionmemorytest
+
+  # Portable export wire contracts may depend only on the portable core.
+  session_memory_contracts:
+    in:
+      - internal/apps/balda/sessionmemorycmd
+
+  # Reusable in-process test support for provider consumers.
+  session_memory_testkit:
+    in:
+      - internal/apps/balda/sessionmemorytest
+
+  # Generic, reusable building blocks that must stay free of Balda product policy.
+  foundation:
+    in:
+      - internal/git
+      - internal/logging
+      - internal/throttle
+
+  # Wire contracts, payloads, envelope builders, and shared delivery/progress DTOs.
+  contracts:
+    in:
+      - internal/apps/balda/attachment
+      - internal/apps/balda/actorcmd
+      - internal/apps/balda/agentcmd
+      - internal/apps/balda/authcmd
+      - internal/apps/balda/automodecmd
+      - internal/apps/balda/controlcmd
+      - internal/apps/balda/chatapp
+      - internal/apps/balda/commandcmd
+      - internal/apps/balda/deliverycmd
+      - internal/apps/balda/destinationcmd
+      - internal/apps/balda/goalkeepercmd
+      - internal/apps/balda/goalresultcmd
+      - internal/apps/balda/locatorref
+      - internal/apps/balda/mattermostref
+      - internal/apps/balda/locatorfmt
+      - internal/apps/balda/modelfmt
+      - internal/apps/balda/statusfmt
+      - internal/apps/balda/progress
+      - internal/apps/balda/permissioncmd
+      - internal/apps/balda/permissionfmt
+      - internal/apps/balda/skillcmd
+      - internal/apps/balda/plugincmd
+      - internal/apps/balda/progressfmt
+      - internal/apps/balda/questioncmd
+      - internal/apps/balda/questionfmt
+      - internal/apps/balda/runtimecatalogcmd
+      - internal/apps/balda/telegramref
+      - internal/apps/balda/telegramfmt
+      - internal/apps/balda/turncmd
+      - internal/apps/balda/turnstatuscmd
+      - internal/apps/balda/usageview
+      - internal/apps/balda/webhookcmd
+
+  # Transport-neutral lifecycle truth. This package owns activation kinds,
+  # warning codes and public runtime receipts;
+  # it contains no presentation or provider-specific policy.
+  session_lifecycle_contracts:
+    in:
+      - internal/apps/balda/sessioncmd
+
+  # Presentation-only activation message contracts. Concrete renderers stay in
+  # channel-owned presentation packages and lifecycle authority stays above.
+  session_presentation_contracts:
+    in:
+      - internal/apps/balda/sessionfmt
+
+  # Canonical user, credential, binding, session, and audit contracts. These
+  # values stay independent of storage, HTTP, and concrete transports.
+  user_contracts:
+    in:
+      - internal/apps/balda/usercmd
+
+  # MCP management DTOs stay independent of SDKs, storage and feature policy.
+  mcp_contracts:
+    in:
+      - internal/apps/balda/mcpcmd
+
+  # Managed hook policy owns validation and execution; storage is behind a port.
+  hook_contracts:
+    in:
+      - internal/apps/balda/hookcmd
+
+  # Standalone skill policy consumes guarded storage through its own port.
+  # Plugin lifecycle owns guarded acceptance and consumes catalog publication ports.
+  plugin_policy:
+    in:
+      - internal/apps/balda/pluginapp
+
+  skill_policy:
+    in:
+      - internal/apps/balda/skillapp
+
+  # Host-local CLI adapter projects the canonical standalone skill lifecycle
+  # into safe command DTOs and confirmation contracts.
+  skill_cli_application:
+    in:
+      - internal/apps/balda/skillcliapp
+
+  skill_backoffice_wiring:
+    in:
+      - internal/apps/balda/skillbackofficeapp
+  skill_wiring:
+    in:
+      - internal/apps/balda/skillfx
+
+  hook_policy:
+    in:
+      - internal/apps/balda/hooks
+
+  # Provider-neutral adapter from stock ADK callbacks to normalized hook
+  # events. Provider configuration and execution policy stay outside it.
+  adk_hook_adapter:
+    in:
+      - internal/apps/balda/hookadk
+
+  hook_backoffice_wiring:
+    in:
+      - internal/apps/balda/hookbackofficeapp
+
+  # Provider-neutral authenticated Event/Result bindings and process cleanup.
+  # Provider config, traversal, launch mutation, and wire codecs are forbidden.
+  native_hook_bindings:
+    in:
+      - internal/apps/balda/hookprovider
+
+  # Application service composes live policy, neutral bindings, and adapters.
+  native_hook_app:
+    in:
+      - internal/apps/balda/hooknativeapp
+
+  # Target registry iterates provider-owned adapters for one catalog leaf. It
+  # owns no provider switch and no binding transport implementation.
+  native_hook_registry:
+    in:
+      - internal/apps/balda/hooknative
+
+  native_hook_runtime:
+    in:
+      - internal/apps/balda/hooknative/proxyruntime
+
+  native_hook_host:
+    in:
+      - internal/apps/balda/hooknativehost
+
+  # Target concrete adapters own provider detection, launch mutation and wire
+  # normalization. New providers extend this component instead of hookprovider.
+  concrete_native_hook_adapters:
+    in:
+      - internal/apps/balda/hooknative/claude
+      - internal/apps/balda/hooknative/codex
+      - internal/apps/balda/hooknative/opencode
+
+  # Reusable behavior contracts for neutral bindings and concrete adapters.
+  native_hook_testkit:
+    in:
+      - internal/apps/balda/hooknativetest
+      - internal/apps/balda/hooknativeadaptertest
+
+  hook_wiring:
+    in:
+      - internal/apps/balda/hookfx
+
+  memory_policy:
+    in:
+      - internal/apps/balda/memory
+
+  # Global fact-memory values preserve the existing KV record contract.
+  memory_contracts:
+    in:
+      - internal/apps/balda/memorycmd
+
+  # Schedule management values do not depend on HTTP, state, or transports.
+  schedule_contracts:
+    in:
+      - internal/apps/balda/schedulecmd
+
+  # Webhook management values are independent of ingress and persistence.
+  webhook_route_contracts:
+    in:
+      - internal/apps/balda/webhookroutecmd
+
+  # Route validation and guarded lifecycle policy stay outside HTTP ingress.
+  webhook_management:
+    in:
+      - internal/apps/balda/webhookmanagement
+
+  webhook_route_wiring:
+    in:
+      - internal/apps/balda/webhookroutefx
+
+  alias_contracts:
+    in:
+      - internal/apps/balda/aliascmd
+
+  alias_policy:
+    in:
+      - internal/apps/balda/aliases
+
+  alias_wiring:
+    in:
+      - internal/apps/balda/aliasfx
+
+  alias_backoffice_wiring:
+    in:
+      - internal/apps/balda/aliasbackofficeapp
+
+  # Credential recognition uses only standard-library values, never transports.
+  auth_payload:
+    in:
+      - internal/apps/balda/authpayload
+
+  # System-wide user policy shared by Backoffice and bot authorization.
+  user_application:
+    in:
+      - internal/apps/balda/users
+
+  # Bounded adaptive password primitives for Backoffice security.
+  user_security:
+    in:
+      - internal/apps/balda/userpassword
+
+  # The versioned generated HTTP transport stays independent of product policy.
+  # Separate Backoffice application behavior and composition-facing use cases.
+  backoffice_application:
+    in:
+      - internal/apps/backoffice
+
+  # Backoffice-only canonical user and browser-session administration use cases.
+  backoffice_access:
+    in:
+      - internal/apps/backoffice/access
+
+  # Bounded, read-only Backoffice security-audit query use case.
+  backoffice_audit:
+    in:
+      - internal/apps/backoffice/audit
+
+  # Backoffice authentication, WebAuthn, and opaque token rotation.
+  backoffice_security:
+    in:
+      - internal/apps/backoffice/security
+
+  # Secret-free read projections for the Backoffice Core API.
+  backoffice_projection:
+    in:
+      - internal/apps/backoffice/internal/projection
+
+  # Transport-neutral delivery formatting registry.
+  neutral_registry:
+    in:
+      - internal/apps/balda/deliveryfmt
+
+  # Narrow application-facing ports plus use-cases and orchestration services.
+  application:
+    in:
+      # ACP product construction depends on a consumer-owned SSHAccess port.
+      # Keep SSH keys, endpoint lookup and the network client outside agent.
+      - internal/apps/balda/agent
+      - internal/apps/balda/appports
+      - internal/apps/balda/auth
+      - internal/apps/balda/automode
+      - internal/apps/balda/controlapp
+      - internal/apps/balda/sessionapp
+      - internal/apps/balda/envelopetarget
+      - internal/apps/balda/jobs
+      - internal/apps/balda/jobexec
+      - internal/apps/balda/ingressapp
+      - internal/apps/balda/questions
+      - internal/apps/balda/permissions
+      - internal/apps/balda/session
+      - internal/apps/balda/sessionmemorymcp
+      - internal/apps/balda/sessionturn
+      - internal/apps/balda/sessionturnapp
+      - internal/apps/balda/sessionmemoryapp
+      - internal/apps/balda/startupnotifyapp
+      - internal/apps/balda/statusapp
+      - internal/apps/balda/turnstatusapp
+      - internal/apps/balda/welcome
+      - internal/apps/balda/webhookapp
+
+  # Bounded transport-neutral runtime-control services admit model and lifetime
+  # work to the same per-session FIFO owned by TurnDispatcher.
+  runtime_control_admission:
+    in:
+      - internal/apps/balda/lifetimeapp
+      - internal/apps/balda/modelapp
+      - internal/apps/balda/providerapp
+
+  # Schedule policy owns recurring definitions and runs. Session cleanup is
+  # supplied through a consuming port by sessionapp, not constructed here.
+  schedule_policy:
+    in:
+      - internal/apps/balda/scheduledjobs
+
+  # Job-owned command admission/publication policy has consumer-owned ports
+  # and cannot import storage, ingress, provider or composition implementations.
+  command_outbox:
+    in:
+      - internal/apps/balda/jobs/commandoutbox
+
+  question_outbox:
+    in:
+      - internal/apps/balda/jobs/questionoutbox
+
+  # Only this composition adapter binds outbox ports to AppKV and the bus.
+  command_outbox_wiring:
+    in:
+      - internal/apps/balda/commandoutboxfx
+
+  # Runtime contribution compilation and bounded source/content reads. Agent,
+  # command, and MCP consumers depend on contracts or local ports; this owner
+  # must not reach into their application implementations.
+  runtime_catalog:
+    in:
+      - internal/apps/balda/runtimecatalog
+
+  # Exact configuration leases, supervised Balda-owned stdio workers, and
+  # bounded attachment evidence only. No SDK, credentials, or registry adapters.
+  # Current authorization recovery policy belongs to catalog_wiring, so this
+  # component remains independent of MCP management and concrete SDK adapters.
+  mcp_runtime:
+    in:
+      - internal/apps/balda/mcpruntime
+
+  # Provider registry projection and native stdio launch adaptation belong in
+  # composition wiring. The entrypoint dispatches private launch mechanics here.
+  mcp_wiring:
+    in:
+      - internal/apps/balda/mcpfx
+
+  # Worker MCP definition/credential/authorization policy behind local ports.
+  mcp_management:
+    in:
+      - internal/apps/balda/mcpmanage
+
+  # Shared AES-GCM framing for application-owned protected values.
+  secret_protection:
+    in:
+      - internal/apps/balda/secrets
+
+  # SSH endpoint identity, mutation and credential protection.
+  ssh_connections:
+    in:
+      - internal/apps/balda/sshconnections
+
+  ssh_transport:
+    in:
+      - internal/apps/balda/sshtransport
+
+  # Managed provider policy and exact provider graph bindings.
+  providers:
+    in:
+      - internal/apps/balda/providers
+
+  # Dedicated host adapter for Backoffice definition and native authorization
+  # ports. Shared completion stays in mcp_management; UI cannot import its owner.
+  mcp_backoffice_wiring:
+    in:
+      - internal/apps/balda/mcpbackofficeapp
+
+  # Shared fact memory is adapted to the browser port without constructing a Store.
+  plugin_backoffice_wiring:
+    in:
+      - internal/apps/balda/pluginbackofficeapp
+
+  memory_backoffice_wiring:
+    in:
+      - internal/apps/balda/memorybackofficeapp
+
+  # Host adapter exposes schedule policy through Backoffice's consuming port.
+  schedule_backoffice_wiring:
+    in:
+      - internal/apps/balda/schedulebackofficeapp
+
+  # Host adapter exposes webhook policy through Backoffice's consuming port.
+  webhook_backoffice_wiring:
+    in:
+      - internal/apps/balda/webhookbackofficeapp
+
+  # Fixed-upstream loopback MCP transport; grant policy stays behind its port.
+  # Upstream observation is injected by mcp_wiring; no OAuth SDK/policy belongs
+  # in the bridge's dependency set. Exact endpoint credential observations
+  # and retry feed a catalog-owned consuming port; the bridge owns no grant policy.
+  mcp_bridge:
+    in:
+      - internal/apps/balda/mcpbridge
+
+  # Composition adapters for catalog sources, lifecycle, scope overlays, and
+  # command/skill/MCP projections. Managed skills enter through an origin-free
+  # local storage port and exact archive descriptors. skill_policy deliberately
+  # stays outside catalog_wiring dependencies: catalog publication must not call
+  # management services while holding catalog locks.
+  catalog_wiring:
+    in:
+      - internal/apps/balda/catalogapp
+
+  # Product feature behavior. Feature subtrees stay here; they are not top-level architecture layers.
+  domain:
+    in:
+      - internal/apps/balda/actors
+      - internal/apps/balda/actors/**
+
+  # Balda runtime policy and runtime host wiring.
+  runtime:
+    in:
+      - internal/apps/balda/execution
+
+  # Composition adapters bind ingress-owned ports to concrete provider runtimes.
+  # chatfx owns the shared SessionPreparer implementation. Conversational
+  # handlersfx wrappers only present its neutral result; session.Manager owns
+  # active/restore/create selection. Scoped forbidigo rules enforce that seam.
+  ingress_wiring:
+    in:
+      - internal/apps/balda/chatfx
+      - internal/apps/balda/handlersfx
+
+  actor_wiring:
+    in:
+      - internal/apps/balda/actorsfx
+
+  command_wiring:
+    in:
+      - internal/apps/balda/commandfx
+
+  # Transport-neutral delivery use case and consumer-owned ports. Concrete
+  # channel routing is composed in deliveryfx and must not leak back here.
+  delivery_usecase:
+    in:
+      - internal/apps/balda/deliveryworkflow
+
+  # Provider-facing delivery and rendering adapters.
+  delivery:
+    in:
+      - internal/apps/balda/channel
+      - internal/apps/balda/deliveryfx
+      - internal/apps/balda/goaldelivery
+      - internal/apps/balda/tgbotkit
+
+  # Provider-owned Telegram transport. It may depend only on
+  # transport-neutral contracts and foundation/infrastructure; application/runtime adapters live in wiring.
+  telegram_transport:
+    in:
+      - internal/apps/balda/channel/telegram
+      - internal/apps/balda/channel/telegram/presentation
+
+  # Composition-root adapters for Telegram delivery, prompt, and structured renderers.
+  telegram_wiring:
+    in:
+      - internal/apps/balda/channel/telegram/telegramfx
+
+  # Provider-owned Zulip transport. It may depend only on
+  # transport-neutral contracts; application/runtime adapters live in wiring.
+  zulip_transport:
+    in:
+      - internal/apps/balda/channel/zulip
+      - internal/apps/balda/channel/zulip/presentation
+
+  # Composition-root adapters for Zulip delivery, prompt, and structured renderers.
+  zulip_wiring:
+    in:
+      - internal/apps/balda/channel/zulip/zulipfx
+
+  # Provider-owned Slack Events/Web API transport. It may depend only on
+  # transport-neutral contracts; application/runtime adapters live below.
+  slackagent_transport:
+    in:
+      - internal/apps/balda/channel/slackagent
+      - internal/apps/balda/channel/slackagent/presentation
+
+  # Composition-root adapters for Slack ingress, control, delivery, and
+  # session lifecycle seams.
+  slackagent_wiring:
+    in:
+      - internal/apps/balda/channel/slackagent/slackagentfx
+
+  # Provider-owned Mattermost transport. It may depend only on
+  # transport-neutral contracts; application/runtime adapters live in wiring.
+  mattermost_transport:
+    in:
+      - internal/apps/balda/channel/mattermost
+      - internal/apps/balda/channel/mattermost/presentation
+
+  # Composition-root adapters for Mattermost delivery, prompt, and structured renderers.
+  mattermost_wiring:
+    in:
+      - internal/apps/balda/channel/mattermost/mattermostfx
+
+  # Composition adapters that translate canonical bindings into concrete
+  # transport DM locators for the transport-neutral startup use case.
+  startup_notify_wiring:
+    in:
+      - internal/apps/balda/startupnotifyfx
+
+  # Provider-owned inbound webhook transport.
+  webhook_transport:
+    in:
+      - internal/apps/balda/channel/webhook
+
+  webhook_wiring:
+    in:
+      - internal/apps/balda/webhookfx
+
+  # Shared HTTP routing and socket lifecycle are composition only; the package
+  # receives secured area handlers through standard-library interfaces.
+  http_composition:
+    in:
+      - internal/apps/balda/httpfx
+
+  # Product state persistence, read models, and durable outbox storage.
+  storage:
+    in:
+      - internal/apps/balda/state
+
+  # SQLite fixtures are shared only by tests, which are excluded above.
+  state_testkit:
+    in:
+      - internal/apps/balda/statetest
+
+  acp_test_peer:
+    in:
+      - internal/apps/balda/testdata/acpfixture
+
+  # Repository-local CI diagnostics use only the standard library.
+  ci_tools:
+    in:
+      - scripts/ci/gotestsummary
+
+  # Storage and adapter-heavy infrastructure that does not fit a narrower semantic layer.
+  infrastructure:
+    in:
+      - internal/apps/balda/attachmentstore
+      - internal/apps/balda/controlmcp
+      - internal/apps/balda/eventbus
+      - internal/apps/balda/eventbus/**
+      - internal/apps/balda/internalmcp
+      - internal/apps/balda/skillmcp
+      - internal/apps/balda/paths
+      - internal/apps/balda/redaction
+      - internal/apps/balda/shutdown
+      - internal/apps/balda/stateowner
+      - internal/apps/sessionmcp
+      - internal/apps/workspacemcp
+
+  # Application composition root wiring everything together.
+  composition_root:
+    in:
+      - internal/apps/balda
+
+  entrypoints:
+    in:
+      - cmd/balda
+
+deps:
+  mcp_tool:
+    anyVendorDeps: true
+
+  rollback_probe:
+    mayDependOn:
+      - contracts
+      - zulip_transport
+    anyVendorDeps: false
+    canUse:
+      - rollback_probe_dependencies
+
+  integration_contracts:
+    mayDependOn:
+      - integration_contracts
+    anyVendorDeps: false
+
+  integration_runtime:
+    mayDependOn:
+      - contracts
+      - integration_contracts
+    anyVendorDeps: false
+    canUse:
+      - uuid_dependency
+
+  integration_backoffice_wiring:
+    mayDependOn:
+      - integration_contracts
+      - integration_policy
+    anyVendorDeps: false
+
+  integration_policy:
+    mayDependOn:
+      - integration_contracts
+      - secret_protection
+    anyVendorDeps: false
+    canUse:
+      - uuid_dependency
+
+  chat_archive_app:
+    mayDependOn:
+      - chat_archive_contracts
+    # Consumer-owned storage ports receive wiring adapters; constructor scanning
+    # otherwise reverses that intended dependency. Direct imports stay enforced.
+    deepScan: false
+    anyVendorDeps: false
+
+    canUse:
+      - uuid_dependency
+
+  # Archive composition exposes SQL capabilities through consuming ports in
+  # session, ingress and sessionturnapp; final replay policy stays in its executor.
+  # Boot reconciliation stays in storage: no provider or transport dependency.
+  chat_archive_wiring:
+    mayDependOn:
+      - chat_archive_app
+      - contracts
+      - command_wiring
+      - chat_archive_contracts
+      - application
+      - storage
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - hook_wiring_dependencies
+      - command_outbox_runtime
+
+  chat_archive_contracts:
+    mayDependOn:
+      - chat_archive_contracts
+    anyVendorDeps: false
+  question_outbox:
+    mayDependOn:
+      - question_outbox
+    anyVendorDeps: false
+    canUse:
+      - command_outbox_runtime
+    deepScan: false
+
+  command_outbox:
+    mayDependOn:
+      - command_outbox
+      - contracts
+    anyVendorDeps: false
+    canUse:
+      - command_outbox_runtime
+    # Storage and transport implementations are injected through local ports.
+    deepScan: false
+
+  command_outbox_wiring:
+    mayDependOn:
+      - question_outbox
+      - application
+      - command_outbox
+      - command_wiring
+      - ingress_wiring
+      - contracts
+      - storage
+    anyVendorDeps: true
+
+  session_lifecycle_contracts:
+    mayDependOn:
+      - contracts
+      - session_lifecycle_contracts
+    anyVendorDeps: true
+
+  session_presentation_contracts:
+    mayDependOn:
+      - contracts
+      - neutral_registry
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+    anyVendorDeps: false
+    deepScan: false
+
+  session_memory_core:
+    mayDependOn:
+      - session_memory_core
+    # The core receives application-owned model ports through canonical
+    # processor constructors. The
+    # import boundary remains stdlib-only; deep-scan's constructor injection
+    # report would invert that intentional dependency-injection direction.
+    deepScan: false
+    anyVendorDeps: false
+
+  session_memory_app:
+    mayDependOn:
+      - session_memory_core
+      - session_memory_app
+    # Hosts inject provider implementations through the portable invoker
+    # interface at the composition root; deep-scan must not invert that port.
+    deepScan: false
+    anyVendorDeps: false
+
+  session_memory_badger:
+    mayDependOn:
+      - session_memory_core
+      - session_memory_app
+      - session_memory_badger
+    anyVendorDeps: true
+
+  session_memory_bleve:
+    mayDependOn:
+      - session_memory_core
+      - session_memory_app
+      - session_memory_bleve
+    anyVendorDeps: true
+
+  session_memory_mcp:
+    mayDependOn:
+      - mcp_tool
+      - session_memory_core
+      - session_memory_mcp
+    anyVendorDeps: true
+
+  session_memory_contract_testkit:
+    mayDependOn:
+      - session_memory_core
+      - session_memory_contract_testkit
+    anyVendorDeps: false
+
+  session_memory_contracts:
+    mayDependOn:
+      - session_memory_core
+    anyVendorDeps: false
+
+  session_memory_testkit:
+    mayDependOn:
+      - session_memory_core
+    anyVendorDeps: false
+
+  foundation:
+    mayDependOn:
+      - foundation
+    anyVendorDeps: true
+
+  contracts:
+    mayDependOn:
+      - chat_archive_contracts
+      - foundation
+      - contracts
+      - neutral_registry
+      - session_lifecycle_contracts
+    # Neutral contracts expose error and context helpers taking standard
+    # interfaces (such as error or OutcomeSink); deep-scan would invert callers'
+    # argument injection into an upward dependency on callers. Direct import
+    # boundaries remain strictly enforced.
+    deepScan: false
+    anyVendorDeps: true
+
+  user_contracts:
+    mayDependOn:
+      - user_contracts
+      - contracts
+    anyVendorDeps: false
+
+  mcp_contracts:
+    mayDependOn:
+      - mcp_contracts
+    anyVendorDeps: false
+
+  hook_contracts:
+    mayDependOn:
+      - user_contracts
+    anyVendorDeps: false
+
+  plugin_policy:
+    mayDependOn:
+      - hook_contracts
+      - contracts
+      - runtime_catalog
+      - storage
+    canUse:
+      - uuid_dependency
+      - hook_wiring_dependencies
+    anyVendorDeps: false
+    # Concrete catalog/persistence implementations bind consuming ports at composition.
+    # Keep direct imports narrow without reversing constructor injection into policy.
+    deepScan: false
+
+  skill_policy:
+    mayDependOn:
+      - contracts
+    canUse:
+      - uuid_dependency
+    anyVendorDeps: false
+    deepScan: false
+
+  skill_cli_application:
+    mayDependOn:
+      - contracts
+      - skill_policy
+    anyVendorDeps: false
+    deepScan: false
+
+  skill_backoffice_wiring:
+    mayDependOn:
+      - contracts
+      - skill_policy
+      - backoffice_application
+    deepScan: false
+    anyVendorDeps: false
+  skill_wiring:
+    mayDependOn:
+      - skill_policy
+      - catalog_wiring
+      - storage
+    canUse:
+      - hook_wiring_dependencies
+    anyVendorDeps: false
+    deepScan: false
+
+  hook_policy:
+    mayDependOn:
+      - hook_contracts
+      - user_contracts
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - uuid_dependency
+
+  hook_backoffice_wiring:
+    mayDependOn:
+      - hook_contracts
+      - hook_policy
+    deepScan: false
+    anyVendorDeps: false
+
+  native_hook_bindings:
+    mayDependOn:
+      - hook_contracts
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_process_runtime
+
+  native_hook_app:
+    mayDependOn:
+      - hook_contracts
+      - native_hook_bindings
+      - native_hook_registry
+      - native_hook_host
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_provider_config
+
+  native_hook_runtime:
+    mayDependOn:
+      - hook_contracts
+      - native_hook_bindings
+      - native_hook_registry
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_process_runtime
+
+  native_hook_host:
+    mayDependOn:
+      - native_hook_bindings
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_provider_config
+
+  native_hook_registry:
+    mayDependOn:
+      - hook_contracts
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_provider_config
+
+  concrete_native_hook_adapters:
+    mayDependOn:
+      - hook_contracts
+      - native_hook_bindings
+      - native_hook_registry
+      - native_hook_runtime
+      - native_hook_host
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_process_runtime
+      - native_hook_provider_config
+
+  native_hook_testkit:
+    mayDependOn:
+      - hook_contracts
+      - native_hook_bindings
+      - native_hook_registry
+      - native_hook_runtime
+      - native_hook_host
+      - native_hook_testkit
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - native_hook_provider_config
+
+  hook_wiring:
+    mayDependOn:
+      - adk_hook_adapter
+      - native_hook_app
+      - hook_contracts
+      - hook_policy
+      - hook_backoffice_wiring
+      - application
+      - storage
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - hook_wiring_dependencies
+      - adk_hook_dependencies
+
+  adk_hook_adapter:
+    mayDependOn:
+      - hook_contracts
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - adk_hook_dependencies
+
+  memory_policy:
+    mayDependOn:
+      - mcp_tool
+      - memory_contracts
+      - user_contracts
+    # Concrete persistence is injected at composition, never imported here.
+    deepScan: false
+    anyVendorDeps: true
+
+  memory_contracts:
+    mayDependOn:
+      - user_contracts
+    anyVendorDeps: false
+
+  schedule_contracts:
+    mayDependOn:
+      - schedule_contracts
+    anyVendorDeps: false
+
+  webhook_route_contracts:
+    mayDependOn:
+      - webhook_route_contracts
+      - user_contracts
+    anyVendorDeps: false
+
+  webhook_management:
+    mayDependOn:
+      - webhook_route_contracts
+      - contracts
+      - user_contracts
+    # Constructor injection otherwise infers a false policy-to-adapter edge;
+    # direct imports remain checked and storage is not an allowed dependency.
+    deepScan: false
+    anyVendorDeps: true
+
+  webhook_route_wiring:
+    mayDependOn:
+      - webhook_route_contracts
+      - storage
+    anyVendorDeps: false
+
+  alias_contracts:
+    mayDependOn:
+      - alias_contracts
+      - user_contracts
+    anyVendorDeps: false
+
+  alias_policy:
+    mayDependOn:
+      - integration_contracts
+      - alias_contracts
+      - contracts
+      - user_contracts
+      - alias_policy
+    # Ports are injected at composition; direct import boundaries remain enforced.
+    deepScan: false
+    anyVendorDeps: true
+
+  alias_wiring:
+    mayDependOn:
+      - alias_contracts
+      - alias_policy
+      - contracts
+      - application
+      - storage
+      - alias_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  alias_backoffice_wiring:
+    mayDependOn:
+      - alias_contracts
+      - alias_policy
+      - alias_backoffice_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  auth_payload:
+    mayDependOn:
+      - auth_payload
+    anyVendorDeps: false
+
+  user_application:
+    mayDependOn:
+      - user_contracts
+      - user_application
+    anyVendorDeps: false
+
+  user_security:
+    mayDependOn:
+      - user_security
+    anyVendorDeps: true
+
+  backoffice_application:
+    mayDependOn:
+      - integration_contracts
+      - chat_archive_contracts
+      - hook_contracts
+      - memory_contracts
+      - alias_contracts
+      - mcp_contracts
+      - schedule_contracts
+      - webhook_route_contracts
+      - contracts
+      - user_contracts
+      - user_application
+      - user_security
+      - storage
+      - infrastructure
+      - providers
+      - ssh_connections
+      - backoffice_application
+      - backoffice_access
+      - backoffice_audit
+      - backoffice_projection
+      - backoffice_security
+    # Backoffice receives its canonical persistence port from the host.
+    deepScan: false
+    anyVendorDeps: true
+
+  backoffice_security:
+    mayDependOn:
+      - user_contracts
+      - user_application
+      - user_security
+      - backoffice_security
+    # The state store is injected through security-owned narrow ports.
+    deepScan: false
+    anyVendorDeps: true
+
+  backoffice_access:
+    mayDependOn:
+      - user_contracts
+      - user_application
+      - user_security
+      - backoffice_access
+    # The selected user store is injected through the Access-owned narrow port.
+    deepScan: false
+    anyVendorDeps: true
+
+  backoffice_audit:
+    mayDependOn:
+      - user_contracts
+      - user_application
+      - backoffice_audit
+    # The selected audit repository is injected through the Audit-owned query port.
+    deepScan: false
+    anyVendorDeps: false
+
+  backoffice_projection:
+    mayDependOn:
+      - chat_archive_contracts
+      - hook_contracts
+      - contracts
+      - memory_contracts
+      - alias_contracts
+      - mcp_contracts
+      - schedule_contracts
+      - webhook_route_contracts
+      - user_contracts
+      - backoffice_projection
+    anyVendorDeps: false
+
+  # Transport-neutral delivery formatting registry. Provider renderers are
+  # injected into the registry at composition time; deep-scan is disabled here
+  # to prevent inverted upward edges while strictly prohibiting direct imports
+  # of concrete provider renderers.
+  neutral_registry:
+    mayDependOn:
+      - foundation
+      - contracts
+      - neutral_registry
+    deepScan: false
+    anyVendorDeps: true
+
+  application:
+    mayDependOn:
+      - chat_archive_contracts
+      - hook_contracts
+      - memory_policy
+      - memory_contracts
+      - webhook_route_contracts
+      - alias_contracts
+      - schedule_contracts
+      - schedule_policy
+      - auth_payload
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - user_contracts
+      - user_application
+      - neutral_registry
+      - session_memory_core
+      - session_memory_app
+      - session_memory_badger
+      - session_memory_bleve
+      - session_memory_mcp
+      - session_memory_contracts
+      - application
+      - runtime_catalog
+      - storage
+      - infrastructure
+      - providers
+    anyVendorDeps: true
+
+  runtime_control_admission:
+    mayDependOn:
+      - application
+      - contracts
+      - session_lifecycle_contracts
+      - storage
+    anyVendorDeps: true
+
+  schedule_policy:
+    mayDependOn:
+      - schedule_contracts
+      - contracts
+      - user_contracts
+      - application
+      - storage
+    anyVendorDeps: true
+
+  runtime_catalog:
+    mayDependOn:
+      - contracts
+      - runtime_catalog
+    anyVendorDeps: true
+
+  mcp_runtime:
+    mayDependOn:
+      - contracts
+      - mcp_runtime
+    # The runtime receives resolver/launcher/projector interfaces from
+    # composition. Deep scan would invert those constructor arguments into
+    # dependencies on their implementations.
+    deepScan: false
+    anyVendorDeps: false
+
+  mcp_wiring:
+    mayDependOn:
+      - contracts
+      - mcp_contracts
+      - mcp_management
+      - mcp_bridge
+      - mcp_runtime
+      - mcp_wiring
+      - storage
+    # Constructors inject runtime ports into provider adapters; deep scan
+    # otherwise reports the intended composition direction as an inverse edge.
+    deepScan: false
+    anyVendorDeps: true
+
+  mcp_management:
+    mayDependOn:
+      - mcp_contracts
+      - user_contracts
+      - mcp_management
+      - secret_protection
+    deepScan: false
+    anyVendorDeps: false
+
+  ssh_connections:
+    mayDependOn:
+      - secret_protection
+      - user_contracts
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - ssh_runtime
+      - uuid_dependency
+
+  ssh_transport:
+    mayDependOn:
+      - ssh_connections
+    deepScan: false
+    anyVendorDeps: false
+    canUse:
+      - ssh_runtime
+      - native_hook_provider_config
+
+  providers:
+    mayDependOn:
+      - secret_protection
+      - user_contracts
+    deepScan: false
+    anyVendorDeps: true
+
+  mcp_backoffice_wiring:
+    mayDependOn:
+      - mcp_contracts
+      - mcp_management
+      - catalog_wiring
+      - mcp_backoffice_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  plugin_backoffice_wiring:
+    mayDependOn:
+      - contracts
+      - plugin_backoffice_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  chat_archive_backoffice_wiring:
+    mayDependOn:
+      - chat_archive_app
+      - chat_archive_contracts
+    deepScan: false
+    anyVendorDeps: false
+
+  memory_backoffice_wiring:
+    mayDependOn:
+      - memory_contracts
+      - memory_policy
+    deepScan: false
+    anyVendorDeps: false
+
+  schedule_backoffice_wiring:
+    mayDependOn:
+      - schedule_contracts
+      - application
+      - schedule_policy
+      - schedule_backoffice_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  webhook_backoffice_wiring:
+    canUse:
+      - webhook_admission
+    mayDependOn:
+      - webhook_route_contracts
+      - webhook_management
+      - application
+      - contracts
+      - storage
+      - webhook_backoffice_wiring
+    deepScan: false
+    anyVendorDeps: false
+
+  mcp_bridge:
+    mayDependOn:
+      - mcp_contracts
+      - mcp_bridge
+    deepScan: false
+    anyVendorDeps: false
+
+  catalog_wiring:
+    mayDependOn:
+      - plugin_policy
+      # Classify retained tool hooks before selecting remote capabilities.
+      - hook_contracts
+      - native_hook_bindings
+      - native_hook_registry
+      - concrete_native_hook_adapters
+      - contracts
+      - mcp_contracts
+      - mcp_management
+      - mcp_bridge
+      - application
+      - domain
+      - command_wiring
+      - runtime_catalog
+      - mcp_runtime
+      - mcp_wiring
+      - storage
+      - catalog_wiring
+    # This is the explicit composition boundary for catalog-owned ports.
+    # Direct imports remain enforced while constructor injection is allowed.
+    deepScan: false
+    anyVendorDeps: true
+
+  domain:
+    mayDependOn:
+      - memory_policy
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+      - user_contracts
+      - neutral_registry
+      - application
+      - runtime_control_admission
+      - domain
+      - delivery
+      - storage
+      - infrastructure
+    anyVendorDeps: true
+
+  runtime:
+    mayDependOn:
+      - foundation
+      - contracts
+      - runtime
+    anyVendorDeps: true
+
+  ingress_wiring:
+    mayDependOn:
+      - chat_archive_contracts
+      - memory_policy
+      - auth_payload
+      - contracts
+      - session_lifecycle_contracts
+      - user_contracts
+      - user_application
+      - neutral_registry
+      - delivery
+      - telegram_transport
+      - zulip_transport
+      - mattermost_transport
+      - storage
+      - infrastructure
+      - application
+    anyVendorDeps: true
+
+  actor_wiring:
+    mayDependOn:
+      - memory_policy
+      - contracts
+      - neutral_registry
+      - application
+      - domain
+      - storage
+      - infrastructure
+      - runtime
+      - delivery_usecase
+    anyVendorDeps: true
+
+  command_wiring:
+    mayDependOn:
+      - plugin_policy
+      - chat_archive_contracts
+      - contracts
+      - user_contracts
+      - user_application
+      - neutral_registry
+      - application
+      - runtime_control_admission
+      - domain
+      - runtime_catalog
+      - mcp_runtime
+      - storage
+      - infrastructure
+    anyVendorDeps: true
+
+  delivery_usecase:
+    mayDependOn:
+      - foundation
+      - contracts
+      - neutral_registry
+      - application
+      - storage
+      - infrastructure
+    anyVendorDeps: true
+
+  delivery:
+    mayDependOn:
+      - foundation
+      - contracts
+      - neutral_registry
+      - application
+      - delivery_usecase
+      - delivery
+      - infrastructure
+    # Provider renderers and transport channels are injected into deliveryfx at
+    # composition time; deep-scan is disabled here to prevent inverted upward edges
+    # while strictly prohibiting direct imports of concrete transports and storage.
+    deepScan: false
+    anyVendorDeps: true
+
+  telegram_transport:
+    mayDependOn:
+      - chat_archive_contracts
+      - auth_payload
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - infrastructure
+      - telegram_transport
+    anyVendorDeps: true
+
+  telegram_wiring:
+    mayDependOn:
+      - user_contracts
+      - integration_runtime
+      - integration_contracts
+      - http_composition
+      - foundation
+      - contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - application
+      - delivery
+      - storage
+      - infrastructure
+      - telegram_transport
+      - telegram_wiring
+    anyVendorDeps: true
+
+  zulip_transport:
+    mayDependOn:
+      - chat_archive_contracts
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - zulip_transport
+    anyVendorDeps: true
+
+  zulip_wiring:
+    mayDependOn:
+      - integration_runtime
+      - integration_contracts
+      - http_composition
+      - user_contracts
+      - foundation
+      - contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - application
+      - delivery
+      - storage
+      - zulip_transport
+      - zulip_wiring
+    anyVendorDeps: true
+
+  slackagent_transport:
+    mayDependOn:
+      - chat_archive_contracts
+      - auth_payload
+      - user_contracts
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - slackagent_transport
+    anyVendorDeps: true
+
+  slackagent_wiring:
+    mayDependOn:
+      - integration_runtime
+      - integration_contracts
+      - http_composition
+      - user_contracts
+      - contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - application
+      - delivery
+      - storage
+      - slackagent_transport
+      - slackagent_wiring
+    anyVendorDeps: true
+
+  mattermost_transport:
+    mayDependOn:
+      - chat_archive_contracts
+      - auth_payload
+      - foundation
+      - contracts
+      - session_lifecycle_contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - mattermost_transport
+    anyVendorDeps: true
+
+  mattermost_wiring:
+    mayDependOn:
+      - integration_runtime
+      - integration_contracts
+      - http_composition
+      - user_contracts
+      - foundation
+      - contracts
+      - session_presentation_contracts
+      - neutral_registry
+      - application
+      - delivery
+      - storage
+      - mattermost_transport
+      - mattermost_wiring
+    anyVendorDeps: true
+
+  startup_notify_wiring:
+    mayDependOn:
+      - application
+      - contracts
+      - user_contracts
+      - telegram_transport
+      - zulip_transport
+      - slackagent_transport
+      - mattermost_transport
+    anyVendorDeps: true
+
+  webhook_transport:
+    mayDependOn:
+      - foundation
+      - contracts
+      - webhook_route_contracts
+      - webhook_transport
+    anyVendorDeps: true
+
+  webhook_wiring:
+    mayDependOn:
+      - http_composition
+      - foundation
+      - contracts
+      - application
+      - webhook_route_contracts
+      - storage
+      - webhook_transport
+      - webhook_wiring
+    anyVendorDeps: true
+
+  http_composition:
+    mayDependOn:
+      - http_composition
+    anyVendorDeps: false
+
+  storage:
+    mayDependOn:
+      - integration_contracts
+      - chat_archive_contracts
+      - hook_contracts
+      - memory_contracts
+      - alias_contracts
+      - foundation
+      - contracts
+      - user_contracts
+      - mcp_contracts
+      - schedule_contracts
+      - session_memory_core
+      - session_memory_contracts
+      - storage
+      - providers
+      - ssh_connections
+    # Constructor bypasses are checked by forbidigo in .golangci.yml.
+    anyVendorDeps: false
+    canUse:
+      - state_adapters
+
+  state_testkit:
+    mayDependOn:
+      - storage
+    anyVendorDeps: false
+
+  acp_test_peer:
+    mayDependOn:
+      - acp_test_peer
+    anyVendorDeps: false
+
+  ci_tools:
+    mayDependOn:
+      - ci_tools
+    anyVendorDeps: false
+
+  infrastructure:
+    anyProjectDeps: true
+    anyVendorDeps: true
+
+  composition_root:
+    mayDependOn:
+      - integration_backoffice_wiring
+      - integration_contracts
+      - integration_runtime
+      - integration_policy
+      - plugin_policy
+      - chat_archive_wiring
+      - chat_archive_backoffice_wiring
+      - chat_archive_app
+      - skill_wiring
+      - skill_backoffice_wiring
+      - native_hook_app
+      - native_hook_registry
+      - native_hook_host
+      - concrete_native_hook_adapters
+      - hook_policy
+      - hook_wiring
+      - hook_backoffice_wiring
+      - hook_contracts
+      - command_outbox_wiring
+      - plugin_backoffice_wiring
+      - memory_backoffice_wiring
+      - memory_policy
+      - webhook_route_contracts
+      - webhook_management
+      - webhook_route_wiring
+      - alias_contracts
+      - alias_policy
+      - alias_wiring
+      - alias_backoffice_wiring
+      - mcp_backoffice_wiring
+      - schedule_backoffice_wiring
+      - webhook_backoffice_wiring
+      - schedule_policy
+      - foundation
+      - mcp_bridge
+      - mcp_wiring
+      - mcp_management
+      - mcp_contracts
+      - providers
+      - ssh_connections
+      - ssh_transport
+      - secret_protection
+      - backoffice_application
+      - contracts
+      - user_contracts
+      - user_application
+      - neutral_registry
+      - session_memory_core
+      - session_memory_app
+      - session_memory_badger
+      - session_memory_bleve
+      - session_memory_mcp
+      - session_memory_contracts
+      - application
+      - runtime_control_admission
+      - domain
+      - runtime
+      - ingress_wiring
+      - command_wiring
+      - catalog_wiring
+      - actor_wiring
+      - delivery_usecase
+      - delivery
+      - telegram_transport
+      - telegram_wiring
+      - zulip_transport
+      - zulip_wiring
+      - slackagent_transport
+      - slackagent_wiring
+      - mattermost_transport
+      - mattermost_wiring
+      - startup_notify_wiring
+      - webhook_transport
+      - webhook_wiring
+      - http_composition
+      - storage
+      - infrastructure
+      - composition_root
+    anyVendorDeps: true
+
+  entrypoints:
+    mayDependOn:
+      - plugin_policy
+      - native_hook_registry
+      - concrete_native_hook_adapters
+      - native_hook_runtime
+      - foundation
+      - composition_root
+      - application
+      - backoffice_application
+      - contracts
+      - user_contracts
+      - user_security
+      - storage
+      - infrastructure
+      - delivery
+      - mcp_wiring
+      - skill_cli_application
+      - skill_policy
+      - catalog_wiring
+    deepScan: false
+    anyVendorDeps: true

@@ -5,45 +5,48 @@ on:
     branches: [ master, main ]
     paths:
       - '.github/workflows/mcp-stdio.yml'
-      - 'cmd/balda/**'
-      - 'internal/apps/balda/acp_startup*_test.go'
-      - 'internal/apps/balda/testdata/acpfixture/**'
-      - 'internal/apps/balda/acp_wiring*_test.go'
-      - 'internal/apps/balda/app.go'
-      - 'internal/apps/balda/config.go'
-      - 'internal/apps/balda/mcpfx/**'
-      - 'internal/apps/balda/state/**'
-      - 'internal/apps/balda/catalogapp/stdio_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/stdio_process_*_test.go'
-      - 'internal/apps/balda/catalogapp/provider_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/acp_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/configured_upgrade*.go'
-      - 'internal/apps/balda/catalogapp/provider_mcp.go'
-      - 'internal/apps/balda/catalogapp/runtime.go'
-      - 'go.mod'
-      - 'go.sum'
+      - 'core/cmd/balda/**'
+      - 'core/internal/apps/balda/acp_startup*_test.go'
+      - 'core/internal/apps/balda/testdata/acpfixture/**'
+      - 'core/internal/apps/balda/acp_wiring*_test.go'
+      - 'core/internal/apps/balda/app.go'
+      - 'core/internal/apps/balda/config.go'
+      - 'core/internal/apps/balda/mcpfx/**'
+      - 'core/internal/apps/balda/state/**'
+      - 'core/internal/apps/balda/catalogapp/stdio_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/stdio_process_*_test.go'
+      - 'core/internal/apps/balda/catalogapp/provider_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/acp_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/configured_upgrade*.go'
+      - 'core/internal/apps/balda/catalogapp/provider_mcp.go'
+      - 'core/internal/apps/balda/catalogapp/runtime.go'
+      - 'core/go.mod'
+      - 'core/go.sum'
   pull_request:
     paths:
       - '.github/workflows/mcp-stdio.yml'
-      - 'cmd/balda/**'
-      - 'internal/apps/balda/acp_startup*_test.go'
-      - 'internal/apps/balda/testdata/acpfixture/**'
-      - 'internal/apps/balda/acp_wiring*_test.go'
-      - 'internal/apps/balda/app.go'
-      - 'internal/apps/balda/config.go'
-      - 'internal/apps/balda/mcpfx/**'
-      - 'internal/apps/balda/state/**'
-      - 'internal/apps/balda/catalogapp/stdio_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/stdio_process_*_test.go'
-      - 'internal/apps/balda/catalogapp/provider_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/acp_execution*_test.go'
-      - 'internal/apps/balda/catalogapp/configured_upgrade*.go'
-      - 'internal/apps/balda/catalogapp/provider_mcp.go'
-      - 'internal/apps/balda/catalogapp/runtime.go'
-      - 'go.mod'
-      - 'go.sum'
+      - 'core/cmd/balda/**'
+      - 'core/internal/apps/balda/acp_startup*_test.go'
+      - 'core/internal/apps/balda/testdata/acpfixture/**'
+      - 'core/internal/apps/balda/acp_wiring*_test.go'
+      - 'core/internal/apps/balda/app.go'
+      - 'core/internal/apps/balda/config.go'
+      - 'core/internal/apps/balda/mcpfx/**'
+      - 'core/internal/apps/balda/state/**'
+      - 'core/internal/apps/balda/catalogapp/stdio_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/stdio_process_*_test.go'
+      - 'core/internal/apps/balda/catalogapp/provider_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/acp_execution*_test.go'
+      - 'core/internal/apps/balda/catalogapp/configured_upgrade*.go'
+      - 'core/internal/apps/balda/catalogapp/provider_mcp.go'
+      - 'core/internal/apps/balda/catalogapp/runtime.go'
+      - 'core/go.mod'
+      - 'core/go.sum'
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: core
 jobs:
   native-launch:
     strategy:
@@ -56,7 +59,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
       - name: Build packaged entrypoint
         run: go build ./cmd/balda
       - name: Native SQLite file path, escaping and reopen

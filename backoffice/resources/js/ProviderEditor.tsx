@@ -1,0 +1,220 @@
+import { Form, Link } from '@inertiajs/react';
+import { createContext, useContext, useRef, useState } from 'react';
+
+export type SSHOption = { id: string; name: string };
+
+export type ProviderType = {
+    supports_ssh?: boolean;
+    type: string;
+    driver_class: string;
+    show_api_key: boolean;
+    require_api_key: boolean;
+    show_environment: boolean;
+    show_reasoning: boolean;
+    show_timeout: boolean;
+    show_bridge_version: boolean;
+    show_registry_id: boolean;
+};
+
+export type ProviderRow = {
+    ssh_connection_id?: string;
+    id: string;
+    type: string;
+    source: string;
+    model_or_mode: string;
+    members: string;
+    state: string;
+    revision: string;
+    reproducible: boolean;
+    read_only: boolean;
+    deleted: boolean;
+    enabled: boolean;
+    version: string;
+};
+
+type Settings = {
+    model: string;
+    reasoning_effort: string;
+    mode: string;
+    timeout: string;
+    bridge_version: string;
+    registry_id: string;
+    model_config_id: string;
+    reasoning_effort_config_id: string;
+    extra_args: string;
+    inherit_env: string;
+    pool_members: string;
+    mcp_servers: string;
+    system_instructions: string;
+};
+
+export type Provider = {
+    capabilities?: { status: string; models: string[]; fast_forward: boolean };
+    row: ProviderRow; driver: ProviderType; settings: Settings; has_api_key: boolean; environment_names: string[];
+};
+
+const FieldErrors = createContext<Record<string, string>>({});
+
+function Field({ name, title, value, lines, required, hint, choices, readOnly }: {
+    name: string; title: string; value?: string; lines?: number; required?: boolean; hint?: string;
+    choices?: string[]; readOnly?: boolean;
+}) {
+    const id = 'provider-' + name;
+    const error = useContext(FieldErrors)[name];
+    const input = {
+        id, name, required, readOnly, defaultValue: value, className: 'form-control' + (error ? ' is-invalid' : ''),
+        'aria-invalid': !!error, 'aria-describedby': error ? id + '-error' : hint ? id + '-hint' : undefined,
+    };
+    return (
+        <div className={lines ? 'col-12' : 'col-md-6'}>
+            <label htmlFor={id} className="form-label">{title}</label>
+            {lines ? <textarea {...input} rows={lines} /> :
+                <input {...input} list={choices?.length ? id + '-choices' : undefined} />}
+            {!!choices?.length && <datalist id={id + '-choices'}>{choices.map(option =>
+                <option key={option} value={option} />)}</datalist>}
+            {error && <div className="invalid-feedback" id={id + '-error'}>{error}</div>}
+            {hint && <div className="form-text" id={id + '-hint'}>{hint}</div>}
+        </div>
+    );
+}
+
+function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?: Provider }) {
+    const [apiKey, setAPIKey] = useState(driver.require_api_key ? 'replace' : 'keep');
+    const [environment, setEnvironment] = useState('keep');
+    const { environment: error, api_key: keyError } = useContext(FieldErrors);
+    return (
+        <>
+            {driver.show_api_key && <div className="col-12">
+                <label className="form-label" htmlFor="provider-api-key-action">API key</label>
+                {provider?.has_api_key && <p className="form-text">An API key is configured.</p>}
+                <select className="form-select" id="provider-api-key-action" name="api_key_action" value={apiKey}
+                    onChange={e => setAPIKey(e.target.value)}>
+                    {!driver.require_api_key && <option value="keep">{provider?.has_api_key ? 'Keep current value' : 'No API key'}</option>}
+                    <option value="replace">Set new API key</option>
+                    {provider?.has_api_key && !['openai', 'deepseek'].includes(driver.type) && <option value="clear">Clear API key</option>}
+                </select>
+                {apiKey === 'replace' && <div className="mt-2">
+                    <label className="form-label" htmlFor="provider-api-key">New API key</label>
+                    <input type="password" className="form-control" id="provider-api-key" name="api_key" autoComplete="off" required
+                        aria-invalid={!!keyError} aria-describedby={keyError ? 'provider-api-key-error' : undefined} />
+                    {keyError && <div className="invalid-feedback d-block" id="provider-api-key-error">{keyError}</div>}
+                </div>}
+            </div>}
+            {driver.show_environment && <div className="col-12">
+                <label className="form-label" htmlFor="provider-environment-action">Environment variables</label>
+                {provider?.environment_names.length ? <p className="form-text">
+                    Configured names <code>{provider.environment_names.join(', ')}</code>
+                </p> : null}
+                <select className="form-select" id="provider-environment-action" name="environment_action" value={environment}
+                    onChange={e => setEnvironment(e.target.value)}>
+                    <option value="keep">{provider?.environment_names.length ? 'Keep current values' : 'No environment overrides'}</option>
+                    <option value="replace">Replace environment</option>
+                    {!!provider?.environment_names.length && <option value="clear">Clear environment</option>}
+                </select>
+                {environment === 'replace' && <div className="mt-2">
+                    <label className="form-label" htmlFor="provider-environment">New environment</label>
+                    <textarea name="environment" id="provider-environment" className="form-control" rows={4} autoComplete="off" required
+                        aria-invalid={!!error} aria-describedby={error ? 'provider-environment-error' : 'provider-environment-hint'} />
+                    {error && <div className="invalid-feedback d-block" id="provider-environment-error">{error}</div>}
+                    <div className="form-text" id="provider-environment-hint">Enter one NAME=value pair per line.</div>
+                </div>}
+            </div>}
+        </>
+    );
+}
+
+export default function ProviderEditor({ driver, version, provider, title, change, list, connections }: {
+    connections?: SSHOption[];
+    driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
+}) {
+    const initialSSH = provider?.row.ssh_connection_id || '';
+    const [ssh, setSSH] = useState(initialSSH);
+    const settings = provider?.settings;
+    const advanced = useRef<HTMLDetailsElement>(null);
+    const acp = driver.driver_class === 'acp';
+    const hosted = driver.driver_class === 'hosted';
+    const path = '/providers' + (provider ? '/' + encodeURIComponent(provider.row.id) : '');
+    const query = list.slice('/providers'.length);
+    function showErrors(errors: Record<string, string>) {
+        const section = advanced.current;
+        if (!section) return;
+        if (errors.timeout || errors.environment || errors.provider) section.open = true;
+        requestAnimationFrame(() => section.closest('form')?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert]')?.focus());
+    }
+    return (
+        <Form action={path + query} method="post" onError={showErrors}
+            resetOnError={['api_key', 'environment']} resetOnSuccess={['api_key', 'environment']}>
+            {({ processing, errors }) => <FieldErrors value={errors}>
+                <header className="card-header action-row justify-content-between">
+                    <h2 className="card-title">{title}</h2>
+                    {change && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing}>Change type</button>}
+                </header>
+                <input type="hidden" name="type" value={driver.type} />
+                <input type="hidden" name="expected_version" value={version} />
+                <fieldset className="card-body" disabled={processing}>
+                    {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
+                    <div className="row g-3">
+                        <Field name="id" title="Provider ID" value={provider?.row.id} readOnly={!!provider} required
+                            hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
+                        {driver.supports_ssh && <div className="col-md-6">
+                            <label className="form-label" htmlFor="provider-ssh">Run on</label>
+                            <select className="form-select" id="provider-ssh" name="ssh_connection_id"
+                                value={ssh} required={!!initialSSH} onChange={e => setSSH(e.target.value)}>
+                                {!initialSSH && <option value="">Local host</option>}
+                                {connections?.map(c => <option key={c.id} value={c.id}>SSH · {c.name}</option>)}
+                            </select>
+                            {connections?.length ? <Link className="form-text" href="/ssh-connections">Manage SSH connections</Link>
+                                : <Link className="form-text" href="/ssh-connections?new=1">Add an SSH connection</Link>}
+                        </div>}
+                        {ssh && <div className="col-12"><div className="alert alert-info mb-0">
+                            Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
+                            The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.
+                        </div></div>}
+                        {!ssh && (acp || hosted) && <Field name="model" title={hosted ? 'Model' : 'Model (optional)'}
+                            value={settings?.model} required={hosted} choices={provider?.capabilities?.models}
+                            hint={acp ? 'Leave blank to use the provider default.' : undefined} />}
+                        {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
+                            readOnly={!!provider} value={settings?.registry_id} />}
+                        {driver.driver_class === 'pool' && <Field name="pool_members" title="Pool members"
+                            value={settings?.pool_members} lines={3} required hint="Enter one provider ID per line." />}
+                        {driver.show_api_key && <ProtectedFields driver={driver} provider={provider} />}
+                    </div>
+                    {!ssh && <details ref={advanced} className="mt-4">
+                        <summary>Advanced settings</summary>
+                        <div className="row g-3 mt-0">
+                            {driver.show_reasoning && (hosted ? <div className="col-md-6">
+                                <label htmlFor="provider-reasoning" className="form-label">Reasoning effort</label>
+                                <select className="form-select" id="provider-reasoning" name="reasoning_effort"
+                                    defaultValue={settings?.reasoning_effort || ''}>
+                                    <option value="">Default</option><option value="none">None</option>
+                                </select>
+                            </div> : <Field name="reasoning_effort" title="Reasoning effort"
+                                choices={['low', 'medium', 'high']} value={settings?.reasoning_effort} />)}
+                            {driver.show_timeout && <Field name="timeout" title="Timeout" hint="Use a positive duration, such as 30s or 2m." value={settings?.timeout} />}
+                            {acp && <>
+                                <Field name="mode" title="Mode" value={settings?.mode} />
+                                <Field name="model_config_id" title="Model config ID" value={settings?.model_config_id} />
+                                <Field name="reasoning_effort_config_id" title="Reasoning effort config ID" value={settings?.reasoning_effort_config_id} />
+                                <div className="col-md-6">
+                                    <label className="form-label" htmlFor="provider-inherit-env">Inherit environment</label>
+                                    <select className="form-select" name="inherit_env" id="provider-inherit-env" defaultValue={settings?.inherit_env || 'default'}>
+                                        <option value="default">Default</option><option value="yes">Yes</option><option value="no">No</option>
+                                    </select>
+                                </div>
+                                <Field name="extra_args" title="Extra arguments" hint="Enter one argument per line." value={settings?.extra_args} lines={3} />
+                            </>}
+                            {driver.show_bridge_version && <Field name="bridge_version" title="Bridge version" value={settings?.bridge_version} />}
+                            <Field name="mcp_servers" title="MCP servers" hint="Enter one server ID per line." value={settings?.mcp_servers} lines={3} />
+                            <Field name="system_instructions" title="System instructions" value={settings?.system_instructions} lines={4} />
+                            {driver.show_environment && <ProtectedFields driver={driver} provider={provider} />}
+                        </div>
+                    </details>}
+                </fieldset>
+                <footer className="card-footer form-actions mt-0">
+                    <button className="btn btn-primary" type="submit" disabled={processing}>Save provider</button>
+                    <Link href={list} className="btn btn-outline-secondary">Cancel</Link>
+                </footer>
+            </FieldErrors>}
+        </Form>
+    );
+}

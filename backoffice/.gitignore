@@ -1,0 +1,6 @@
+.env
+bin/
+node_modules/
+public/build/
+public/hot
+storage/

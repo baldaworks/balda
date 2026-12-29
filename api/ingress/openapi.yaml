@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: Balda Gateway
+  version: 1.0.0
+  description: Public HTTP operations beneath the configured deployment prefix.
+paths:
+  /api/v1/webhooks/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+    post:
+      operationId: submitWebhook
+      description: |
+        Same route and duplicate detection as POST /webhooks/{name}.
+        Use the configured authentication header for YAML routes. Only
+        routes explicitly configured without authentication allow anonymous
+        requests. Keep the request ID stable when retrying.
+      security:
+        - managedSecret: []
+      parameters:
+        - name: X-Request-Id
+          in: header
+          schema: {type: string, maxLength: 512}
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema: {type: string, format: binary, maxLength: 1048576}
+      responses:
+        '202':
+          $ref: '#/components/responses/Receipt'
+        '200':
+          $ref: '#/components/responses/Receipt'
+        '400':
+          description: Invalid payload
+        '401':
+          description: Invalid route credential
+        '404':
+          description: No active route or destination
+        '429':
+          description: Admission or rate limit reached
+        '503':
+          description: Outcome unavailable. Retry with the same deduplication key.
+  /api/v1/webhooks/{name}/jobs/{job_id}:
+    parameters:
+      - $ref: '#/components/parameters/Name'
+      - name: job_id
+        in: path
+        required: true
+        schema: {type: string, maxLength: 256}
+    get:
+      operationId: getWebhookJob
+      security:
+        - serviceAccount: []
+      responses:
+        '200':
+          description: Current state of one job belonging to this route
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [job_id, requested, state, delivery_state]
+                properties:
+                  job_id: {type: string}
+                  requested: {type: string, format: date-time}
+                  state: {type: string}
+                  delivery_state: {type: string}
+        '401':
+          description: Missing, invalid or revoked service token
+        '403':
+          description: Requires administrator authority
+        '404':
+          description: No matching route and job
+        '429':
+          description: Rate limit reached
+        '503':
+          description: Status unavailable
+components:
+  securitySchemes:
+    managedSecret:
+      type: apiKey
+      in: header
+      name: X-Balda-Webhook-Secret
+    serviceAccount:
+      type: http
+      scheme: bearer
+  parameters:
+    Name:
+      name: name
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'}
+  responses:
+    Receipt:
+      description: Accepted or already delivered when delivery confirmation is enabled
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [accepted, status, request_id, message_id]
+            properties:
+              accepted: {type: boolean}
+              status: {type: string, enum: [accepted, delivered]}
+              request_id: {type: string}
+              message_id: {type: string}
+              job_id: {type: string}
+              duplicate: {type: boolean}
+              provider_message_id: {type: string}
+              delivery_ack_enabled: {type: boolean}

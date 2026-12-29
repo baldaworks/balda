@@ -1,0 +1,48 @@
+name: Quickstart local images
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'backoffice/**'
+      - 'api/**'
+      - 'gateway/**'
+      - 'core/**'
+      - 'go.work*'
+      - 'compose.simple.yaml'
+      - 'compose.advanced.yaml'
+      - '.dockerignore'
+      - 'Taskfile.yml'
+      - '.github/workflows/simple-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backoffice/package-lock.json
+      - uses: go-task/setup-task@v2
+        with:
+          version: '3.x'
+      - run: npm ci --no-audit --no-fund
+        working-directory: backoffice
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+        working-directory: backoffice
+      - run: task simple:local
+      - run: task backoffice:browser:simple
+        env:
+          SIMPLE_COMPOSE: ${{ github.workspace }}/dist/simple/compose.yaml
+      - run: task advanced:local
+      - run: task backoffice:browser:advanced
+        env:
+          ADVANCED_COMPOSE: ${{ github.workspace }}/dist/advanced/compose.yaml

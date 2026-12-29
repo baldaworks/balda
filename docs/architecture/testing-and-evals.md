@@ -52,9 +52,9 @@ GOFLAGS=-tags=integration PACKAGES=./internal/apps/balda/jobs \
 ## Placing a test
 
 Choose the suite by the behavior under test. For example, the
-[projector unit tests](../../internal/apps/balda/jobs/projector_test.go)
+[projector unit tests](../../core/internal/apps/balda/jobs/projector_test.go)
 record the event passed to the store. The
-[replay tests](../../internal/apps/balda/jobs/projector_integration_test.go)
+[replay tests](../../core/internal/apps/balda/jobs/projector_integration_test.go)
 need real persistence to detect duplicate records after a restart.
 
 - Unit files use `*_test.go` and `//go:build unit || (!integration && !e2e)`.
@@ -106,7 +106,7 @@ PostgreSQL instance via `task worktree:run PROJECT=balda WORK="$WORK" TARGET=qa:
 
 [The Backoffice UI review guide](../reference/backoffice-ui-review.md)
 covers browser and authenticated application checks. The end-to-end test
-[`TestChatArchiveSharedProviderLifecycleAndTurns`](../../internal/apps/balda/chat_archive_e2e_test.go)
+[`TestChatArchiveSharedProviderLifecycleAndTurns`](../../core/internal/apps/balda/chat_archive_e2e_test.go)
 exercises the selected SQLite provider, ADK session storage, deterministic
 provider, session manager, original-input admission and committed-final
 execution/replay. It covers durable

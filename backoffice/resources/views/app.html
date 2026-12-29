@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light" data-lte-color-mode="off">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" href="/theme/baldaworks-logo.png">
+        <link rel="stylesheet" href="/theme/adminlte/adminlte.min.css">
+        <link rel="stylesheet" href="/theme/bootstrap-icons/bootstrap-icons.min.css">
+        {{viteReactRefresh}}
+        {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
+        {{.Head}}
+    </head>
+    <body class="layout-fixed fixed-header sidebar-expand-lg bg-body-tertiary">
+        {{.Body}}
+    </body>
+</html>

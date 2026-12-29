@@ -33,19 +33,19 @@ artifact retention, and custom executables are deferred.
 This decision was approved and implemented on 2026-10-19 through Prism Story
 `balda-2pss`.
 
-- [`go.mod`](../../../go.mod) pins `github.com/baldaworks/runtime/v2` v2.7.0,
+- [`go.mod`](../../../core/go.mod) pins `github.com/baldaworks/runtime/v2` v2.7.0,
   whose driver descriptors expose the contract versions stored by managed
   revisions.
-- [`internal/apps/balda/providers`](../../../internal/apps/balda/providers)
+- [`internal/apps/balda/providers`](../../../core/internal/apps/balda/providers)
   reconciles configured and managed sources, validates mutations, compiles
   exact bindings, and restores their revisions.
-- [`internal/apps/balda/secrets`](../../../internal/apps/balda/secrets) is the
+- [`internal/apps/balda/secrets`](../../../core/internal/apps/balda/secrets) is the
   shared AES-GCM boundary used by managed providers and MCP management with
   separate AAD domains.
 - SQLite migration 67 and PostgreSQL migration 32 add provider state,
   immutable revisions, the global state version, audit writes, and the inline
   session provider binding.
-- [`internal/apps/backoffice/providers.go`](../../../internal/apps/backoffice/providers.go)
+- [`internal/apps/backoffice/providers.go`](../../../core/internal/apps/backoffice/providers.go)
   exposes the administrator Providers inventory and lifecycle actions through
   the existing SSR/HTMX UI contract.
 

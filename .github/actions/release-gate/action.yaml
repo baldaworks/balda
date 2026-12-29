@@ -6,10 +6,10 @@ runs:
   steps:
     - name: Test
       shell: bash
-      run: go test -race -timeout=20m ./...
+      run: go test -race -timeout=20m ./core/... ./api/... ./gateway/...
     - name: Lint
       shell: bash
-      run: go tool golangci-lint run
+      run: go -C core tool golangci-lint run
     - name: Vulnerability check
       shell: bash
-      run: go tool govulncheck ./...
+      run: go -C core tool govulncheck ./...

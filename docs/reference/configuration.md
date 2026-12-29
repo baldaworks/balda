@@ -387,7 +387,7 @@ build args to exact npm versions: `BALDA_NPM_PACKAGE`, `CODEX_NPM_PACKAGE`,
 Balda also publishes an official container image at
 `ghcr.io/baldaworks/balda:latest`. Unlike the local Compose Dockerfile, the
 published image is built from the tagged source tree with
-`Dockerfile.release`, so the Balda binary comes from the release commit rather
+`core/Dockerfile.release`, so the Balda binary comes from the release commit rather
 than from the npm package.
 
 The published GHCR image is intentionally minimal. It contains only the

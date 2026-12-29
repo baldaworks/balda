@@ -14,6 +14,21 @@ Use it for everyday engineering questions, focused tasks in separate topics,
 and longer goals that need several passes. Schedules and webhooks can start
 work from external events, too.
 
+[Core](core/) runs the agent and the administrative API.
+[Backoffice](backoffice/) is the browser application. [Gateway](gateway/)
+serves public REST, webhooks and messenger callbacks via JetStream. [API](api/) owns the shared contracts.
+See [development setup](CONTRIBUTING.md) for module tasks.
+
+## Choose a setup profile
+
+Choose a profile before creating volumes. Both start without an AI provider
+and use the same one-time administrator setup link.
+
+| Profile | Local build | Directory | Services |
+|---|---|---|---|
+| Simple | `task simple:local` | `dist/simple` | Core with SQLite and embedded JetStream, Backoffice |
+| [Advanced](docs/reference/onboarding.md#advanced-with-docker-compose) | `task advanced:local` | `dist/advanced` | Core, Backoffice, Gateway, PostgreSQL and NATS JetStream |
+
 ## Simple with Docker Compose
 
 In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),
@@ -27,6 +42,20 @@ Open the private link within ten minutes. Save the generated password for
 `superuser` or enter your own, then select **Get started**. You can sign in
 before configuring a provider or connecting a bot. Simple runs Core and
 Backoffice with local SQLite, embedded JetStream and Telegram polling.
+
+### Build Simple from a checkout
+
+Core and [Backoffice](backoffice/README.md) run as separate containers.
+With Docker Compose and Task installed, run these commands at the repository root.
+
+```sh
+task simple:local
+cd dist/simple
+docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
+```
+
+Use a fresh Compose project for a new installation. Keep the same project
+name and volumes for later starts.
 
 ## What you can do
 

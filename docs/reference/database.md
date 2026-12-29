@@ -165,9 +165,9 @@ For a database that reached exactly73/38, an authorized operator must:
    explicit validation before proceeding.
 3. With that revision's existing Goose tooling and the validated database DSN,
    run exactly the one-step compatibility boundary:
-   `go tool goose -dir internal/apps/balda/state/migrations sqlite3 '<DSN>' down-to 72`
+   `go -C core tool goose -dir internal/apps/balda/state/migrations sqlite3 '<DSN>' down-to 72`
    or
-   `go tool goose -dir internal/apps/balda/state/postgres_migrations postgres '<DSN>' down-to 37`.
+   `go -C core tool goose -dir internal/apps/balda/state/postgres_migrations postgres '<DSN>' down-to 37`.
    Supply credentials privately; never copy a real DSN into logs or tickets.
 4. Verify Goose status, the restored `actor_session_id` values, row counts and
    audit IDs/timestamps/order/actions, then start the restored binary against

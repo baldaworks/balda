@@ -1,0 +1,170 @@
+version: "3"
+
+tasks:
+  browser:advanced:
+    desc: Verify Advanced installation, Gateway readiness and restored sessions
+    requires:
+      vars: [ADVANCED_COMPOSE]
+    cmds:
+      - node tests/browser/simple.cjs
+  fmt:
+    desc: Format Backoffice Go sources
+    cmds:
+      - gofmt -w bootstrap database resources routes tests main.go
+  browser:simple:
+    desc: Verify first login and restored sessions with isolated Simple Compose volumes
+    requires:
+      vars: [SIMPLE_COMPOSE]
+    cmds:
+      - node tests/browser/simple.cjs
+  browser:ssh:
+    desc: Exercise SSH connections and provider assignment on the disposable QA host
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/ssh-live.cjs
+  test:redis:
+    desc: Check Laravel cache and database-backed sessions with an isolated Redis
+    cmds:
+      - |
+        set -eu
+        password=$(openssl rand -hex 24)
+        container=$(docker run --rm -d -p 127.0.0.1::6379 redis@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2 redis-server --requirepass "$password" --save "" --appendonly no)
+        trap 'docker stop "$container" >/dev/null' EXIT
+        port=$(docker port "$container" 6379/tcp | cut -d: -f2)
+        export BACKOFFICE_TEST_REDIS_URL="redis://:$password@127.0.0.1:$port"
+        go test -race -tags=integration -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
+        test "$(docker exec -e REDISCLI_AUTH="$password" "$container" redis-cli -n 1 EXISTS backoffice_cache_restart)" = 1
+        test "$(docker exec -e REDISCLI_AUTH="$password" "$container" redis-cli -n 0 EXISTS backoffice_cache_restart)" = 0
+  test:postgres-sessions:
+    desc: Verify encrypted sessions across restarts against a disposable PostgreSQL database
+    cmds:
+      - |
+        set -eu
+        export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+        container=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=backoffice -p 127.0.0.1::5432 postgres:17-alpine)
+        trap 'docker stop "$container" >/dev/null' EXIT
+        port=$(docker port "$container" 5432/tcp | cut -d: -f2)
+        for attempt in $(seq 1 60); do
+          if docker exec "$container" pg_isready -q -h 127.0.0.1 -U postgres -d backoffice; then break; fi
+          sleep 1
+        done
+        export BACKOFFICE_TEST_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/backoffice?sslmode=disable"
+        go test -race -tags=integration -count=1 -v -run '^TestSessionPersistence$' ./tests/feature
+  db:make-migration:
+    desc: Generate a Laravel migration and register it in the app
+    requires:
+      vars: [NAME]
+    cmds:
+      - go run . make:migration {{shellQuote .NAME}}
+  db:migrate:
+    desc: Apply pending Backoffice migrations to DATABASE_URL
+    cmds:
+      - mkdir -p storage
+      - go run . migrate
+  deps:tidy:
+    cmds:
+      - go mod tidy
+  browser:job-providers:
+    desc: Check provider setup and job assignments against a disposable localhost Core
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/job-providers-live.cjs
+  browser:passkey:
+    desc: Check passkey sign-in using a disposable localhost Core and virtual authenticator
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/passkey.cjs
+  browser:integrations:
+    desc: Check the wizard against a disposable Core with synthetic messengers
+    requires:
+      vars: [BACKOFFICE_QA_URL, BACKOFFICE_QA_PASSWORD]
+    cmds:
+      - node tests/browser/integrations.cjs
+  laravel:update:
+    desc: Update Laravel for Go and locate its upgrade guide
+    cmds:
+      - go list -m go.laravel.com
+      - go get go.laravel.com@latest
+      - go mod tidy
+      - go list -m go.laravel.com
+      - go list -m -f '{{"{{.Dir}}"}}/docs/upgrade.md' go.laravel.com
+  laravel:check:
+    desc: Check Go formatting, static analysis, and Laravel route registration
+    cmds:
+      - |
+        set -eu
+        files=$(gofmt -l bootstrap database resources routes tests main.go)
+        if [ -n "$files" ]; then
+          printf 'Run gofmt on the following files\n%s\n' "$files" >&2
+          exit 1
+        fi
+      - go vet -tags=unit,integration,e2e ./...
+      - go run . route:list
+  image:
+    desc: Build the standalone Backoffice image from this checkout
+    vars:
+      REVISION:
+        sh: git rev-parse HEAD
+    cmds:
+      - docker build -f Dockerfile --label org.opencontainers.image.revision={{.REVISION}} --tag backoffice:{{.REVISION}} ..
+  test:simple-image:
+    desc: Verify Simple startup and storage across disposable Backoffice containers
+    cmds:
+      - sh docker/test-simple-image
+  build:
+    cmds:
+      - npm ci --no-audit --no-fund
+      - npm run types:check
+      - npm run build
+      - go build -o bin/backoffice .
+  test:
+    desc: Run unit tests under the race detector
+    cmds: &go_tests
+      - go test -race {{if .SUITE}}-tags={{.SUITE}} {{end}}{{if .RUN}}-run {{shellQuote .RUN}} {{end}}./...
+  test:integration:
+    desc: Exercise Laravel HTTP contracts and database session persistence
+    vars: {SUITE: integration}
+    cmds: *go_tests
+  test:e2e:
+    aliases: [browser:test]
+    desc: Build Backoffice and check workflows in Chromium against a synthetic Core
+    cmds:
+      - task: build
+      - npx --no-install playwright install --only-shell chromium
+      - task: browser:run
+  browser:run:
+    desc: Run Playwright against an existing production build
+    preconditions:
+      - sh: test -f public/build/manifest.json && test -x node_modules/.bin/playwright
+        msg: Run test:e2e first to build the assets and install Chromium.
+    cmds:
+      - go test -race -tags=e2e -count=1 -v {{if .RUN}}-run {{shellQuote .RUN}} {{end}}./tests/feature
+  test:all:
+    desc: Run unit, integration and browser suites without external services
+    cmds:
+      - task: test
+      - task: test:integration
+      - task: test:e2e
+  preview:
+    preconditions:
+      - sh: test -x bin/backoffice && test -f public/build/manifest.json
+        msg: Build the application first.
+    env:
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      DATABASE_URL: sqlite:storage/backoffice.sqlite
+      QUEUE_CONNECTION: sync
+      APP_NAME: Balda Backoffice
+    cmds:
+      - |
+        set -eu
+        if [ ! -f .env ]; then
+          cp .env.example .env
+          bin/backoffice key:generate
+        fi
+        mkdir -p storage
+        bin/backoffice migrate
+        exec bin/backoffice serve --host 127.0.0.1 --port 8097

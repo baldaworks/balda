@@ -5,6 +5,12 @@
 
 # Build artifacts
 /bin/
+/core/bin/
+/gateway/bin/
+/core/tmp/
+/core/.tmp/
+/core/balda
+/core/.config/
 /build/
 /dist/
 /tmp/
