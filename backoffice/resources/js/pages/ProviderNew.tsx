@@ -7,7 +7,6 @@ const names: Record<string, string> = {
     opencode_acp: 'OpenCode', codex_acp: 'Codex', copilot_acp: 'GitHub Copilot', claude_code_acp: 'Claude Code',
     gemini_acp: 'Gemini', grok_acp: 'Grok', registry_acp: 'ACP Registry', agy_acp: 'Antigravity CLI',
     antigravity_acp: 'Antigravity', openai: 'OpenAI', deepseek: 'DeepSeek', aistudio: 'Google AI Studio',
-    pool: 'Provider pool',
 };
 
 function label(driver: ProviderType) {
@@ -17,7 +16,6 @@ function label(driver: ProviderType) {
 const groups = [
     { key: 'hosted', name: 'Cloud API', icon: 'cloud', hint: 'Connect to a hosted model using API credentials.' },
     { key: 'acp', name: 'ACP agent', icon: 'terminal', hint: 'Run an installed agent locally or over SSH.' },
-    { key: 'pool', name: 'Provider pool', icon: 'collection', hint: 'Group existing providers under one ID.' },
 ];
 
 export default function ProviderNew({ types, version, list, connections }: { connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
@@ -44,7 +42,7 @@ export default function ProviderNew({ types, version, list, connections }: { con
                     <header className="card-header"><h2 className="card-title">
                         {group ? group.name + ' presets' : 'Choose a provider type'}
                     </h2></header>
-                    <div className="card-body"><div className="row row-cols-1 row-cols-lg-3 g-3">
+                    <div className="card-body"><div className={'row row-cols-1 g-3 ' + (group ? 'row-cols-lg-3' : 'row-cols-lg-2')}>
                         {group ? presets.map(type =>
                             <div className="col" key={type.type}><button type="button" className="integration-option w-100 h-100 align-items-start flex-lg-column" onClick={() => select(type.type)}>
                                 <i className={'bi bi-' + group.icon} aria-hidden="true" />

@@ -7,8 +7,14 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 In **Administration → Providers**, choose **Add provider**, then select a type.
 Core supplies the available types. For OpenCode, enter a unique provider ID and
 leave the model blank to use the provider default. Hosted providers require a
-model. OpenAI and DeepSeek also require an API key. A pool takes one provider
-ID per line. ACP Registry needs the registry ID.
+model. OpenAI and DeepSeek also require an API key. ACP Registry needs the
+registry ID. **Check configuration** validates the fields before saving.
+It does not contact the provider or verify credentials.
+
+To group existing providers, open **Providers → Pools → Add pool**. Enter a
+unique pool ID, choose an enabled provider and click **Add member**. SSH
+providers cannot join a pool. Use the arrows to change the order, then click
+**Save pool**. Open a pool from the Pools tab to update its members.
 
 Expand **Advanced settings** for driver options, arguments, MCP servers, and
 system instructions. Collapsing this section keeps its values. Editing opens

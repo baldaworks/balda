@@ -10,21 +10,46 @@ module.exports = async function providers(page, origin, width) {
     }
     const save = button('Save provider');
     const advanced = page.locator('summary').filter({ hasText: 'Advanced settings' });
+    const link = name => page.getByRole('link', { name, exact: true });
+    await page.goto(origin + '/providers');
+    await link('Pools').click();
+    await byLabel('Search pools').fill('team');
+    await button('Apply').click();
+    await page.waitForURL(url => url.searchParams.get('q') === 'team' && url.searchParams.get('tab') === 'pools');
+    await link('Add pool').click();
+    await byLabel('Pool ID').fill('team');
+    const picker = byLabel('Available providers');
+    assert.equal(await picker.locator('option').count(), 3);
+    for (const id of ['alpha', 'beta']) {
+        await picker.selectOption(id);
+        await button('Add member').click();
+    }
+    assert.ok(await picker.isDisabled());
+    await button('Remove beta').click();
+    await picker.selectOption('beta');
+    await button('Add member').click();
+    await button('Move beta up').click();
+    await capture('pool');
+    await button('Save pool').click();
+    await page.getByRole('heading', { name: 'Edit pool' }).waitFor();
+    assert.equal(await page.locator('[name=pool_members]').inputValue(), 'beta\nalpha');
+    await link('All pools').click();
+    await link('Add pool').waitFor();
     await page.goto(origin + '/providers?new=1&q=local');
     await button('ACP agent').waitFor();
     const check = button('Check configuration');
     assert.equal(await byLabel('Provider ID').count(), 0);
+    assert.equal(await button('Provider pool').count(), 0);
     await capture('types');
     // Driver rules need one pass. Exercise OpenCode at both widths.
     const driverCases = width === 1280 ? [
         ['OpenAI', ['Model', 'New API key']],
         ['DeepSeek', ['Model', 'New API key']],
         ['Google AI Studio', ['Model']],
-        ['Provider pool', ['Pool members']],
         ['ACP Registry', ['Registry ID']],
     ] : [];
     for (const [name, fields] of driverCases) {
-        await button(name === 'Provider pool' ? name : name === 'ACP Registry' ? 'ACP agent' : 'Cloud API').click();
+        await button(name === 'ACP Registry' ? 'ACP agent' : 'Cloud API').click();
         await button(name).click();
         for (const field of fields) assert.ok(await byLabel(field).evaluate(input => input.required));
         if (name === 'Google AI Studio') {

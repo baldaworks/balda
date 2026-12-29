@@ -19,6 +19,7 @@ import (
 const providersPath = "/providers"
 
 type providerFilters struct {
+	Tab       string `json:"tab,omitempty"`
 	Lifecycle string `json:"lifecycle"`
 	Search    string `json:"q"`
 	Sort      string `json:"sort"`
@@ -32,6 +33,9 @@ func (f *providerFilters) Rules() validation.Rules {
 
 func (f providerFilters) listPath() string {
 	query := url.Values{}
+	if f.Tab == "pools" {
+		query.Set("tab", f.Tab)
+	}
 	if f.Lifecycle != "active" {
 		query.Set("lifecycle", f.Lifecycle)
 	}
@@ -117,13 +121,30 @@ func (b backend) providerList(r *web.Request) *web.Response {
 	if err := r.QueryInto(&f); err != nil {
 		return web.Fail(err)
 	}
+	kind := coreapi.ListProvidersKindProvider
+	if f.Tab == "pools" {
+		kind = coreapi.ListProvidersKindPool
+	}
 	const size = 10
 	res, err := client.ListProviders(r, coreapi.ListProvidersParams{
+		Kind:      coreapi.NewOptListProvidersKind(kind),
 		Lifecycle: coreapi.NewOptListProvidersLifecycle(coreapi.ListProvidersLifecycle(f.Lifecycle)), Q: coreapi.NewOptString(f.Search),
 		Sort: coreapi.NewOptListProvidersSort(coreapi.ListProvidersSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size),
 	})
 	if page, ok := res.(*coreapi.ProviderPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
+			if kind == coreapi.ListProvidersKindPool {
+				for _, driver := range page.Types {
+					if driver.Type == "pool" {
+						options, fail := poolOptions(r, client)
+						if fail != nil {
+							return fail
+						}
+						return inertia.Render("PoolNew", inertia.Props{"options": options, "driver": driver, "version": page.Version, "list": f.listPath()})
+					}
+				}
+				return web.Abort(http.StatusNotFound)
+			}
 			var ssh []sshOption
 			for _, driver := range page.Types {
 				if driver.SupportsSSH {
@@ -136,14 +157,40 @@ func (b backend) providerList(r *web.Request) *web.Response {
 			}
 			return inertia.Render("ProviderNew", inertia.Props{"connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
 		}
+		applied := url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}}
+		if kind == coreapi.ListProvidersKindPool {
+			applied.Set("tab", "pools")
+		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: providersPath}, Number: f.Page, Size: size,
-		}).Appends(url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}})
+		}).Appends(applied)
 		return inertia.Render("Providers", inertia.Props{
 			"rows": page.Items, "total": page.Total, "filters": f, "previous": pager.PreviousPageURL(), "next": pager.NextPageURL(),
 		})
 	}
 	return providerFailure(r, "", res, err)
+}
+
+func poolOptions(r *web.Request, client *coreapi.Client) ([]string, *web.Response) {
+	options := []string{}
+	for number := 1; ; number++ {
+		res, err := client.ListProviders(r, coreapi.ListProvidersParams{
+			Kind: coreapi.NewOptListProvidersKind(coreapi.ListProvidersKindProvider),
+			Page: coreapi.NewOptInt(number), PerPage: coreapi.NewOptInt(100),
+		})
+		page, ok := res.(*coreapi.ProviderPage)
+		if err != nil || !ok {
+			return nil, providerFailure(r, "", res, err)
+		}
+		for _, item := range page.Items {
+			if item.Enabled && !item.Deleted && item.SSHConnectionID.Or("") == "" && item.Type != "pool" {
+				options = append(options, item.ID)
+			}
+		}
+		if len(page.Items) == 0 || number*100 >= page.Total {
+			return options, nil
+		}
+	}
 }
 
 func (b backend) providerDetail(r *web.Request) *web.Response {
@@ -164,7 +211,17 @@ func (b backend) providerDetail(r *web.Request) *web.Response {
 				return fail
 			}
 		}
-		return inertia.Render("Provider", inertia.Props{"connections": ssh, "provider": detail, "list": f.listPath()})
+		var options []string
+		if detail.Row.Type == "pool" {
+			f.Tab = "pools"
+			if !detail.Row.Deleted && !detail.Row.ReadOnly {
+				options, fail = poolOptions(r, client)
+				if fail != nil {
+					return fail
+				}
+			}
+		}
+		return inertia.Render("Provider", inertia.Props{"options": options, "connections": ssh, "provider": detail, "list": f.listPath()})
 	}
 	return providerFailure(r, "", res, err)
 }
@@ -347,7 +404,11 @@ func (b backend) providerSelection(r *web.Request) *web.Response {
 		return fail
 	}
 	id := r.PathValue("id")
-	location := providersPath + "/" + url.PathEscape(id)
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
 	var input coreapi.ProviderSelectRequest
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
@@ -365,14 +426,18 @@ func (b backend) providerDelete(r *web.Request) *web.Response {
 		return fail
 	}
 	id := r.PathValue("id")
-	location := providersPath + "/" + url.PathEscape(id)
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
 	var input coreapi.ProviderDeleteRequest
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
 	}
 	res, err := client.DeleteProvider(r, &input, coreapi.DeleteProviderParams{ID: id})
 	if _, ok := res.(*coreapi.DeleteProviderNoContent); ok && err == nil {
-		return web.Redirect(providersPath)
+		return web.Redirect(providersPath + query)
 	}
 	return providerFailure(r, location, res, err)
 }

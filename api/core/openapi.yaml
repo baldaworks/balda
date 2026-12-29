@@ -3375,6 +3375,12 @@ paths:
     get:
       operationId: listProviders
       parameters:
+        - name: kind
+          in: query
+          description: Filter before pagination. Omit to include both providers and pools.
+          schema:
+            type: string
+            enum: [provider, pool]
         - name: lifecycle
           in: query
           schema:

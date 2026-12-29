@@ -74,6 +74,9 @@ func (a *coreApplication) ListProviders(ctx context.Context, params coreapi.List
 	rows := make([]coreapi.ProviderRow, 0, len(inventory.Items))
 	for _, item := range inventory.Items {
 		row := projectProviderRow(item, inventory.Version)
+		if kind, set := params.Kind.Get(); set && (kind == coreapi.ListProvidersKindPool) != (row.Type == agentconfig.AgentTypePool) {
+			continue
+		}
 		if strings.Contains(strings.ToLower(row.ID+" "+row.Type), query) {
 			rows = append(rows, coreProviderRow(row))
 		}

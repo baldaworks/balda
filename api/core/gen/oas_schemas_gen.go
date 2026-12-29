@@ -6224,6 +6224,47 @@ type ListProvidersForbidden struct{}
 
 func (*ListProvidersForbidden) listProvidersRes() {}
 
+type ListProvidersKind string
+
+const (
+	ListProvidersKindProvider ListProvidersKind = "provider"
+	ListProvidersKindPool     ListProvidersKind = "pool"
+)
+
+// AllValues returns all ListProvidersKind values.
+func (ListProvidersKind) AllValues() []ListProvidersKind {
+	return []ListProvidersKind{
+		ListProvidersKindProvider,
+		ListProvidersKindPool,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListProvidersKind) MarshalText() ([]byte, error) {
+	switch s {
+	case ListProvidersKindProvider:
+		return []byte(s), nil
+	case ListProvidersKindPool:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListProvidersKind) UnmarshalText(data []byte) error {
+	switch ListProvidersKind(data) {
+	case ListProvidersKindProvider:
+		*s = ListProvidersKindProvider
+		return nil
+	case ListProvidersKindPool:
+		*s = ListProvidersKindPool
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 type ListProvidersLifecycle string
 
 const (
@@ -9416,6 +9457,52 @@ func (o OptListPluginMarketplacesSort) Get() (v ListPluginMarketplacesSort, ok b
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListPluginMarketplacesSort) Or(d ListPluginMarketplacesSort) ListPluginMarketplacesSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListProvidersKind returns new OptListProvidersKind with value set to v.
+func NewOptListProvidersKind(v ListProvidersKind) OptListProvidersKind {
+	return OptListProvidersKind{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListProvidersKind is optional ListProvidersKind.
+type OptListProvidersKind struct {
+	Value ListProvidersKind
+	Set   bool
+}
+
+// IsSet returns true if OptListProvidersKind was set.
+func (o OptListProvidersKind) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListProvidersKind) Reset() {
+	var v ListProvidersKind
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListProvidersKind) SetTo(v ListProvidersKind) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListProvidersKind) Get() (v ListProvidersKind, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListProvidersKind) Or(d ListProvidersKind) ListProvidersKind {
 	if v, ok := o.Get(); ok {
 		return v
 	}

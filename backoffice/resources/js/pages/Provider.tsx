@@ -3,12 +3,15 @@ import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import ProviderEditor, { type SSHOption, type Provider as ProviderData } from '../ProviderEditor';
 
-export default function Provider({ provider, list, connections }: { connections?: SSHOption[]; provider: ProviderData; list: string }) {
+export default function Provider({ provider, list, connections, options }: { options?: string[]; connections?: SSHOption[]; provider: ProviderData; list: string }) {
     const { row, driver, settings, capabilities } = provider;
     const error = usePage().props.errors.provider;
+    const pool = row.type === 'pool';
+    const noun = pool ? 'pool' : 'provider';
+    const query = list.slice('/providers'.length);
     const path = '/providers/' + encodeURIComponent(row.id);
     return (
-        <Layout title={row.id} action={<Link href={list} className="btn btn-outline-secondary">All providers</Link>}>
+        <Layout title={row.id} action={<Link href={list} className="btn btn-outline-secondary">All {noun}s</Link>}>
             {error && <p role="alert" className="alert alert-danger">{error}</p>}
             <section className="card mb-4">
                 <header className="card-header"><h2 className="card-title">Current state</h2></header>
@@ -46,17 +49,17 @@ export default function Provider({ provider, list, connections }: { connections?
             </section>
             {!row.read_only && !row.deleted && <>
                 <section className="card mb-4">
-                    <ProviderEditor connections={connections} title="Edit provider" list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
+                    <ProviderEditor connections={connections} options={options} title={'Edit ' + noun} list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
                 </section>
                 <section className="card">
                     <header className="card-header"><h2 className="card-title">Availability</h2></header>
                     <div className="card-body action-row">
-                        <ConfirmAction action={path + '/selection'} data={{ confirm: 'true', expected_version: row.version, enabled: String(!row.enabled) }}
-                            label={row.enabled ? 'Disable provider' : 'Enable provider'}>
-                            {row.enabled ? 'Disable' : 'Enable'} provider <strong>{row.id}</strong>?
+                        <ConfirmAction action={path + '/selection' + query} data={{ confirm: 'true', expected_version: row.version, enabled: String(!row.enabled) }}
+                            label={(row.enabled ? 'Disable ' : 'Enable ') + noun}>
+                            {row.enabled ? 'Disable' : 'Enable'} {noun} <strong>{row.id}</strong>?
                         </ConfirmAction>
-                        <ConfirmAction action={path + '/delete'} data={{ confirm: 'true', expected_version: row.version }} label="Delete provider" danger>
-                            Delete provider <strong>{row.id}</strong>?
+                        <ConfirmAction action={path + '/delete' + query} data={{ confirm: 'true', expected_version: row.version }} label={'Delete ' + noun} danger>
+                            Delete {noun} <strong>{row.id}</strong>?
                         </ConfirmAction>
                     </div>
                 </section>

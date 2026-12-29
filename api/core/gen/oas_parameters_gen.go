@@ -8073,6 +8073,8 @@ func decodeListPluginMarketplacesParams(args [0]string, argsEscaped bool, r *htt
 
 // ListProvidersParams is parameters of listProviders operation.
 type ListProvidersParams struct {
+	// Filter before pagination. Omit to include both providers and pools.
+	Kind      OptListProvidersKind      `json:",omitempty,omitzero"`
 	Lifecycle OptListProvidersLifecycle `json:",omitempty,omitzero"`
 	Q         OptString                 `json:",omitempty,omitzero"`
 	Sort      OptListProvidersSort      `json:",omitempty,omitzero"`
@@ -8081,6 +8083,15 @@ type ListProvidersParams struct {
 }
 
 func unpackListProvidersParams(packed middleware.Parameters) (params ListProvidersParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "kind",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Kind = v.(OptListProvidersKind)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "lifecycle",
@@ -8131,6 +8142,62 @@ func unpackListProvidersParams(packed middleware.Parameters) (params ListProvide
 
 func decodeListProvidersParams(args [0]string, argsEscaped bool, r *http.Request) (params ListProvidersParams, _ error) {
 	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: kind.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "kind",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotKindVal ListProvidersKind
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotKindVal = ListProvidersKind(c)
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Kind.SetTo(paramsDotKindVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if value, ok := params.Kind.Get(); ok {
+					if err := func() error {
+						if err := value.Validate(); err != nil {
+							return err
+						}
+						return nil
+					}(); err != nil {
+						return err
+					}
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "kind",
+			In:   "query",
+			Err:  err,
+		}
+	}
 	// Set default value for query: lifecycle.
 	{
 		val := ListProvidersLifecycle("active")

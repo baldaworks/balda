@@ -124,13 +124,57 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
     );
 }
 
-export default function ProviderEditor({ driver, version, provider, title, change, list, connections, checked, onCheck }: {
+function PoolMembers({ available, initial }: { available: string[]; initial?: string }) {
+    const [members, setMembers] = useState(() => (initial || '').split(/[,\n]/).map(id => id.trim()).filter(Boolean));
+    const [selected, select] = useState('');
+    const remaining = available.filter(id => !members.includes(id));
+    const error = useContext(FieldErrors).pool_members;
+    function move(index: number, to: number) {
+        const next = [...members];
+        [next[index], next[to]] = [next[to], next[index]];
+        setMembers(next);
+    }
+    return <div className="col-12">
+        <input type="hidden" name="pool_members" value={members.join('\n')} />
+        <label className="form-label" htmlFor="pool-picker">Available providers</label>
+        <div className="d-flex gap-2 flex-wrap">
+            <select id="pool-picker" className="form-select flex-fill w-auto mw-100" value={selected}
+                disabled={!remaining.length} aria-invalid={!!error} onChange={event => select(event.target.value)}>
+                <option value="">{remaining.length ? 'Choose a provider' : 'No more providers'}</option>
+                {remaining.map(id => <option key={id}>{id}</option>)}
+            </select>
+            <button type="button" className="btn btn-outline-primary" disabled={!remaining.includes(selected)}
+                onClick={() => { setMembers([...members, selected]); select(''); }}>Add member</button>
+        </div>
+        {error && <div className="invalid-feedback d-block" role="alert">{error}</div>}
+        <div className="form-text">Only enabled providers without SSH can be added. {!available.length && <Link href="/providers?new=1">Add provider</Link>}</div>
+        <h3 className="h6 mt-3">Members in order</h3>
+        {!members.length && <p className="form-text mb-0">Add at least one provider to this pool.</p>}
+        <ol className="list-group list-group-numbered">
+            {members.map((id, index) => <li className="list-group-item d-flex gap-2 align-items-center" key={id}>
+                <span className="flex-grow-1 text-break">{id}{!available.includes(id) && <small className="d-block text-muted">Unavailable</small>}</span>
+                <div className="btn-group flex-shrink-0">
+                    <button type="button" className="btn btn-outline-secondary" aria-label={'Move ' + id + ' up'}
+                        disabled={!index} onClick={() => move(index, index - 1)}><i className="bi bi-arrow-up" /></button>
+                    <button type="button" className="btn btn-outline-secondary" aria-label={'Move ' + id + ' down'}
+                        disabled={index === members.length - 1} onClick={() => move(index, index + 1)}><i className="bi bi-arrow-down" /></button>
+                    <button type="button" className="btn btn-outline-danger" aria-label={'Remove ' + id}
+                        onClick={() => setMembers(members.filter(member => member !== id))}><i className="bi bi-trash" /></button>
+                </div>
+            </li>)}
+        </ol>
+    </div>;
+}
+
+export default function ProviderEditor({ driver, version, provider, title, change, list, connections, checked, onCheck, options }: {
+    options?: string[];
     connections?: SSHOption[]; checked?: boolean; onCheck?: (checked: boolean) => void;
     driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
 }) {
     const fields = useRef<HTMLFieldSetElement>(null);
     const [review, setReview] = useState<[string, string][]>([]);
-    const checking = !provider && !checked;
+    const pool = driver.driver_class === 'pool';
+    const checking = !provider && !checked && !pool;
     function summarize() {
         const form = fields.current?.form;
         if (!form) return;
@@ -139,7 +183,6 @@ export default function ProviderEditor({ driver, version, provider, title, chang
         if (driver.supports_ssh) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Local host']);
         if (hosted || (acp && !ssh)) rows.push(['Model', String(data.get('model') || 'Provider default')]);
         if (driver.show_registry_id) rows.push(['Registry ID', String(data.get('registry_id'))]);
-        if (driver.driver_class === 'pool') rows.push(['Members', String(data.get('pool_members'))]);
         if (driver.show_api_key) rows.push(['API key', data.get('api_key') ? 'Provided' : 'Not provided']);
         setReview(rows);
     }
@@ -182,7 +225,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                 <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
-                        <Field name="id" title="Provider ID" value={provider?.row.id ?? driver.type.replace(/_acp$/, '')} readOnly={!!provider} required
+                        <Field name="id" title={pool ? 'Pool ID' : 'Provider ID'} value={provider?.row.id ?? (pool ? '' : driver.type.replace(/_acp$/, ''))} readOnly={!!provider} required
                             hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
                         {driver.supports_ssh && <div className="col-md-6">
                             <label className="form-label" htmlFor="provider-ssh">Run on</label>
@@ -203,8 +246,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             hint={acp ? 'Leave blank to use the provider default.' : undefined} />}
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
                             readOnly={!!provider} value={settings?.registry_id} />}
-                        {driver.driver_class === 'pool' && <Field name="pool_members" title="Pool members"
-                            value={settings?.pool_members} lines={3} required hint="Enter one provider ID per line." />}
+                        {pool && <PoolMembers available={options || []} initial={settings?.pool_members} />}
                         {driver.show_api_key && <ProtectedFields driver={driver} provider={provider} />}
                     </div>
                     {!ssh && <details ref={advanced} className="mt-4">
@@ -240,7 +282,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                 </fieldset>
                 <footer className="card-footer form-actions mt-0">
                     <button className="btn btn-primary" type="submit" disabled={processing}>
-                        {checking ? 'Check configuration' : 'Save provider'}
+                        {checking ? 'Check configuration' : pool ? 'Save pool' : 'Save provider'}
                     </button>
                     {checked && <button className="btn btn-outline-secondary" type="button" disabled={processing}
                         onClick={() => onCheck?.(false)}>Back</button>}

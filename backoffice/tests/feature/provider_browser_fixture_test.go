@@ -24,8 +24,22 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 	}
 	var mu sync.Mutex
 	var current coreapi.ProviderEditor
-	core.HandleFunc("GET /api/core/v1/providers", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.ProviderPage{Version: "1", Types: types, Items: []coreapi.ProviderRow{}})
+	core.HandleFunc("GET /api/core/v1/providers", func(w http.ResponseWriter, r *http.Request) {
+		items := []coreapi.ProviderRow{}
+		if r.URL.Query().Get("kind") == "provider" {
+			items = []coreapi.ProviderRow{
+				{ID: "alpha", Version: "1", Type: acp.Type, Enabled: true}, {ID: "beta", Version: "1", Type: acp.Type, Enabled: true},
+				{ID: "disabled", Version: "1", Type: acp.Type}, {ID: "remote", Version: "1", Type: acp.Type, Enabled: true, SSHConnectionID: coreapi.NewOptString("server")},
+			}
+		}
+		coreJSON(t, w, &coreapi.ProviderPage{Version: "1", Types: types, Items: items, Total: len(items)})
+	})
+	core.HandleFunc("GET /api/core/v1/providers/team", func(w http.ResponseWriter, _ *http.Request) {
+		coreJSON(t, w, &coreapi.ProviderEditor{
+			Row:    coreapi.ProviderRow{ID: "team", Type: "pool", Enabled: true, Version: "2"},
+			Driver: coreapi.ProviderType{Type: "pool", DriverClass: "pool"}, EnvironmentNames: []string{},
+			Settings: coreapi.ProviderSettings{PoolMembers: "beta\nalpha"},
+		})
 	})
 	core.HandleFunc("GET /api/core/v1/providers/local", func(w http.ResponseWriter, _ *http.Request) {
 		mu.Lock()
@@ -39,6 +53,15 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 		if err := json.NewDecoder(r.Body).Decode(&form); err != nil {
 			t.Errorf("provider input: %v", err)
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if form.Type == "pool" {
+			if form.ID != "team" || form.PoolMembers.Or("") != "beta\nalpha" {
+				t.Error("unexpected pool membership")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			coreJSON(t, w, &coreapi.ProviderWriteResult{ID: "team"})
 			return
 		}
 		if form.ID != "local" || form.Type != acp.Type || form.Environment.IsSet() || form.APIKey.IsSet() || string(form.EnvironmentAction.Value) != "keep" {

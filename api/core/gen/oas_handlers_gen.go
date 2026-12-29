@@ -13847,6 +13847,10 @@ func (s *Server) handleListProvidersRequest(args [0]string, argsEscaped bool, w 
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "kind",
+					In:   "query",
+				}: params.Kind,
+				{
 					Name: "lifecycle",
 					In:   "query",
 				}: params.Lifecycle,

@@ -2051,6 +2051,17 @@ func (s ListPluginMarketplacesSort) Validate() error {
 	}
 }
 
+func (s ListProvidersKind) Validate() error {
+	switch s {
+	case "provider":
+		return nil
+	case "pool":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
 func (s ListProvidersLifecycle) Validate() error {
 	switch s {
 	case "active":
