@@ -105,6 +105,7 @@ func (d providerInput) request() *coreapi.ProviderForm {
 func (b backend) providerRoutes(router *routing.Router) {
 	router.Get("/providers", b.providerList)
 	router.Post("/providers", b.providerCreate)
+	router.Post("/providers/catalog/models", b.providerModels)
 	router.Post("/providers/check/configuration", b.providerCheck)
 	router.Get("/providers/{id}", b.providerDetail)
 	router.Post("/providers/{id}", b.providerUpdate)
@@ -155,7 +156,7 @@ func (b backend) providerList(r *web.Request) *web.Response {
 					break
 				}
 			}
-			return inertia.Render("ProviderNew", inertia.Props{"connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
+			return inertia.Render("ProviderNew", inertia.Props{"csrf": r.Session().Token(), "connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
 		}
 		applied := url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}}
 		if kind == coreapi.ListProvidersKindPool {
@@ -221,7 +222,7 @@ func (b backend) providerDetail(r *web.Request) *web.Response {
 				}
 			}
 		}
-		return inertia.Render("Provider", inertia.Props{"options": options, "connections": ssh, "provider": detail, "list": f.listPath()})
+		return inertia.Render("Provider", inertia.Props{"csrf": r.Session().Token(), "options": options, "connections": ssh, "provider": detail, "list": f.listPath()})
 	}
 	return providerFailure(r, "", res, err)
 }
@@ -464,4 +465,27 @@ func providerFailure(r *web.Request, location string, result any, err error) *we
 	default:
 		return web.Abort(http.StatusServiceUnavailable)
 	}
+}
+
+func (b backend) providerModels(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	var input struct {
+		Type string `json:"type"`
+		Key  string `json:"api_key"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return web.JSON(nil).WithStatus(http.StatusBadRequest)
+	}
+	req := &coreapi.DiscoverProviderModelsReq{Type: coreapi.DiscoverProviderModelsReqType(input.Type)}
+	if input.Key != "" {
+		req.APIKey.SetTo(input.Key)
+	}
+	result, err := client.DiscoverProviderModels(r, req)
+	if models, ok := result.(*coreapi.DiscoverProviderModelsOK); ok && err == nil {
+		return web.JSON(models).WithHeader("Cache-Control", "no-store")
+	}
+	return web.JSON(nil).WithStatus(http.StatusServiceUnavailable)
 }

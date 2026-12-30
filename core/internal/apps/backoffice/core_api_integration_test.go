@@ -515,6 +515,20 @@ func TestCoreProvidersAdministration(t *testing.T) {
 		return res.Body.Bytes()
 	}
 
+	catalog := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" || r.Header.Get("Authorization") != "Bearer synthetic-private-key" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":[{"id":"model-b"},{"id":"model-a"},{"id":"model-b"}]}`))
+	}))
+	defer catalog.Close()
+	t.Setenv("OPENAI_BASE_URL", catalog.URL+"/v1")
+	draft := coreapi.DiscoverProviderModelsReq{Type: "openai", APIKey: coreapi.NewOptString("synthetic-private-key")}
+	require.JSONEq(t, `{"models":["model-a","model-b"]}`, string(req(http.MethodPost, "/catalog/models", &draft, http.StatusOK)))
+	draft.APIKey.Reset()
+	req(http.MethodPost, "/catalog/models", &draft, http.StatusServiceUnavailable)
+
 	var list coreapi.ProviderPage
 	require.NoError(t, json.Unmarshal(req(http.MethodGet, "", nil, http.StatusOK), &list))
 	require.NotEmpty(t, list.Types)

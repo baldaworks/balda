@@ -78,7 +78,68 @@ function Field({ name, title, value, lines, required, hint, choices, readOnly }:
     );
 }
 
-function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?: Provider }) {
+function ModelPicker({ driver, csrf, provider, busy, loading }: {
+    driver: ProviderType; csrf: string; provider?: Provider; busy: (value: boolean) => void; loading: boolean;
+}) {
+    const hosted = driver.driver_class === 'hosted';
+    const current = provider?.settings.model || '';
+    const live = provider?.capabilities?.models || [];
+    const [models, setModels] = useState(live);
+    const [message, setMessage] = useState('');
+    const [manual, setManual] = useState(false);
+    const [model, setModel] = useState(current);
+    const error = useContext(FieldErrors).model;
+    const discover = hosted || (driver.type === 'opencode_acp' && !live.length && !provider?.environment_names.length);
+    if (!discover && !live.length && !current) return <div className="col-12 form-text">
+        The agent chooses the model. Use /model in chat to change it.
+    </div>;
+    async function load(form: HTMLFormElement) {
+        const key = hosted ? String(new FormData(form).get('api_key') || '').trim() : '';
+        if (hosted && !key) {
+            setMessage('Enter a new API key to load models.');
+            return;
+        }
+        busy(true);
+        setMessage('');
+        try {
+            const response = await fetch('/providers/catalog/models', {
+                method: 'POST', redirect: 'error',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ type: driver.type, api_key: key || undefined }),
+            });
+            const result = response.ok && await response.json();
+            if (!result?.models?.length) throw new Error();
+            setModels(result.models);
+            setModel(previous => result.models.includes(previous) ? previous : current);
+        } catch {
+            setMessage(hosted ? 'Could not load models. Check the key or enter a model ID.' :
+                'OpenCode did not return models. Retry or use the provider default.');
+        } finally {
+            busy(false);
+        }
+    }
+    return <div className="col-12">
+        <label className="form-label" htmlFor="provider-model">Model</label>
+        <div className="input-group">
+            {manual ? <input className="form-control" name="model" id="provider-model" value={model}
+                required onChange={event => setModel(event.target.value)} /> :
+                <select className="form-select" name="model" id="provider-model" value={model} required={hosted}
+                    aria-invalid={!!error} onChange={event => setModel(event.target.value)}>
+                    <option value="">{hosted ? 'Select a model' : 'Provider default'}</option>
+                    {current && !models.includes(current) && <option value={current}>{current} (saved)</option>}
+                    {models.map(id => <option key={id} value={id}>{id}</option>)}
+                </select>}
+            {discover && !manual && <button type="button" className="btn btn-outline-primary" disabled={loading}
+                onClick={event => load(event.currentTarget.form!)}>{loading ? 'Loading…' : models.length ? 'Refresh models' : 'Load models'}</button>}
+        </div>
+        {(error || message) && <div role="alert" className="form-text text-danger">{error || message}</div>}
+        {hosted && <button type="button" className="btn btn-link p-0 mt-1" onClick={() => {
+            setManual(!manual); setModel(current); setMessage('');
+        }}>{manual ? 'Use model list' : 'Enter model ID manually'}</button>}
+    </div>;
+}
+
+function ProtectedFields({ driver, provider, onKeyChange }: { onKeyChange?: () => void; driver: ProviderType; provider?: Provider }) {
     const [apiKey, setAPIKey] = useState(driver.require_api_key ? 'replace' : 'keep');
     const [environment, setEnvironment] = useState('keep');
     const { environment: error, api_key: keyError } = useContext(FieldErrors);
@@ -89,14 +150,14 @@ function ProtectedFields({ driver, provider }: { driver: ProviderType; provider?
                 <label className="form-label" htmlFor="provider-api-key-action">API key</label>
                 {provider?.has_api_key && <p className="form-text">An API key is configured.</p>}
                 <select className="form-select" id="provider-api-key-action" name="api_key_action" value={apiKey}
-                    onChange={e => setAPIKey(e.target.value)}>
+                    onChange={e => { setAPIKey(e.target.value); onKeyChange?.(); }}>
                     {!driver.require_api_key && <option value="keep">{provider?.has_api_key ? 'Keep current value' : 'No API key'}</option>}
                     <option value="replace">Set new API key</option>
                     {provider?.has_api_key && !['openai', 'deepseek'].includes(driver.type) && <option value="clear">Clear API key</option>}
                 </select></>}
                 {apiKey === 'replace' && <div className="mt-2">
                     <label className="form-label" htmlFor="provider-api-key">New API key</label>
-                    <input type="password" className="form-control" id="provider-api-key" name="api_key" autoComplete="off" required
+                    <input type="password" className="form-control" id="provider-api-key" name="api_key" onChange={onKeyChange} autoComplete="off" required
                         aria-invalid={!!keyError} aria-describedby={keyError ? 'provider-api-key-error' : undefined} />
                     {keyError && <div className="invalid-feedback d-block" id="provider-api-key-error">{keyError}</div>}
                 </div>}
@@ -166,7 +227,8 @@ function PoolMembers({ available, initial }: { available: string[]; initial?: st
     </div>;
 }
 
-export default function ProviderEditor({ driver, version, provider, title, change, list, connections, checked, onCheck, options }: {
+export default function ProviderEditor({ driver, version, provider, title, change, list, connections, checked, onCheck, options, csrf = '' }: {
+    csrf?: string;
     options?: string[];
     connections?: SSHOption[]; checked?: boolean; onCheck?: (checked: boolean) => void;
     driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
@@ -174,6 +236,8 @@ export default function ProviderEditor({ driver, version, provider, title, chang
     const fields = useRef<HTMLFieldSetElement>(null);
     const [review, setReview] = useState<[string, string][]>([]);
     const pool = driver.driver_class === 'pool';
+    const [loading, setLoading] = useState(false);
+    const [keyRevision, resetCatalog] = useState(0);
     const checking = !provider && !checked && !pool;
     function summarize() {
         const form = fields.current?.form;
@@ -197,9 +261,8 @@ export default function ProviderEditor({ driver, version, provider, title, chang
     function showErrors(errors: Record<string, string>) {
         onCheck?.(false);
         const section = advanced.current;
-        if (!section) return;
-        if (errors.timeout || errors.environment || errors.provider) section.open = true;
-        requestAnimationFrame(() => section.closest('form')?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert]')?.focus());
+        if (section && (errors.timeout || errors.environment || errors.provider)) section.open = true;
+        requestAnimationFrame(() => fields.current?.closest('form')?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert]')?.focus());
     }
     return (
         <Form action={(checking ? '/providers/check/configuration' : path) + query} method="post"
@@ -209,7 +272,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
             {({ processing, errors }) => <FieldErrors value={errors}>
                 <header className="card-header action-row justify-content-between">
                     <h2 className="card-title">{checked ? 'Check configuration' : title}</h2>
-                    {change && !checked && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing}>Change preset</button>}
+                    {change && !checked && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing || loading}>Change preset</button>}
                 </header>
                 <input type="hidden" name="type" value={driver.type} />
                 <input type="hidden" name="expected_version" value={version} />
@@ -222,7 +285,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                     </dl>
                     <p className="form-text mb-0">This check does not connect to the provider or verify credentials.</p>
                 </div>}
-                <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing}>
+                <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing || loading}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
                         <Field name="id" title={pool ? 'Pool ID' : 'Provider ID'} value={provider?.row.id ?? (pool ? '' : driver.type.replace(/_acp$/, ''))} readOnly={!!provider} required
@@ -241,15 +304,14 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
                             The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.
                         </div></div>}
-                        {!ssh && (acp || hosted) && <Field name="model" title={hosted ? 'Model' : 'Model (optional)'}
-                            value={settings?.model} required={hosted} choices={provider?.capabilities?.models}
-                            hint={acp ? 'Leave blank to use the provider default.' : undefined} />}
+
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
                             readOnly={!!provider} value={settings?.registry_id} />}
                         {pool && <PoolMembers available={options || []} initial={settings?.pool_members} />}
-                        {driver.show_api_key && <ProtectedFields driver={driver} provider={provider} />}
+                        {driver.show_api_key && <ProtectedFields onKeyChange={() => resetCatalog(n => n + 1)} driver={driver} provider={provider} />}
+                        {!ssh && (acp || hosted) && <ModelPicker key={keyRevision} loading={loading} driver={driver} csrf={csrf} provider={provider} busy={setLoading} />}
                     </div>
-                    {!ssh && <details ref={advanced} className="mt-4">
+                    {!ssh && (provider || pool) && <details ref={advanced} className="mt-4">
                         <summary>Advanced settings</summary>
                         <div className="row g-3 mt-0">
                             {driver.show_reasoning && (hosted ? <div className="col-md-6">
@@ -281,7 +343,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                     </details>}
                 </fieldset>
                 <footer className="card-footer form-actions mt-0">
-                    <button className="btn btn-primary" type="submit" disabled={processing}>
+                    <button className="btn btn-primary" type="submit" disabled={processing || loading}>
                         {checking ? 'Check configuration' : pool ? 'Save pool' : 'Save provider'}
                     </button>
                     {checked && <button className="btn btn-outline-secondary" type="button" disabled={processing}

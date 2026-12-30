@@ -5,10 +5,20 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 ## Provider setup
 
 In **Administration → Providers**, choose **Add provider**, then select a type.
-Core supplies the available types. For OpenCode, enter a unique provider ID and
-leave the model blank to use the provider default. Hosted providers require a
-model. OpenAI and DeepSeek also require an API key. ACP Registry needs the
-registry ID. **Check configuration** validates the fields before saving.
+Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
+Local OpenCode uses the agent default unless you choose **Load models** and
+select a model. This runs `opencode models` on the Core host with the Core
+process environment. Other ACP agents start with their own default. Change
+models in chat with `/model`. When editing, an active local session can supply
+the list for the saved revision. SSH agents only offer model selection in chat.
+
+For OpenAI, DeepSeek and Google AI Studio, enter an API key and click **Load
+models**. Core queries the provider with this key without saving it. OpenAI
+uses the configured `OPENAI_BASE_URL` when present. Catalog access does not
+prove that a model supports chat. For offline setup or a private deployment,
+choose **Enter model ID manually**. OpenAI and DeepSeek require a key to save.
+
+**Check configuration** validates the fields before saving.
 It does not contact the provider or verify credentials.
 
 To group existing providers, open **Providers → Pools → Add pool**. Enter a
@@ -16,7 +26,7 @@ unique pool ID, choose an enabled provider and click **Add member**. SSH
 providers cannot join a pool. Use the arrows to change the order, then click
 **Save pool**. Open a pool from the Pools tab to update its members.
 
-Expand **Advanced settings** for driver options, arguments, MCP servers, and
+After saving, expand **Advanced settings** for driver options, arguments, MCP servers, and
 system instructions. Collapsing this section keeps its values. Editing opens
 the settings directly. Configuration-owned entries are read-only. Stored keys
 and environment values never appear in the editor. Select replacement only

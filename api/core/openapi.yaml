@@ -3457,6 +3457,35 @@ paths:
           description: Provider inventory version changed
         '503':
           description: Provider management unavailable
+  /providers/catalog/models:
+    post:
+      operationId: discoverProviderModels
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: {type: string, enum: [opencode_acp, openai, deepseek, aistudio]}
+                api_key: {type: string, writeOnly: true, maxLength: 8192}
+      responses:
+        '200':
+          description: Models returned by the selected provider
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [models]
+                properties:
+                  models: {type: array, items: {type: string}}
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden
+        '503':
+          description: Catalog unavailable
   /providers/{id}:
     get:
       operationId: getProvider

@@ -129,6 +129,10 @@ type DisconnectMCPAuthorizationRes interface {
 	disconnectMCPAuthorizationRes()
 }
 
+type DiscoverProviderModelsRes interface {
+	discoverProviderModelsRes()
+}
+
 type EditMemoryFactRes interface {
 	editMemoryFactRes()
 }

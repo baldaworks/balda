@@ -22,6 +22,20 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 		{Type: "pool", DriverClass: "pool"},
 		{Type: "registry_acp", DriverClass: "acp", ShowRegistryID: true},
 	}
+	core.HandleFunc("POST /api/core/v1/providers/catalog/models", func(w http.ResponseWriter, r *http.Request) {
+		var req coreapi.DiscoverProviderModelsReq
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		if req.Type == "openai" && req.APIKey.Or("") == "synthetic-secret" {
+			coreJSON(t, w, &coreapi.DiscoverProviderModelsOK{Models: []string{"model-a"}})
+			return
+		}
+		if req.Type != "opencode_acp" || req.APIKey.IsSet() {
+			t.Error("unexpected catalog request")
+		}
+		coreJSON(t, w, &coreapi.DiscoverProviderModelsOK{Models: []string{"local/example", "local/other"}})
+	})
 	var mu sync.Mutex
 	var current coreapi.ProviderEditor
 	core.HandleFunc("GET /api/core/v1/providers", func(w http.ResponseWriter, r *http.Request) {
@@ -64,17 +78,17 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 			coreJSON(t, w, &coreapi.ProviderWriteResult{ID: "team"})
 			return
 		}
-		if form.ID != "local" || form.Type != acp.Type || form.Environment.IsSet() || form.APIKey.IsSet() || string(form.EnvironmentAction.Value) != "keep" {
+		if form.ID != "local" || form.Type != acp.Type || form.Environment.IsSet() || form.APIKey.IsSet() || form.EnvironmentAction.Or("keep") != "keep" {
 			t.Error("unexpected identity or protected field write")
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
 		if r.Method == http.MethodPost {
-			if form.ExpectedVersion != "1" || form.Model.Or("") != "" {
+			if form.ExpectedVersion != "1" || form.Model.Or("") != "local/example" {
 				t.Error("unexpected provider defaults")
 			}
 			current = coreapi.ProviderEditor{Row: coreapi.ProviderRow{ID: "local", Type: acp.Type, Enabled: true, Version: "2"},
-				Driver: acp, EnvironmentNames: []string{}, Settings: coreapi.ProviderSettings{InheritEnv: form.InheritEnv.Or("")}}
+				Driver: acp, Capabilities: coreapi.ProviderCapabilities{Status: "ready", Models: []string{"custom-model", "conflict"}}, EnvironmentNames: []string{}, Settings: coreapi.ProviderSettings{Model: form.Model.Or(""), InheritEnv: form.InheritEnv.Or("")}}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusCreated)
 		} else {

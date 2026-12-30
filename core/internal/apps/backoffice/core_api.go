@@ -258,7 +258,7 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
 	case coreapi.ListSSHConnectionsOperation, coreapi.GetSSHConnectionOperation, coreapi.CreateSSHConnectionOperation,
 		coreapi.UpdateSSHConnectionOperation, coreapi.DeleteSSHConnectionOperation, coreapi.CheckSSHConnectionOperation,
-		coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
+		coreapi.DiscoverProviderModelsOperation, coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
 		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
 		if !users.BackofficeCapabilities(p.User).ManageProviders {
 			return nil, security.ErrForbidden

@@ -56,36 +56,26 @@ module.exports = async function providers(page, origin, width) {
             assert.equal(await byLabel('New API key').count(), 0);
             assert.equal(await byLabel('Reasoning effort').count(), 0);
             await byLabel('Provider ID').fill('hosted');
-            await byLabel('Model').fill('gemini');
             await byLabel('API key').selectOption('replace');
             await byLabel('New API key').fill('   ');
+            await button('Enter model ID manually').click();
+            await byLabel('Model').fill('gemini');
             await check.click();
             await page.getByText('Enter a non-empty API key.').waitFor();
             assert.equal(await byLabel('New API key').inputValue(), '');
         }
-        if (name === 'OpenAI' || name === 'DeepSeek') {
-            await advanced.click();
-            assert.deepEqual(await byLabel('Reasoning effort').locator('option').evaluateAll(
-                options => options.map(option => option.value)), ['', 'none']);
-            assert.equal(await page.locator('#provider-timeout-error').count(), 0);
-            await byLabel('Reasoning effort').selectOption('none');
-            await advanced.click();
-        }
+        assert.equal(await advanced.count(), 0);
         if (name === 'OpenAI') {
             await byLabel('Provider ID').fill('example');
-            await byLabel('Model').fill('model-a');
             await byLabel('New API key').fill('synthetic-secret');
-            await advanced.click();
-            await byLabel('Timeout').fill('invalid');
-            await advanced.click();
-            await check.click();
-            await page.getByText('Enter a positive duration such as 30s.').waitFor();
-            assert.equal(await byLabel('New API key').inputValue(), '');
-            assert.equal(await byLabel('Model').inputValue(), 'model-a');
-            assert.ok(await byLabel('Timeout').isVisible());
-            assert.ok(!(await page.content()).includes('synthetic-secret'));
-            await byLabel('Timeout').fill('30s');
+            await button('Load models').click();
+            await byLabel('Model').selectOption('model-a');
+            await byLabel('New API key').fill('replacement');
+            assert.equal(await byLabel('Model').inputValue(), '');
+            assert.equal(await byLabel('Model').locator('option').count(), 1);
             await byLabel('New API key').fill('synthetic-secret');
+            await button('Load models').click();
+            await byLabel('Model').selectOption('model-a');
             await check.click();
             await save.waitFor();
             assert.ok(!(await page.locator('body').innerText()).includes('synthetic-secret'));
@@ -102,7 +92,11 @@ module.exports = async function providers(page, origin, width) {
     assert.equal(await byLabel('Extra arguments').isVisible(), false);
     assert.equal(await byLabel('New API key').count(), 0);
     await byLabel('Provider ID').fill('local');
+    assert.equal(await advanced.count(), 0);
     await capture('basic');
+    await button('Load models').click();
+    await byLabel('Model').selectOption('local/example');
+    await capture('loaded');
     await check.click();
     await save.waitFor();
     await capture('check');
@@ -127,16 +121,16 @@ module.exports = async function providers(page, origin, width) {
     assert.ok(!(await page.content()).includes('invalid-environment-secret'));
     await byLabel('Environment variables').selectOption('keep');
     await advanced.click();
-    await byLabel('Model (optional)').fill('custom-model');
+    await byLabel('Model').selectOption('custom-model');
     await save.click();
     await page.locator('input[name=expected_version][value="3"]').first().waitFor({ state: 'attached' });
     await page.reload();
     await advanced.click();
     assert.equal(await byLabel('MCP servers').inputValue(), 'balda');
     assert.equal(await byLabel('Extra arguments').inputValue(), '--verbose');
-    assert.equal(await byLabel('Model (optional)').inputValue(), 'custom-model');
+    assert.equal(await byLabel('Model').inputValue(), 'custom-model');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    await byLabel('Model (optional)').fill('conflict');
+    await byLabel('Model').selectOption('conflict');
     await save.click();
     await page.getByText(/provider inventory changed/i).waitFor();
     await page.getByRole('link', { name: 'Cancel' }).click();

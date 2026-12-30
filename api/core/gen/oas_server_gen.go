@@ -140,6 +140,10 @@ type Handler interface {
 	//
 	// POST /mcp/connections/{id}/oauth/disconnect
 	DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (DisconnectMCPAuthorizationRes, error)
+	// DiscoverProviderModels implements discoverProviderModels operation.
+	//
+	// POST /providers/catalog/models
+	DiscoverProviderModels(ctx context.Context, req *DiscoverProviderModelsReq) (DiscoverProviderModelsRes, error)
 	// EditMemoryFact implements editMemoryFact operation.
 	//
 	// PUT /memory/facts/{id}

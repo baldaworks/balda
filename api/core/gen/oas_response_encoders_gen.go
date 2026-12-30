@@ -1767,6 +1767,41 @@ func encodeDisconnectMCPAuthorizationResponse(response DisconnectMCPAuthorizatio
 	}
 }
 
+func encodeDiscoverProviderModelsResponse(response DiscoverProviderModelsRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *DiscoverProviderModelsOK:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *DiscoverProviderModelsUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *DiscoverProviderModelsForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *DiscoverProviderModelsServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeEditMemoryFactResponse(response EditMemoryFactRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *MemoryFact:

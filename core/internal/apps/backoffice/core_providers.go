@@ -251,3 +251,14 @@ func (a *coreApplication) DeleteProvider(ctx context.Context, request *coreapi.P
 	}
 	return &coreapi.DeleteProviderNoContent{}, nil
 }
+
+func (a *coreApplication) DiscoverProviderModels(ctx context.Context, req *coreapi.DiscoverProviderModelsReq) (coreapi.DiscoverProviderModelsRes, error) {
+	if _, err := a.providerPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	ids := providers.DiscoverModels(ctx, string(req.Type), req.APIKey.Or(""))
+	if len(ids) == 0 {
+		return &coreapi.DiscoverProviderModelsServiceUnavailable{}, nil
+	}
+	return &coreapi.DiscoverProviderModelsOK{Models: ids}, nil
+}

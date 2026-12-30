@@ -18,7 +18,7 @@ const groups = [
     { key: 'acp', name: 'ACP agent', icon: 'terminal', hint: 'Run an installed agent locally or over SSH.' },
 ];
 
-export default function ProviderNew({ types, version, list, connections }: { connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
+export default function ProviderNew({ csrf, types, version, list, connections }: { csrf: string; connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
     const [kind, choose] = useState('');
     const [selected, select] = useState('');
     const [checked, setChecked] = useState(false);
@@ -37,7 +37,7 @@ export default function ProviderNew({ types, version, list, connections }: { con
                     </li>)}
             </ol></div>
             <section className="card form-card">
-                {driver && group ? <ProviderEditor connections={connections} driver={driver} version={version} key={driver.type} list={list}
+                {driver && group ? <ProviderEditor csrf={csrf} connections={connections} driver={driver} version={version} key={driver.type} list={list}
                     title={label(driver)} checked={checked} onCheck={setChecked} change={() => select('')} /> : <>
                     <header className="card-header"><h2 className="card-title">
                         {group ? group.name + ' presets' : 'Choose a provider type'}

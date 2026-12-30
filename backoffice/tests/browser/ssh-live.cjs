@@ -101,7 +101,7 @@ async function exercise(browser, width) {
             await page.getByRole('button', {name: new RegExp('^' + driver)}).click();
             await field('Provider ID').fill(provider);
             await field('Run on').selectOption(id);
-            assert.equal(await field('Model (optional)').count(), 0);
+            assert.equal(await field('Model').count(), 0);
             await verify(driver);
             await button('Check configuration').click();
             await button('Save provider').press('Enter');

@@ -3226,6 +3226,117 @@ type DisconnectMCPAuthorizationUnprocessableEntity struct{}
 
 func (*DisconnectMCPAuthorizationUnprocessableEntity) disconnectMCPAuthorizationRes() {}
 
+// DiscoverProviderModelsForbidden is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsForbidden struct{}
+
+func (*DiscoverProviderModelsForbidden) discoverProviderModelsRes() {}
+
+type DiscoverProviderModelsOK struct {
+	Models []string `json:"models"`
+}
+
+// GetModels returns the value of Models.
+func (s *DiscoverProviderModelsOK) GetModels() []string {
+	return s.Models
+}
+
+// SetModels sets the value of Models.
+func (s *DiscoverProviderModelsOK) SetModels(val []string) {
+	s.Models = val
+}
+
+func (*DiscoverProviderModelsOK) discoverProviderModelsRes() {}
+
+type DiscoverProviderModelsReq struct {
+	Type   DiscoverProviderModelsReqType `json:"type"`
+	APIKey OptString                     `json:"api_key"`
+}
+
+// GetType returns the value of Type.
+func (s *DiscoverProviderModelsReq) GetType() DiscoverProviderModelsReqType {
+	return s.Type
+}
+
+// GetAPIKey returns the value of APIKey.
+func (s *DiscoverProviderModelsReq) GetAPIKey() OptString {
+	return s.APIKey
+}
+
+// SetType sets the value of Type.
+func (s *DiscoverProviderModelsReq) SetType(val DiscoverProviderModelsReqType) {
+	s.Type = val
+}
+
+// SetAPIKey sets the value of APIKey.
+func (s *DiscoverProviderModelsReq) SetAPIKey(val OptString) {
+	s.APIKey = val
+}
+
+type DiscoverProviderModelsReqType string
+
+const (
+	DiscoverProviderModelsReqTypeOpencodeAcp DiscoverProviderModelsReqType = "opencode_acp"
+	DiscoverProviderModelsReqTypeOpenai      DiscoverProviderModelsReqType = "openai"
+	DiscoverProviderModelsReqTypeDeepseek    DiscoverProviderModelsReqType = "deepseek"
+	DiscoverProviderModelsReqTypeAistudio    DiscoverProviderModelsReqType = "aistudio"
+)
+
+// AllValues returns all DiscoverProviderModelsReqType values.
+func (DiscoverProviderModelsReqType) AllValues() []DiscoverProviderModelsReqType {
+	return []DiscoverProviderModelsReqType{
+		DiscoverProviderModelsReqTypeOpencodeAcp,
+		DiscoverProviderModelsReqTypeOpenai,
+		DiscoverProviderModelsReqTypeDeepseek,
+		DiscoverProviderModelsReqTypeAistudio,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s DiscoverProviderModelsReqType) MarshalText() ([]byte, error) {
+	switch s {
+	case DiscoverProviderModelsReqTypeOpencodeAcp:
+		return []byte(s), nil
+	case DiscoverProviderModelsReqTypeOpenai:
+		return []byte(s), nil
+	case DiscoverProviderModelsReqTypeDeepseek:
+		return []byte(s), nil
+	case DiscoverProviderModelsReqTypeAistudio:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *DiscoverProviderModelsReqType) UnmarshalText(data []byte) error {
+	switch DiscoverProviderModelsReqType(data) {
+	case DiscoverProviderModelsReqTypeOpencodeAcp:
+		*s = DiscoverProviderModelsReqTypeOpencodeAcp
+		return nil
+	case DiscoverProviderModelsReqTypeOpenai:
+		*s = DiscoverProviderModelsReqTypeOpenai
+		return nil
+	case DiscoverProviderModelsReqTypeDeepseek:
+		*s = DiscoverProviderModelsReqTypeDeepseek
+		return nil
+	case DiscoverProviderModelsReqTypeAistudio:
+		*s = DiscoverProviderModelsReqTypeAistudio
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// DiscoverProviderModelsServiceUnavailable is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsServiceUnavailable struct{}
+
+func (*DiscoverProviderModelsServiceUnavailable) discoverProviderModelsRes() {}
+
+// DiscoverProviderModelsUnauthorized is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsUnauthorized struct{}
+
+func (*DiscoverProviderModelsUnauthorized) discoverProviderModelsRes() {}
+
 // EditMemoryFactBadRequest is response for EditMemoryFact operation.
 type EditMemoryFactBadRequest struct{}
 

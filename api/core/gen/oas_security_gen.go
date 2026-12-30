@@ -65,6 +65,7 @@ var operationRolesBearer = map[string][]string{
 	DiagnoseMCPConnectionOperation:       []string{},
 	DisableAccountPasskeyOperation:       []string{},
 	DisconnectMCPAuthorizationOperation:  []string{},
+	DiscoverProviderModelsOperation:      []string{},
 	EditMemoryFactOperation:              []string{},
 	FinishAccountPasskeyOperation:        []string{},
 	GetAccessUserOperation:               []string{},

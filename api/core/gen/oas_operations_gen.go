@@ -38,6 +38,7 @@ const (
 	DiagnoseMCPConnectionOperation       OperationName = "DiagnoseMCPConnection"
 	DisableAccountPasskeyOperation       OperationName = "DisableAccountPasskey"
 	DisconnectMCPAuthorizationOperation  OperationName = "DisconnectMCPAuthorization"
+	DiscoverProviderModelsOperation      OperationName = "DiscoverProviderModels"
 	EditMemoryFactOperation              OperationName = "EditMemoryFact"
 	FinishAccountPasskeyOperation        OperationName = "FinishAccountPasskey"
 	FinishPasskeyLoginOperation          OperationName = "FinishPasskeyLogin"

@@ -241,6 +241,13 @@ func (UnimplementedHandler) DisconnectMCPAuthorization(ctx context.Context, req 
 	return r, ht.ErrNotImplemented
 }
 
+// DiscoverProviderModels implements discoverProviderModels operation.
+//
+// POST /providers/catalog/models
+func (UnimplementedHandler) DiscoverProviderModels(ctx context.Context, req *DiscoverProviderModelsReq) (r DiscoverProviderModelsRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // EditMemoryFact implements editMemoryFact operation.
 //
 // PUT /memory/facts/{id}

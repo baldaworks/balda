@@ -3,7 +3,7 @@ import ConfirmAction from '../ConfirmAction';
 import Layout from '../Layout';
 import ProviderEditor, { type SSHOption, type Provider as ProviderData } from '../ProviderEditor';
 
-export default function Provider({ provider, list, connections, options }: { options?: string[]; connections?: SSHOption[]; provider: ProviderData; list: string }) {
+export default function Provider({ csrf, provider, list, connections, options }: { csrf: string; options?: string[]; connections?: SSHOption[]; provider: ProviderData; list: string }) {
     const { row, driver, settings, capabilities } = provider;
     const error = usePage().props.errors.provider;
     const pool = row.type === 'pool';
@@ -49,7 +49,7 @@ export default function Provider({ provider, list, connections, options }: { opt
             </section>
             {!row.read_only && !row.deleted && <>
                 <section className="card mb-4">
-                    <ProviderEditor connections={connections} options={options} title={'Edit ' + noun} list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
+                    <ProviderEditor csrf={csrf} connections={connections} options={options} title={'Edit ' + noun} list={list} driver={driver} version={row.version} provider={provider} key={row.version} />
                 </section>
                 <section className="card">
                     <header className="card-header"><h2 className="card-title">Availability</h2></header>
