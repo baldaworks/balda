@@ -26,7 +26,7 @@ func (m *Probes) Save(ctx context.Context, owner ProbeOwner, id string, revision
 	if err != nil {
 		return err
 	}
-	if target.ConnectionID != "" {
+	if target.ConnectionID != "" && cfg.RegistryACP == nil {
 		cfg = agentconfig.Config{Type: target.Driver}
 	} else {
 		redact(&cfg)

@@ -18,8 +18,8 @@ Status: active
   creates a fresh ACP conversation while retaining ADK history and the
   original provider binding. Model inspection alone never sends a prompt.
 - Managed [provider bindings](adr/0002-backoffice-managed-runtime-providers.md)
-  pin a revision. Local revisions keep format 1. Format 2 is reserved for
-  managed `codex_acp` and `opencode_acp` agents and requires a public
+  pin a revision. Local revisions use formats 1, 3 and 5. Remote ACP presets
+  use formats 2, 4 and 6 and require a public
   `ssh_connection_id` in the revision definition. Sessions retain only the
   provider and revision identities. Changing a connection assignment creates
   a new revision. Existing sessions keep the original endpoint and become
@@ -44,8 +44,9 @@ Status: active
   disconnect. Accept a single absolute UTF-8 POSIX path of at most 4096
   bytes followed by LF. Preserve spaces. On each dial, log in again and
   confirm the same physical path before requesting a second SSH channel for
-  `opencode acp` or `codex-acp`. Both commands must be preinstalled and
-  authenticated on their respective hosts. No user input enters the command.
+  the [installed ACP preset](../reference/configuration.md#remote-acp-providers).
+  Discovery and chat use the same launch arguments. Validate the registry
+  identifier and quote the absolute executable path as one shell argument.
   An equal path on another host does not establish project workspace access.
 - The caller bounds preparation and dial with its opening context. After
   handoff the ACP owner must close the stream, including after EOF. Close

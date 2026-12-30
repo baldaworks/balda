@@ -11,6 +11,7 @@ import (
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/security"
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/core/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
@@ -55,7 +56,7 @@ func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
 	var automatic, custom []string
 	if editor.Type == agentconfig.AgentTypeGenericACP {
-		custom = providers.CustomBinaries()
+		custom = acplaunch.CustomBinaries()
 	} else if editor.DriverClass == "acp" {
 		cfg := agentconfig.Config{Type: editor.Type}
 		block := &agentconfig.ACPConfig{BridgeVersion: editor.BridgeVersion}
@@ -67,7 +68,7 @@ func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
 			automatic = resolved.Command
 		}
 	}
-	return coreapi.ProviderType{CustomBinaries: custom, AutomaticCommand: automatic, InstalledCommand: providers.InstalledCommand(editor.Type),
+	return coreapi.ProviderType{CustomBinaries: custom, AutomaticCommand: automatic, InstalledCommand: acplaunch.InstalledCommand(editor.Type),
 		Type: editor.Type, DriverClass: editor.DriverClass, ShowAPIKey: editor.ShowAPIKey, RequireAPIKey: editor.RequireAPIKey,
 		SupportsSSH:     providers.SupportsSSH(editor.Type),
 		ShowEnvironment: editor.ShowEnvironment, ShowReasoning: editor.ShowReasoning, ShowTimeout: editor.ShowTimeout,
@@ -161,6 +162,11 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 		ProbeHandle: req.ProbeHandle, ProbeRevision: req.ProbeRevision, ResetOptions: req.ResetOptions,
 		ID: req.ID, Type: req.Type, ExpectedVersion: req.ExpectedVersion, SSHConnectionID: req.SSHConnectionID,
 	}
+	cfg := agentconfig.Config{Type: req.Type}
+	if req.Type == agentconfig.AgentTypeRegistryACP {
+		allowed.RegistryID = req.RegistryID
+		cfg.RegistryACP = &agentconfig.ACPConfig{RegistryID: req.RegistryID.Or("")}
+	}
 	if *req != allowed || req.SSHConnectionID.Value == "" || !providers.SupportsSSH(req.Type) {
 		return providers.Change{}, providers.ErrInvalid
 	}
@@ -170,7 +176,7 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 	}
 	return providers.Change{
 		ID: strings.TrimSpace(req.ID), ExpectedVersion: version, Audit: audit,
-		BinarySet: req.BinaryPath.IsSet(), BinaryPath: req.BinaryPath.Or(""), Config: agentconfig.Config{Type: req.Type}, SSHConnectionID: req.SSHConnectionID.Value,
+		BinarySet: req.BinaryPath.IsSet(), BinaryPath: req.BinaryPath.Or(""), Config: cfg, SSHConnectionID: req.SSHConnectionID.Value,
 	}, nil
 }
 

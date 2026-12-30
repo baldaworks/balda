@@ -96,7 +96,11 @@ func (d providerInput) request() *coreapi.ProviderForm {
 
 func (d providerInput) providerForm() *coreapi.ProviderForm {
 	if d.SSHConnectionID != "" {
-		return &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
+		req := &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
+		if d.Type == "registry_acp" {
+			req.RegistryID.SetTo(d.RegistryID)
+		}
+		return req
 	}
 	req := &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version,
 		Model: coreapi.NewOptString(d.Model), ReasoningEffort: coreapi.NewOptString(d.ReasoningEffort),
@@ -260,8 +264,11 @@ func (d providerInput) validate(location string) *web.Response {
 	}
 	if d.SSHConnectionID != "" {
 		allowed := providerInput{BinaryPath: d.BinaryPath, ProbeHandle: d.ProbeHandle, ProbeRevision: d.ProbeRevision, ResetOptions: d.ResetOptions, ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		if d.Type == "registry_acp" {
+			allowed.RegistryID = d.RegistryID
+		}
 		if d != allowed {
-			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type, connection and binary path.")
+			return web.Redirect(location).WithError("provider", "Remove local settings before using SSH.")
 		}
 	}
 	switch d.Type {

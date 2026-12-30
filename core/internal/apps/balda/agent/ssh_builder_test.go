@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/runtime/v2/agentconfig"
@@ -54,7 +55,7 @@ func (f *sshFactoryFixture) WorkingDirectory(_ context.Context, id string) (stri
 	return "/remote/home", nil
 }
 
-func (*sshFactoryFixture) Dial(context.Context, string, string, string, string) (io.ReadWriteCloser, error) {
+func (*sshFactoryFixture) Dial(context.Context, string, string, acplaunch.Target) (io.ReadWriteCloser, error) {
 	return sshTestStream{}, nil
 }
 

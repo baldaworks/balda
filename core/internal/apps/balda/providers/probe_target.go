@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	acpagent "github.com/metalagman/go-adk-acpagent/v3"
@@ -13,7 +14,7 @@ import (
 type ProbeSSH interface {
 	ProbeVersion(ctx context.Context, id string) (int64, error)
 	ProbeDirectory(ctx context.Context, id string, version int64) (string, error)
-	ProbeDial(ctx context.Context, id, driver, cwd, binary string, version int64) (io.ReadWriteCloser, error)
+	ProbeDial(ctx context.Context, id, cwd string, target acplaunch.Target, version int64) (io.ReadWriteCloser, error)
 }
 
 type ProbeTarget struct {
@@ -31,26 +32,8 @@ func (m *Probes) prepare(ctx context.Context, p *probe) (agentconfig.Config, []A
 	if (t.Driver == agentconfig.AgentTypeRegistryACP) != (t.RegistryID != "") || strings.TrimSpace(t.RegistryID) != t.RegistryID || strings.HasPrefix(t.RegistryID, "-") || len(t.RegistryID) > 256 || strings.ContainsAny(t.RegistryID, " \n\r\t\x00") {
 		return agentconfig.Config{}, nil, ErrInvalid
 	}
-	cfg := agentconfig.Config{Type: t.Driver}
-	b := &agentconfig.ACPConfig{RegistryID: t.RegistryID}
-	switch t.Driver {
-	case agentconfig.AgentTypeGenericACP:
-		cfg.GenericACP = b
-	case agentconfig.AgentTypeCodexACP:
-		cfg.CodexACP = b
-	case agentconfig.AgentTypeOpenCodeACP:
-		cfg.OpenCodeACP = b
-	case agentconfig.AgentTypeCopilotACP:
-		cfg.CopilotACP = b
-	case agentconfig.AgentTypeClaudeCodeACP:
-		cfg.ClaudeCodeACP = b
-	case agentconfig.AgentTypeGrokACP:
-		cfg.GrokACP = b
-	case agentconfig.AgentTypeRegistryACP:
-		cfg.RegistryACP = b
-	case agentconfig.AgentTypeAgyACP:
-		cfg.AgyACP = b
-	default:
+	cfg, ok := acplaunch.Config(t.Driver, t.RegistryID)
+	if !ok || (t.ConnectionID != "" && !(acplaunch.Target{Driver: t.Driver, RegistryID: t.RegistryID}).ValidRegistry()) {
 		return cfg, nil, ErrInvalid
 	}
 	state, err := m.service.store.Read(ctx)
@@ -132,7 +115,7 @@ func (m *Probes) launch(ctx context.Context, p *probe, cfg agentconfig.Config) (
 		}
 		req.WorkingDirectory = cwd
 		req.ACPDial = func(ctx context.Context) (io.ReadWriteCloser, error) {
-			return m.ssh.ProbeDial(ctx, t.ConnectionID, t.Driver, cwd, t.BinaryPath, p.sshVersion)
+			return m.ssh.ProbeDial(ctx, t.ConnectionID, cwd, acplaunch.Target{Driver: t.Driver, BinaryPath: t.BinaryPath, RegistryID: t.RegistryID}, p.sshVersion)
 		}
 	} else {
 		var err error

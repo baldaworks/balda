@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/internal/projection"
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
@@ -59,6 +60,10 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 	editor.Type = cfg.Type
 	if row.SSHConnectionID != "" {
 		// The installed agent owns its model and launch settings.
+		if cfg.RegistryACP != nil {
+			editor.RegistryID = cfg.RegistryACP.RegistryID
+			editor.ShowRegistryID = true
+		}
 		editor.DriverClass = string(agentconfig.DriverClassACP)
 		return editor
 	}
@@ -91,7 +96,7 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 		}
 	}
 	for _, descriptor := range agentconfig.BuiltinDriverRegistry().Descriptors() {
-		if (descriptor.Type == agentconfig.AgentTypeGenericACP && len(providers.CustomBinaries()) == 0) || descriptor.Deprecated {
+		if (descriptor.Type == agentconfig.AgentTypeGenericACP && len(acplaunch.CustomBinaries()) == 0) || descriptor.Deprecated {
 			continue
 		}
 		editor.Types = append(editor.Types, projection.ProviderTypeOption{Value: descriptor.Type, Label: descriptor.Type, Selected: descriptor.Type == cfg.Type})

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -15,7 +16,7 @@ import (
 type Transport interface {
 	Check(ctx context.Context, conn Connection, signer ssh.Signer) error
 	WorkingDirectory(ctx context.Context, conn Connection, signer ssh.Signer) (string, error)
-	Dial(ctx context.Context, conn Connection, signer ssh.Signer, driver, cwd, binary string) (io.ReadWriteCloser, error)
+	Dial(ctx context.Context, conn Connection, signer ssh.Signer, cwd string, target acplaunch.Target) (io.ReadWriteCloser, error)
 }
 
 // Check verifies login for the version the administrator requested.
@@ -44,8 +45,8 @@ func (s *Service) WorkingDirectory(ctx context.Context, id string) (string, erro
 }
 
 // Dial opens one ACP attempt. The caller must close the stream even after EOF.
-func (s *Service) Dial(ctx context.Context, id, driver, cwd, binary string) (io.ReadWriteCloser, error) {
-	return s.dialVersion(ctx, id, driver, cwd, binary, 0)
+func (s *Service) Dial(ctx context.Context, id, cwd string, target acplaunch.Target) (io.ReadWriteCloser, error) {
+	return s.dialVersion(ctx, id, cwd, target, 0)
 }
 
 // ProbeVersion reads only the public SSH revision.
@@ -67,19 +68,19 @@ func (s *Service) ProbeDirectory(ctx context.Context, id string, version int64) 
 	return s.transport.WorkingDirectory(ctx, a.conn, a.signer)
 }
 
-func (s *Service) ProbeDial(ctx context.Context, id, driver, cwd, binary string, version int64) (io.ReadWriteCloser, error) {
+func (s *Service) ProbeDial(ctx context.Context, id, cwd string, target acplaunch.Target, version int64) (io.ReadWriteCloser, error) {
 	if version < 1 {
 		return nil, ErrInvalid
 	}
-	return s.dialVersion(ctx, id, driver, cwd, binary, version)
+	return s.dialVersion(ctx, id, cwd, target, version)
 }
 
-func (s *Service) dialVersion(ctx context.Context, id, driver, cwd, binary string, version int64) (io.ReadWriteCloser, error) {
+func (s *Service) dialVersion(ctx context.Context, id, cwd string, target acplaunch.Target, version int64) (io.ReadWriteCloser, error) {
 	a, err := s.acquire(ctx, id, version)
 	if err != nil {
 		return nil, err
 	}
-	stream, err := s.transport.Dial(ctx, a.conn, a.signer, driver, cwd, binary)
+	stream, err := s.transport.Dial(ctx, a.conn, a.signer, cwd, target)
 	if err != nil {
 		a.release()
 		return nil, err

@@ -26,6 +26,7 @@ func (s sshProviderInspector) ProviderCapabilities(_ context.Context, entry prov
 }
 
 func TestCoreSSHProviders(t *testing.T) {
+	t.Setenv("BALDA_ACP_CUSTOM_BINARIES", "/opt/custom")
 	api := newSSHAPI(t)
 	id := api.create("shared")
 	get := func(path string, dst any) {
@@ -39,13 +40,15 @@ func TestCoreSSHProviders(t *testing.T) {
 	get("providers", &page)
 	var supported []string
 	for _, driver := range page.Types {
+		if driver.SupportsSSH != (driver.DriverClass == "acp") {
+			t.Fatalf("unexpected SSH support for %s", driver.Type)
+		}
 		if driver.SupportsSSH {
 			supported = append(supported, driver.Type)
 		}
 	}
-	slices.Sort(supported)
-	if !slices.Equal(supported, []string{agentconfig.AgentTypeCodexACP, agentconfig.AgentTypeOpenCodeACP}) {
-		t.Fatalf("SSH driver choices = %v", supported)
+	if len(supported) == 0 {
+		t.Fatal("no SSH presets")
 	}
 
 	codex := coreapi.ProviderForm{
@@ -114,6 +117,25 @@ func TestCoreSSHProviders(t *testing.T) {
 	get("ssh-connections/"+id, &connection)
 	if connection.Name != "renamed" || !slices.Equal(connection.ProviderIds, []string{"opencode"}) {
 		t.Fatalf("original connection = %q, providers = %v", connection.Name, connection.ProviderIds)
+	}
+	for _, driver := range supported {
+		if driver == agentconfig.AgentTypeOpenCodeACP || driver == agentconfig.AgentTypeCodexACP {
+			continue
+		}
+		get("providers", &page)
+		form := coreapi.ProviderForm{ID: driver, Type: driver, ExpectedVersion: page.Version, SSHConnectionID: coreapi.NewOptString(id)}
+		if driver == agentconfig.AgentTypeRegistryACP {
+			form.RegistryID.SetTo("example-agent")
+		}
+		if driver == agentconfig.AgentTypeGenericACP {
+			form.BinaryPath.SetTo("/opt/custom")
+		}
+		api.request(api.admin, http.MethodPost, "providers", &form, http.StatusCreated)
+		var detail coreapi.ProviderEditor
+		get("providers/"+driver, &detail)
+		if detail.Driver.Type != driver || !detail.Driver.SupportsSSH || detail.Settings.SSHConnectionID != form.SSHConnectionID || detail.Settings.RegistryID != form.RegistryID.Or("") || detail.Settings.BinaryPath != form.BinaryPath {
+			t.Fatalf("lost SSH configuration for %s", driver)
+		}
 	}
 	if calls := api.transport.calls.Load(); calls != 0 {
 		t.Fatalf("provider management made %d SSH attempts", calls)

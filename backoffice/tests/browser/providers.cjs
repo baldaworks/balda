@@ -90,6 +90,23 @@ module.exports = async function providers(page, origin, width) {
     await capture('presets');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await page.getByText(/npx -y/).count(), 0);
+    if (width === 1280) {
+        for (const [preset, expected] of [
+            ['GitHub Copilot', 'copilot --acp --stdio'],
+            ['Claude Code', 'claude-agent-acp'],
+            ['Antigravity CLI', 'antigravity acp --process-per-session'],
+            ['Grok', 'grok agent stdio'],
+            ['ACP Registry', 'acprun run demo-agent'],
+            ['OpenCode', 'opencode acp'],
+        ]) {
+            await button(preset).click();
+            await byLabel('Run on').selectOption('qa');
+            if (preset === 'ACP Registry') await byLabel('Registry ID').fill('demo-agent');
+            assert.equal(await byLabel('Command').innerText(), expected);
+            await capture('ssh-' + preset.replaceAll(' ', '-'));
+            await button('Change preset').click();
+        }
+    }
     await button('Codex').click();
     const command = byLabel('Command');
     assert.equal(await command.innerText(), 'npx -y codex-acp@1.11.0');
@@ -101,6 +118,7 @@ module.exports = async function providers(page, origin, width) {
     await capture('launch');
     await byLabel('Run on').selectOption('qa');
     assert.equal(await command.innerText(), 'codex-acp');
+    await capture('ssh-Codex');
     await byLabel('Run on').selectOption('');
     assert.equal(await command.innerText(), '/opt/bin/codex-acp');
     await button('Change preset').click();

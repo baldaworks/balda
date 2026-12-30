@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/google/uuid"
 )
@@ -14,6 +15,7 @@ import (
 // SSHTransport describes a single managed agent. Only the SSH connection
 // service can resolve ConnectionID to an endpoint and credentials.
 type SSHTransport struct {
+	RegistryID   string
 	BinaryPath   string
 	ProviderID   string
 	RevisionID   string
@@ -32,7 +34,7 @@ func (c Compiled) SSH(providerID string) (SSHTransport, bool) {
 
 // SupportsSSH lists the pre-installed ACP drivers with a fixed remote command.
 func SupportsSSH(driver string) bool {
-	return driver == agentconfig.AgentTypeCodexACP || driver == agentconfig.AgentTypeOpenCodeACP
+	return len(acplaunch.InstalledCommand(driver)) != 0 || driver == agentconfig.AgentTypeGenericACP
 }
 
 // ValidateRevisionTransport checks both new writes and exact historical reads.
@@ -41,7 +43,7 @@ func ValidateRevisionTransport(revision Revision) error {
 	def := revision.Definition
 	hasOptions := revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionSSHOptions
 	binary := revision.FormatVersion == StorageFormatVersionBinary || revision.FormatVersion == StorageFormatVersionSSHBinary
-	if binary != (def.BinaryPath != "") || validateBinaryPath(revision.DriverType, def.BinaryPath, revision.remote()) != nil {
+	if binary != (def.BinaryPath != "") || !acplaunch.ValidPath(revision.DriverType, def.BinaryPath, revision.remote()) {
 		return ErrInvalid
 	}
 	if binary {
@@ -74,15 +76,14 @@ func ValidateRevisionTransport(revision Revision) error {
 	if def.HasAPIKey || len(def.EnvironmentNames) != 0 || len(revision.ProtectedValues) != 0 || def.Reproducible {
 		return fmt.Errorf("%w: invalid SSH provider metadata", ErrInvalid)
 	}
-	minimal := agentconfig.Config{Type: revision.DriverType}
-	if reflect.DeepEqual(def.Config, minimal) {
+	registryID := registryIdentity(def.Config)
+	if !(acplaunch.Target{Driver: revision.DriverType, RegistryID: registryID}).ValidRegistry() {
+		return ErrInvalid
+	}
+	if registryID == "" && reflect.DeepEqual(def.Config, agentconfig.Config{Type: revision.DriverType}) {
 		return nil
 	}
-	if revision.DriverType == agentconfig.AgentTypeCodexACP {
-		minimal.CodexACP = &agentconfig.ACPConfig{}
-	} else {
-		minimal.OpenCodeACP = &agentconfig.ACPConfig{}
-	}
+	minimal, _ := acplaunch.Config(revision.DriverType, registryID)
 	if !reflect.DeepEqual(def.Config, minimal) {
 		return fmt.Errorf("%w: SSH providers accept only a driver and connection", ErrInvalid)
 	}
@@ -104,7 +105,9 @@ func (s *Service) makeSSHRevision(ctx context.Context, change Change, contract u
 		return Revision{}, err
 	}
 	// Persist a single canonical shape without local command defaults.
-	revision.Definition.Config = agentconfig.Config{Type: revision.DriverType}
+	if change.Config.RegistryACP == nil {
+		revision.Definition.Config = agentconfig.Config{Type: revision.DriverType}
+	}
 	ok, err := s.store.HasSSHConnection(ctx, change.SSHConnectionID)
 	if err != nil {
 		return Revision{}, err

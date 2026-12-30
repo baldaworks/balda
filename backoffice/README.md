@@ -15,7 +15,7 @@ or its container. SSH runs the installed agent as the remote login user.
   npx, **Use installed binary** bypasses npx. Leave **Binary path** blank
   to use PATH, or specify the absolute path to the preset executable.
   Core supplies the ACP arguments. Only the selected host's path is saved.
-- For a different local agent, the operator can list trusted absolute paths
+- For a different agent, the operator can list trusted absolute paths
   in `BALDA_ACP_CUSTOM_BINARIES` on Core, separated by the OS path list
   separator. **Custom ACP** then offers these executables. Removing a path
   prevents future launches that reference it.
@@ -62,17 +62,20 @@ when rotating a key or supplying the full new environment. After an error,
 re-enter any replacement secret. If another editor saved first, reopen the
 provider and review the current settings.
 
-## Run OpenCode or Codex over SSH
+## Run an ACP agent over SSH
 
-Install and sign in to `opencode acp` or `codex-acp` on the remote host first.
+Install the preset executable and sign in on the remote host first.
 Use a dedicated account and confirm the SHA256 host key fingerprint with its
 administrator independently. In **Administration → SSH connections**, enter
 the endpoint, username, fingerprint and an unencrypted private key. Save,
 then choose **Check saved login**. This checks authentication only. A mismatch
 requires verifying the host again. For a new endpoint create a new connection.
 
-In **Providers**, choose OpenCode or Codex, enter a provider ID and select
-the saved connection under **Run on**. Multiple providers can share one
+In **Providers**, choose any ACP preset, enter a provider ID and select
+the saved connection under **Run on**. Check the remote **Command**.
+For ACP Registry, install `acprun` and supply a registry ID. For Custom ACP,
+install the approved executable at the selected absolute path.
+Multiple providers can share one
 connection. Rename it or replace its key in one place. Leave the key blank
 to keep it. Release provider references and active sessions before deletion.
 

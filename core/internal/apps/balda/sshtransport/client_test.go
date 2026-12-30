@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sshconnections"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sshtransport"
 	"github.com/baldaworks/runtime/v2/agentconfig"
@@ -83,7 +84,7 @@ func TestHostPinPrecedesUserAuthentication(t *testing.T) {
 			case "working directory":
 				_, err = client.WorkingDirectory(t.Context(), endpoint, s.key)
 			case "dial":
-				_, err = client.Dial(t.Context(), endpoint, s.key, agentconfig.AgentTypeCodexACP, testDir, "")
+				_, err = client.Dial(t.Context(), endpoint, s.key, testDir, acplaunch.Target{Driver: agentconfig.AgentTypeCodexACP, BinaryPath: ""})
 			case "missing pin":
 				endpoint.Fingerprint = ""
 				err = client.Check(t.Context(), endpoint, s.key)
@@ -167,7 +168,7 @@ func TestDialBeforeExec(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := startServer(t, script{pwd: testDir + "\n", reject: tc.reject})
-			stream, err := client.Dial(t.Context(), s.endpoint, s.key, tc.driver, tc.cwd, "")
+			stream, err := client.Dial(t.Context(), s.endpoint, s.key, tc.cwd, acplaunch.Target{Driver: tc.driver, BinaryPath: ""})
 			if stream != nil {
 				_ = stream.Close()
 				t.Fatal("unexpected SSH stream")
@@ -193,7 +194,7 @@ func TestDialCancellation(t *testing.T) {
 			defer cancel()
 			result := make(chan error, 1)
 			go func() {
-				stream, err := client.Dial(ctx, s.endpoint, s.key, agentconfig.AgentTypeCodexACP, testDir, "")
+				stream, err := client.Dial(ctx, s.endpoint, s.key, testDir, acplaunch.Target{Driver: agentconfig.AgentTypeCodexACP, BinaryPath: ""})
 				if stream != nil {
 					_ = stream.Close()
 					t.Error("canceled dial produced a stream")
@@ -221,10 +222,17 @@ func TestCheckTimeout(t *testing.T) {
 
 func TestDialDetachesFromOpeningContext(t *testing.T) {
 	t.Setenv("PATH", "")
-	for _, tc := range []struct{ driver, command, binary string }{
-		{agentconfig.AgentTypeOpenCodeACP, "opencode acp", ""},
-		{agentconfig.AgentTypeCodexACP, "codex-acp", ""},
-		{agentconfig.AgentTypeOpenCodeACP, `'/srv/a b'"'"'s/opencode' acp`, "/srv/a b's/opencode"},
+	t.Setenv("BALDA_ACP_CUSTOM_BINARIES", "/opt/custom")
+	for _, tc := range []struct{ driver, command, binary, registry string }{
+		{agentconfig.AgentTypeOpenCodeACP, "opencode acp", "", ""},
+		{agentconfig.AgentTypeCodexACP, "codex-acp", "", ""},
+		{agentconfig.AgentTypeCopilotACP, "copilot --acp --stdio", "", ""},
+		{agentconfig.AgentTypeClaudeCodeACP, "claude-agent-acp", "", ""},
+		{agentconfig.AgentTypeAgyACP, "antigravity acp --process-per-session", "", ""},
+		{agentconfig.AgentTypeGrokACP, "grok agent stdio", "", ""},
+		{agentconfig.AgentTypeRegistryACP, "acprun run example-acp", "", "example-acp"},
+		{agentconfig.AgentTypeGenericACP, "'/opt/custom'", "/opt/custom", ""},
+		{agentconfig.AgentTypeOpenCodeACP, `'/srv/a b'"'"'s/opencode' acp`, "/srv/a b's/opencode", ""},
 	} {
 		t.Run(tc.driver, func(t *testing.T) {
 			s := startServer(t, script{pwd: testDir + "\n", run: func(ch ssh.Channel) {
@@ -238,7 +246,7 @@ func TestDialDetachesFromOpeningContext(t *testing.T) {
 			client := &sshtransport.Client{}
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
-			stream, err := client.Dial(ctx, s.endpoint, s.key, tc.driver, testDir, tc.binary)
+			stream, err := client.Dial(ctx, s.endpoint, s.key, testDir, acplaunch.Target{Driver: tc.driver, BinaryPath: tc.binary, RegistryID: tc.registry})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,7 +290,7 @@ func TestConcurrentCloseInterruptsReadAndWrite(t *testing.T) {
 		}
 	}})
 	client := &sshtransport.Client{}
-	stream, err := client.Dial(t.Context(), s.endpoint, s.key, agentconfig.AgentTypeCodexACP, testDir, "")
+	stream, err := client.Dial(t.Context(), s.endpoint, s.key, testDir, acplaunch.Target{Driver: agentconfig.AgentTypeCodexACP, BinaryPath: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +325,7 @@ func TestRemoteDisconnectInterruptsRead(t *testing.T) {
 		}
 	}})
 	client := &sshtransport.Client{}
-	stream, err := client.Dial(t.Context(), s.endpoint, s.key, agentconfig.AgentTypeOpenCodeACP, testDir, "")
+	stream, err := client.Dial(t.Context(), s.endpoint, s.key, testDir, acplaunch.Target{Driver: agentconfig.AgentTypeOpenCodeACP, BinaryPath: ""})
 	if err != nil {
 		t.Fatal(err)
 	}

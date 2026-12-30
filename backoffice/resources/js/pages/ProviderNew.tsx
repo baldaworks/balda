@@ -47,9 +47,7 @@ export default function ProviderNew({ csrf, types, version, list, connections }:
                         {group ? presets.map(type =>
                             <div className="col" key={type.type}><button type="button" className="integration-option w-100 h-100 align-items-start flex-lg-column" onClick={() => select(type.type)}>
                                 <i className={'bi bi-' + group.icon} aria-hidden="true" />
-                                <span className="text-break"><strong>{label(type)}</strong>
-                                    {type.supports_ssh && <small className="d-block">Local or SSH</small>}
-                                </span>
+                                <strong className="text-break">{label(type)}</strong>
                             </button></div>) : groups.filter(g => types.some(t => t.driver_class === g.key)).map(g =>
                             <div className="col" key={g.key}><button type="button" className="integration-option w-100 h-100 align-items-start flex-lg-column" onClick={() => choose(g.key)}>
                                 <i className={'bi bi-' + g.icon} aria-hidden="true" />

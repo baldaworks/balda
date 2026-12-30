@@ -1,4 +1,4 @@
-// Package sshtransport authenticates pinned SSH endpoints and runs the two
+// Package sshtransport authenticates pinned SSH endpoints and runs
 // supported remote ACP commands without a local SSH executable.
 package sshtransport
 
@@ -7,12 +7,11 @@ import (
 	"errors"
 	"io"
 	"net"
-	"path"
 	"strconv"
 	"strings"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sshconnections"
-	"github.com/baldaworks/runtime/v2/agentconfig"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -41,26 +40,15 @@ func (Client) WorkingDirectory(ctx context.Context, conn sshconnections.Connecti
 
 // Dial starts one ACP agent after reconfirming the prepared directory. The
 // opening context stops governing the connection when ownership transfers.
-func (Client) Dial(ctx context.Context, conn sshconnections.Connection, signer ssh.Signer, driver, cwd, binary string) (io.ReadWriteCloser, error) {
-	var command string
-	switch driver {
-	case agentconfig.AgentTypeOpenCodeACP:
-		command = "opencode acp"
-	case agentconfig.AgentTypeCodexACP:
-		command = "codex-acp"
-	default:
+func (Client) Dial(ctx context.Context, conn sshconnections.Connection, signer ssh.Signer, cwd string, target acplaunch.Target) (io.ReadWriteCloser, error) {
+	args := target.RemoteArgs()
+	if len(args) == 0 {
 		return nil, sshconnections.ErrInvalid
 	}
-	name, suffix, _ := strings.Cut(command, " ")
-	if binary != "" && binary != name {
-		if !path.IsAbs(binary) || path.Clean(binary) != binary || path.Base(binary) != name || strings.ContainsAny(binary, "\x00\r\n") {
-			return nil, sshconnections.ErrInvalid
-		}
-		command = "'" + strings.ReplaceAll(binary, "'", `'"'"'`) + "'"
-		if suffix != "" {
-			command += " " + suffix
-		}
+	if target.BinaryPath != "" && strings.HasPrefix(args[0], "/") {
+		args[0] = "'" + strings.ReplaceAll(args[0], "'", `'"'"'`) + "'"
 	}
+	command := strings.Join(args, " ")
 	if !validDirectory(cwd) {
 		return nil, sshconnections.ErrInvalid
 	}

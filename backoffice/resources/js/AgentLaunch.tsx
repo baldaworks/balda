@@ -9,11 +9,12 @@ export function AgentLaunch({ driver, initialSSH, initialPath, ssh, registry }: 
     driver: ProviderType; initialSSH: string; initialPath: string;
     ssh: string; registry: string;
 }) {
-    const installed = driver.installed_command || [];
+    const resolve = (args?: string[]) => (args || []).map(arg => arg === 'REGISTRY_ID' ? registry || '<registry-id>' : arg);
+    const installed = resolve(driver.installed_command);
     const custom = driver.custom_binaries || [];
-    const automatic = (driver.automatic_command || []).map(arg => arg === 'REGISTRY_ID' ? registry || '<registry-id>' : arg);
+    const automatic = resolve(driver.automatic_command);
     const [paths, setPaths] = useState<Record<string, string>>({ [initialSSH]: initialPath || custom[0] || '' });
-    const binary = paths[ssh] || '';
+    const binary = paths[ssh] || custom[0] || '';
     const setBinary = (value: string) => setPaths({ ...paths, [ssh]: value });
     const choice = !ssh && installed.length > 0 && commandText(automatic) !== commandText(installed);
     const args = binary ? [binary, ...installed.slice(1)] : ssh ? installed : automatic;

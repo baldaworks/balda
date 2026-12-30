@@ -130,8 +130,9 @@ not require one.
 
 Managed provider changes are available under Backoffice Administration →
 Providers. They apply to new sessions; `/reset` and `/new` preserve an active
-session's stored binding. The managed source excludes generic ACP definitions, explicit
-commands, and command overrides. Root selection remains in configuration.
+session's stored binding. Managed presets accept an executable path and
+fixed arguments. Custom ACP requires an operator-approved executable.
+Root selection remains in configuration.
 Protected API keys and ACP environment values use
 the application-wide `balda.security.key`; see
 [Providers management](backoffice.md#providers-management) and
@@ -139,9 +140,27 @@ the application-wide `balda.security.key`; see
 
 ### Remote ACP providers
 
-A managed SSH provider uses a preinstalled and authenticated `opencode acp`
-or `codex-acp` on the selected host. Balda opens SSH only for a turn or an
-active model operation. The login directory, a second SSH connection, the
+All managed ACP presets support SSH. Install the executable and sign in as
+the SSH user on the selected host.
+
+| Preset | Command on the SSH host |
+| --- | --- |
+| OpenCode | `opencode acp` |
+| Codex | `codex-acp` |
+| GitHub Copilot | `copilot --acp --stdio` |
+| Claude Code | `claude-agent-acp` |
+| Antigravity CLI | `antigravity acp --process-per-session` |
+| Grok | `grok agent stdio` |
+| ACP Registry | `acprun run <registry-id>` |
+
+Supply an absolute path if the SSH login PATH omits the executable.
+Custom ACP requires an absolute path listed in `BALDA_ACP_CUSTOM_BINARIES`
+on Core and installed at that path on the server. Registry IDs start with
+an ASCII letter, digit or underscore and allow letters, digits, underscores,
+dots and hyphens up to 256 characters.
+
+Balda opens SSH on Connect, a turn or an active model operation.
+The login directory, a second SSH connection, the
 host checks and ACP initialization share `balda.acp_startup_timeout`. Changing
 the selected model keeps the same provider identity. The next explicit
 operation after a disconnect can reconnect. Balda does not replay the prompt.

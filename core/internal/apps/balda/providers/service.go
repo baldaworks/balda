@@ -503,7 +503,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 				if depth != 0 {
 					return fmt.Errorf("%w: SSH providers cannot be pool or fallback members", ErrInvalid)
 				}
-				transport = &SSHTransport{BinaryPath: revision.Definition.BinaryPath, ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
+				transport = &SSHTransport{RegistryID: registryIdentity(revision.Definition.Config), BinaryPath: revision.Definition.BinaryPath, ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
 			}
 			values, err := s.open(revision)
 			if err != nil {
@@ -772,11 +772,14 @@ func reconstruct(public agentconfig.Config, values protectedValues) agentconfig.
 }
 
 func immutableIdentity(revision Revision) string {
-	registryID := ""
-	if revision.Definition.Config.RegistryACP != nil {
-		registryID = revision.Definition.Config.RegistryACP.RegistryID
+	return revision.DriverType + "\x00" + registryIdentity(revision.Definition.Config)
+}
+
+func registryIdentity(cfg agentconfig.Config) string {
+	if cfg.RegistryACP != nil {
+		return cfg.RegistryACP.RegistryID
 	}
-	return revision.DriverType + "\x00" + registryID
+	return ""
 }
 
 func validateID(id string) error {

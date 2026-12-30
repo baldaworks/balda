@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	baldaagent "github.com/baldaworks/balda/core/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/core/internal/apps/balda/deliverycmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
@@ -49,11 +50,21 @@ func (*sshFixture) HasSSHConnection(_ context.Context, id string) (bool, error) 
 
 func (*sshFixture) Read(context.Context) (providers.State, error) {
 	var state providers.State
-	for id, driver := range map[string]string{"codex": agentconfig.AgentTypeCodexACP, "open": agentconfig.AgentTypeOpenCodeACP} {
+	for id, driver := range map[string]string{"codex": agentconfig.AgentTypeCodexACP, "open": agentconfig.AgentTypeOpenCodeACP, "copilot": agentconfig.AgentTypeCopilotACP, "claude": agentconfig.AgentTypeClaudeCodeACP, "antigravity": agentconfig.AgentTypeAgyACP, "grok": agentconfig.AgentTypeGrokACP, "registry": agentconfig.AgentTypeRegistryACP, "custom": agentconfig.AgentTypeGenericACP} {
+		cfg := agentconfig.Config{Type: driver}
+		version := providers.StorageFormatVersionSSH
+		binary := ""
+		if id == "registry" {
+			cfg.RegistryACP = &agentconfig.ACPConfig{RegistryID: "example-acp"}
+		}
+		if id == "custom" {
+			binary = "/opt/custom"
+			version = providers.StorageFormatVersionSSHBinary
+		}
 		state.Records = append(state.Records, providers.Record{ID: id, Enabled: true, CurrentRevisionID: "revision-" + id})
 		state.Revisions = append(state.Revisions, providers.Revision{
-			ID: "revision-" + id, ProviderID: id, DriverType: driver, ContractVersion: 1, FormatVersion: providers.StorageFormatVersionSSH,
-			Definition: providers.Definition{SSHConnectionID: sshConnection, Config: agentconfig.Config{Type: driver}},
+			ID: "revision-" + id, ProviderID: id, DriverType: driver, ContractVersion: 1, FormatVersion: version,
+			Definition: providers.Definition{SSHConnectionID: sshConnection, Config: cfg, BinaryPath: binary},
 		})
 	}
 	return state, nil
@@ -86,15 +97,15 @@ func (f *sshFixture) WorkingDirectory(_ context.Context, id string) (string, err
 	return sshCWD, nil
 }
 
-func (f *sshFixture) Dial(_ context.Context, id, driver, cwd, binary string) (io.ReadWriteCloser, error) {
-	if id != sshConnection || cwd != sshCWD || !providers.SupportsSSH(driver) {
+func (f *sshFixture) Dial(_ context.Context, id, cwd string, target acplaunch.Target) (io.ReadWriteCloser, error) {
+	if id != sshConnection || cwd != sshCWD || len(target.RemoteArgs()) == 0 {
 		return nil, errors.New("wrong SSH target")
 	}
 	f.mu.Lock()
 	f.opens++
 	f.mu.Unlock()
 	client, server := net.Pipe()
-	go f.serve(server, driver)
+	go f.serve(server, target.Driver)
 	return client, nil
 }
 
@@ -176,7 +187,8 @@ func TestSSHFactoryIsolatesStreamsAndKeepsLocalSessionState(t *testing.T) {
 		}
 	}()
 	var runtimes []*baldaagent.BuiltRuntime
-	for _, id := range []string{"open", "codex"} {
+	t.Setenv("BALDA_ACP_CUSTOM_BINARIES", "/opt/custom")
+	for _, id := range []string{"open", "codex", "claude", "copilot", "antigravity", "grok", "registry", "custom"} {
 		r, err := manager.RuntimeForSession(ctx, baldaagent.SessionRuntimeRequest{
 			Locator: deliverycmd.Locator{SessionID: id}, TargetProviderID: id, WorkspaceDir: "/private-marker",
 		})
@@ -229,8 +241,8 @@ func TestSSHFactoryIsolatesStreamsAndKeepsLocalSessionState(t *testing.T) {
 	fixture.mu.Lock()
 	defer fixture.mu.Unlock()
 	trace := fixture.trace.String()
-	if fixture.opens != 2 || fixture.directories != 2 || len(hooks.requests) != 0 || strings.Contains(trace, "private-marker") || strings.Contains(trace, "{cwd}") ||
-		strings.Count(trace, `"cwd":"/srv/test agent"`) != 2 || !strings.Contains(trace, "Operate inside "+sshCWD) || !strings.Contains(trace, "Your working directory is "+sshCWD) {
+	if fixture.opens != len(runtimes) || fixture.directories != len(runtimes) || len(hooks.requests) != 0 || strings.Contains(trace, "private-marker") || strings.Contains(trace, "{cwd}") ||
+		strings.Count(trace, `"cwd":"/srv/test agent"`) != len(runtimes) || !strings.Contains(trace, "Operate inside "+sshCWD) || !strings.Contains(trace, "Your working directory is "+sshCWD) {
 		t.Fatalf("invalid remote trace: %s", trace)
 	}
 }

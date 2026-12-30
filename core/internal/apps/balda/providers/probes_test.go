@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
@@ -27,8 +28,8 @@ func (h *probeHost) ProbeDirectory(_ context.Context, id string, v int64) (strin
 	}
 	return "/remote", nil
 }
-func (h *probeHost) ProbeDial(_ context.Context, id, driver, cwd, binary string, v int64) (io.ReadWriteCloser, error) {
-	if id != connectionA || v != h.version || cwd != "/remote" || driver != agentconfig.AgentTypeOpenCodeACP {
+func (h *probeHost) ProbeDial(_ context.Context, id, cwd string, target acplaunch.Target, v int64) (io.ReadWriteCloser, error) {
+	if id != connectionA || v != h.version || cwd != "/remote" || target.Driver != agentconfig.AgentTypeOpenCodeACP {
 		return nil, ErrConflict
 	}
 	a, b := net.Pipe()

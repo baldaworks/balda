@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sshconnections"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
@@ -18,7 +19,7 @@ import (
 func (*sshTestTransport) WorkingDirectory(context.Context, sshconnections.Connection, ssh.Signer) (string, error) {
 	return "/remote", nil
 }
-func (s *sshTestTransport) Dial(_ context.Context, _ sshconnections.Connection, _ ssh.Signer, _, _, _ string) (io.ReadWriteCloser, error) {
+func (s *sshTestTransport) Dial(_ context.Context, _ sshconnections.Connection, _ ssh.Signer, _ string, _ acplaunch.Target) (io.ReadWriteCloser, error) {
 	s.calls.Add(1)
 	a, b := net.Pipe()
 	go func() {
@@ -61,12 +62,14 @@ func TestCoreProviderProbe(t *testing.T) {
 	for _, preset := range catalog.Types {
 		if preset.DriverClass == "acp" && preset.Type != "generic_acp" {
 			require.NotEmpty(t, preset.AutomaticCommand, preset.Type)
-			if preset.SupportsSSH {
-				require.NotEmpty(t, preset.InstalledCommand, preset.Type)
-			}
+			require.True(t, preset.SupportsSSH, preset.Type)
+			require.NotEmpty(t, preset.InstalledCommand, preset.Type)
 		}
 	}
 	id := api.create("remote")
+	for _, invalid := range []string{"", "-flag", "a b", "a;bad"} {
+		api.request(api.admin, "POST", "providers/probes", map[string]any{"type": "registry_acp", "registry_id": invalid, "ssh_connection_id": id, "id": "bad", "expected_version": "0", "edit": false}, 422)
+	}
 	target := map[string]any{"binary_path": "/opt/bin/opencode", "type": "opencode_acp", "ssh_connection_id": id, "id": "remote", "expected_version": "0", "edit": false}
 	api.request(api.operator, "POST", "providers/probes", target, 403)
 	var v coreapi.ProviderProbe

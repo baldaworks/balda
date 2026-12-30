@@ -321,8 +321,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             </Link>
                         </div>}
                         {ssh && <div className="col-12"><div className="alert alert-info mb-0">
-                            Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
-                            The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.
+                            Install and sign in to the agent on the remote host. Local workspaces and Balda MCP tools are unavailable over SSH.
                         </div></div>}
 
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
