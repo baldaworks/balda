@@ -51,7 +51,7 @@ func validateOptions(driver string, options []ACPOption) error {
 }
 
 func (r Revision) remote() bool {
-	return r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions || r.FormatVersion == StorageFormatVersionSSHBinary
+	return r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions || r.FormatVersion == StorageFormatVersionSSHBinary || r.FormatVersion == StorageFormatVersionSSHNPX
 }
 
 func (r *Revision) setOptions(options []ACPOption) {

@@ -140,20 +140,25 @@ the application-wide `balda.security.key`; see
 
 ### Remote ACP providers
 
-All managed ACP presets support SSH. Install the executable and sign in as
-the SSH user on the selected host.
+All managed ACP presets support SSH. Authenticate as the login user on
+the selected host. Presets using npx require it on the remote PATH and
+access to npm when the package is not cached.
 
 | Preset | Command on the SSH host |
 | --- | --- |
 | OpenCode | `opencode acp` |
-| Codex | `codex-acp` |
+| Codex | `npx -y codex-acp@1.11.0` |
 | GitHub Copilot | `copilot --acp --stdio` |
-| Claude Code | `claude-agent-acp` |
-| Antigravity CLI | `antigravity acp --process-per-session` |
+| Claude Code | `npx -y @zed-industries/claude-code-acp@latest` |
+| Antigravity CLI | `npx -y @baldaworks/acprun@0.1.6 run antigravity-acp` |
 | Grok | `grok agent stdio` |
-| ACP Registry | `acprun run <registry-id>` |
+| ACP Registry | `npx -y @baldaworks/acprun@0.1.6 run <registry-id>` |
 
-Supply an absolute path if the SSH login PATH omits the executable.
+Select **Launch settings → Use installed binary** to bypass npx. This uses
+`codex-acp`, `claude-agent-acp`, `antigravity acp --process-per-session`
+or `acprun run <registry-id>` respectively. Supply an absolute path if the
+SSH login PATH omits the executable. Existing SSH providers keep their
+installed commands until you deselect this option and save.
 Custom ACP requires an absolute path listed in `BALDA_ACP_CUSTOM_BINARIES`
 on Core and installed at that path on the server. Registry IDs start with
 an ASCII letter, digit or underscore and allow letters, digits, underscores,

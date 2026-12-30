@@ -16,8 +16,8 @@ export function AgentLaunch({ driver, initialSSH, initialPath, ssh, registry }: 
     const [paths, setPaths] = useState<Record<string, string>>({ [initialSSH]: initialPath || custom[0] || '' });
     const binary = paths[ssh] || custom[0] || '';
     const setBinary = (value: string) => setPaths({ ...paths, [ssh]: value });
-    const choice = !ssh && installed.length > 0 && commandText(automatic) !== commandText(installed);
-    const args = binary ? [binary, ...installed.slice(1)] : ssh ? installed : automatic;
+    const choice = installed.length > 0 && commandText(automatic) !== commandText(installed);
+    const args = binary ? [binary, ...installed.slice(1)] : automatic;
     return <div className="col-12" data-launch="">
         <label className="form-label" htmlFor="provider-command">Command</label>
         <output id="provider-command" className="form-control bg-body-tertiary font-monospace text-break">{commandText(args)}</output>
@@ -34,6 +34,7 @@ export function AgentLaunch({ driver, initialSSH, initialPath, ssh, registry }: 
                     onChange={e => setBinary(e.target.checked ? installed[0] : '')} />
                 Use installed binary
             </label>}
+            {choice && !binary && <div className="form-text">Requires npx on the selected host. The first run may download the package.</div>}
             {(!choice || binary) && <label className="d-block mt-2">Binary path
                 <input className="form-control" value={binary === installed[0] ? '' : binary} placeholder={installed[0]}
                     maxLength={1024} autoComplete="off" spellCheck={false} aria-label="Binary path"

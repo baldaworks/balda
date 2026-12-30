@@ -19,6 +19,8 @@ const (
 	StorageFormatVersionSSHOptions uint32 = 4
 	StorageFormatVersionBinary     uint32 = 5
 	StorageFormatVersionSSHBinary  uint32 = 6
+	// Legacy SSH revisions without a path always used an installed executable.
+	StorageFormatVersionSSHNPX uint32 = 7
 )
 
 var (

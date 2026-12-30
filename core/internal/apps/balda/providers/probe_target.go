@@ -80,7 +80,7 @@ func (m *Probes) prepare(ctx context.Context, p *probe) (agentconfig.Config, []A
 			return cfg, nil, ErrInvalid
 		}
 	}
-	if rev.Definition.BinaryPath != t.BinaryPath {
+	if rev.EffectiveBinaryPath() != t.BinaryPath {
 		return cfg, nil, nil
 	}
 	options := rev.Definition.Options

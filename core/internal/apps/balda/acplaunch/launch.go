@@ -118,6 +118,28 @@ func (t Target) ValidRegistry() bool {
 	return t.RegistryID == ""
 }
 
+// Automatic uses the runtime's preset without inheriting local bridge overrides.
+func (t Target) Automatic() []string {
+	cfg, ok := Config(t.Driver, t.RegistryID)
+	if !ok || !t.ValidRegistry() {
+		return nil
+	}
+	resolved, err := agentconfig.NormalizeConfig(cfg, "")
+	if err != nil {
+		return nil
+	}
+	return resolved.Command
+}
+
+func UsesNPX(driver string) bool {
+	target := Target{Driver: driver}
+	if driver == agentconfig.AgentTypeRegistryACP {
+		target.RegistryID = "REGISTRY_ID"
+	}
+	args := target.Automatic()
+	return len(args) > 0 && args[0] == "npx"
+}
+
 // RemoteArgs builds argv from a preset, never from a user-supplied shell command.
 func (t Target) RemoteArgs() []string {
 	if !t.ValidRegistry() || !ValidPath(t.Driver, t.BinaryPath, true) {
@@ -129,13 +151,14 @@ func (t Target) RemoteArgs() []string {
 		}
 		return []string{t.BinaryPath}
 	}
+	if t.BinaryPath == "" {
+		return t.Automatic()
+	}
 	args := InstalledCommand(t.Driver)
 	if len(args) == 0 {
 		return nil
 	}
-	if t.BinaryPath != "" {
-		args[0] = t.BinaryPath
-	}
+	args[0] = t.BinaryPath
 	if t.Driver == agentconfig.AgentTypeRegistryACP {
 		args[len(args)-1] = t.RegistryID
 	}

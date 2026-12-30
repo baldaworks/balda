@@ -92,7 +92,7 @@ func checkSSHProviderReferences(t *testing.T, open contractOpener) {
 		t.Fatalf("shared providers: %v", err)
 	}
 	for _, r := range both.Revisions {
-		if r.Definition.SSHConnectionID != first.ID || r.FormatVersion != providers.StorageFormatVersionSSH || len(r.ProtectedValues) != 0 {
+		if r.Definition.SSHConnectionID != first.ID || r.FormatVersion != providers.StorageFormatVersionSSHNPX || len(r.ProtectedValues) != 0 {
 			t.Fatal("provider did not persist an SSH-only reference")
 		}
 	}

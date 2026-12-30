@@ -9,7 +9,7 @@ Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
 
 For an ACP agent, choose a target in **Run on**. The **Command** field fills in
 automatically when you select a preset and updates when you switch hosts. Local means the Balda Core process
-or its container. SSH runs the installed agent as the remote login user.
+or its container. SSH runs the selected command as the remote login user.
 
 - Keep the preset command or open **Launch settings**. For presets using
   npx, **Use installed binary** bypasses npx. Leave **Binary path** blank
@@ -64,7 +64,10 @@ provider and review the current settings.
 
 ## Run an ACP agent over SSH
 
-Install the preset executable and sign in on the remote host first.
+Make the displayed command available and sign in on the remote host first.
+Codex, Claude Code, Antigravity and ACP Registry use npx by default.
+The first launch may fetch the package on the SSH host. To avoid npx,
+select **Launch settings → Use installed binary**.
 Use a dedicated account and confirm the SHA256 host key fingerprint with its
 administrator independently. In **Administration → SSH connections**, enter
 the endpoint, username, fingerprint and an unencrypted private key. Save,
@@ -73,7 +76,7 @@ requires verifying the host again. For a new endpoint create a new connection.
 
 In **Providers**, choose any ACP preset, enter a provider ID and select
 the saved connection under **Run on**. Check the remote **Command**.
-For ACP Registry, install `acprun` and supply a registry ID. For Custom ACP,
+For ACP Registry, supply a registry ID. For Custom ACP,
 install the approved executable at the selected absolute path.
 Multiple providers can share one
 connection. Rename it or replace its key in one place. Leave the key blank

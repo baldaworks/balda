@@ -32,7 +32,15 @@ func (c Compiled) SSH(providerID string) (SSHTransport, bool) {
 	return *c.ssh, true
 }
 
-// SupportsSSH lists the pre-installed ACP drivers with a fixed remote command.
+// EffectiveBinaryPath preserves the original PATH lookup for pre-npx SSH revisions.
+func (r Revision) EffectiveBinaryPath() string {
+	if (r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions) && acplaunch.UsesNPX(r.DriverType) {
+		return acplaunch.InstalledCommand(r.DriverType)[0]
+	}
+	return r.Definition.BinaryPath
+}
+
+// SupportsSSH lists ACP presets that can run on a remote host.
 func SupportsSSH(driver string) bool {
 	return len(acplaunch.InstalledCommand(driver)) != 0 || driver == agentconfig.AgentTypeGenericACP
 }
@@ -46,7 +54,10 @@ func ValidateRevisionTransport(revision Revision) error {
 	if binary != (def.BinaryPath != "") || !acplaunch.ValidPath(revision.DriverType, def.BinaryPath, revision.remote()) {
 		return ErrInvalid
 	}
-	if binary {
+	if revision.FormatVersion == StorageFormatVersionSSHNPX && !acplaunch.UsesNPX(revision.DriverType) {
+		return ErrInvalid
+	}
+	if binary || revision.FormatVersion == StorageFormatVersionSSHNPX {
 		hasOptions = len(def.Options) > 0
 		if def.Config.Type != revision.DriverType || rejectExplicitCommand(def.Config) != nil {
 			return ErrInvalid
@@ -101,6 +112,9 @@ func (s *Service) makeSSHRevision(ctx context.Context, change Change, contract u
 	}
 	revision.setOptions(change.Options)
 	revision.setBinary(change.BinaryPath)
+	if change.BinaryPath == "" && acplaunch.UsesNPX(revision.DriverType) {
+		revision.FormatVersion = StorageFormatVersionSSHNPX
+	}
 	if err := ValidateRevisionTransport(revision); err != nil {
 		return Revision{}, err
 	}

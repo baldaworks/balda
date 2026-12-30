@@ -31,7 +31,16 @@ func TestSSHBindingRestoresExactConnectionAcrossRevisions(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := item.Revision
-		if r.FormatVersion != StorageFormatVersionSSH || r.Definition.SSHConnectionID != connectionA || len(r.ProtectedValues) > 0 || len(store.state.Revisions[len(store.state.Revisions)-1].ProtectedValues) > 0 {
+		want := StorageFormatVersionSSH
+		if driver == agentconfig.AgentTypeCodexACP {
+			want = StorageFormatVersionSSHNPX
+			legacy := r
+			legacy.FormatVersion = StorageFormatVersionSSH
+			if legacy.EffectiveBinaryPath() != "codex-acp" || r.EffectiveBinaryPath() != "" {
+				t.Fatal("SSH launch changed across versions")
+			}
+		}
+		if r.FormatVersion != want || r.Definition.SSHConnectionID != connectionA || len(r.ProtectedValues) > 0 || len(store.state.Revisions[len(store.state.Revisions)-1].ProtectedValues) > 0 {
 			t.Fatal("expected reference-only SSH revision")
 		}
 		compiled, err := service.CompileCurrent(ctx, id)

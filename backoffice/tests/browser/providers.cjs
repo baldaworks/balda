@@ -93,10 +93,10 @@ module.exports = async function providers(page, origin, width) {
     if (width === 1280) {
         for (const [preset, expected] of [
             ['GitHub Copilot', 'copilot --acp --stdio'],
-            ['Claude Code', 'claude-agent-acp'],
-            ['Antigravity CLI', 'antigravity acp --process-per-session'],
+            ['Claude Code', 'npx -y @zed-industries/claude-code-acp@latest'],
+            ['Antigravity CLI', 'npx -y @baldaworks/acprun@0.1.6 run antigravity-acp'],
             ['Grok', 'grok agent stdio'],
-            ['ACP Registry', 'acprun run demo-agent'],
+            ['ACP Registry', 'npx -y @baldaworks/acprun@0.1.6 run demo-agent'],
             ['OpenCode', 'opencode acp'],
         ]) {
             await button(preset).click();
@@ -104,6 +104,16 @@ module.exports = async function providers(page, origin, width) {
             if (preset === 'ACP Registry') await byLabel('Registry ID').fill('demo-agent');
             assert.equal(await byLabel('Command').innerText(), expected);
             await capture('ssh-' + preset.replaceAll(' ', '-'));
+            if (preset === 'ACP Registry') {
+                await page.getByText('Launch settings').click();
+                await byLabel('Use installed binary').check();
+                assert.equal(await byLabel('Command').innerText(), 'acprun run demo-agent');
+                await byLabel('Binary path').fill('/opt/bin/acprun');
+                assert.equal(await byLabel('Command').innerText(), '/opt/bin/acprun run demo-agent');
+                await capture('ssh-registry-installed');
+                await byLabel('Use installed binary').uncheck();
+                assert.equal(await byLabel('Command').innerText(), expected);
+            }
             await button('Change preset').click();
         }
     }
@@ -117,7 +127,7 @@ module.exports = async function providers(page, origin, width) {
     await byLabel('Binary path').fill('/opt/bin/codex-acp');
     await capture('launch');
     await byLabel('Run on').selectOption('qa');
-    assert.equal(await command.innerText(), 'codex-acp');
+    assert.equal(await command.innerText(), 'npx -y codex-acp@1.11.0');
     await capture('ssh-Codex');
     await byLabel('Run on').selectOption('');
     assert.equal(await command.innerText(), '/opt/bin/codex-acp');

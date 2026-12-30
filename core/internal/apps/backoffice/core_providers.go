@@ -137,7 +137,7 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
 		Row:          coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
-		Settings: coreapi.ProviderSettings{BinaryPath: integrationString(item.Revision.Definition.BinaryPath),
+		Settings: coreapi.ProviderSettings{BinaryPath: integrationString(item.Revision.EffectiveBinaryPath()),
 			SSHConnectionID: integrationString(editor.Row.SSHConnectionID),
 			Model:           editor.Model, ReasoningEffort: editor.ReasoningEffort, Mode: editor.Mode, Timeout: editor.Timeout,
 			BridgeVersion: editor.BridgeVersion, RegistryID: editor.RegistryID, ModelConfigID: editor.ModelConfigID,

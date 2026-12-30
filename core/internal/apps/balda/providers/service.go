@@ -346,13 +346,13 @@ func (s *Service) makeRevision(ctx context.Context, change Change, current *Revi
 		return Revision{}, fmt.Errorf("%w: unsupported managed provider type", ErrInvalid)
 	}
 	if current != nil && current.Definition.SSHConnectionID == change.SSHConnectionID && !change.BinarySet && change.BinaryPath == "" {
-		change.BinaryPath = current.Definition.BinaryPath
+		change.BinaryPath = current.EffectiveBinaryPath()
 	}
 	if err := checkBinary(cfg.Type, change.BinaryPath, change.SSHConnectionID != ""); err != nil {
 		return Revision{}, err
 	}
 	if current != nil && change.Options == nil {
-		if len(current.Definition.Options) != 0 && (current.Definition.SSHConnectionID != change.SSHConnectionID || current.Definition.BinaryPath != change.BinaryPath) {
+		if len(current.Definition.Options) != 0 && (current.Definition.SSHConnectionID != change.SSHConnectionID || current.EffectiveBinaryPath() != change.BinaryPath) {
 			return Revision{}, fmt.Errorf("%w: reconnect or reset ACP settings when changing the target", ErrInvalid)
 		}
 		change.Options = current.Definition.Options
@@ -503,7 +503,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 				if depth != 0 {
 					return fmt.Errorf("%w: SSH providers cannot be pool or fallback members", ErrInvalid)
 				}
-				transport = &SSHTransport{RegistryID: registryIdentity(revision.Definition.Config), BinaryPath: revision.Definition.BinaryPath, ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
+				transport = &SSHTransport{RegistryID: registryIdentity(revision.Definition.Config), BinaryPath: revision.EffectiveBinaryPath(), ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
 			}
 			values, err := s.open(revision)
 			if err != nil {

@@ -321,7 +321,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             </Link>
                         </div>}
                         {ssh && <div className="col-12"><div className="alert alert-info mb-0">
-                            Install and sign in to the agent on the remote host. Local workspaces and Balda MCP tools are unavailable over SSH.
+                            Sign in to the agent as the SSH user on the remote host. Local workspaces and Balda MCP tools are unavailable over SSH.
                         </div></div>}
 
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required

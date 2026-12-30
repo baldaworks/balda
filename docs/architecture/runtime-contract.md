@@ -19,7 +19,7 @@ Status: active
   original provider binding. Model inspection alone never sends a prompt.
 - Managed [provider bindings](adr/0002-backoffice-managed-runtime-providers.md)
   pin a revision. Local revisions use formats 1, 3 and 5. Remote ACP presets
-  use formats 2, 4 and 6 and require a public
+  use formats 2, 4, 6 and 7 and require a public
   `ssh_connection_id` in the revision definition. Sessions retain only the
   provider and revision identities. Changing a connection assignment creates
   a new revision. Existing sessions keep the original endpoint and become
@@ -44,7 +44,10 @@ Status: active
   disconnect. Accept a single absolute UTF-8 POSIX path of at most 4096
   bytes followed by LF. Preserve spaces. On each dial, log in again and
   confirm the same physical path before requesting a second SSH channel for
-  the [installed ACP preset](../reference/configuration.md#remote-acp-providers).
+  the [ACP preset](../reference/configuration.md#remote-acp-providers).
+  Format 7 selects the runtime npx preset with optional session settings.
+  Formats 2 and 4 retain their original PATH lookup. Format 6 pins an
+  installed executable name or path. No existing revisions are rewritten.
   Discovery and chat use the same launch arguments. Validate the registry
   identifier and quote the absolute executable path as one shell argument.
   An equal path on another host does not establish project workspace access.
