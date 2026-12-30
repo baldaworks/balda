@@ -1203,6 +1203,7 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 	if err != nil {
 		return nil, "", "", err
 	}
+	boundBuilder.acpOptions = compiled.SessionOptions()
 	encoded, err := json.Marshal(compiled.Binding)
 	if err != nil {
 		return nil, "", "", fmt.Errorf("encode provider binding: %w", err)

@@ -106,6 +106,20 @@ func available(fields []ProbeField, o ACPOption, confirmed bool) bool {
 	return false
 }
 
+// SessionOptions returns a fresh recipe for each exact revision, including pool members.
+func (c Compiled) SessionOptions() map[string][]acpagent.SessionConfigValue {
+	if len(c.options) == 0 {
+		return nil
+	}
+	out := make(map[string][]acpagent.SessionConfigValue, len(c.options))
+	for id, opts := range c.options {
+		for _, o := range opts {
+			out[id] = append(out[id], optionValue(o))
+		}
+	}
+	return out
+}
+
 func optionValue(o ACPOption) acpagent.SessionConfigValue {
 	if v, ok := o.Value.(bool); ok {
 		return acpagent.BooleanSessionConfigValue(o.ID, v)

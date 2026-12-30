@@ -101,6 +101,8 @@ func sshManagerFixture(t *testing.T) (*RuntimeManager, *sshProviderFixture, *ssh
 func TestSSHRuntimePinsIdentityWithoutLocalCapabilities(t *testing.T) {
 	ctx := t.Context()
 	manager, store, factory := sshManagerFixture(t)
+	store.state.Revisions[0].FormatVersion = providers.StorageFormatVersionSSHOptions
+	store.state.Revisions[0].Definition.Options = []providers.ACPOption{{ID: "speed", Kind: "boolean", Value: false}}
 	root, err := manager.Runtime(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +151,9 @@ func TestSSHRuntimePinsIdentityWithoutLocalCapabilities(t *testing.T) {
 		t.Fatal("expected one cold inspection")
 	}
 	r := factory.builds[0]
+	if opts := r.ACPOptions["alpha"]; len(opts) != 1 || opts[0].ID != "speed" || opts[0].BoolValue == nil || *opts[0].BoolValue {
+		t.Fatal("missing SSH options")
+	}
 	if r.ACPDial == nil || r.WorkingDirectory != "/remote/home" || r.AgentID != "alpha" || r.Name != first.Agent.Name() || r.GlobalInstruction != "Use /remote/home" || len(r.MCPServerIDs) > 0 || strings.Contains(r.Instruction, "secret") || !strings.Contains(r.Instruction, "/remote/home") {
 		t.Fatal("wrong SSH build request")
 	}

@@ -143,6 +143,7 @@ type Binding struct {
 }
 
 type Compiled struct {
+	options map[string][]ACPOption
 	ssh     *SSHTransport
 	Binding Binding
 	Configs map[string]agentconfig.Config

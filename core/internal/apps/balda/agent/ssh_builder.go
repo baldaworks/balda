@@ -127,6 +127,7 @@ func (b *Builder) buildSSHRuntime(providerID string, modelOverride *string) (*Bu
 		})
 		return s.factory.BuildSSHProduct(lifetime, agentfactory.BuildRequest{
 			AgentID: t.ProviderID, Name: name, Description: description,
+			ACPOptions:        b.acpOptions,
 			Instruction:       strings.ReplaceAll(instruction, "{cwd}", cwd),
 			GlobalInstruction: strings.ReplaceAll(b.baldaGlobalInstruction, "{cwd}", cwd),
 			WorkingDirectory:  cwd,

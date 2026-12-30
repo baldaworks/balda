@@ -285,6 +285,10 @@ func TestLocalConfigOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	change.Options[0].Value = "modified"
+	compiled, err := svc.CompileCurrent(ctx, "local")
+	if err != nil {
+		t.Fatal(err)
+	}
 	change.Options = nil
 	change.ExpectedVersion = 1
 	if _, err := svc.Update(ctx, change); err != nil {
@@ -308,5 +312,12 @@ func TestLocalConfigOptions(t *testing.T) {
 	item, _, err = svc.Get(ctx, "local")
 	if err != nil || len(item.Revision.Definition.Options) != 0 || item.Revision.FormatVersion != StorageFormatVersion {
 		t.Fatalf("reset failed: %v", err)
+	}
+	restored, err := svc.Restore(ctx, compiled.Binding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts := restored.SessionOptions()["local"]; len(opts) != 2 || opts[0].Value != "persistent" || opts[1].BoolValue == nil || *opts[1].BoolValue {
+		t.Fatal("lost historical recipe")
 	}
 }

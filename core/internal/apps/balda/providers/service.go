@@ -458,6 +458,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 		}
 	}
 	var transport *SSHTransport
+	options := make(map[string][]ACPOption)
 	configs := make(map[string]agentconfig.Config)
 	binding := Binding{RootProviderID: root, Reproducible: true}
 	visiting := make(map[string]bool)
@@ -483,6 +484,9 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 			descriptor, found := s.registry.Lookup(revision.DriverType)
 			if !found || descriptor.ContractVersion != revision.ContractVersion {
 				return ErrUnavailable
+			}
+			if len(revision.Definition.Options) > 0 {
+				options[id] = revision.Definition.Options
 			}
 			if revision.remote() {
 				if depth != 0 {
@@ -561,7 +565,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 	if exact != nil && len(binding.Entries) != len(exact.Entries) {
 		return Compiled{}, fmt.Errorf("%w: provider binding contains unused entries", ErrUnavailable)
 	}
-	return Compiled{Binding: binding, Configs: configs, ssh: transport}, nil
+	return Compiled{Binding: binding, Configs: configs, ssh: transport, options: options}, nil
 }
 
 func (s *Service) validateCandidate(state State, record Record, revision Revision) error {
