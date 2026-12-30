@@ -78,7 +78,11 @@ func newSSHAPI(t *testing.T) *sshAPI {
 	require.NoError(t, err)
 	providerProtector, err := newProviderProtector(encoded)
 	require.NoError(t, err)
-	require.NoError(t, api.runtime.ConfigureProvidersOperations(providers.New(nil, db.ProviderManagement(), providerProtector)))
+	service := providers.New(nil, db.ProviderManagement(), providerProtector)
+	require.NoError(t, api.runtime.ConfigureProvidersOperations(service))
+	probes := providers.NewProbes(service, api.service, t.TempDir())
+	t.Cleanup(probes.Close)
+	api.runtime.ConfigureProviderProbes(probes)
 	require.NoError(t, api.runtime.ConfigureSSHConnections(api.service))
 	require.NoError(t, api.runtime.ConfigureProviderInspector(sshProviderInspector{t: t}))
 	handler, err := api.runtime.CoreHandler()
@@ -106,6 +110,9 @@ func (a *sshAPI) request(token, method, path string, body any, status int) []byt
 	res := httptest.NewRecorder()
 	a.handler.ServeHTTP(res, req)
 	data := res.Body.Bytes()
+	if strings.Contains(path, "probes") {
+		require.Equal(t, "no-store", res.Header().Get("Cache-Control"))
+	}
 	if bytes.Contains(data, []byte(sshSecretMarker)) || bytes.Contains(data, []byte("PRIVATE KEY")) || bytes.Contains(data, []byte(strings.Split(a.key, "\n")[1])) {
 		t.Fatal("SSH key exposed by Core")
 	}

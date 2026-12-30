@@ -142,6 +142,7 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 
 	// Compare before applying local defaults so even explicitly empty fields are rejected.
 	allowed := coreapi.ProviderForm{
+		ProbeHandle: req.ProbeHandle, ProbeRevision: req.ProbeRevision, ResetOptions: req.ResetOptions,
 		ID: req.ID, Type: req.Type, ExpectedVersion: req.ExpectedVersion, SSHConnectionID: req.SSHConnectionID,
 	}
 	if *req != allowed || req.SSHConnectionID.Value == "" || !providers.SupportsSSH(req.Type) {
@@ -190,8 +191,8 @@ func (a *coreApplication) CreateProvider(ctx context.Context, request *coreapi.P
 	if err != nil {
 		return nil, coreProviderError(err)
 	}
-	if _, err := a.providers.Create(ctx, change); err != nil {
-		return nil, coreProviderError(err)
+	if err := a.writeProvider(ctx, p, request, change, false); err != nil {
+		return nil, err
 	}
 	return &coreapi.ProviderWriteResult{ID: change.ID}, nil
 }
@@ -216,8 +217,8 @@ func (a *coreApplication) UpdateProvider(ctx context.Context, request *coreapi.P
 	if err != nil {
 		return nil, coreProviderError(err)
 	}
-	if _, err := a.providers.Update(ctx, change); err != nil {
-		return nil, coreProviderError(err)
+	if err := a.writeProvider(ctx, p, request, change, true); err != nil {
+		return nil, err
 	}
 	return &coreapi.ProviderWriteResult{ID: change.ID}, nil
 }

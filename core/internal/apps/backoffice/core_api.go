@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/mcpcmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/memorycmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/plugincmd"
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/core/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/skillcmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
@@ -42,6 +43,7 @@ type coreApplication struct {
 	invites        BindingInvitations
 	channels       BindingChannels
 	providers      ProvidersOperations
+	probes         *providers.Probes
 	sshConnections SSHConnectionsOperations
 	sshChecks      *sshCheckLimit
 	inspector      ProviderInspector
@@ -74,6 +76,7 @@ func (r *Runtime) CoreHandler() (http.Handler, error) {
 	}
 	webhookOrigin, webhookPrefix := webhookPublicEndpoint(r.config.Server)
 	app := &coreApplication{
+		probes:         r.probes,
 		quickstart:     r.config.Quickstart,
 		integrations:   r.integrations,
 		sshConnections: r.sshConnections, sshChecks: &r.sshChecks,
@@ -127,6 +130,12 @@ func coreError(_ context.Context, w http.ResponseWriter, _ *http.Request, err er
 	code := ogenerrors.ErrorCode(err)
 	var problem integrationcmd.FieldError
 	switch {
+	case errors.Is(err, providers.ErrProbeExpired):
+		code = http.StatusGone
+	case errors.Is(err, providers.ErrProbeLimit):
+		code = http.StatusTooManyRequests
+	case errors.Is(err, providers.ErrInvalid):
+		code = http.StatusUnprocessableEntity
 	case errors.Is(err, aliascmd.ErrAmbiguous), errors.Is(err, schedulecmd.ErrAmbiguous):
 		code, problem.Code, problem.Field = http.StatusUnprocessableEntity, "ambiguous_destination", "integration_id"
 	case errors.Is(err, integrationcmd.ErrDuplicate):
@@ -258,6 +267,7 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		return context.WithValue(ctx, providerPrincipalKey{}, p), nil
 	case coreapi.ListSSHConnectionsOperation, coreapi.GetSSHConnectionOperation, coreapi.CreateSSHConnectionOperation,
 		coreapi.UpdateSSHConnectionOperation, coreapi.DeleteSSHConnectionOperation, coreapi.CheckSSHConnectionOperation,
+		coreapi.OpenProviderProbeOperation, coreapi.ChangeProviderProbeOperation, coreapi.ReadProviderProbeOperation, coreapi.CloseProviderProbeOperation,
 		coreapi.DiscoverProviderModelsOperation, coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
 		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
 		if !users.BackofficeCapabilities(p.User).ManageProviders {

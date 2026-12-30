@@ -285,6 +285,80 @@ func decodeCancelMCPAuthorizationResponse(resp *http.Response) (res CancelMCPAut
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeChangeProviderProbeResponse(resp *http.Response) (res ChangeProviderProbeRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderProbe
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 401:
+		// Code 401.
+		return &ChangeProviderProbeUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ChangeProviderProbeForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ChangeProviderProbeNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ChangeProviderProbeConflict{}, nil
+	case 410:
+		// Code 410.
+		return &ChangeProviderProbeGone{}, nil
+	case 422:
+		// Code 422.
+		return &ChangeProviderProbeUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &ChangeProviderProbeTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &ChangeProviderProbeServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeChangeSkillResponse(resp *http.Response) (res ChangeSkillRes, _ error) {
 	switch resp.StatusCode {
 	case 200:
@@ -746,6 +820,39 @@ func decodeClaimSetupResponse(resp *http.Response) (res ClaimSetupRes, _ error) 
 	case 503:
 		// Code 503.
 		return &ClaimSetupServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeCloseProviderProbeResponse(resp *http.Response) (res CloseProviderProbeRes, _ error) {
+	switch resp.StatusCode {
+	case 204:
+		// Code 204.
+		return &CloseProviderProbeNoContent{}, nil
+	case 401:
+		// Code 401.
+		return &CloseProviderProbeUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &CloseProviderProbeForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &CloseProviderProbeNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &CloseProviderProbeConflict{}, nil
+	case 410:
+		// Code 410.
+		return &CloseProviderProbeGone{}, nil
+	case 422:
+		// Code 422.
+		return &CloseProviderProbeUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &CloseProviderProbeTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &CloseProviderProbeServiceUnavailable{}, nil
 	}
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
@@ -1356,6 +1463,12 @@ func decodeCreateProviderResponse(resp *http.Response) (res CreateProviderRes, _
 	case 409:
 		// Code 409.
 		return &CreateProviderConflict{}, nil
+	case 410:
+		// Code 410.
+		return &CreateProviderGone{}, nil
+	case 422:
+		// Code 422.
+		return &CreateProviderUnprocessableEntity{}, nil
 	case 503:
 		// Code 503.
 		return &CreateProviderServiceUnavailable{}, nil
@@ -5774,6 +5887,154 @@ func decodeLogoutSessionResponse(resp *http.Response) (res LogoutSessionRes, _ e
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
+func decodeOpenProviderProbeResponse(resp *http.Response) (res OpenProviderProbeRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderProbe
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 401:
+		// Code 401.
+		return &OpenProviderProbeUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &OpenProviderProbeForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &OpenProviderProbeNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &OpenProviderProbeConflict{}, nil
+	case 410:
+		// Code 410.
+		return &OpenProviderProbeGone{}, nil
+	case 422:
+		// Code 422.
+		return &OpenProviderProbeUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &OpenProviderProbeTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &OpenProviderProbeServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
+func decodeReadProviderProbeResponse(resp *http.Response) (res ReadProviderProbeRes, _ error) {
+	switch resp.StatusCode {
+	case 200:
+		// Code 200.
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ProviderProbe
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			// Validate response.
+			if err := func() error {
+				if err := response.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return res, errors.Wrap(err, "validate")
+			}
+			return &response, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	case 401:
+		// Code 401.
+		return &ReadProviderProbeUnauthorized{}, nil
+	case 403:
+		// Code 403.
+		return &ReadProviderProbeForbidden{}, nil
+	case 404:
+		// Code 404.
+		return &ReadProviderProbeNotFound{}, nil
+	case 409:
+		// Code 409.
+		return &ReadProviderProbeConflict{}, nil
+	case 410:
+		// Code 410.
+		return &ReadProviderProbeGone{}, nil
+	case 422:
+		// Code 422.
+		return &ReadProviderProbeUnprocessableEntity{}, nil
+	case 429:
+		// Code 429.
+		return &ReadProviderProbeTooManyRequests{}, nil
+	case 503:
+		// Code 503.
+		return &ReadProviderProbeServiceUnavailable{}, nil
+	}
+	return res, validate.UnexpectedStatusCodeWithResponse(resp)
+}
+
 func decodeRefreshAccessBindingChannelResponse(resp *http.Response) (res RefreshAccessBindingChannelRes, _ error) {
 	switch resp.StatusCode {
 	case 204:
@@ -7640,6 +7901,12 @@ func decodeUpdateProviderResponse(resp *http.Response) (res UpdateProviderRes, _
 	case 409:
 		// Code 409.
 		return &UpdateProviderConflict{}, nil
+	case 410:
+		// Code 410.
+		return &UpdateProviderGone{}, nil
+	case 422:
+		// Code 422.
+		return &UpdateProviderUnprocessableEntity{}, nil
 	case 503:
 		// Code 503.
 		return &UpdateProviderServiceUnavailable{}, nil

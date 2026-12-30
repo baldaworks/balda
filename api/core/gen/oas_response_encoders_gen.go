@@ -269,6 +269,66 @@ func encodeCancelMCPAuthorizationResponse(response CancelMCPAuthorizationRes, w 
 	}
 }
 
+func encodeChangeProviderProbeResponse(response ChangeProviderProbeRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderProbe:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ChangeProviderProbeUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ChangeProviderProbeForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ChangeProviderProbeNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ChangeProviderProbeConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ChangeProviderProbeGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *ChangeProviderProbeUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *ChangeProviderProbeTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *ChangeProviderProbeServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeChangeSkillResponse(response ChangeSkillRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *SkillOutcome:
@@ -521,6 +581,59 @@ func encodeClaimSetupResponse(response ClaimSetupRes, w http.ResponseWriter, spa
 		return nil
 
 	case *ClaimSetupServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeCloseProviderProbeResponse(response CloseProviderProbeRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *CloseProviderProbeNoContent:
+		w.WriteHeader(204)
+
+		return nil
+
+	case *CloseProviderProbeUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *CloseProviderProbeForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *CloseProviderProbeNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *CloseProviderProbeConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *CloseProviderProbeGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *CloseProviderProbeUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *CloseProviderProbeTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *CloseProviderProbeServiceUnavailable:
 		w.WriteHeader(503)
 		span.SetStatus(codes.Error, http.StatusText(503))
 
@@ -968,6 +1081,16 @@ func encodeCreateProviderResponse(response CreateProviderRes, w http.ResponseWri
 
 	case *CreateProviderConflict:
 		w.WriteHeader(409)
+
+		return nil
+
+	case *CreateProviderGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *CreateProviderUnprocessableEntity:
+		w.WriteHeader(422)
 
 		return nil
 
@@ -4121,6 +4244,126 @@ func encodeLogoutSessionResponse(response LogoutSessionRes, w http.ResponseWrite
 	}
 }
 
+func encodeOpenProviderProbeResponse(response OpenProviderProbeRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderProbe:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *OpenProviderProbeUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *OpenProviderProbeForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *OpenProviderProbeNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *OpenProviderProbeConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *OpenProviderProbeGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *OpenProviderProbeUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *OpenProviderProbeTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *OpenProviderProbeServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
+func encodeReadProviderProbeResponse(response ReadProviderProbeRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *ProviderProbe:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *ReadProviderProbeUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *ReadProviderProbeForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *ReadProviderProbeNotFound:
+		w.WriteHeader(404)
+
+		return nil
+
+	case *ReadProviderProbeConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *ReadProviderProbeGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *ReadProviderProbeUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *ReadProviderProbeTooManyRequests:
+		w.WriteHeader(429)
+
+		return nil
+
+	case *ReadProviderProbeServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeRefreshAccessBindingChannelResponse(response RefreshAccessBindingChannelRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *RefreshAccessBindingChannelNoContent:
@@ -5673,6 +5916,16 @@ func encodeUpdateProviderResponse(response UpdateProviderRes, w http.ResponseWri
 
 	case *UpdateProviderConflict:
 		w.WriteHeader(409)
+
+		return nil
+
+	case *UpdateProviderGone:
+		w.WriteHeader(410)
+
+		return nil
+
+	case *UpdateProviderUnprocessableEntity:
+		w.WriteHeader(422)
 
 		return nil
 
