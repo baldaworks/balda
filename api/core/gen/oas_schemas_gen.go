@@ -3370,16 +3370,14 @@ func (s *DiscoverProviderModelsReq) SetAPIKey(val OptString) {
 type DiscoverProviderModelsReqType string
 
 const (
-	DiscoverProviderModelsReqTypeOpencodeAcp DiscoverProviderModelsReqType = "opencode_acp"
-	DiscoverProviderModelsReqTypeOpenai      DiscoverProviderModelsReqType = "openai"
-	DiscoverProviderModelsReqTypeDeepseek    DiscoverProviderModelsReqType = "deepseek"
-	DiscoverProviderModelsReqTypeAistudio    DiscoverProviderModelsReqType = "aistudio"
+	DiscoverProviderModelsReqTypeOpenai   DiscoverProviderModelsReqType = "openai"
+	DiscoverProviderModelsReqTypeDeepseek DiscoverProviderModelsReqType = "deepseek"
+	DiscoverProviderModelsReqTypeAistudio DiscoverProviderModelsReqType = "aistudio"
 )
 
 // AllValues returns all DiscoverProviderModelsReqType values.
 func (DiscoverProviderModelsReqType) AllValues() []DiscoverProviderModelsReqType {
 	return []DiscoverProviderModelsReqType{
-		DiscoverProviderModelsReqTypeOpencodeAcp,
 		DiscoverProviderModelsReqTypeOpenai,
 		DiscoverProviderModelsReqTypeDeepseek,
 		DiscoverProviderModelsReqTypeAistudio,
@@ -3389,8 +3387,6 @@ func (DiscoverProviderModelsReqType) AllValues() []DiscoverProviderModelsReqType
 // MarshalText implements encoding.TextMarshaler.
 func (s DiscoverProviderModelsReqType) MarshalText() ([]byte, error) {
 	switch s {
-	case DiscoverProviderModelsReqTypeOpencodeAcp:
-		return []byte(s), nil
 	case DiscoverProviderModelsReqTypeOpenai:
 		return []byte(s), nil
 	case DiscoverProviderModelsReqTypeDeepseek:
@@ -3405,9 +3401,6 @@ func (s DiscoverProviderModelsReqType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *DiscoverProviderModelsReqType) UnmarshalText(data []byte) error {
 	switch DiscoverProviderModelsReqType(data) {
-	case DiscoverProviderModelsReqTypeOpencodeAcp:
-		*s = DiscoverProviderModelsReqTypeOpencodeAcp
-		return nil
 	case DiscoverProviderModelsReqTypeOpenai:
 		*s = DiscoverProviderModelsReqTypeOpenai
 		return nil

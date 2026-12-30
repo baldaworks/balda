@@ -52,6 +52,9 @@ func (f providerFilters) listPath() string {
 }
 
 type providerInput struct {
+	ProbeHandle             string                  `json:"probe_handle"`
+	ProbeRevision           int64                   `json:"probe_revision"`
+	ResetOptions            bool                    `json:"reset_options"`
 	SSHConnectionID         string                  `json:"ssh_connection_id"`
 	ID                      string                  `json:"id"`
 	Type                    string                  `json:"type"`
@@ -76,6 +79,18 @@ type providerInput struct {
 }
 
 func (d providerInput) request() *coreapi.ProviderForm {
+	req := d.providerForm()
+	if d.ProbeHandle != "" {
+		req.ProbeHandle.SetTo(d.ProbeHandle)
+		req.ProbeRevision.SetTo(d.ProbeRevision)
+	}
+	if d.ResetOptions {
+		req.ResetOptions.SetTo(true)
+	}
+	return req
+}
+
+func (d providerInput) providerForm() *coreapi.ProviderForm {
 	if d.SSHConnectionID != "" {
 		return &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
 	}
@@ -105,6 +120,10 @@ func (d providerInput) request() *coreapi.ProviderForm {
 func (b backend) providerRoutes(router *routing.Router) {
 	router.Get("/providers", b.providerList)
 	router.Post("/providers", b.providerCreate)
+	router.Post("/providers/probes", b.providerProbe)
+	router.Get("/providers/probes/{handle}", b.providerProbe)
+	router.Patch("/providers/probes/{handle}", b.providerProbe)
+	router.Delete("/providers/probes/{handle}", b.providerProbe)
 	router.Post("/providers/catalog/models", b.providerModels)
 	router.Post("/providers/check/configuration", b.providerCheck)
 	router.Get("/providers/{id}", b.providerDetail)
@@ -236,7 +255,7 @@ func (d providerInput) validate(location string) *web.Response {
 		return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
 	}
 	if d.SSHConnectionID != "" {
-		allowed := providerInput{ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		allowed := providerInput{ProbeHandle: d.ProbeHandle, ProbeRevision: d.ProbeRevision, ResetOptions: d.ResetOptions, ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
 		if d != allowed {
 			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type and connection.")
 		}
@@ -460,6 +479,10 @@ func providerFailure(r *web.Request, location string, result any, err error) *we
 		return web.Abort(http.StatusBadRequest)
 	case *coreapi.CreateProviderBadRequest, *coreapi.UpdateProviderBadRequest, *coreapi.SelectProviderBadRequest, *coreapi.DeleteProviderBadRequest:
 		return web.Redirect(location).WithError("provider", "Review the fields and confirmation for this provider type.")
+	case *coreapi.CreateProviderGone, *coreapi.UpdateProviderGone:
+		return web.Redirect(location).WithError("provider", "Connection expired. Reconnect before saving.")
+	case *coreapi.CreateProviderUnprocessableEntity, *coreapi.UpdateProviderUnprocessableEntity:
+		return web.Redirect(location).WithError("provider", "Check the agent settings and try again.")
 	case *coreapi.CreateProviderConflict, *coreapi.UpdateProviderConflict, *coreapi.SelectProviderConflict, *coreapi.DeleteProviderConflict:
 		return web.Redirect(location).WithError("provider", "The provider inventory changed. Review the current values before trying again.")
 	default:

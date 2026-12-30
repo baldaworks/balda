@@ -6564,8 +6564,6 @@ func (s *DiscoverProviderModelsReqType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch DiscoverProviderModelsReqType(v) {
-	case DiscoverProviderModelsReqTypeOpencodeAcp:
-		*s = DiscoverProviderModelsReqTypeOpencodeAcp
 	case DiscoverProviderModelsReqTypeOpenai:
 		*s = DiscoverProviderModelsReqTypeOpenai
 	case DiscoverProviderModelsReqTypeDeepseek:

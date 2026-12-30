@@ -103,7 +103,7 @@ async function exercise(browser, width) {
             await field('Run on').selectOption(id);
             assert.equal(await field('Model').count(), 0);
             await verify(driver);
-            await button('Check configuration').click();
+            await button('Use defaults').click();
             await button('Save provider').press('Enter');
             await page.waitForURL(url => url.pathname === '/providers/' + provider);
             await page.reload();

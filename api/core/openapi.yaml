@@ -3557,7 +3557,7 @@ paths:
               type: object
               required: [type]
               properties:
-                type: {type: string, enum: [opencode_acp, openai, deepseek, aistudio]}
+                type: {type: string, enum: [openai, deepseek, aistudio]}
                 api_key: {type: string, writeOnly: true, maxLength: 8192}
       responses:
         '200':

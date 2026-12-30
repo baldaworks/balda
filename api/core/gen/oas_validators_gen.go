@@ -1266,8 +1266,6 @@ func (s *DiscoverProviderModelsReq) Validate() error {
 
 func (s DiscoverProviderModelsReqType) Validate() error {
 	switch s {
-	case "opencode_acp":
-		return nil
 	case "openai":
 		return nil
 	case "deepseek":

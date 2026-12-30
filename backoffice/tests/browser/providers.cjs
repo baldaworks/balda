@@ -94,8 +94,42 @@ module.exports = async function providers(page, origin, width) {
     await byLabel('Provider ID').fill('local');
     assert.equal(await advanced.count(), 0);
     await capture('basic');
-    await button('Load models').click();
+    await button('Use defaults').click();
+    await save.waitFor();
+    await button('Back').click();
+    if (width === 1280) {
+        await button('Connect').click();
+        await byLabel('Reasoning').waitFor();
+        await page.route('**/providers/probes/sample', route => route.fulfill({ status: 410 }), { times: 1 });
+        await byLabel('Model').selectOption('local/example');
+        await page.getByText(/Connection expired/).waitFor();
+        await capture('expired');
+        await button('Reconnect').click();
+        await byLabel('Reasoning').waitFor();
+        await page.route('**/providers/probes/sample', async route => {
+            if (route.request().method() !== 'PATCH') return route.continue();
+            const upstream = await route.fetch();
+            const json = await upstream.json();
+            json.conflicts = ['effort'];
+            await route.fulfill({ json });
+        }, { times: 1 });
+        await byLabel('Model').selectOption('local/example');
+        await button('Reset Reasoning').waitFor();
+        assert.ok(await check.isDisabled());
+        await capture('conflict');
+        await button('Disconnect').click();
+    }
+    await button('Connect').click();
+    await byLabel('Reasoning').waitFor();
+    assert.equal(await byLabel('Reasoning').locator('option[value=persistent]').count(), 1);
     await byLabel('Model').selectOption('local/example');
+    await byLabel('Reasoning').locator('option[value=persistent]').waitFor({ state: 'detached' });
+    await page.getByText(/More agent settings/).click();
+    assert.ok(await byLabel('Future').isDisabled());
+    await byLabel('Fast mode').selectOption('false');
+    await page.locator('[name=probe_revision][value="3"]').waitFor({ state: 'attached' });
+    assert.equal(await byLabel('Fast mode').inputValue(), 'false');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await capture('loaded');
     await check.click();
     await save.waitFor();
@@ -121,16 +155,19 @@ module.exports = async function providers(page, origin, width) {
     assert.ok(!(await page.content()).includes('invalid-environment-secret'));
     await byLabel('Environment variables').selectOption('keep');
     await advanced.click();
-    await byLabel('Model').selectOption('custom-model');
+
     await save.click();
     await page.locator('input[name=expected_version][value="3"]').first().waitFor({ state: 'attached' });
     await page.reload();
     await advanced.click();
     assert.equal(await byLabel('MCP servers').inputValue(), 'balda');
     assert.equal(await byLabel('Extra arguments').inputValue(), '--verbose');
-    assert.equal(await byLabel('Model').inputValue(), 'custom-model');
+    await advanced.click();
+    await button('Connect').click();
+    await byLabel('Model').waitFor();
+    assert.equal(await byLabel('Model').inputValue(), 'local/example');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    await byLabel('Model').selectOption('conflict');
+    await byLabel('Model').selectOption('local/other');
     await save.click();
     await page.getByText(/provider inventory changed/i).waitFor();
     await page.getByRole('link', { name: 'Cancel' }).click();

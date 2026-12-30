@@ -31,12 +31,57 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 			coreJSON(t, w, &coreapi.DiscoverProviderModelsOK{Models: []string{"model-a"}})
 			return
 		}
-		if req.Type != "opencode_acp" || req.APIKey.IsSet() {
-			t.Error("unexpected catalog request")
-		}
-		coreJSON(t, w, &coreapi.DiscoverProviderModelsOK{Models: []string{"local/example", "local/other"}})
+		t.Error("unexpected catalog request")
 	})
 	var mu sync.Mutex
+	var probe coreapi.ProviderProbe
+	serveProbe := func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.Method {
+		case http.MethodPost:
+			var target coreapi.ProbeTarget
+			if json.NewDecoder(r.Body).Decode(&target) != nil || target.Type != "opencode_acp" || target.ID != "local" {
+				t.Error("unexpected target")
+			}
+			probe = coreapi.ProviderProbe{Handle: "sample", Revision: 1, Conflicts: []string{}, Fields: []coreapi.ProbeField{
+				{ID: "engine", Name: "Model", Kind: "select", Category: "model", Selection: coreapi.NewOptString("local/other"), Choices: []coreapi.ProbeChoice{{Name: "Example", GroupID: "local", Group: "Local", Value: "local/example"}, {Name: "Other", GroupID: "local", Group: "Local", Value: "local/other"}}},
+				{ID: "effort", Name: "Reasoning", Kind: "select", Category: "thought_level", Selection: coreapi.NewOptString("max"), Choices: []coreapi.ProbeChoice{{Name: "Max", Value: "max"}, {Name: "Persistent", Value: "persistent"}}},
+				{ID: "fast", Name: "Fast mode", Kind: "boolean", Boolean: coreapi.NewOptBool(true), Choices: []coreapi.ProbeChoice{}},
+				{ID: "other", Name: "Future", Kind: "unsupported", Choices: []coreapi.ProbeChoice{}},
+			}}
+			if target.Edit {
+				probe.Fields[0].Explicit = true
+				probe.Fields[0].Selection.SetTo("local/example")
+			}
+		case http.MethodPatch:
+			var change coreapi.ProbeChange
+			if json.NewDecoder(r.Body).Decode(&change) != nil || change.Revision != probe.Revision {
+				t.Error("stale selection")
+			}
+			probe.Revision++
+			switch change.ID {
+			case "engine":
+				probe.Fields[0].Selection = change.Selection
+				probe.Fields[0].Explicit = true
+				probe.Fields[1].Choices = probe.Fields[1].Choices[:1]
+			case "fast":
+				if !change.Boolean.Set || change.Boolean.Value {
+					t.Error("missing explicit false")
+				}
+				probe.Fields[2].Explicit = true
+				probe.Fields[2].Boolean = change.Boolean
+			default:
+				t.Error("unexpected field")
+			}
+		case http.MethodDelete:
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		coreJSON(t, w, &probe)
+	}
+	core.HandleFunc("POST /api/core/v1/providers/probes", serveProbe)
+	core.HandleFunc("/api/core/v1/providers/probes/sample", serveProbe)
 	var current coreapi.ProviderEditor
 	core.HandleFunc("GET /api/core/v1/providers", func(w http.ResponseWriter, r *http.Request) {
 		items := []coreapi.ProviderRow{}
@@ -84,7 +129,7 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 			return
 		}
 		if r.Method == http.MethodPost {
-			if form.ExpectedVersion != "1" || form.Model.Or("") != "local/example" {
+			if form.ExpectedVersion != "1" || form.ProbeHandle.Or("") != "sample" || form.ProbeRevision.Or(0) != 3 || form.Model.Or("") != "" {
 				t.Error("unexpected provider defaults")
 			}
 			current = coreapi.ProviderEditor{Row: coreapi.ProviderRow{ID: "local", Type: acp.Type, Enabled: true, Version: "2"},
@@ -95,7 +140,7 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 			if form.ExpectedVersion != current.Row.Version {
 				t.Error("unexpected version")
 			}
-			if form.Model.Or("") == "conflict" {
+			if form.ProbeHandle.IsSet() {
 				w.WriteHeader(http.StatusConflict)
 				return
 			}

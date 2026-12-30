@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -21,9 +20,7 @@ func DiscoverModels(ctx context.Context, driver, key string) []string {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	var ids []string
-	if driver == agentconfig.AgentTypeOpenCodeACP {
-		ids = openCodeModels(ctx)
-	} else if key = strings.TrimSpace(key); key != "" {
+	if key = strings.TrimSpace(key); key != "" {
 		ids = hostedModels(ctx, driver, key)
 	}
 	ids = slices.DeleteFunc(ids, func(id string) bool {
@@ -31,23 +28,6 @@ func DiscoverModels(ctx context.Context, driver, key string) []string {
 	})
 	slices.Sort(ids)
 	return slices.Compact(ids)
-}
-
-func openCodeModels(ctx context.Context) []string {
-	cmd := exec.CommandContext(ctx, "opencode", "models")
-	cmd.WaitDelay = time.Second
-	out, err := cmd.Output()
-	if err != nil {
-		return nil
-	}
-	var ids []string
-	for line := range strings.SplitSeq(string(out), "\n") {
-		id := strings.TrimSpace(line)
-		if prefix, name, ok := strings.Cut(id, "/"); ok && prefix != "" && name != "" && !strings.ContainsRune(id, '\x1b') {
-			ids = append(ids, id)
-		}
-	}
-	return ids
 }
 
 func hostedModels(ctx context.Context, driver, key string) []string {

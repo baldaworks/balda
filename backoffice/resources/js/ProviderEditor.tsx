@@ -1,3 +1,4 @@
+import { AgentOptions, optionLabel, useAgentOptions } from './AgentOptions';
 import { Form, Link } from '@inertiajs/react';
 import { createContext, useContext, useRef, useState } from 'react';
 
@@ -89,10 +90,6 @@ function ModelPicker({ driver, csrf, provider, busy, loading }: {
     const [manual, setManual] = useState(false);
     const [model, setModel] = useState(current);
     const error = useContext(FieldErrors).model;
-    const discover = hosted || (driver.type === 'opencode_acp' && !live.length && !provider?.environment_names.length);
-    if (!discover && !live.length && !current) return <div className="col-12 form-text">
-        The agent chooses the model. Use /model in chat to change it.
-    </div>;
     async function load(form: HTMLFormElement) {
         const key = hosted ? String(new FormData(form).get('api_key') || '').trim() : '';
         if (hosted && !key) {
@@ -112,8 +109,7 @@ function ModelPicker({ driver, csrf, provider, busy, loading }: {
             setModels(result.models);
             setModel(previous => result.models.includes(previous) ? previous : current);
         } catch {
-            setMessage(hosted ? 'Could not load models. Check the key or enter a model ID.' :
-                'OpenCode did not return models. Retry or use the provider default.');
+            setMessage('Could not load models. Check the key or enter a model ID.');
         } finally {
             busy(false);
         }
@@ -129,7 +125,7 @@ function ModelPicker({ driver, csrf, provider, busy, loading }: {
                     {current && !models.includes(current) && <option value={current}>{current} (saved)</option>}
                     {models.map(id => <option key={id} value={id}>{id}</option>)}
                 </select>}
-            {discover && !manual && <button type="button" className="btn btn-outline-primary" disabled={loading}
+            {!manual && <button type="button" className="btn btn-outline-primary" disabled={loading}
                 onClick={event => load(event.currentTarget.form!)}>{loading ? 'Loading…' : models.length ? 'Refresh models' : 'Load models'}</button>}
         </div>
         {(error || message) && <div role="alert" className="form-text text-danger">{error || message}</div>}
@@ -234,6 +230,9 @@ export default function ProviderEditor({ driver, version, provider, title, chang
     driver: ProviderType; version: string; provider?: Provider; title: string; change?: () => void; list: string;
 }) {
     const fields = useRef<HTMLFieldSetElement>(null);
+    const agent = useAgentOptions(csrf, !!provider, onCheck);
+    const [advancedDirty, setAdvancedDirty] = useState(false);
+    const blocked = agent.busy || !!agent.snapshot?.conflicts.length;
     const [review, setReview] = useState<[string, string][]>([]);
     const pool = driver.driver_class === 'pool';
     const [loading, setLoading] = useState(false);
@@ -245,7 +244,12 @@ export default function ProviderEditor({ driver, version, provider, title, chang
         const data = new FormData(form);
         const rows: [string, string][] = [['Preset', title], ['Provider ID', String(data.get('id'))]];
         if (driver.supports_ssh) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Local host']);
-        if (hosted || (acp && !ssh)) rows.push(['Model', String(data.get('model') || 'Provider default')]);
+        if (acp) {
+            const explicit = agent.snapshot?.fields.filter(f => f.explicit) || [];
+            if (!explicit.length) rows.push(['Agent settings', 'Agent defaults']);
+            for (const f of explicit) rows.push([f.name, optionLabel(f)]);
+        }
+        if (hosted) rows.push(['Model', String(data.get('model') || 'Provider default')]);
         if (driver.show_registry_id) rows.push(['Registry ID', String(data.get('registry_id'))]);
         if (driver.show_api_key) rows.push(['API key', data.get('api_key') ? 'Provided' : 'Not provided']);
         setReview(rows);
@@ -261,31 +265,36 @@ export default function ProviderEditor({ driver, version, provider, title, chang
     function showErrors(errors: Record<string, string>) {
         onCheck?.(false);
         const section = advanced.current;
-        if (section && (errors.timeout || errors.environment || errors.provider)) section.open = true;
+        if (section && (errors.timeout || errors.environment)) section.open = true;
         requestAnimationFrame(() => fields.current?.closest('form')?.querySelector<HTMLElement>('[aria-invalid=true], [role=alert]')?.focus());
     }
     return (
         <Form action={(checking ? '/providers/check/configuration' : path) + query} method="post"
-            onBefore={() => { if (checking) summarize(); }}
+            onBefore={() => { if (blocked) return false; if (checking) summarize(); }}
             onSuccess={() => { if (checking) onCheck?.(true); }} onError={showErrors}
             resetOnError={['api_key', 'environment']} resetOnSuccess={checking ? false : ['api_key', 'environment']}>
             {({ processing, errors }) => <FieldErrors value={errors}>
                 <header className="card-header action-row justify-content-between">
                     <h2 className="card-title">{checked ? 'Check configuration' : title}</h2>
-                    {change && !checked && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing || loading}>Change preset</button>}
+                    {change && !checked && <button type="button" className="btn btn-link p-0" onClick={change} disabled={processing || loading || agent.busy}>Change preset</button>}
                 </header>
                 <input type="hidden" name="type" value={driver.type} />
                 <input type="hidden" name="expected_version" value={version} />
                 {checked && <div className="card-body">
-                    <p role="status" className="alert alert-success">Configuration fields checked. Nothing has been saved yet.</p>
+                    <p role="status" className="alert alert-success">{agent.snapshot ? 'Agent connected. Review your selections before saving.' : 'Configuration fields checked. Nothing has been saved yet.'}</p>
                     <dl className="row">
                         {review.map(([key, value]) => <div className="col-md-6 mb-2" key={key}>
                             <dt>{key}</dt><dd className="text-break">{value}</dd>
                         </div>)}
                     </dl>
-                    <p className="form-text mb-0">This check does not connect to the provider or verify credentials.</p>
+                    {!agent.snapshot && <p className="form-text mb-0">This check does not connect to the provider or verify credentials.</p>}
                 </div>}
-                <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing || loading}>
+                <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing || loading || agent.busy}
+                    onChange={e => {
+                        const input = e.target;
+                        if (acp && ['id', 'registry_id', 'ssh_connection_id'].includes(input.name)) agent.disconnect();
+                        if (acp && advanced.current?.contains(input)) setAdvancedDirty(true);
+                    }}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
                         <Field name="id" title={pool ? 'Pool ID' : 'Provider ID'} value={provider?.row.id ?? (pool ? '' : driver.type.replace(/_acp$/, ''))} readOnly={!!provider} required
@@ -309,24 +318,23 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             readOnly={!!provider} value={settings?.registry_id} />}
                         {pool && <PoolMembers available={options || []} initial={settings?.pool_members} />}
                         {driver.show_api_key && <ProtectedFields onKeyChange={() => resetCatalog(n => n + 1)} driver={driver} provider={provider} />}
-                        {!ssh && (acp || hosted) && <ModelPicker key={keyRevision} loading={loading} driver={driver} csrf={csrf} provider={provider} busy={setLoading} />}
+                        {acp && <AgentOptions agent={agent} />}
+                        {hosted && <ModelPicker key={keyRevision} loading={loading} driver={driver} csrf={csrf} provider={provider} busy={setLoading} />}
                     </div>
-                    {!ssh && (provider || pool) && <details ref={advanced} className="mt-4">
+                    {!ssh && !agent.snapshot && (provider || pool) && <details ref={advanced} className="mt-4">
                         <summary>Advanced settings</summary>
                         <div className="row g-3 mt-0">
-                            {driver.show_reasoning && (hosted ? <div className="col-md-6">
+                            {driver.show_reasoning && hosted && ( <div className="col-md-6">
                                 <label htmlFor="provider-reasoning" className="form-label">Reasoning effort</label>
                                 <select className="form-select" id="provider-reasoning" name="reasoning_effort"
                                     defaultValue={settings?.reasoning_effort || ''}>
                                     <option value="">Default</option><option value="none">None</option>
                                 </select>
-                            </div> : <Field name="reasoning_effort" title="Reasoning effort"
-                                choices={['low', 'medium', 'high']} value={settings?.reasoning_effort} />)}
+                            </div>)}
                             {driver.show_timeout && <Field name="timeout" title="Timeout" hint="Use a positive duration, such as 30s or 2m." value={settings?.timeout} />}
                             {acp && <>
-                                <Field name="mode" title="Mode" value={settings?.mode} />
-                                <Field name="model_config_id" title="Model config ID" value={settings?.model_config_id} />
-                                <Field name="reasoning_effort_config_id" title="Reasoning effort config ID" value={settings?.reasoning_effort_config_id} />
+                                {(['model', 'mode', 'model_config_id', 'reasoning_effort', 'reasoning_effort_config_id'] as const).map(name =>
+                                    <input key={name} type="hidden" name={name} value={settings?.[name] ?? ''} />)}
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="provider-inherit-env">Inherit environment</label>
                                     <select className="form-select" name="inherit_env" id="provider-inherit-env" defaultValue={settings?.inherit_env || 'default'}>
@@ -343,8 +351,12 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                     </details>}
                 </fieldset>
                 <footer className="card-footer form-actions mt-0">
-                    <button className="btn btn-primary" type="submit" disabled={processing || loading}>
-                        {checking ? 'Check configuration' : pool ? 'Save pool' : 'Save provider'}
+                    {acp && !checked && !agent.snapshot && !advancedDirty && <button className="btn btn-primary" type="button"
+                        disabled={processing || agent.busy} onClick={e => agent.connect(e.currentTarget.form!)}>
+                        {agent.busy ? 'Connecting…' : agent.message ? 'Reconnect' : 'Connect'}
+                    </button>}
+                    <button className={acp && !checked && !agent.snapshot && !advancedDirty ? 'btn btn-outline-secondary' : 'btn btn-primary'} type="submit" disabled={processing || loading || blocked}>
+                        {checking && acp && !agent.snapshot ? 'Use defaults' : checking ? 'Check configuration' : pool ? 'Save pool' : 'Save provider'}
                     </button>
                     {checked && <button className="btn btn-outline-secondary" type="button" disabled={processing}
                         onClick={() => onCheck?.(false)}>Back</button>}
