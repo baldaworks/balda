@@ -5899,6 +5899,9 @@ components:
       required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id, supports_ssh]
       properties:
         supports_ssh: {type: boolean}
+        automatic_command: {type: array, items: {type: string}}
+        custom_binaries: {type: array, items: {type: string}}
+        installed_command: {type: array, items: {type: string}}
         type:
           type: string
         driver_class:
@@ -5946,6 +5949,7 @@ components:
       required: [model, reasoning_effort, mode, timeout, bridge_version, registry_id, model_config_id, reasoning_effort_config_id, extra_args, inherit_env, pool_members, mcp_servers, system_instructions]
       properties:
         ssh_connection_id: {type: string, minLength: 1}
+        binary_path: {type: string, maxLength: 1024}
         model:
           type: string
         reasoning_effort:
@@ -5994,6 +5998,7 @@ components:
       additionalProperties: false
       required: [id, type, edit, expected_version]
       properties:
+        binary_path: {type: string, maxLength: 1024}
         id: {type: string, minLength: 1, maxLength: 128}
         type: {type: string, maxLength: 128}
         edit: {type: boolean}
@@ -6048,6 +6053,7 @@ components:
       required: [id, type, expected_version]
       properties:
         probe_handle: {type: string, minLength: 1, maxLength: 64}
+        binary_path: {type: string, maxLength: 1024}
         probe_revision: {type: integer, format: int64, minimum: 1}
         reset_options: {type: boolean}
         ssh_connection_id: {type: string, minLength: 1}

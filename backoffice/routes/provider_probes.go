@@ -18,17 +18,21 @@ func (b backend) providerProbe(r *web.Request) *web.Response {
 	switch r.Method {
 	case http.MethodPost:
 		var input struct {
-			ID       string                  `json:"id"`
-			Type     string                  `json:"type"`
-			Version  coreapi.ProviderVersion `json:"expected_version"`
-			Edit     bool                    `json:"edit"`
-			SSH      string                  `json:"ssh_connection_id"`
-			Registry string                  `json:"registry_id"`
+			ID         string                  `json:"id"`
+			Type       string                  `json:"type"`
+			Version    coreapi.ProviderVersion `json:"expected_version"`
+			Edit       bool                    `json:"edit"`
+			BinaryPath string                  `json:"binary_path"`
+			SSH        string                  `json:"ssh_connection_id"`
+			Registry   string                  `json:"registry_id"`
 		}
 		if err := r.BindInto(&input); err != nil {
 			return web.Abort(http.StatusBadRequest)
 		}
 		target := &coreapi.ProbeTarget{ID: input.ID, Type: input.Type, ExpectedVersion: input.Version, Edit: input.Edit}
+		if input.BinaryPath != "" {
+			target.BinaryPath.SetTo(input.BinaryPath)
+		}
 		if input.SSH != "" {
 			target.SSHConnectionID.SetTo(input.SSH)
 		}

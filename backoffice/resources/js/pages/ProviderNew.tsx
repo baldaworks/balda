@@ -1,9 +1,11 @@
+import { commandText } from '../AgentLaunch';
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import Layout from '../Layout';
 import ProviderEditor, { type SSHOption, type ProviderType } from '../ProviderEditor';
 
 const names: Record<string, string> = {
+    generic_acp: 'Custom ACP',
     opencode_acp: 'OpenCode', codex_acp: 'Codex', copilot_acp: 'GitHub Copilot', claude_code_acp: 'Claude Code',
     gemini_acp: 'Gemini', grok_acp: 'Grok', registry_acp: 'ACP Registry', agy_acp: 'Antigravity CLI',
     antigravity_acp: 'Antigravity', openai: 'OpenAI', deepseek: 'DeepSeek', aistudio: 'Google AI Studio',
@@ -47,6 +49,7 @@ export default function ProviderNew({ csrf, types, version, list, connections }:
                             <div className="col" key={type.type}><button type="button" className="integration-option w-100 h-100 align-items-start flex-lg-column" onClick={() => select(type.type)}>
                                 <i className={'bi bi-' + group.icon} aria-hidden="true" />
                                 <span className="text-break"><strong>{label(type)}</strong>
+                                    {type.automatic_command?.length ? <code className="d-block text-body">{commandText(type.automatic_command)}</code> : null}
                                     {type.supports_ssh && <small className="d-block">Local or SSH</small>}
                                 </span>
                             </button></div>) : groups.filter(g => types.some(t => t.driver_class === g.key)).map(g =>

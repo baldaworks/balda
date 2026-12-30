@@ -13,14 +13,22 @@ import (
 
 func browserProviders(t *testing.T, core *http.ServeMux) {
 	t.Helper()
-	acp := coreapi.ProviderType{Type: "opencode_acp", DriverClass: "acp", ShowReasoning: true, ShowEnvironment: true}
+	core.HandleFunc("GET /api/core/v1/ssh-connections", func(w http.ResponseWriter, r *http.Request) {
+		coreJSON(t, w, &coreapi.SSHConnectionPage{Items: []coreapi.SSHConnection{{ID: "qa", Name: "Build server", ProviderIds: []string{}, Port: 22, Version: "1"}}, Total: 1})
+	})
+	acp := coreapi.ProviderType{SupportsSSH: true, InstalledCommand: []string{"opencode", "acp"}, AutomaticCommand: []string{"opencode", "acp"}, Type: "opencode_acp", DriverClass: "acp", ShowReasoning: true, ShowEnvironment: true}
 	types := []coreapi.ProviderType{
 		acp,
+		{Type: "codex_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"codex-acp"}, AutomaticCommand: []string{"npx", "-y", "codex-acp@1.11.0"}},
+		{Type: "copilot_acp", DriverClass: "acp", InstalledCommand: []string{"copilot", "--acp", "--stdio"}, AutomaticCommand: []string{"copilot", "--acp", "--stdio"}},
+		{Type: "claude_code_acp", DriverClass: "acp", InstalledCommand: []string{"claude-agent-acp"}, AutomaticCommand: []string{"npx", "-y", "@zed-industries/claude-code-acp@latest"}},
+		{Type: "agy_acp", DriverClass: "acp", InstalledCommand: []string{"antigravity", "acp", "--process-per-session"}, AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.1.6", "run", "antigravity-acp"}},
+		{Type: "grok_acp", DriverClass: "acp", InstalledCommand: []string{"grok", "agent", "stdio"}, AutomaticCommand: []string{"grok", "agent", "stdio"}},
 		{Type: "openai", DriverClass: "hosted", ShowAPIKey: true, RequireAPIKey: true, ShowTimeout: true, ShowReasoning: true},
 		{Type: "deepseek", DriverClass: "hosted", ShowAPIKey: true, RequireAPIKey: true, ShowTimeout: true, ShowReasoning: true},
 		{Type: "aistudio", DriverClass: "hosted", ShowAPIKey: true},
 		{Type: "pool", DriverClass: "pool"},
-		{Type: "registry_acp", DriverClass: "acp", ShowRegistryID: true},
+		{Type: "registry_acp", AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.1.6", "run", "REGISTRY_ID"}, DriverClass: "acp", ShowRegistryID: true},
 	}
 	core.HandleFunc("POST /api/core/v1/providers/catalog/models", func(w http.ResponseWriter, r *http.Request) {
 		var req coreapi.DiscoverProviderModelsReq

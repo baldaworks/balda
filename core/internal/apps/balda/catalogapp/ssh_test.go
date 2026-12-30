@@ -86,7 +86,7 @@ func (f *sshFixture) WorkingDirectory(_ context.Context, id string) (string, err
 	return sshCWD, nil
 }
 
-func (f *sshFixture) Dial(_ context.Context, id, driver, cwd string) (io.ReadWriteCloser, error) {
+func (f *sshFixture) Dial(_ context.Context, id, driver, cwd, binary string) (io.ReadWriteCloser, error) {
 	if id != sshConnection || cwd != sshCWD || !providers.SupportsSSH(driver) {
 		return nil, errors.New("wrong SSH target")
 	}

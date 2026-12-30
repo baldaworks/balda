@@ -105,6 +105,7 @@ func checkSSHProviderReferences(t *testing.T, open contractOpener) {
 	requireSSHRefs(t, connections, first, "a", "b")
 	old, oldJSON := sshBinding(t, svc, "a")
 	next := sshProviderChange("a", second.ID, "a2", 3)
+	next.BinaryPath = "/opt/bin/codex-acp"
 	next.Options = []providers.ACPOption{{ID: "effort", Kind: "select", Value: "default"}, {ID: "fast", Kind: "boolean", Value: false}}
 	if _, err := svc.Update(ctx, next); err != nil {
 		t.Fatal(err)
@@ -112,7 +113,7 @@ func checkSSHProviderReferences(t *testing.T, open contractOpener) {
 	latest, latestJSON := sshBinding(t, svc, "a")
 	fresh := providers.New(nil, peer.ProviderManagement(), nil)
 	item, _, err := fresh.Get(ctx, "a")
-	if err != nil || item.Revision.FormatVersion != providers.StorageFormatVersionSSHOptions || !slices.Equal(next.Options, item.Revision.Definition.Options) {
+	if err != nil || item.Revision.FormatVersion != providers.StorageFormatVersionSSHBinary || item.Revision.Definition.BinaryPath != next.BinaryPath || !slices.Equal(next.Options, item.Revision.Definition.Options) {
 		t.Fatalf("SSH ACP settings round trip: %v", err)
 	}
 	if _, err := svc.Delete(ctx, 4, "b", sshContractAudit("delete-b")); err != nil {

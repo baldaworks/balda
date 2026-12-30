@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"path"
 	"strconv"
 	"strings"
 
@@ -40,7 +41,7 @@ func (Client) WorkingDirectory(ctx context.Context, conn sshconnections.Connecti
 
 // Dial starts one ACP agent after reconfirming the prepared directory. The
 // opening context stops governing the connection when ownership transfers.
-func (Client) Dial(ctx context.Context, conn sshconnections.Connection, signer ssh.Signer, driver, cwd string) (io.ReadWriteCloser, error) {
+func (Client) Dial(ctx context.Context, conn sshconnections.Connection, signer ssh.Signer, driver, cwd, binary string) (io.ReadWriteCloser, error) {
 	var command string
 	switch driver {
 	case agentconfig.AgentTypeOpenCodeACP:
@@ -49,6 +50,16 @@ func (Client) Dial(ctx context.Context, conn sshconnections.Connection, signer s
 		command = "codex-acp"
 	default:
 		return nil, sshconnections.ErrInvalid
+	}
+	name, suffix, _ := strings.Cut(command, " ")
+	if binary != "" && binary != name {
+		if !path.IsAbs(binary) || path.Clean(binary) != binary || path.Base(binary) != name || strings.ContainsAny(binary, "\x00\r\n") {
+			return nil, sshconnections.ErrInvalid
+		}
+		command = "'" + strings.ReplaceAll(binary, "'", `'"'"'`) + "'"
+		if suffix != "" {
+			command += " " + suffix
+		}
 	}
 	if !validDirectory(cwd) {
 		return nil, sshconnections.ErrInvalid

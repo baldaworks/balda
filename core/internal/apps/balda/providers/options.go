@@ -22,7 +22,7 @@ func validateOptions(driver string, options []ACPOption) error {
 		return nil
 	}
 	descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(driver)
-	if !ok || descriptor.Class != agentconfig.DriverClassACP || descriptor.Type == agentconfig.AgentTypeGenericACP || len(options) > 128 {
+	if !ok || descriptor.Class != agentconfig.DriverClassACP || len(options) > 128 {
 		return ErrInvalid
 	}
 	valid := func(s string) bool {
@@ -51,7 +51,7 @@ func validateOptions(driver string, options []ACPOption) error {
 }
 
 func (r Revision) remote() bool {
-	return r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions
+	return r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions || r.FormatVersion == StorageFormatVersionSSHBinary
 }
 
 func (r *Revision) setOptions(options []ACPOption) {

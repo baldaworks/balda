@@ -17,6 +17,8 @@ const (
 	// New formats prevent old readers from silently ignoring overrides.
 	StorageFormatVersionOptions    uint32 = 3
 	StorageFormatVersionSSHOptions uint32 = 4
+	StorageFormatVersionBinary     uint32 = 5
+	StorageFormatVersionSSHBinary  uint32 = 6
 )
 
 var (
@@ -54,6 +56,7 @@ type Record struct {
 // Definition is the persisted public envelope. Config never contains an API
 // key or environment value; protected fields only expose presence and names.
 type Definition struct {
+	BinaryPath       string      `json:"binary_path,omitempty"`
 	Options          []ACPOption `json:"acp_options,omitempty"`
 	SSHConnectionID  string      `json:"ssh_connection_id,omitempty"`
 	Config           agentconfig.Config
@@ -119,6 +122,8 @@ type ProtectedEdit struct {
 }
 
 type Change struct {
+	BinaryPath string
+	BinarySet  bool
 	// Nil preserves settings on edit. A non-nil empty slice explicitly clears them.
 	Options         []ACPOption
 	SSHConnectionID string

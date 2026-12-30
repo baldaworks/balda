@@ -20044,6 +20044,12 @@ func (s *ProbeTarget) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ProbeTarget) encodeFields(e *jx.Encoder) {
 	{
+		if s.BinaryPath.Set {
+			e.FieldStart("binary_path")
+			s.BinaryPath.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("id")
 		e.Str(s.ID)
 	}
@@ -20073,13 +20079,14 @@ func (s *ProbeTarget) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProbeTarget = [6]string{
-	0: "id",
-	1: "type",
-	2: "edit",
-	3: "registry_id",
-	4: "ssh_connection_id",
-	5: "expected_version",
+var jsonFieldsNameOfProbeTarget = [7]string{
+	0: "binary_path",
+	1: "id",
+	2: "type",
+	3: "edit",
+	4: "registry_id",
+	5: "ssh_connection_id",
+	6: "expected_version",
 }
 
 // Decode decodes ProbeTarget from json.
@@ -20091,8 +20098,18 @@ func (s *ProbeTarget) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "binary_path":
+			if err := func() error {
+				s.BinaryPath.Reset()
+				if err := s.BinaryPath.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"binary_path\"")
+			}
 		case "id":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -20104,7 +20121,7 @@ func (s *ProbeTarget) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "type":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -20116,7 +20133,7 @@ func (s *ProbeTarget) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "edit":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.Edit = bool(v)
@@ -20148,7 +20165,7 @@ func (s *ProbeTarget) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
 			}
 		case "expected_version":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				if err := s.ExpectedVersion.Decode(d); err != nil {
 					return err
@@ -20167,7 +20184,7 @@ func (s *ProbeTarget) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00100111,
+		0b01001110,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -20667,6 +20684,12 @@ func (s *ProviderForm) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.BinaryPath.Set {
+			e.FieldStart("binary_path")
+			s.BinaryPath.Encode(e)
+		}
+	}
+	{
 		if s.ProbeRevision.Set {
 			e.FieldStart("probe_revision")
 			s.ProbeRevision.Encode(e)
@@ -20800,31 +20823,32 @@ func (s *ProviderForm) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderForm = [24]string{
+var jsonFieldsNameOfProviderForm = [25]string{
 	0:  "probe_handle",
-	1:  "probe_revision",
-	2:  "reset_options",
-	3:  "ssh_connection_id",
-	4:  "id",
-	5:  "type",
-	6:  "expected_version",
-	7:  "model",
-	8:  "reasoning_effort",
-	9:  "mode",
-	10: "timeout",
-	11: "bridge_version",
-	12: "registry_id",
-	13: "model_config_id",
-	14: "reasoning_effort_config_id",
-	15: "extra_args",
-	16: "inherit_env",
-	17: "pool_members",
-	18: "mcp_servers",
-	19: "system_instructions",
-	20: "api_key_action",
-	21: "api_key",
-	22: "environment_action",
-	23: "environment",
+	1:  "binary_path",
+	2:  "probe_revision",
+	3:  "reset_options",
+	4:  "ssh_connection_id",
+	5:  "id",
+	6:  "type",
+	7:  "expected_version",
+	8:  "model",
+	9:  "reasoning_effort",
+	10: "mode",
+	11: "timeout",
+	12: "bridge_version",
+	13: "registry_id",
+	14: "model_config_id",
+	15: "reasoning_effort_config_id",
+	16: "extra_args",
+	17: "inherit_env",
+	18: "pool_members",
+	19: "mcp_servers",
+	20: "system_instructions",
+	21: "api_key_action",
+	22: "api_key",
+	23: "environment_action",
+	24: "environment",
 }
 
 // Decode decodes ProviderForm from json.
@@ -20832,7 +20856,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ProviderForm to nil")
 	}
-	var requiredBitSet [3]uint8
+	var requiredBitSet [4]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -20845,6 +20869,16 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"probe_handle\"")
+			}
+		case "binary_path":
+			if err := func() error {
+				s.BinaryPath.Reset()
+				if err := s.BinaryPath.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"binary_path\"")
 			}
 		case "probe_revision":
 			if err := func() error {
@@ -20877,7 +20911,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
 			}
 		case "id":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -20889,7 +20923,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "type":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -20901,7 +20935,7 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "expected_version":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				if err := s.ExpectedVersion.Decode(d); err != nil {
 					return err
@@ -21089,8 +21123,9 @@ func (s *ProviderForm) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [3]uint8{
-		0b01110000,
+	for i, mask := range [4]uint8{
+		0b11100000,
+		0b00000000,
 		0b00000000,
 		0b00000000,
 	} {
@@ -22033,6 +22068,12 @@ func (s *ProviderSettings) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.BinaryPath.Set {
+			e.FieldStart("binary_path")
+			s.BinaryPath.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("model")
 		e.Str(s.Model)
 	}
@@ -22086,21 +22127,22 @@ func (s *ProviderSettings) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderSettings = [14]string{
+var jsonFieldsNameOfProviderSettings = [15]string{
 	0:  "ssh_connection_id",
-	1:  "model",
-	2:  "reasoning_effort",
-	3:  "mode",
-	4:  "timeout",
-	5:  "bridge_version",
-	6:  "registry_id",
-	7:  "model_config_id",
-	8:  "reasoning_effort_config_id",
-	9:  "extra_args",
-	10: "inherit_env",
-	11: "pool_members",
-	12: "mcp_servers",
-	13: "system_instructions",
+	1:  "binary_path",
+	2:  "model",
+	3:  "reasoning_effort",
+	4:  "mode",
+	5:  "timeout",
+	6:  "bridge_version",
+	7:  "registry_id",
+	8:  "model_config_id",
+	9:  "reasoning_effort_config_id",
+	10: "extra_args",
+	11: "inherit_env",
+	12: "pool_members",
+	13: "mcp_servers",
+	14: "system_instructions",
 }
 
 // Decode decodes ProviderSettings from json.
@@ -22122,8 +22164,18 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"ssh_connection_id\"")
 			}
+		case "binary_path":
+			if err := func() error {
+				s.BinaryPath.Reset()
+				if err := s.BinaryPath.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"binary_path\"")
+			}
 		case "model":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Model = string(v)
@@ -22135,7 +22187,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"model\"")
 			}
 		case "reasoning_effort":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.ReasoningEffort = string(v)
@@ -22147,7 +22199,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"reasoning_effort\"")
 			}
 		case "mode":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.Mode = string(v)
@@ -22159,7 +22211,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"mode\"")
 			}
 		case "timeout":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.Timeout = string(v)
@@ -22171,7 +22223,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"timeout\"")
 			}
 		case "bridge_version":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.BridgeVersion = string(v)
@@ -22183,7 +22235,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"bridge_version\"")
 			}
 		case "registry_id":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.RegistryID = string(v)
@@ -22195,7 +22247,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"registry_id\"")
 			}
 		case "model_config_id":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.ModelConfigID = string(v)
@@ -22207,7 +22259,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"model_config_id\"")
 			}
 		case "reasoning_effort_config_id":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ReasoningEffortConfigID = string(v)
@@ -22219,7 +22271,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"reasoning_effort_config_id\"")
 			}
 		case "extra_args":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.ExtraArgs = string(v)
@@ -22231,7 +22283,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"extra_args\"")
 			}
 		case "inherit_env":
-			requiredBitSet[1] |= 1 << 2
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.InheritEnv = string(v)
@@ -22243,7 +22295,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"inherit_env\"")
 			}
 		case "pool_members":
-			requiredBitSet[1] |= 1 << 3
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.PoolMembers = string(v)
@@ -22255,7 +22307,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"pool_members\"")
 			}
 		case "mcp_servers":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.McpServers = string(v)
@@ -22267,7 +22319,7 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"mcp_servers\"")
 			}
 		case "system_instructions":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[1] |= 1 << 6
 			if err := func() error {
 				v, err := d.Str()
 				s.SystemInstructions = string(v)
@@ -22288,8 +22340,8 @@ func (s *ProviderSettings) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11111110,
-		0b00111111,
+		0b11111100,
+		0b01111111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -22349,6 +22401,36 @@ func (s *ProviderType) encodeFields(e *jx.Encoder) {
 		e.Bool(s.SupportsSSH)
 	}
 	{
+		if s.AutomaticCommand != nil {
+			e.FieldStart("automatic_command")
+			e.ArrStart()
+			for _, elem := range s.AutomaticCommand {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.CustomBinaries != nil {
+			e.FieldStart("custom_binaries")
+			e.ArrStart()
+			for _, elem := range s.CustomBinaries {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
+		if s.InstalledCommand != nil {
+			e.FieldStart("installed_command")
+			e.ArrStart()
+			for _, elem := range s.InstalledCommand {
+				e.Str(elem)
+			}
+			e.ArrEnd()
+		}
+	}
+	{
 		e.FieldStart("type")
 		e.Str(s.Type)
 	}
@@ -22386,17 +22468,20 @@ func (s *ProviderType) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfProviderType = [10]string{
-	0: "supports_ssh",
-	1: "type",
-	2: "driver_class",
-	3: "show_api_key",
-	4: "require_api_key",
-	5: "show_environment",
-	6: "show_reasoning",
-	7: "show_timeout",
-	8: "show_bridge_version",
-	9: "show_registry_id",
+var jsonFieldsNameOfProviderType = [13]string{
+	0:  "supports_ssh",
+	1:  "automatic_command",
+	2:  "custom_binaries",
+	3:  "installed_command",
+	4:  "type",
+	5:  "driver_class",
+	6:  "show_api_key",
+	7:  "require_api_key",
+	8:  "show_environment",
+	9:  "show_reasoning",
+	10: "show_timeout",
+	11: "show_bridge_version",
+	12: "show_registry_id",
 }
 
 // Decode decodes ProviderType from json.
@@ -22420,8 +22505,65 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"supports_ssh\"")
 			}
+		case "automatic_command":
+			if err := func() error {
+				s.AutomaticCommand = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.AutomaticCommand = append(s.AutomaticCommand, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"automatic_command\"")
+			}
+		case "custom_binaries":
+			if err := func() error {
+				s.CustomBinaries = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.CustomBinaries = append(s.CustomBinaries, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"custom_binaries\"")
+			}
+		case "installed_command":
+			if err := func() error {
+				s.InstalledCommand = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					s.InstalledCommand = append(s.InstalledCommand, elem)
+					return nil
+				}); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"installed_command\"")
+			}
 		case "type":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.Type = string(v)
@@ -22433,7 +22575,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"type\"")
 			}
 		case "driver_class":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Str()
 				s.DriverClass = string(v)
@@ -22445,7 +22587,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"driver_class\"")
 			}
 		case "show_api_key":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowAPIKey = bool(v)
@@ -22457,7 +22599,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_api_key\"")
 			}
 		case "require_api_key":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Bool()
 				s.RequireAPIKey = bool(v)
@@ -22469,7 +22611,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"require_api_key\"")
 			}
 		case "show_environment":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowEnvironment = bool(v)
@@ -22481,7 +22623,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_environment\"")
 			}
 		case "show_reasoning":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowReasoning = bool(v)
@@ -22493,7 +22635,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_reasoning\"")
 			}
 		case "show_timeout":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 2
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowTimeout = bool(v)
@@ -22505,7 +22647,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_timeout\"")
 			}
 		case "show_bridge_version":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowBridgeVersion = bool(v)
@@ -22517,7 +22659,7 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"show_bridge_version\"")
 			}
 		case "show_registry_id":
-			requiredBitSet[1] |= 1 << 1
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				v, err := d.Bool()
 				s.ShowRegistryID = bool(v)
@@ -22538,8 +22680,8 @@ func (s *ProviderType) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11111111,
-		0b00000011,
+		0b11110001,
+		0b00011111,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

@@ -18,7 +18,7 @@ import (
 // details and credentials stay behind this port.
 type SSHAccess interface {
 	WorkingDirectory(ctx context.Context, id string) (string, error)
-	Dial(ctx context.Context, id, driver, cwd string) (io.ReadWriteCloser, error)
+	Dial(ctx context.Context, id, driver, cwd, binary string) (io.ReadWriteCloser, error)
 }
 
 // SSHRuntime carries the deployment's finite startup budget and access service.
@@ -123,7 +123,7 @@ func (b *Builder) buildSSHRuntime(providerID string, modelOverride *string) (*Bu
 			if err := s.verify(ctx); err != nil {
 				return nil, err
 			}
-			return b.sshRuntime.Access.Dial(ctx, t.ConnectionID, t.DriverType, cwd)
+			return b.sshRuntime.Access.Dial(ctx, t.ConnectionID, t.DriverType, cwd, t.BinaryPath)
 		})
 		return s.factory.BuildSSHProduct(lifetime, agentfactory.BuildRequest{
 			AgentID: t.ProviderID, Name: name, Description: description,

@@ -98,7 +98,7 @@ func isChatCompletionsProvider(name string) bool {
 func providerConfig(form url.Values) (agentconfig.Config, error) {
 	typeName := strings.TrimSpace(form.Get("type"))
 	descriptor, ok := agentconfig.BuiltinDriverRegistry().Lookup(typeName)
-	if !ok || descriptor.Type != typeName || descriptor.Type == agentconfig.AgentTypeGenericACP || descriptor.Deprecated {
+	if !ok || descriptor.Type != typeName || descriptor.Deprecated {
 		return agentconfig.Config{}, providers.ErrInvalid
 	}
 	if err := rejectInapplicableProviderFields(form, descriptor); err != nil {
@@ -181,6 +181,8 @@ func setProviderACPBlock(cfg *agentconfig.Config, typeName string, block *agentc
 	switch typeName {
 	case agentconfig.AgentTypeGeminiACP:
 		cfg.GeminiACP = block
+	case agentconfig.AgentTypeGenericACP:
+		cfg.GenericACP = block
 	case agentconfig.AgentTypeCodexACP:
 		cfg.CodexACP = block
 	case agentconfig.AgentTypeOpenCodeACP:

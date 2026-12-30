@@ -13,19 +13,19 @@ import (
 type ProbeSSH interface {
 	ProbeVersion(ctx context.Context, id string) (int64, error)
 	ProbeDirectory(ctx context.Context, id string, version int64) (string, error)
-	ProbeDial(ctx context.Context, id, driver, cwd string, version int64) (io.ReadWriteCloser, error)
+	ProbeDial(ctx context.Context, id, driver, cwd, binary string, version int64) (io.ReadWriteCloser, error)
 }
 
 type ProbeTarget struct {
-	ProviderID, Driver, RegistryID, ConnectionID string
-	Version                                      StateVersion
-	Edit                                         bool
+	BinaryPath, ProviderID, Driver, RegistryID, ConnectionID string
+	Version                                                  StateVersion
+	Edit                                                     bool
 }
 
 func (m *Probes) prepare(ctx context.Context, p *probe) (agentconfig.Config, []ACPOption, error) {
 	t := p.target
 	d, ok := m.service.registry.Lookup(t.Driver)
-	if !ok || d.Deprecated || d.Type != t.Driver || d.Class != agentconfig.DriverClassACP || t.Driver == agentconfig.AgentTypeGenericACP || validateID(t.ProviderID) != nil {
+	if !ok || d.Deprecated || d.Type != t.Driver || d.Class != agentconfig.DriverClassACP || checkBinary(t.Driver, t.BinaryPath, t.ConnectionID != "") != nil || validateID(t.ProviderID) != nil {
 		return agentconfig.Config{}, nil, ErrInvalid
 	}
 	if (t.Driver == agentconfig.AgentTypeRegistryACP) != (t.RegistryID != "") || strings.TrimSpace(t.RegistryID) != t.RegistryID || strings.HasPrefix(t.RegistryID, "-") || len(t.RegistryID) > 256 || strings.ContainsAny(t.RegistryID, " \n\r\t\x00") {
@@ -34,6 +34,8 @@ func (m *Probes) prepare(ctx context.Context, p *probe) (agentconfig.Config, []A
 	cfg := agentconfig.Config{Type: t.Driver}
 	b := &agentconfig.ACPConfig{RegistryID: t.RegistryID}
 	switch t.Driver {
+	case agentconfig.AgentTypeGenericACP:
+		cfg.GenericACP = b
 	case agentconfig.AgentTypeCodexACP:
 		cfg.CodexACP = b
 	case agentconfig.AgentTypeOpenCodeACP:
@@ -95,9 +97,16 @@ func (m *Probes) prepare(ctx context.Context, p *probe) (agentconfig.Config, []A
 			return cfg, nil, ErrInvalid
 		}
 	}
+	if rev.Definition.BinaryPath != t.BinaryPath {
+		return cfg, nil, nil
+	}
 	options := rev.Definition.Options
 	if len(options) == 0 && !rev.remote() {
-		resolved, err := agentconfig.NormalizeConfig(cfg, "")
+		launch, err := applyBinary(cfg, t.BinaryPath)
+		if err != nil {
+			return cfg, nil, err
+		}
+		resolved, err := agentconfig.NormalizeConfig(launch, "")
 		if err != nil {
 			return cfg, nil, ErrInvalid
 		}
@@ -123,7 +132,13 @@ func (m *Probes) launch(ctx context.Context, p *probe, cfg agentconfig.Config) (
 		}
 		req.WorkingDirectory = cwd
 		req.ACPDial = func(ctx context.Context) (io.ReadWriteCloser, error) {
-			return m.ssh.ProbeDial(ctx, t.ConnectionID, t.Driver, cwd, p.sshVersion)
+			return m.ssh.ProbeDial(ctx, t.ConnectionID, t.Driver, cwd, t.BinaryPath, p.sshVersion)
+		}
+	} else {
+		var err error
+		cfg, err = applyBinary(cfg, t.BinaryPath)
+		if err != nil {
+			return nil, err
 		}
 	}
 	f := agentfactory.New(map[string]agentconfig.Config{t.ProviderID: cfg}, nil, agentfactory.WithStderrWriter(io.Discard))

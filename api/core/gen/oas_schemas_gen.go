@@ -12310,12 +12310,18 @@ func (s *ProbeField) SetChoices(val []ProbeChoice) {
 
 // Ref: #/components/schemas/ProbeTarget
 type ProbeTarget struct {
+	BinaryPath      OptString       `json:"binary_path"`
 	ID              string          `json:"id"`
 	Type            string          `json:"type"`
 	Edit            bool            `json:"edit"`
 	RegistryID      OptString       `json:"registry_id"`
 	SSHConnectionID OptString       `json:"ssh_connection_id"`
 	ExpectedVersion ProviderVersion `json:"expected_version"`
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProbeTarget) GetBinaryPath() OptString {
+	return s.BinaryPath
 }
 
 // GetID returns the value of ID.
@@ -12346,6 +12352,11 @@ func (s *ProbeTarget) GetSSHConnectionID() OptString {
 // GetExpectedVersion returns the value of ExpectedVersion.
 func (s *ProbeTarget) GetExpectedVersion() ProviderVersion {
 	return s.ExpectedVersion
+}
+
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProbeTarget) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
 }
 
 // SetID sets the value of ID.
@@ -12516,6 +12527,7 @@ func (*ProviderEditor) getProviderRes() {}
 // Ref: #/components/schemas/ProviderForm
 type ProviderForm struct {
 	ProbeHandle             OptString                        `json:"probe_handle"`
+	BinaryPath              OptString                        `json:"binary_path"`
 	ProbeRevision           OptInt64                         `json:"probe_revision"`
 	ResetOptions            OptBool                          `json:"reset_options"`
 	SSHConnectionID         OptString                        `json:"ssh_connection_id"`
@@ -12544,6 +12556,11 @@ type ProviderForm struct {
 // GetProbeHandle returns the value of ProbeHandle.
 func (s *ProviderForm) GetProbeHandle() OptString {
 	return s.ProbeHandle
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProviderForm) GetBinaryPath() OptString {
+	return s.BinaryPath
 }
 
 // GetProbeRevision returns the value of ProbeRevision.
@@ -12664,6 +12681,11 @@ func (s *ProviderForm) GetEnvironment() OptString {
 // SetProbeHandle sets the value of ProbeHandle.
 func (s *ProviderForm) SetProbeHandle(val OptString) {
 	s.ProbeHandle = val
+}
+
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProviderForm) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
 }
 
 // SetProbeRevision sets the value of ProbeRevision.
@@ -13188,6 +13210,7 @@ func (s *ProviderSelectRequest) SetEnabled(val bool) {
 // Ref: #/components/schemas/ProviderSettings
 type ProviderSettings struct {
 	SSHConnectionID         OptString `json:"ssh_connection_id"`
+	BinaryPath              OptString `json:"binary_path"`
 	Model                   string    `json:"model"`
 	ReasoningEffort         string    `json:"reasoning_effort"`
 	Mode                    string    `json:"mode"`
@@ -13206,6 +13229,11 @@ type ProviderSettings struct {
 // GetSSHConnectionID returns the value of SSHConnectionID.
 func (s *ProviderSettings) GetSSHConnectionID() OptString {
 	return s.SSHConnectionID
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProviderSettings) GetBinaryPath() OptString {
+	return s.BinaryPath
 }
 
 // GetModel returns the value of Model.
@@ -13278,6 +13306,11 @@ func (s *ProviderSettings) SetSSHConnectionID(val OptString) {
 	s.SSHConnectionID = val
 }
 
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProviderSettings) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
+}
+
 // SetModel sets the value of Model.
 func (s *ProviderSettings) SetModel(val string) {
 	s.Model = val
@@ -13345,21 +13378,39 @@ func (s *ProviderSettings) SetSystemInstructions(val string) {
 
 // Ref: #/components/schemas/ProviderType
 type ProviderType struct {
-	SupportsSSH       bool   `json:"supports_ssh"`
-	Type              string `json:"type"`
-	DriverClass       string `json:"driver_class"`
-	ShowAPIKey        bool   `json:"show_api_key"`
-	RequireAPIKey     bool   `json:"require_api_key"`
-	ShowEnvironment   bool   `json:"show_environment"`
-	ShowReasoning     bool   `json:"show_reasoning"`
-	ShowTimeout       bool   `json:"show_timeout"`
-	ShowBridgeVersion bool   `json:"show_bridge_version"`
-	ShowRegistryID    bool   `json:"show_registry_id"`
+	SupportsSSH       bool     `json:"supports_ssh"`
+	AutomaticCommand  []string `json:"automatic_command"`
+	CustomBinaries    []string `json:"custom_binaries"`
+	InstalledCommand  []string `json:"installed_command"`
+	Type              string   `json:"type"`
+	DriverClass       string   `json:"driver_class"`
+	ShowAPIKey        bool     `json:"show_api_key"`
+	RequireAPIKey     bool     `json:"require_api_key"`
+	ShowEnvironment   bool     `json:"show_environment"`
+	ShowReasoning     bool     `json:"show_reasoning"`
+	ShowTimeout       bool     `json:"show_timeout"`
+	ShowBridgeVersion bool     `json:"show_bridge_version"`
+	ShowRegistryID    bool     `json:"show_registry_id"`
 }
 
 // GetSupportsSSH returns the value of SupportsSSH.
 func (s *ProviderType) GetSupportsSSH() bool {
 	return s.SupportsSSH
+}
+
+// GetAutomaticCommand returns the value of AutomaticCommand.
+func (s *ProviderType) GetAutomaticCommand() []string {
+	return s.AutomaticCommand
+}
+
+// GetCustomBinaries returns the value of CustomBinaries.
+func (s *ProviderType) GetCustomBinaries() []string {
+	return s.CustomBinaries
+}
+
+// GetInstalledCommand returns the value of InstalledCommand.
+func (s *ProviderType) GetInstalledCommand() []string {
+	return s.InstalledCommand
 }
 
 // GetType returns the value of Type.
@@ -13410,6 +13461,21 @@ func (s *ProviderType) GetShowRegistryID() bool {
 // SetSupportsSSH sets the value of SupportsSSH.
 func (s *ProviderType) SetSupportsSSH(val bool) {
 	s.SupportsSSH = val
+}
+
+// SetAutomaticCommand sets the value of AutomaticCommand.
+func (s *ProviderType) SetAutomaticCommand(val []string) {
+	s.AutomaticCommand = val
+}
+
+// SetCustomBinaries sets the value of CustomBinaries.
+func (s *ProviderType) SetCustomBinaries(val []string) {
+	s.CustomBinaries = val
+}
+
+// SetInstalledCommand sets the value of InstalledCommand.
+func (s *ProviderType) SetInstalledCommand(val []string) {
+	s.InstalledCommand = val
 }
 
 // SetType sets the value of Type.

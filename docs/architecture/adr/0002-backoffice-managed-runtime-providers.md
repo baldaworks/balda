@@ -27,7 +27,7 @@ ADR 0003 defines the runtime driver registry and YAML normalization. This
 decision adds only the persistence, encryption, and session binding needed for
 managed providers. The approved amendment in `balda-cjue` permits an explicit
 short-lived ACP connection for discovery. Agent sign-in, auth home management,
-artifact retention and custom executables remain outside this decision.
+artifact retention and arbitrary shell commands remain outside this decision.
 
 ## Original implementation (October 2026)
 
@@ -104,9 +104,12 @@ runtime registry for canonical type, validation, normalization, and
 `immutable_identity_fields`; it does not add a second driver registry.
 
 Changing an immutable field requires a new provider ID. For ACP this includes
-canonical type and `registry_id`. The first increment rejects `generic_acp`,
-explicit `cmd`, and command overrides, so executable identity cannot change
-under an existing managed ID.
+canonical type and `registry_id`. Managed forms reject explicit `cmd`. An installed
+binary can be selected by preset name on PATH or by absolute path to that
+executable. Custom ACP requires an operator-listed executable on Core.
+Probes bind the binary selection to the host and provider revision. A change
+of host or executable requires reconnection or an explicit reset when
+selections are pinned.
 
 Managed Registry ACP may remain floating. Such a revision is valid but marked
 non-reproducible until a future artifact contract retains exact bytes.
@@ -298,7 +301,10 @@ confirmed selections and consumes the handle after a successful write.
 Unsupported kinds remain visible and cannot be selected. Never infer an ID
 from a label. Model and thought level are presentation categories only.
 
-Revisions with selections use format 3 locally and 4 over SSH. Versions 1
+Revisions with a binary override use format 5 locally and 6 over SSH,
+with optional selections. Core derives argv at execution time and checks
+custom executable authorization again. Without a binary override, revisions
+with selections use format 3 locally and 4 over SSH. Versions 1
 and 2 remain readable without backfill. The existing definition JSON stores
 ordered ID, kind and value triples. Omission inherits the agent value. Boolean
 false and the string `default` are explicit values. The option catalog and
@@ -312,7 +318,7 @@ and stop before the prompt if a required option disappeared or drifted.
 Publish the compatible ACP client first, then runtime, then Core and its
 generated API client. Upgrade all readers before exposing writes through
 Backoffice. Keep compatible readers in place when rolling back the UI.
-After formats 3 or 4 have been written an older Core cannot replay those
+After formats 3 through 6 have been written an older Core cannot replay those
 revisions. Disable new probe writes first and retain revision history.
 
 Mutations require current administrator authority, same-origin and CSRF checks,
@@ -402,7 +408,7 @@ and key rotation remain future work.
 8. Runtime and native-hook provider resolution use the bound graph.
 9. New sessions adopt current committed state; active sessions retain their
    binding across `/reset` and `/new`.
-10. Managed generic and explicit ACP commands are rejected.
+10. Managed explicit commands and unlisted generic executables are rejected.
 11. Missing revisions, contracts, keys, or required artifacts fail exact
     restore without silently selecting newer managed revisions.
 12. Listing, validation, mutations, and startup compilation do not execute

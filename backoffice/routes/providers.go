@@ -55,6 +55,7 @@ type providerInput struct {
 	ProbeHandle             string                  `json:"probe_handle"`
 	ProbeRevision           int64                   `json:"probe_revision"`
 	ResetOptions            bool                    `json:"reset_options"`
+	BinaryPath              string                  `json:"binary_path"`
 	SSHConnectionID         string                  `json:"ssh_connection_id"`
 	ID                      string                  `json:"id"`
 	Type                    string                  `json:"type"`
@@ -80,6 +81,9 @@ type providerInput struct {
 
 func (d providerInput) request() *coreapi.ProviderForm {
 	req := d.providerForm()
+	if strings.HasSuffix(d.Type, "_acp") || d.BinaryPath != "" {
+		req.BinaryPath.SetTo(d.BinaryPath)
+	}
 	if d.ProbeHandle != "" {
 		req.ProbeHandle.SetTo(d.ProbeHandle)
 		req.ProbeRevision.SetTo(d.ProbeRevision)
@@ -255,9 +259,9 @@ func (d providerInput) validate(location string) *web.Response {
 		return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
 	}
 	if d.SSHConnectionID != "" {
-		allowed := providerInput{ProbeHandle: d.ProbeHandle, ProbeRevision: d.ProbeRevision, ResetOptions: d.ResetOptions, ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		allowed := providerInput{BinaryPath: d.BinaryPath, ProbeHandle: d.ProbeHandle, ProbeRevision: d.ProbeRevision, ResetOptions: d.ResetOptions, ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
 		if d != allowed {
-			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type and connection.")
+			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type, connection and binary path.")
 		}
 	}
 	switch d.Type {

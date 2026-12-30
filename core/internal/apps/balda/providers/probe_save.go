@@ -15,7 +15,7 @@ func (m *Probes) Save(ctx context.Context, owner ProbeOwner, id string, revision
 		return err
 	}
 	defer p.mu.Unlock()
-	target := ProbeTarget{ProviderID: c.ID, Version: c.ExpectedVersion, Driver: c.Config.Type, ConnectionID: c.SSHConnectionID, Edit: edit}
+	target := ProbeTarget{BinaryPath: c.BinaryPath, ProviderID: c.ID, Version: c.ExpectedVersion, Driver: c.Config.Type, ConnectionID: c.SSHConnectionID, Edit: edit}
 	if c.Config.RegistryACP != nil {
 		target.RegistryID = c.Config.RegistryACP.RegistryID
 	}
@@ -33,6 +33,7 @@ func (m *Probes) Save(ctx context.Context, owner ProbeOwner, id string, revision
 		clearLegacy(&cfg)
 	}
 	c.Config = cfg
+	c.BinarySet = true
 	v, err := p.view()
 	if err != nil {
 		return err
@@ -56,7 +57,7 @@ func (m *Probes) Save(ctx context.Context, owner ProbeOwner, id string, revision
 }
 
 func clearLegacy(cfg *agentconfig.Config) {
-	for _, b := range []*agentconfig.ACPConfig{cfg.CodexACP, cfg.OpenCodeACP, cfg.CopilotACP, cfg.ClaudeCodeACP, cfg.GrokACP, cfg.RegistryACP, cfg.AgyACP} {
+	for _, b := range []*agentconfig.ACPConfig{cfg.GenericACP, cfg.CodexACP, cfg.OpenCodeACP, cfg.CopilotACP, cfg.ClaudeCodeACP, cfg.GrokACP, cfg.RegistryACP, cfg.AgyACP} {
 		if b != nil {
 			b.Model = ""
 			b.ModelConfigID = ""

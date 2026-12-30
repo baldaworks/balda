@@ -18,7 +18,7 @@ import (
 func (*sshTestTransport) WorkingDirectory(context.Context, sshconnections.Connection, ssh.Signer) (string, error) {
 	return "/remote", nil
 }
-func (s *sshTestTransport) Dial(_ context.Context, _ sshconnections.Connection, _ ssh.Signer, _, _ string) (io.ReadWriteCloser, error) {
+func (s *sshTestTransport) Dial(_ context.Context, _ sshconnections.Connection, _ ssh.Signer, _, _, _ string) (io.ReadWriteCloser, error) {
 	s.calls.Add(1)
 	a, b := net.Pipe()
 	go func() {
@@ -53,8 +53,21 @@ func (s *sshTestTransport) Dial(_ context.Context, _ sshconnections.Connection, 
 
 func TestCoreProviderProbe(t *testing.T) {
 	api := newSSHAPI(t)
+	var catalog struct {
+		Types []coreapi.ProviderType `json:"types"`
+	}
+	require.NoError(t, json.Unmarshal(api.request(api.admin, "GET", "providers", nil, 200), &catalog))
+	require.NotEmpty(t, catalog.Types)
+	for _, preset := range catalog.Types {
+		if preset.DriverClass == "acp" && preset.Type != "generic_acp" {
+			require.NotEmpty(t, preset.AutomaticCommand, preset.Type)
+			if preset.SupportsSSH {
+				require.NotEmpty(t, preset.InstalledCommand, preset.Type)
+			}
+		}
+	}
 	id := api.create("remote")
-	target := map[string]any{"type": "opencode_acp", "ssh_connection_id": id, "id": "remote", "expected_version": "0", "edit": false}
+	target := map[string]any{"binary_path": "/opt/bin/opencode", "type": "opencode_acp", "ssh_connection_id": id, "id": "remote", "expected_version": "0", "edit": false}
 	api.request(api.operator, "POST", "providers/probes", target, 403)
 	var v coreapi.ProviderProbe
 	require.NoError(t, json.Unmarshal(api.request(api.admin, "POST", "providers/probes", target, 200), &v))
@@ -72,9 +85,12 @@ func TestCoreProviderProbe(t *testing.T) {
 	target["id"] = "other"
 	api.request(api.admin, "POST", "providers", target, 409)
 	target["id"] = "remote"
+	target["binary_path"] = "opencode"
+	api.request(api.admin, "POST", "providers", target, 409)
+	target["binary_path"] = "/opt/bin/opencode"
 	api.request(api.admin, "POST", "providers", target, 201)
 	api.request(api.admin, "POST", "providers", target, 410)
-	api.request(api.admin, "GET", "providers/remote", nil, 200)
+	require.Contains(t, string(api.request(api.admin, "GET", "providers/remote", nil, 200)), "/opt/bin/opencode")
 	api.request(api.admin, "DELETE", path, nil, 204)
 	require.Equal(t, int32(1), api.transport.calls.Load())
 	item, _, err := api.runtime.providers.Get(t.Context(), "remote")

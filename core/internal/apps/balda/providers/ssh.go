@@ -14,6 +14,7 @@ import (
 // SSHTransport describes a single managed agent. Only the SSH connection
 // service can resolve ConnectionID to an endpoint and credentials.
 type SSHTransport struct {
+	BinaryPath   string
 	ProviderID   string
 	RevisionID   string
 	DriverType   string
@@ -39,6 +40,16 @@ func SupportsSSH(driver string) bool {
 func ValidateRevisionTransport(revision Revision) error {
 	def := revision.Definition
 	hasOptions := revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionSSHOptions
+	binary := revision.FormatVersion == StorageFormatVersionBinary || revision.FormatVersion == StorageFormatVersionSSHBinary
+	if binary != (def.BinaryPath != "") || validateBinaryPath(revision.DriverType, def.BinaryPath, revision.remote()) != nil {
+		return ErrInvalid
+	}
+	if binary {
+		hasOptions = len(def.Options) > 0
+		if def.Config.Type != revision.DriverType || rejectExplicitCommand(def.Config) != nil {
+			return ErrInvalid
+		}
+	}
 	if hasOptions != (len(def.Options) > 0) {
 		return ErrInvalid
 	}
@@ -50,7 +61,7 @@ func ValidateRevisionTransport(revision Revision) error {
 			return err
 		}
 	}
-	if (revision.FormatVersion == StorageFormatVersion || revision.FormatVersion == StorageFormatVersionOptions) && def.SSHConnectionID == "" {
+	if (revision.FormatVersion == StorageFormatVersion || revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionBinary) && def.SSHConnectionID == "" {
 		return nil
 	}
 	if !revision.remote() || !SupportsSSH(revision.DriverType) {
@@ -88,6 +99,7 @@ func (s *Service) makeSSHRevision(ctx context.Context, change Change, contract u
 		Definition: Definition{Config: change.Config, SSHConnectionID: change.SSHConnectionID},
 	}
 	revision.setOptions(change.Options)
+	revision.setBinary(change.BinaryPath)
 	if err := ValidateRevisionTransport(revision); err != nil {
 		return Revision{}, err
 	}

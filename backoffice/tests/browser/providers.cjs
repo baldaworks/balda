@@ -86,7 +86,23 @@ module.exports = async function providers(page, origin, width) {
         await button('Back').click();
     }
     await button('ACP agent').click();
+    await page.mouse.move(0, 0);
     await capture('presets');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await button('Codex').click();
+    const command = page.locator('[data-command=selected]');
+    assert.equal(await command.innerText(), 'npx -y codex-acp@1.11.0');
+    await capture('hosts');
+    await page.getByText('Launch settings').click();
+    await byLabel('Use installed binary').check();
+    assert.equal(await command.innerText(), 'codex-acp');
+    await byLabel('Binary path').fill('/opt/bin/codex-acp');
+    await capture('launch');
+    await page.getByRole('radio', { name: /Build server/ }).check();
+    assert.equal(await command.innerText(), 'codex-acp');
+    await page.getByRole('radio', { name: /Balda Core/ }).check();
+    assert.equal(await command.innerText(), '/opt/bin/codex-acp');
+    await button('Change preset').click();
     await button('OpenCode').focus();
     await page.keyboard.press('Enter');
     assert.equal(await byLabel('Extra arguments').isVisible(), false);

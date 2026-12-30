@@ -74,7 +74,7 @@ func (a *coreApplication) OpenProviderProbe(ctx context.Context, req *coreapi.Pr
 	if err != nil {
 		return nil, providers.ErrInvalid
 	}
-	return probeResult(a.probes.Connect(ctx, owner, providers.ProbeTarget{ProviderID: req.ID, Driver: req.Type, RegistryID: req.RegistryID.Or(""), ConnectionID: req.SSHConnectionID.Or(""), Version: providers.StateVersion(v), Edit: req.Edit}))
+	return probeResult(a.probes.Connect(ctx, owner, providers.ProbeTarget{BinaryPath: req.BinaryPath.Or(""), ProviderID: req.ID, Driver: req.Type, RegistryID: req.RegistryID.Or(""), ConnectionID: req.SSHConnectionID.Or(""), Version: providers.StateVersion(v), Edit: req.Edit}))
 }
 func (a *coreApplication) ReadProviderProbe(ctx context.Context, params coreapi.ReadProviderProbeParams) (coreapi.ReadProviderProbeRes, error) {
 	owner, err := a.probePrincipal(ctx)

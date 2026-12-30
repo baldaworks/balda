@@ -93,7 +93,7 @@ func (h *sshHosts) WorkingDirectory(_ context.Context, id string) (string, error
 	return h.directories[id], nil
 }
 
-func (h *sshHosts) Dial(_ context.Context, id, driver, cwd string) (io.ReadWriteCloser, error) {
+func (h *sshHosts) Dial(_ context.Context, id, driver, cwd, binary string) (io.ReadWriteCloser, error) {
 	if driver != agentconfig.AgentTypeCodexACP || cwd == "" || cwd != h.directories[id] {
 		return nil, errors.New("wrong SSH destination")
 	}

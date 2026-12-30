@@ -53,7 +53,21 @@ func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 }
 
 func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
-	return coreapi.ProviderType{
+	var automatic, custom []string
+	if editor.Type == agentconfig.AgentTypeGenericACP {
+		custom = providers.CustomBinaries()
+	} else if editor.DriverClass == "acp" {
+		cfg := agentconfig.Config{Type: editor.Type}
+		block := &agentconfig.ACPConfig{BridgeVersion: editor.BridgeVersion}
+		if editor.ShowRegistryID {
+			block.RegistryID = "REGISTRY_ID"
+		}
+		setProviderACPBlock(&cfg, editor.Type, block)
+		if resolved, err := agentconfig.NormalizeConfig(cfg, ""); err == nil {
+			automatic = resolved.Command
+		}
+	}
+	return coreapi.ProviderType{CustomBinaries: custom, AutomaticCommand: automatic, InstalledCommand: providers.InstalledCommand(editor.Type),
 		Type: editor.Type, DriverClass: editor.DriverClass, ShowAPIKey: editor.ShowAPIKey, RequireAPIKey: editor.RequireAPIKey,
 		SupportsSSH:     providers.SupportsSSH(editor.Type),
 		ShowEnvironment: editor.ShowEnvironment, ShowReasoning: editor.ShowReasoning, ShowTimeout: editor.ShowTimeout,
@@ -122,7 +136,7 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
 		Row:          coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
-		Settings: coreapi.ProviderSettings{
+		Settings: coreapi.ProviderSettings{BinaryPath: integrationString(item.Revision.Definition.BinaryPath),
 			SSHConnectionID: integrationString(editor.Row.SSHConnectionID),
 			Model:           editor.Model, ReasoningEffort: editor.ReasoningEffort, Mode: editor.Mode, Timeout: editor.Timeout,
 			BridgeVersion: editor.BridgeVersion, RegistryID: editor.RegistryID, ModelConfigID: editor.ModelConfigID,
@@ -137,11 +151,13 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 		if current != nil && current.Row.SSHConnectionID != "" {
 			return providers.Change{}, providers.ErrInvalid
 		}
-		return providerChange(coreProviderForm(req), current, audit)
+		c, err := providerChange(coreProviderForm(req), current, audit)
+		c.BinaryPath, c.BinarySet = req.BinaryPath.Get()
+		return c, err
 	}
 
 	// Compare before applying local defaults so even explicitly empty fields are rejected.
-	allowed := coreapi.ProviderForm{
+	allowed := coreapi.ProviderForm{BinaryPath: req.BinaryPath,
 		ProbeHandle: req.ProbeHandle, ProbeRevision: req.ProbeRevision, ResetOptions: req.ResetOptions,
 		ID: req.ID, Type: req.Type, ExpectedVersion: req.ExpectedVersion, SSHConnectionID: req.SSHConnectionID,
 	}
@@ -154,7 +170,7 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 	}
 	return providers.Change{
 		ID: strings.TrimSpace(req.ID), ExpectedVersion: version, Audit: audit,
-		Config: agentconfig.Config{Type: req.Type}, SSHConnectionID: req.SSHConnectionID.Value,
+		BinarySet: req.BinaryPath.IsSet(), BinaryPath: req.BinaryPath.Or(""), Config: agentconfig.Config{Type: req.Type}, SSHConnectionID: req.SSHConnectionID.Value,
 	}, nil
 }
 

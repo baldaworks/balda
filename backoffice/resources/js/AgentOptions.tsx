@@ -86,7 +86,7 @@ export function useAgentOptions(csrf: string, edit: boolean, back?: (checked: bo
         const data = new FormData(form);
         void request('POST', { id: data.get('id'), type: data.get('type'), edit,
             expected_version: data.get('expected_version'), registry_id: data.get('registry_id') || '',
-            ssh_connection_id: data.get('ssh_connection_id') || '' });
+            binary_path: data.get('binary_path') || '', ssh_connection_id: data.get('ssh_connection_id') || '' });
     }
     function change(value: Change) {
         if (snapshot && !busy) void request('PATCH', { ...value, revision: snapshot.revision });

@@ -100,14 +100,14 @@ async function exercise(browser, width) {
             await page.getByRole('button', { name: /ACP agent/ }).click();
             await page.getByRole('button', {name: new RegExp('^' + driver)}).click();
             await field('Provider ID').fill(provider);
-            await field('Run on').selectOption(id);
+            await page.locator(`input[name=ssh_connection_id][value="${id}"]`).check();
             assert.equal(await field('Model').count(), 0);
             await verify(driver);
             await button('Use defaults').click();
             await button('Save provider').press('Enter');
             await page.waitForURL(url => url.pathname === '/providers/' + provider);
             await page.reload();
-            assert.equal(await field('Run on').inputValue(), id);
+            assert.equal(await page.locator('input[name=ssh_connection_id]:checked').inputValue(), id);
         }
         await page.goto(saved);
         await page.getByText(new RegExp(tag + '-codex.*' + tag + '-opencode')).waitFor();

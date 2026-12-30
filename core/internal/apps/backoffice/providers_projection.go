@@ -91,7 +91,7 @@ func projectProviderEditorForType(item providers.Item, version providers.StateVe
 		}
 	}
 	for _, descriptor := range agentconfig.BuiltinDriverRegistry().Descriptors() {
-		if descriptor.Type == agentconfig.AgentTypeGenericACP || descriptor.Deprecated {
+		if (descriptor.Type == agentconfig.AgentTypeGenericACP && len(providers.CustomBinaries()) == 0) || descriptor.Deprecated {
 			continue
 		}
 		editor.Types = append(editor.Types, projection.ProviderTypeOption{Value: descriptor.Type, Label: descriptor.Type, Selected: descriptor.Type == cfg.Type})
@@ -115,6 +115,8 @@ func providerACPBlock(cfg agentconfig.Config) *agentconfig.ACPConfig {
 	switch cfg.Type {
 	case agentconfig.AgentTypeGeminiACP:
 		return cfg.GeminiACP
+	case agentconfig.AgentTypeGenericACP:
+		return cfg.GenericACP
 	case agentconfig.AgentTypeCodexACP:
 		return cfg.CodexACP
 	case agentconfig.AgentTypeOpenCodeACP:

@@ -54,7 +54,7 @@ func (f *sshFactoryFixture) WorkingDirectory(_ context.Context, id string) (stri
 	return "/remote/home", nil
 }
 
-func (*sshFactoryFixture) Dial(context.Context, string, string, string) (io.ReadWriteCloser, error) {
+func (*sshFactoryFixture) Dial(context.Context, string, string, string, string) (io.ReadWriteCloser, error) {
 	return sshTestStream{}, nil
 }
 

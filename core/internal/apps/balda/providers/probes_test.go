@@ -27,7 +27,7 @@ func (h *probeHost) ProbeDirectory(_ context.Context, id string, v int64) (strin
 	}
 	return "/remote", nil
 }
-func (h *probeHost) ProbeDial(_ context.Context, id, driver, cwd string, v int64) (io.ReadWriteCloser, error) {
+func (h *probeHost) ProbeDial(_ context.Context, id, driver, cwd, binary string, v int64) (io.ReadWriteCloser, error) {
 	if id != connectionA || v != h.version || cwd != "/remote" || driver != agentconfig.AgentTypeOpenCodeACP {
 		return nil, ErrConflict
 	}

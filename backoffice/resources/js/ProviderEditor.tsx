@@ -1,3 +1,4 @@
+import { AgentLaunch } from './AgentLaunch';
 import { AgentOptions, optionLabel, useAgentOptions } from './AgentOptions';
 import { Form, Link } from '@inertiajs/react';
 import { createContext, useContext, useRef, useState } from 'react';
@@ -5,6 +6,9 @@ import { createContext, useContext, useRef, useState } from 'react';
 export type SSHOption = { id: string; name: string };
 
 export type ProviderType = {
+    automatic_command?: string[];
+    installed_command?: string[];
+    custom_binaries?: string[];
     supports_ssh?: boolean;
     type: string;
     driver_class: string;
@@ -34,6 +38,7 @@ export type ProviderRow = {
 };
 
 type Settings = {
+    binary_path?: string;
     model: string;
     reasoning_effort: string;
     mode: string;
@@ -243,8 +248,10 @@ export default function ProviderEditor({ driver, version, provider, title, chang
         if (!form) return;
         const data = new FormData(form);
         const rows: [string, string][] = [['Preset', title], ['Provider ID', String(data.get('id'))]];
-        if (driver.supports_ssh) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Local host']);
+        if (acp) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Balda Core']);
         if (acp) {
+            const command = form.querySelector('[data-command="selected"]')?.textContent;
+            if (command) rows.push(['Command', command]);
             const explicit = agent.snapshot?.fields.filter(f => f.explicit) || [];
             if (!explicit.length) rows.push(['Agent settings', 'Agent defaults']);
             for (const f of explicit) rows.push([f.name, optionLabel(f)]);
@@ -255,6 +262,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
         setReview(rows);
     }
     const initialSSH = provider?.row.ssh_connection_id || '';
+    const [registry, setRegistry] = useState(provider?.settings.registry_id || '');
     const [ssh, setSSH] = useState(initialSSH);
     const settings = provider?.settings;
     const advanced = useRef<HTMLDetailsElement>(null);
@@ -292,23 +300,17 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                 <fieldset ref={fields} hidden={checked} className="card-body" disabled={processing || loading || agent.busy}
                     onChange={e => {
                         const input = e.target;
-                        if (acp && ['id', 'registry_id', 'ssh_connection_id'].includes(input.name)) agent.disconnect();
+                        if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement)) return;
+                        if (input.name === 'registry_id') setRegistry(input.value);
+                        if (acp && (['id', 'registry_id'].includes(input.name) || input.closest('[data-launch]'))) agent.disconnect();
                         if (acp && advanced.current?.contains(input)) setAdvancedDirty(true);
                     }}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
                         <Field name="id" title={pool ? 'Pool ID' : 'Provider ID'} value={provider?.row.id ?? (pool ? '' : driver.type.replace(/_acp$/, ''))} readOnly={!!provider} required
                             hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
-                        {driver.supports_ssh && <div className="col-md-6">
-                            <label className="form-label" htmlFor="provider-ssh">Run on</label>
-                            <select className="form-select" id="provider-ssh" name="ssh_connection_id"
-                                value={ssh} required={!!initialSSH} onChange={e => setSSH(e.target.value)}>
-                                {!initialSSH && <option value="">Local host</option>}
-                                {connections?.map(c => <option key={c.id} value={c.id}>SSH · {c.name}</option>)}
-                            </select>
-                            {connections?.length ? <Link className="form-text" href="/ssh-connections">Manage SSH connections</Link>
-                                : <Link className="form-text" href="/ssh-connections?new=1">Add an SSH connection</Link>}
-                        </div>}
+                        {acp && <AgentLaunch driver={driver} connections={connections || []} initialSSH={initialSSH}
+                            initialPath={settings?.binary_path || ''} ssh={ssh} select={setSSH} registry={registry} />}
                         {ssh && <div className="col-12"><div className="alert alert-info mb-0">
                             Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
                             The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.

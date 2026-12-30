@@ -7,8 +7,20 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 In **Administration → Providers**, choose **Add provider**, then select a type.
 Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
 
-For an ACP agent, install it and sign in on its host first. Choose **Local
-host** or a saved SSH connection when offered. Select **Connect** to read
+For an ACP agent, choose a target in **Run on**. Each row shows the base
+command for that host before connecting. Local means the Balda Core process
+or its container. SSH runs the installed agent as the remote login user.
+
+- Keep the preset command or open **Launch settings**. For presets using
+  npx, **Use installed binary** bypasses npx. Leave **Binary path** blank
+  to use PATH, or specify the absolute path to the preset executable.
+  Core supplies the ACP arguments. Only the selected host's path is saved.
+- For a different local agent, the operator can list trusted absolute paths
+  in `BALDA_ACP_CUSTOM_BINARIES` on Core, separated by the OS path list
+  separator. **Custom ACP** then offers these executables. Removing a path
+  prevents future launches that reference it.
+
+Install and sign in on the chosen host first. Select **Connect** to read
 the agent's current settings without sending a message. This starts a
 temporary session. The agent may retain its own record of that session.
 
@@ -21,7 +33,8 @@ temporary session. The agent may retain its own record of that session.
   saving. If the connection expires, reconnect and review the available values.
 - Choose **Use defaults** to create a provider offline. When editing, connect
   to review saved choices. Saving other settings without connecting preserves
-  existing choices. Save changes to launch settings before reconnecting.
+  existing choices. Reconnect after changing the host or binary to
+  review the new agent's options. Save advanced arguments before connecting.
 
 Select **Check configuration**, review the choices and select **Save provider**.
 Existing chats retain their pinned provider revision. Use `/model` to change
