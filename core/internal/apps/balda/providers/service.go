@@ -335,7 +335,7 @@ func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error
 
 func (s *Service) makeRevision(ctx context.Context, change Change, current *Revision) (Revision, error) {
 	id, cfg, edit := change.ID, change.Config, change.Protected
-	if current != nil && current.FormatVersion == StorageFormatVersionSSH && change.SSHConnectionID == "" {
+	if current != nil && current.remote() && change.SSHConnectionID == "" {
 		return Revision{}, fmt.Errorf("%w: SSH connection required when editing a remote provider", ErrInvalid)
 	}
 	if err := validateID(id); err != nil {
@@ -344,6 +344,15 @@ func (s *Service) makeRevision(ctx context.Context, change Change, current *Revi
 	descriptor, ok := s.registry.Lookup(cfg.Type)
 	if !ok || descriptor.ContractVersion == 0 || descriptor.Class == agentconfig.DriverClassACP && descriptor.Type == agentconfig.AgentTypeGenericACP {
 		return Revision{}, fmt.Errorf("%w: unsupported managed provider type", ErrInvalid)
+	}
+	if current != nil && change.Options == nil {
+		if len(current.Definition.Options) != 0 && current.Definition.SSHConnectionID != change.SSHConnectionID {
+			return Revision{}, fmt.Errorf("%w: reconnect or reset ACP settings when changing the target", ErrInvalid)
+		}
+		change.Options = current.Definition.Options
+	}
+	if err := validateOptions(descriptor.Type, change.Options); err != nil {
+		return Revision{}, err
 	}
 	if change.SSHConnectionID != "" {
 		return s.makeSSHRevision(ctx, change, descriptor.ContractVersion)
@@ -373,6 +382,7 @@ func (s *Service) makeRevision(ctx context.Context, change Change, current *Revi
 		Definition: Definition{Config: public, HasAPIKey: values.APIKey != "", EnvironmentNames: sortedKeys(values.Environment), Reproducible: managedReproducible(public, descriptor)},
 		CreatedAt:  s.now().UTC(),
 	}
+	revision.setOptions(change.Options)
 	if values.APIKey != "" || len(values.Environment) > 0 {
 		payload, marshalErr := json.Marshal(values)
 		if marshalErr != nil {
@@ -474,7 +484,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 			if !found || descriptor.ContractVersion != revision.ContractVersion {
 				return ErrUnavailable
 			}
-			if revision.FormatVersion == StorageFormatVersionSSH {
+			if revision.remote() {
 				if depth != 0 {
 					return fmt.Errorf("%w: SSH providers cannot be pool or fallback members", ErrInvalid)
 				}
@@ -679,7 +689,7 @@ func managedReproducible(cfg agentconfig.Config, descriptor agentconfig.DriverDe
 }
 
 func managedWarning(id string, revision Revision) string {
-	if revision.FormatVersion == StorageFormatVersionSSH {
+	if revision.remote() {
 		return "provider " + id + " uses an external SSH agent"
 	}
 	if revision.DriverType == agentconfig.AgentTypeRegistryACP {

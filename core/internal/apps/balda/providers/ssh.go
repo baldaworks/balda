@@ -35,14 +35,25 @@ func SupportsSSH(driver string) bool {
 }
 
 // ValidateRevisionTransport checks both new writes and exact historical reads.
-// Keep local definitions at v1. Remote definitions carry only a driver and a
-// connection ID, even if the local driver later gains more configuration fields.
+// Options are stored separately from the strictly limited remote configuration.
 func ValidateRevisionTransport(revision Revision) error {
 	def := revision.Definition
-	if revision.FormatVersion == StorageFormatVersion && def.SSHConnectionID == "" {
+	hasOptions := revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionSSHOptions
+	if hasOptions != (len(def.Options) > 0) {
+		return ErrInvalid
+	}
+	if hasOptions {
+		if def.Config.Type != revision.DriverType {
+			return ErrInvalid
+		}
+		if err := validateOptions(revision.DriverType, def.Options); err != nil {
+			return err
+		}
+	}
+	if (revision.FormatVersion == StorageFormatVersion || revision.FormatVersion == StorageFormatVersionOptions) && def.SSHConnectionID == "" {
 		return nil
 	}
-	if revision.FormatVersion != StorageFormatVersionSSH || !SupportsSSH(revision.DriverType) {
+	if !revision.remote() || !SupportsSSH(revision.DriverType) {
 		return fmt.Errorf("%w: unsupported SSH provider type or format", ErrInvalid)
 	}
 	id, err := uuid.Parse(def.SSHConnectionID)
@@ -76,6 +87,7 @@ func (s *Service) makeSSHRevision(ctx context.Context, change Change, contract u
 		FormatVersion: StorageFormatVersionSSH, CreatedAt: s.now().UTC(),
 		Definition: Definition{Config: change.Config, SSHConnectionID: change.SSHConnectionID},
 	}
+	revision.setOptions(change.Options)
 	if err := ValidateRevisionTransport(revision); err != nil {
 		return Revision{}, err
 	}
@@ -130,7 +142,7 @@ func (s *Service) CheckRestoreFallback(ctx context.Context, previous string, tar
 	}
 	for _, ref := range refs {
 		revision := findRevision(revisions, ref.ProviderID, ref.RevisionID)
-		if revision == nil || revision.FormatVersion != StorageFormatVersion || ValidateRevisionTransport(*revision) != nil {
+		if revision == nil || revision.remote() || ValidateRevisionTransport(*revision) != nil {
 			return ErrUnavailable
 		}
 	}
@@ -155,7 +167,7 @@ func (s *Service) validateSSHPools(state State) error {
 		if revision == nil {
 			return ErrUnavailable
 		}
-		if revision.FormatVersion == StorageFormatVersionSSH {
+		if revision.remote() {
 			remote[record.ID] = true
 		}
 		if pool := revision.Definition.Config.PoolConfig; pool != nil {

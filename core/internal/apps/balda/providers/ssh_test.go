@@ -175,6 +175,7 @@ func TestSSHRevisionRejectsLocalSettingsAndUnsupportedDrivers(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			bad.ID = "invalid"
+			bad.Options = []ACPOption{{ID: "fast", Kind: "boolean", Value: false}}
 			if bad.SSHConnectionID == "" {
 				bad.SSHConnectionID = connectionA
 			}
@@ -260,5 +261,52 @@ func TestSSHProviderRejectsPoolAndFallbacksBeforeCommit(t *testing.T) {
 	remote.ExpectedVersion = 0
 	if _, err := service.Create(ctx, remote); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("configured pool: %v", err)
+	}
+}
+
+func TestLocalConfigOptions(t *testing.T) {
+	store := &memoryStore{}
+	svc := newTestService(t, nil, store)
+	ctx := t.Context()
+	change := Change{ID: "local", Config: codexConfig("")}
+	for _, opts := range [][]ACPOption{
+		{{ID: "a", Kind: "select", Value: false}},
+		{{ID: "a", Kind: "future", Value: "x"}},
+		{{ID: "a", Kind: "boolean", Value: "false"}},
+		{{ID: "a", Kind: "boolean", Value: true}, {ID: "a", Kind: "select", Value: "max"}},
+	} {
+		change.Options = opts
+		if _, err := svc.Create(ctx, change); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("invalid options accepted: %v", err)
+		}
+	}
+	change.Options = []ACPOption{{ID: "effort", Kind: "select", Value: "persistent"}, {ID: "speed", Kind: "boolean", Value: false}}
+	if _, err := svc.Create(ctx, change); err != nil {
+		t.Fatal(err)
+	}
+	change.Options[0].Value = "modified"
+	change.Options = nil
+	change.ExpectedVersion = 1
+	if _, err := svc.Update(ctx, change); err != nil {
+		t.Fatal(err)
+	}
+	item, version, err := svc.Get(ctx, "local")
+	if err != nil || item.Revision.FormatVersion != StorageFormatVersionOptions || len(item.Revision.Definition.Options) != 2 || item.Revision.Definition.Options[0].Value != "persistent" {
+		t.Fatalf("edit lost settings: %v", err)
+	}
+	change.ExpectedVersion = version
+	change.SSHConnectionID = connectionB
+	store.connections = map[string]bool{connectionB: true}
+	if _, err := svc.Update(ctx, change); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("inherited options across target change: %v", err)
+	}
+	change.SSHConnectionID = ""
+	change.Options = []ACPOption{}
+	if _, err := svc.Update(ctx, change); err != nil {
+		t.Fatal(err)
+	}
+	item, _, err = svc.Get(ctx, "local")
+	if err != nil || len(item.Revision.Definition.Options) != 0 || item.Revision.FormatVersion != StorageFormatVersion {
+		t.Fatalf("reset failed: %v", err)
 	}
 }

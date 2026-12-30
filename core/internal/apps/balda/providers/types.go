@@ -14,6 +14,9 @@ const (
 	StorageFormatVersion uint32 = 1
 	// StorageFormatVersionSSH prevents local-only readers from running a remote revision.
 	StorageFormatVersionSSH uint32 = 2
+	// New formats prevent old readers from silently ignoring overrides.
+	StorageFormatVersionOptions    uint32 = 3
+	StorageFormatVersionSSHOptions uint32 = 4
 )
 
 var (
@@ -51,7 +54,8 @@ type Record struct {
 // Definition is the persisted public envelope. Config never contains an API
 // key or environment value; protected fields only expose presence and names.
 type Definition struct {
-	SSHConnectionID  string `json:"ssh_connection_id,omitempty"`
+	Options          []ACPOption `json:"acp_options,omitempty"`
+	SSHConnectionID  string      `json:"ssh_connection_id,omitempty"`
 	Config           agentconfig.Config
 	HasAPIKey        bool
 	EnvironmentNames []string
@@ -115,6 +119,8 @@ type ProtectedEdit struct {
 }
 
 type Change struct {
+	// Nil preserves settings on edit. A non-nil empty slice explicitly clears them.
+	Options         []ACPOption
 	SSHConnectionID string
 	ExpectedVersion StateVersion
 	ID              string

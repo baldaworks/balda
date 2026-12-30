@@ -61,8 +61,8 @@ func requireSSHBindings(ctx context.Context, tx *sql.Tx, bind func(string) strin
 		for _, ref := range refs {
 			var definition string
 			err := tx.QueryRowContext(ctx, bind(`SELECT definition_json FROM balda_provider_revisions
-				WHERE provider_id=? AND revision_id=? AND format_version=?`),
-				ref.ProviderID, ref.RevisionID, providers.StorageFormatVersionSSH).Scan(&definition)
+				WHERE provider_id=? AND revision_id=? AND format_version IN (?,?)`),
+				ref.ProviderID, ref.RevisionID, providers.StorageFormatVersionSSH, providers.StorageFormatVersionSSHOptions).Scan(&definition)
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
 			}
@@ -101,7 +101,7 @@ func (s *sqlSSHConnectionStore) usage(ctx context.Context, tx *sql.Tx, ids []str
 		SELECT r.provider_id,r.revision_id,r.definition_json,
 			(p.deleted = 0 AND p.current_revision_id = r.revision_id)
 		FROM balda_provider_revisions r JOIN balda_provider_records p ON p.provider_id = r.provider_id
-		WHERE r.format_version = ?`), providers.StorageFormatVersionSSH)
+		WHERE r.format_version IN (?,?)`), providers.StorageFormatVersionSSH, providers.StorageFormatVersionSSHOptions)
 	if err != nil {
 		return nil, sshconnections.ErrUnavailable
 	}
