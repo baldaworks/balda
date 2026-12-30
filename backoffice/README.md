@@ -7,8 +7,8 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 In **Administration → Providers**, choose **Add provider**, then select a type.
 Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
 
-For an ACP agent, choose a target in **Run on**. Each row shows the base
-command for that host before connecting. Local means the Balda Core process
+For an ACP agent, choose a target in **Run on**. The **Command** field fills in
+automatically when you select a preset and updates when you switch hosts. Local means the Balda Core process
 or its container. SSH runs the installed agent as the remote login user.
 
 - Keep the preset command or open **Launch settings**. For presets using

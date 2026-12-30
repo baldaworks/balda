@@ -1,14 +1,13 @@
-import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ProviderType, SSHOption } from './ProviderEditor';
+import type { ProviderType } from './ProviderEditor';
 
-export function commandText(args: string[]) {
+function commandText(args: string[]) {
     return args.map(arg => /^[\w.@/+:-]+$/.test(arg) ? arg : "'" + arg.replaceAll("'", "'\"'\"'") + "'").join(' ');
 }
 
-export function AgentLaunch({ driver, connections, initialSSH, initialPath, ssh, select, registry }: {
-    driver: ProviderType; connections: SSHOption[]; initialSSH: string; initialPath: string;
-    ssh: string; select: (id: string) => void; registry: string;
+export function AgentLaunch({ driver, initialSSH, initialPath, ssh, registry }: {
+    driver: ProviderType; initialSSH: string; initialPath: string;
+    ssh: string; registry: string;
 }) {
     const installed = driver.installed_command || [];
     const custom = driver.custom_binaries || [];
@@ -17,31 +16,10 @@ export function AgentLaunch({ driver, connections, initialSSH, initialPath, ssh,
     const binary = paths[ssh] || '';
     const setBinary = (value: string) => setPaths({ ...paths, [ssh]: value });
     const choice = !ssh && installed.length > 0 && commandText(automatic) !== commandText(installed);
-    const hosts = [
-        ...(!initialSSH ? [{ id: '', name: 'Local · Balda Core' }] : []),
-        ...(driver.supports_ssh ? connections.map(c => ({ id: c.id, name: 'SSH · ' + c.name })) : []),
-    ];
+    const args = binary ? [binary, ...installed.slice(1)] : ssh ? installed : automatic;
     return <div className="col-12" data-launch="">
-        <fieldset className="border-0 p-0 mb-0">
-            <legend className="form-label fs-6">Run on</legend>
-            <div className="list-group">
-                {hosts.map(host => {
-                    const path = paths[host.id];
-                    const args = path ? [path, ...installed.slice(1)] : host.id ? installed : automatic;
-                    return <label key={host.id} className="list-group-item list-group-item-action d-flex align-items-center gap-2">
-                        <input type="radio" className="form-check-input m-0 flex-shrink-0" name="ssh_connection_id"
-                            value={host.id} checked={host.id === ssh} onChange={() => select(host.id)} required />
-                        <span className="d-flex flex-grow-1 flex-column flex-sm-row flex-wrap align-items-sm-center justify-content-between gap-1 text-break">
-                            <span>{host.name}</span>
-                            <code className="text-body text-break" data-command={host.id === ssh ? 'selected' : undefined}>{commandText(args)}</code>
-                        </span>
-                    </label>;
-                })}
-            </div>
-        </fieldset>
-        {driver.supports_ssh && <Link className="form-text" href={connections.length ? '/ssh-connections' : '/ssh-connections?new=1'}>
-            {connections.length ? 'Manage SSH connections' : 'Add an SSH connection'}
-        </Link>}
+        <label className="form-label" htmlFor="provider-command">Command</label>
+        <output id="provider-command" className="form-control bg-body-tertiary font-monospace text-break">{commandText(args)}</output>
         <input type="hidden" name="binary_path" value={binary} />
         {!!custom.length && <label className="d-block mt-2">Binary path
             <select className="form-select" value={binary} onChange={e => setBinary(e.target.value)}>

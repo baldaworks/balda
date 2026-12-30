@@ -250,7 +250,7 @@ export default function ProviderEditor({ driver, version, provider, title, chang
         const rows: [string, string][] = [['Preset', title], ['Provider ID', String(data.get('id'))]];
         if (acp) rows.push(['Run on', connections?.find(c => c.id === ssh)?.name || 'Balda Core']);
         if (acp) {
-            const command = form.querySelector('[data-command="selected"]')?.textContent;
+            const command = form.querySelector('#provider-command')?.textContent;
             if (command) rows.push(['Command', command]);
             const explicit = agent.snapshot?.fields.filter(f => f.explicit) || [];
             if (!explicit.length) rows.push(['Agent settings', 'Agent defaults']);
@@ -302,15 +302,24 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                         const input = e.target;
                         if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement)) return;
                         if (input.name === 'registry_id') setRegistry(input.value);
-                        if (acp && (['id', 'registry_id'].includes(input.name) || input.closest('[data-launch]'))) agent.disconnect();
+                        if (acp && (['id', 'registry_id', 'ssh_connection_id'].includes(input.name) || input.closest('[data-launch]'))) agent.disconnect();
                         if (acp && advanced.current?.contains(input)) setAdvancedDirty(true);
                     }}>
                     {!provider && errors.provider && <p className="alert alert-danger" tabIndex={-1} role="alert">{errors.provider}</p>}
                     <div className="row g-3">
                         <Field name="id" title={pool ? 'Pool ID' : 'Provider ID'} value={provider?.row.id ?? (pool ? '' : driver.type.replace(/_acp$/, ''))} readOnly={!!provider} required
                             hint={provider ? undefined : 'Choose a unique ID. It cannot be changed later.'} />
-                        {acp && <AgentLaunch driver={driver} connections={connections || []} initialSSH={initialSSH}
-                            initialPath={settings?.binary_path || ''} ssh={ssh} select={setSSH} registry={registry} />}
+                        {driver.supports_ssh && <div className="col-md-6">
+                            <label className="form-label" htmlFor="provider-ssh">Run on</label>
+                            <select className="form-select" id="provider-ssh" name="ssh_connection_id"
+                                value={ssh} required={!!initialSSH} onChange={event => setSSH(event.target.value)}>
+                                {!initialSSH && <option value="">Local · Balda Core</option>}
+                                {connections?.map(c => <option key={c.id} value={c.id}>SSH · {c.name}</option>)}
+                            </select>
+                            <Link className="form-text" href={connections?.length ? '/ssh-connections' : '/ssh-connections?new=1'}>
+                                {connections?.length ? 'Manage SSH connections' : 'Add an SSH connection'}
+                            </Link>
+                        </div>}
                         {ssh && <div className="col-12"><div className="alert alert-info mb-0">
                             Install and sign in to {driver.type === 'codex_acp' ? 'codex-acp' : 'opencode acp'} on the remote host.
                             The agent runs with the SSH user’s permissions. Use /model in chat. Local workspaces and Balda MCP tools are unavailable over SSH.
@@ -318,6 +327,8 @@ export default function ProviderEditor({ driver, version, provider, title, chang
 
                         {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
                             readOnly={!!provider} value={settings?.registry_id} />}
+                        {acp && <AgentLaunch driver={driver} initialSSH={initialSSH} initialPath={settings?.binary_path || ''}
+                            ssh={ssh} registry={registry} />}
                         {pool && <PoolMembers available={options || []} initial={settings?.pool_members} />}
                         {driver.show_api_key && <ProtectedFields onKeyChange={() => resetCatalog(n => n + 1)} driver={driver} provider={provider} />}
                         {acp && <AgentOptions agent={agent} />}
