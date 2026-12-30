@@ -6,11 +6,27 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 
 In **Administration → Providers**, choose **Add provider**, then select a type.
 Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
-Local OpenCode uses the agent default unless you choose **Load models** and
-select a model. This runs `opencode models` on the Core host with the Core
-process environment. Other ACP agents start with their own default. Change
-models in chat with `/model`. When editing, an active local session can supply
-the list for the saved revision. SSH agents only offer model selection in chat.
+
+For an ACP agent, install it and sign in on its host first. Choose **Local
+host** or a saved SSH connection when offered. Select **Connect** to read
+the agent's current settings without sending a message. This starts a
+temporary session. The agent may retain its own record of that session.
+
+- Choose a model and reasoning level if the agent offers them. Open **More
+  agent settings** for other controls. Unsupported controls are read-only.
+- **Agent default** inherits the current value. Choosing **Off** explicitly
+  pins false. A choice named **Default** supplied by the agent is also an
+  explicit selection. Choose **Use agent default** to remove a selection.
+- Changing the model can change other choices. Resolve any conflicts before
+  saving. If the connection expires, reconnect and review the available values.
+- Choose **Use defaults** to create a provider offline. When editing, connect
+  to review saved choices. Saving other settings without connecting preserves
+  existing choices. Save changes to launch settings before reconnecting.
+
+Select **Check configuration**, review the choices and select **Save provider**.
+Existing chats retain their pinned provider revision. Use `/model` to change
+the model for a chat. If a new chat cannot apply a required setting, reconnect
+in the provider editor and choose an available value or reset it.
 
 For OpenAI, DeepSeek and Google AI Studio, enter an API key and click **Load
 models**. Core queries the provider with this key without saving it. OpenAI
@@ -18,8 +34,7 @@ uses the configured `OPENAI_BASE_URL` when present. Catalog access does not
 prove that a model supports chat. For offline setup or a private deployment,
 choose **Enter model ID manually**. OpenAI and DeepSeek require a key to save.
 
-**Check configuration** validates the fields before saving.
-It does not contact the provider or verify credentials.
+**Check configuration** validates the draft. Only **Connect** or **Load models** contacts the provider during setup.
 
 To group existing providers, open **Providers → Pools → Add pool**. Enter a
 unique pool ID, choose an enabled provider and click **Add member**. SSH

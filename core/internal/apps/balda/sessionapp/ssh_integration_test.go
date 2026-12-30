@@ -47,6 +47,7 @@ type sshHosts struct {
 	wire        strings.Builder
 	directories map[string]string
 	disconnect  bool
+	recipe      string
 }
 
 func (h *sshHosts) HasSSHConnection(_ context.Context, id string) (bool, error) {
@@ -54,7 +55,7 @@ func (h *sshHosts) HasSSHConnection(_ context.Context, id string) (bool, error) 
 	return ok, nil
 }
 
-func (*sshHosts) Read(context.Context) (providers.State, error) {
+func (h *sshHosts) Read(context.Context) (providers.State, error) {
 	var state providers.State
 	for name, connection := range map[string]string{"east": sshEast, "west": sshWest} {
 		const driver = agentconfig.AgentTypeCodexACP
@@ -63,6 +64,11 @@ func (*sshHosts) Read(context.Context) (providers.State, error) {
 			ID: "revision-" + name, ProviderID: name, DriverType: driver, ContractVersion: 1, FormatVersion: providers.StorageFormatVersionSSH,
 			Definition: providers.Definition{SSHConnectionID: connection, Config: agentconfig.Config{Type: driver}},
 		})
+		if h.recipe != "" {
+			r := &state.Revisions[len(state.Revisions)-1]
+			r.FormatVersion = providers.StorageFormatVersionSSHOptions
+			r.Definition.Options = []providers.ACPOption{{ID: "model", Kind: "select", Value: h.recipe}}
+		}
 	}
 	return state, nil
 }
@@ -312,4 +318,27 @@ func (c *sshChats) switchProvider(t *testing.T, id, target string) baldasession.
 		t.Fatal(completed.Err)
 	}
 	return completed.Result
+}
+
+func TestSSHProviderOptionsBeforePrompt(t *testing.T) {
+	for _, model := range []string{"beta", "retired"} {
+		t.Run(model, func(t *testing.T) {
+			c := newSSHChats(t, "east")
+			c.hosts.recipe = model
+			chat := c.create(t, "configured")
+			answer, err := c.run(t, chat)
+			trace := c.hosts.log()
+			prompt := strings.Index(trace, "session/prompt")
+			set := strings.Index(trace, "session/set_config_option")
+			if model == "retired" {
+				if prompt >= 0 || answer != "" || !strings.Contains(trace, "session/new") {
+					t.Fatalf("unexpected prompt after rejection: %s", trace)
+				}
+				return
+			}
+			if err != nil || answer == "" || set < 0 || prompt <= set || !strings.Contains(trace, "beta") {
+				t.Fatalf("recipe not applied before turn: %s (%v)", trace, err)
+			}
+		})
+	}
 }
