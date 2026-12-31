@@ -70,40 +70,49 @@ func (s *sqlProviderManagementStore) Apply(ctx context.Context, mutation provide
 	defer func() { _ = tx.Rollback() }()
 
 	var version uint64
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT state_version FROM balda_provider_state WHERE singleton = 1`)+s.forUpdate).Scan(&version); err != nil {
+	var current string
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT state_version, COALESCE(default_provider_id,'') FROM balda_provider_state WHERE singleton = 1`)+s.forUpdate).Scan(&version, &current); err != nil {
 		return providers.State{}, s.wrapError("load provider state version", err)
 	}
 	if providers.StateVersion(version) != mutation.ExpectedVersion {
 		return providers.State{}, providers.ErrConflict
 	}
-	if err := s.checkProviderTransport(ctx, tx, mutation); err != nil {
-		return providers.State{}, err
-	}
-	if _, err := tx.ExecContext(ctx, s.bind(`
+	if mutation.Record.ID != "" {
+		if current == mutation.Record.ID && (mutation.Record.Deleted || !mutation.Record.Enabled) {
+			return providers.State{}, providers.ErrConflict
+		}
+		if err := s.checkProviderTransport(ctx, tx, mutation); err != nil {
+			return providers.State{}, err
+		}
+		if _, err := tx.ExecContext(ctx, s.bind(`
 		INSERT INTO balda_provider_records(provider_id,current_revision_id,enabled,deleted)
 		VALUES(?,?,?,?)
 		ON CONFLICT(provider_id) DO UPDATE SET current_revision_id=excluded.current_revision_id,enabled=excluded.enabled,deleted=excluded.deleted`),
-		mutation.Record.ID, mutation.Record.CurrentRevisionID, boolInt(mutation.Record.Enabled), boolInt(mutation.Record.Deleted)); err != nil {
-		return providers.State{}, s.wrapError("write provider record", err)
-	}
-	if mutation.Revision != nil {
-		definition, marshalErr := json.Marshal(mutation.Revision.Definition)
-		if marshalErr != nil {
-			return providers.State{}, providers.ErrInvalid
+			mutation.Record.ID, mutation.Record.CurrentRevisionID, boolInt(mutation.Record.Enabled), boolInt(mutation.Record.Deleted)); err != nil {
+			return providers.State{}, s.wrapError("write provider record", err)
 		}
-		protected := mutation.Revision.ProtectedValues
-		if protected == nil {
-			protected = []byte{}
-		}
-		if _, err := tx.ExecContext(ctx, s.bind(`
+		if mutation.Revision != nil {
+			definition, marshalErr := json.Marshal(mutation.Revision.Definition)
+			if marshalErr != nil {
+				return providers.State{}, providers.ErrInvalid
+			}
+			protected := mutation.Revision.ProtectedValues
+			if protected == nil {
+				protected = []byte{}
+			}
+			if _, err := tx.ExecContext(ctx, s.bind(`
 			INSERT INTO balda_provider_revisions(provider_id,revision_id,driver_type,contract_version,format_version,definition_json,protected_values,created_at)
 			VALUES(?,?,?,?,?,?,?,?)`), mutation.Revision.ProviderID, mutation.Revision.ID, mutation.Revision.DriverType,
-			mutation.Revision.ContractVersion, mutation.Revision.FormatVersion, string(definition), protected,
-			mutation.Revision.CreatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
-			return providers.State{}, s.wrapError("write provider revision", err)
+				mutation.Revision.ContractVersion, mutation.Revision.FormatVersion, string(definition), protected,
+				mutation.Revision.CreatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
+				return providers.State{}, s.wrapError("write provider revision", err)
+			}
 		}
 	}
-	result, err := tx.ExecContext(ctx, s.bind(`UPDATE balda_provider_state SET state_version = state_version + 1 WHERE singleton = 1 AND state_version = ?`), version)
+	result, err := tx.ExecContext(ctx, s.bind(`UPDATE balda_provider_state
+		SET state_version = state_version + 1, default_provider_id = COALESCE(NULLIF(?, ''), default_provider_id),
+		default_imported = CASE WHEN ? = 1 THEN 1 ELSE default_imported END
+		WHERE singleton = 1 AND state_version = ?`), mutation.DefaultID, boolInt(mutation.MarkImported), version)
 	if err != nil {
 		return providers.State{}, s.wrapError("advance provider state version", err)
 	}
@@ -213,11 +222,10 @@ func (s *sqlProviderManagementStore) ListRevisions(ctx context.Context) ([]provi
 }
 
 func (s *sqlProviderManagementStore) readState(ctx context.Context, tx *sql.Tx) (providers.State, error) {
-	var version uint64
-	if err := tx.QueryRowContext(ctx, s.bind(`SELECT state_version FROM balda_provider_state WHERE singleton = 1`)).Scan(&version); err != nil {
+	var state providers.State
+	if err := tx.QueryRowContext(ctx, s.bind(`SELECT state_version, COALESCE(default_provider_id,''), default_imported FROM balda_provider_state WHERE singleton = 1`)).Scan(&state.Version, &state.DefaultID, &state.DefaultImported); err != nil {
 		return providers.State{}, s.wrapError("read provider state version", err)
 	}
-	state := providers.State{Version: providers.StateVersion(version)}
 	rows, err := tx.QueryContext(ctx, s.bind(`SELECT provider_id,current_revision_id,enabled,deleted FROM balda_provider_records ORDER BY provider_id`))
 	if err != nil {
 		return providers.State{}, s.wrapError("list provider records", err)
@@ -278,12 +286,24 @@ func (s *sqlProviderManagementStore) scanRevision(row rowScanner) (providers.Rev
 }
 
 func validateProviderMutation(mutation providers.Mutation) error {
-	if mutation.Record.ID == "" || mutation.Record.CurrentRevisionID == "" ||
-		mutation.Revision != nil && (mutation.Revision.ID != mutation.Record.CurrentRevisionID || mutation.Revision.ProviderID != mutation.Record.ID) {
+	target := mutation.Record.ID
+	switch {
+	case target == "":
+		if (mutation.DefaultID == "" && !mutation.MarkImported) || mutation.Record != (providers.Record{}) || mutation.Revision != nil {
+			return providers.ErrInvalid
+		}
+		target = mutation.DefaultID
+		if target == "" {
+			target = "default-provider"
+		}
+	case mutation.DefaultID != "" && (mutation.DefaultID != target || !mutation.Record.Enabled || mutation.Record.Deleted):
+		return providers.ErrInvalid
+	case mutation.Record.CurrentRevisionID == "" ||
+		mutation.Revision != nil && (mutation.Revision.ID != mutation.Record.CurrentRevisionID || mutation.Revision.ProviderID != mutation.Record.ID):
 		return providers.ErrInvalid
 	}
 	if err := usercmd.ValidateAuditEvent(mutation.Audit); err != nil || mutation.Audit.Action != usercmd.AuditActionProviderChanged ||
-		mutation.Audit.TargetType != usercmd.AuditTargetProvider || mutation.Audit.TargetID != mutation.Record.ID || mutation.Audit.Outcome != usercmd.AuditOutcomeSucceeded {
+		mutation.Audit.TargetType != usercmd.AuditTargetProvider || mutation.Audit.TargetID != target || mutation.Audit.Outcome != usercmd.AuditOutcomeSucceeded {
 		return providers.ErrInvalid
 	}
 	return nil

@@ -22,8 +22,10 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/catalogapp"
 	"github.com/baldaworks/balda/core/internal/apps/balda/channel/telegram"
 	"github.com/baldaworks/balda/core/internal/apps/balda/internalmcp"
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	baldasession "github.com/baldaworks/balda/core/internal/apps/balda/session"
 	"github.com/baldaworks/balda/core/internal/apps/balda/state"
+	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
 	acpagent "github.com/metalagman/go-adk-acpagent/v3"
 	"go.uber.org/fx"
@@ -43,18 +45,19 @@ const (
 // These fixtures use the production Module and lifecycle owners, without starting
 // credential-dependent channel ingress. Every ACP request crosses native stdio.
 type startupComposition struct {
-	sessions *baldasession.Manager
-	runtime  *baldaagent.RuntimeManager
-	provider state.Provider
-	bundled  *internalmcp.InternalMCPManager
-	catalog  *catalogapp.Lifecycle
+	selection *providers.Service
+	sessions  *baldasession.Manager
+	runtime   *baldaagent.RuntimeManager
+	provider  state.Provider
+	bundled   *internalmcp.InternalMCPManager
+	catalog   *catalogapp.Lifecycle
 }
 
 func newStartupComposition(t *testing.T, cfg Config, norma runtimeconfig.RuntimeConfig) *startupComposition {
 	t.Helper()
 	f := new(startupComposition)
 	app := fx.New(Module(cfg, norma, "", runtimeconfig.RuntimeLoadOptions{}, nil), fx.NopLogger,
-		fx.Populate(&f.sessions, &f.runtime, &f.provider, &f.bundled, &f.catalog))
+		fx.Populate(&f.selection, &f.sessions, &f.runtime, &f.provider, &f.bundled, &f.catalog))
 	if err := app.Err(); err != nil {
 		t.Fatal(err)
 	}
@@ -134,6 +137,48 @@ func startupRegressionConfig(t *testing.T, binary, budget, mode string) (Config,
 
 func TestACPColdRestoredFirstTurn(t *testing.T) {
 	binary := buildStartupFixture(t)
+	t.Run("default-switch", func(t *testing.T) {
+		cfg, norma, _ := startupRegressionConfig(t, binary, "60s", "20ms")
+		norma.Providers["alternate"] = norma.Providers["fixture"]
+		f := newStartupComposition(t, cfg, norma)
+		ctx := t.Context()
+		if err := f.selection.ImportDefault(ctx, cfg.Balda.Provider); err != nil {
+			t.Fatal(err)
+		}
+		turn := func(topic int, want string) {
+			t.Helper()
+			loc := telegram.NewLocator(101, topic)
+			sess, err := f.sessions.EnsureSession(ctx, baldasession.SessionContext{Locator: loc, UserID: "fixture-user"}, "fixture")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := startupSessionTurn(ctx, sess, "hello"); err != nil {
+				t.Fatal(err)
+			}
+			record, found, err := f.provider.Sessions().GetByAddress(ctx, loc.IntegrationID, loc.ChannelType, loc.AddressKey)
+			var binding providers.Binding
+			if err != nil || !found || json.Unmarshal([]byte(record.ProviderBindingJSON), &binding) != nil || binding.RootProviderID != want {
+				t.Fatalf("topic %d provider %q, want %q: %v", topic, binding.RootProviderID, want, err)
+			}
+		}
+		turn(77, "fixture")
+		inventory, err := f.selection.Inventory(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.selection.SetDefault(ctx, inventory.Version, "alternate", usercmd.AuditEvent{ID: "switch", Source: "bootstrap", OccurredAt: time.Now().UTC()}); err != nil {
+			t.Fatal(err)
+		}
+		turn(78, "alternate")
+		turn(77, "fixture")
+		f.close(t)
+		f = newStartupComposition(t, cfg, norma)
+		if err := f.selection.ImportDefault(ctx, cfg.Balda.Provider); err != nil {
+			t.Fatal(err)
+		}
+		turn(77, "fixture")
+		turn(79, "alternate")
+	})
 	for _, tt := range []struct{ name, budget, delay string }{
 		{"explicit", "60s", "11s"}, {"omitted-default", "", "10.88s"}, {"healthy", "60s", "20ms"},
 	} {

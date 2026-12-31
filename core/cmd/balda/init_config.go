@@ -74,14 +74,6 @@ func buildBaldaInitDocument(workingDir string) (map[string]any, []string, error)
 	for _, detected := range detectedAgents {
 		agentIDs = append(agentIDs, detected.ID)
 	}
-	profiles := make(map[string]any, len(agentIDs))
-	for _, id := range agentIDs {
-		profiles[id] = map[string]any{
-			"balda": map[string]any{
-				"provider": id,
-			},
-		}
-	}
 	providers := make(map[string]any, len(detectedAgents)+1)
 	poolMembers := make([]any, 0, len(detectedAgents))
 	for _, agentTemplate := range detectedAgents {
@@ -106,8 +98,7 @@ func buildBaldaInitDocument(workingDir string) (map[string]any, []string, error)
 			"providers":   providers,
 			"mcp_servers": map[string]any{},
 		},
-		"balda":    baldaSection,
-		"profiles": profiles,
+		"balda": baldaSection,
 	}
 
 	return doc, agentIDs, nil

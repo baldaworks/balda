@@ -269,7 +269,7 @@ func authorizeCore(ctx context.Context, operation coreapi.OperationName, token s
 		coreapi.UpdateSSHConnectionOperation, coreapi.DeleteSSHConnectionOperation, coreapi.CheckSSHConnectionOperation,
 		coreapi.OpenProviderProbeOperation, coreapi.ChangeProviderProbeOperation, coreapi.ReadProviderProbeOperation, coreapi.CloseProviderProbeOperation,
 		coreapi.DiscoverProviderModelsOperation, coreapi.ListProvidersOperation, coreapi.GetProviderOperation, coreapi.CreateProviderOperation,
-		coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
+		coreapi.SetDefaultProviderOperation, coreapi.UpdateProviderOperation, coreapi.SelectProviderOperation, coreapi.DeleteProviderOperation:
 		if !users.BackofficeCapabilities(p.User).ManageProviders {
 			return nil, security.ErrForbidden
 		}

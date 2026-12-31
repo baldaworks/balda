@@ -46,6 +46,11 @@ type lifecycleStage struct {
 	stop  func(context.Context) error
 }
 
+// InitializeDefaultProvider persists the initial CLI selection before the first start.
+func InitializeDefaultProvider(ctx context.Context, db state.Provider, id string) error {
+	return providers.New(nil, db.ProviderManagement(), nil).ImportDefault(ctx, id)
+}
+
 const sharedHTTPIngressStage = "shared HTTP ingress"
 
 type applicationLifecycle struct {
@@ -182,6 +187,7 @@ type applicationLifecycleParams struct {
 	CommandWorkers       *commandoutboxfx.LifecycleWorkers
 	MCP                  *internalmcp.InternalMCPManager
 	MCPManagement        *mcpmanage.Service
+	LegacyProvider       string `name:"balda_provider"`
 	ProviderManagement   *providers.Service
 	SSHConnections       *sshconnections.Service
 	IntegrationSecrets   *integrations.Credentials
@@ -255,6 +261,9 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 			return p.MCPManagement.ValidateCredentials(ctx, p.StateProvider.MCP())
 		}},
 		{name: "managed provider credential readiness", start: p.ProviderManagement.ValidateCredentials},
+		{name: "default provider import", start: func(ctx context.Context) error {
+			return p.ProviderManagement.ImportDefault(ctx, p.LegacyProvider)
+		}},
 		{name: "MCP credential bridge", start: p.MCPBridge.Start, stop: p.MCPBridge.Close},
 		{name: "runtime contribution catalog", start: p.Catalog.Start, stop: p.Catalog.Stop},
 		{name: "session-memory runtime", start: func(ctx context.Context) error {

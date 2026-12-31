@@ -26,7 +26,7 @@ func TestLoadOrCreateBaldaOwnerToken_GeneratesAndReuses(t *testing.T) {
 		return testOwnerTokenPersisted, nil
 	}
 
-	first, err := loadOrCreateBaldaOwnerToken(context.Background(), database)
+	first, err := initializeBaldaState(context.Background(), database, "")
 	if err != nil {
 		t.Fatalf("loadOrCreateBaldaOwnerToken(first): %v", err)
 	}
@@ -37,7 +37,7 @@ func TestLoadOrCreateBaldaOwnerToken_GeneratesAndReuses(t *testing.T) {
 		t.Fatalf("generate calls after first = %d, want 1", generateCalls)
 	}
 
-	second, err := loadOrCreateBaldaOwnerToken(context.Background(), database)
+	second, err := initializeBaldaState(context.Background(), database, "")
 	if err != nil {
 		t.Fatalf("loadOrCreateBaldaOwnerToken(second): %v", err)
 	}

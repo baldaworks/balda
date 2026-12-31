@@ -56,7 +56,7 @@ balda:
     base_path: ""
   session_memory:
     enabled: true
-    provider: ""  # optional extraction provider; empty falls back to balda.provider
+    provider: ""  # optional extraction provider; empty follows the database default
   telegram:
     token: ""
     formatting_mode: "rich_markdown"
@@ -106,13 +106,21 @@ therefore surface when provider-backed work first uses that provider.
 
 Backoffice-managed provider definitions supplement `runtime.providers`; they
 do not replace or rewrite YAML. Both sources share one provider-ID namespace,
-and `balda.provider` may name either source. A collision fails startup rather
+and the default can name either source. A collision fails startup rather
 than selecting a source by precedence.
+
+The first start imports the effective legacy `balda.provider` once per database.
+A saved choice wins over later profile and environment changes. An unavailable
+ID stays selected until repaired or replaced. With no previous ID, one enabled
+provider becomes the default. With multiple candidates, choose explicitly in
+**Providers**. A new installation can start empty. Its first enabled provider
+becomes the default automatically. Back up the database and key together.
+Before rolling back, put the current selection in the old configuration.
 
 `balda validate` remains database-free. A root or pool reference absent from
 YAML is deferred because it may be managed. `balda preflight` and `balda start`
 open the selected state database but do not resolve or compile the selected
-agent graph. An empty `balda.provider`, or a selected managed provider that is
+agent graph. An unset default, or a selected managed provider that is
 disabled, deleted, incomplete, or temporarily unusable, does not prevent the
 base runtime, Backoffice, or enabled integrations from starting. Static
 application configuration and source-ID collisions remain startup errors. This
@@ -1081,7 +1089,7 @@ or non-regular paths return a stable build error.
     does not expose session-memory management.
 - `balda.session_memory`: optional durable conversation-memory integration (default disabled)
   - `enabled`: starts the serialized JetStream consumer and enables the neutral locator-scoped `session_memory.search` and `session_memory.trace` tools.
-  - `provider`: optional ID from `runtime.providers` for isolated extraction; empty falls back to `balda.provider` while enabled.
+  - `provider`: optional provider ID for isolated extraction. Leave empty to resolve the current database default for each invocation. A missing default only affects extraction.
   - `derivation.timeout` / `derivation.max_output_bytes`: bounds the isolated Norma derivation runtime.
   - completed text-only turns and session reset/close/rotation/shutdown boundaries are published to the dedicated `BALDA_SESSION_MEMORY` stream.
   - `stream` / `consumer`, timeout, retry, and retention fields are validated and must not collide with command/event/DLQ names.
@@ -1096,7 +1104,7 @@ or non-regular paths return a stable build error.
   - `reasoning_effort` values: `minimal`, `low`, `medium`, `high`, `xhigh`
   - Explicit values replace conflicting persisted values after `session/resume`; omitted values remain session-controlled, so changing provider configuration does not require `/reset`.
   - ACP option IDs default to `model` and `reasoning_effort`. For a custom server, set `model_config_id` or `reasoning_effort_config_id` to the exact advertised ID (for example `thought_level`).
-  - Balda passes the selected provider's values through to the isolated session-memory runtime (or chat runtime for `balda.provider`); they are not inherited across providers.
+  - Balda passes the selected provider's values through to the isolated session-memory runtime (or the selected chat runtime); they are not inherited across providers.
 - `balda.nats.embedded`: run Balda-owned NATS inside the process (default `true`)
 - `balda.nats.host` / `port`: embedded listener address (default `127.0.0.1:-1`, random local port)
 - embedded NATS transport files live under `${balda.state_dir}/nats`

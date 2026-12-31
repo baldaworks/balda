@@ -425,6 +425,10 @@ type SelectWebhookRes interface {
 	selectWebhookRes()
 }
 
+type SetDefaultProviderRes interface {
+	setDefaultProviderRes()
+}
+
 type SetIntegrationEnabledRes interface {
 	setIntegrationEnabledRes()
 }

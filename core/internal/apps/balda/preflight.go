@@ -154,10 +154,7 @@ func PreflightRuntime(
 		mcpServers[k] = v
 	}
 	mcpReg := mcpregistry.New(mcpServers)
-	sessionMemoryProviderID, err := resolveSessionMemoryProviderID(cfg.Balda.SessionMemory, cfg.Balda.Provider)
-	if err != nil {
-		return err
-	}
+	sessionMemoryProviderID := resolveSessionMemoryProviderID(cfg.Balda.SessionMemory)
 
 	var runtimeManager *baldaagent.RuntimeManager
 	var mcpManager *internalmcp.InternalMCPManager

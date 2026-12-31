@@ -22,6 +22,7 @@ type ProvidersOperations interface {
 	Get(ctx context.Context, id string) (providers.Item, providers.StateVersion, error)
 	Create(ctx context.Context, change providers.Change) (providers.State, error)
 	Update(ctx context.Context, change providers.Change) (providers.State, error)
+	SetDefault(ctx context.Context, expected providers.StateVersion, id string, audit usercmd.AuditEvent) (providers.State, error)
 	SetEnabled(ctx context.Context, expected providers.StateVersion, id string, enabled bool, audit usercmd.AuditEvent) (providers.State, error)
 	Delete(ctx context.Context, expected providers.StateVersion, id string, audit usercmd.AuditEvent) (providers.State, error)
 }

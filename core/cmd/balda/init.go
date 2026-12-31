@@ -59,7 +59,7 @@ func initCommand() *cobra.Command {
 		Use:   "init",
 		Short: "Initialize balda config in the current repository",
 		Long:  "Create .config/balda/config.yaml with balda defaults and autodetected runtime agents.",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			workingDir, err := os.Getwd()
 			if err != nil {
 				return fmt.Errorf("getting working directory: %w", err)
@@ -102,7 +102,7 @@ func initCommand() *cobra.Command {
 			if !ok {
 				return fmt.Errorf("balda section is missing from generated config")
 			}
-			baldaSection["provider"] = selectedBaldaProvider
+			delete(baldaSection, "provider")
 			if existing, exists := baldaSection["global_instruction"]; !exists || strings.TrimSpace(fmt.Sprintf("%v", existing)) == "" {
 				baldaSection["global_instruction"] = baldaInitGlobalInstructionExample
 			}
@@ -144,7 +144,7 @@ func initCommand() *cobra.Command {
 			if err := os.MkdirAll(stateDir, 0o700); err != nil {
 				return fmt.Errorf("create Balda runtime state directory: %w", err)
 			}
-			ownerToken, err := loadOrCreateBaldaOwnerToken(context.Background(), database)
+			ownerToken, err := initializeBaldaState(cmd.Context(), database, selectedBaldaProvider)
 			if err != nil {
 				return fmt.Errorf("bootstrap balda owner token: %w", err)
 			}

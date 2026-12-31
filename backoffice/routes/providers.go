@@ -136,6 +136,7 @@ func (b backend) providerRoutes(router *routing.Router) {
 	router.Post("/providers/check/configuration", b.providerCheck)
 	router.Get("/providers/{id}", b.providerDetail)
 	router.Post("/providers/{id}", b.providerUpdate)
+	router.Post("/providers/{id}/default", b.providerDefault)
 	router.Post("/providers/{id}/selection", b.providerSelection)
 	router.Post("/providers/{id}/delete", b.providerDelete)
 }
@@ -183,7 +184,7 @@ func (b backend) providerList(r *web.Request) *web.Response {
 					break
 				}
 			}
-			return inertia.Render("ProviderNew", inertia.Props{"csrf": r.Session().Token(), "connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
+			return inertia.Render("ProviderNew", inertia.Props{"noDefault": !page.DefaultProviderID.Set, "csrf": r.Session().Token(), "connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
 		}
 		applied := url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}}
 		if kind == coreapi.ListProvidersKindPool {
@@ -193,6 +194,7 @@ func (b backend) providerList(r *web.Request) *web.Response {
 			URL: &url.URL{Path: providersPath}, Number: f.Page, Size: size,
 		}).Appends(applied)
 		return inertia.Render("Providers", inertia.Props{
+			"defaultID": page.DefaultProviderID.Or(""), "defaultUnavailable": page.DefaultUnavailable.Or(false),
 			"rows": page.Items, "total": page.Total, "filters": f, "previous": pager.PreviousPageURL(), "next": pager.NextPageURL(),
 		})
 	}
@@ -451,6 +453,34 @@ func (b backend) providerSelection(r *web.Request) *web.Response {
 	return providerFailure(r, location, res, err)
 }
 
+func (b backend) providerDefault(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	id := r.PathValue("id")
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
+	var input struct {
+		ExpectedVersion coreapi.ProviderVersion `json:"expected_version"`
+		Confirm         bool                    `json:"confirm"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return invalidAccessInput(location, err)
+	}
+	if !input.Confirm {
+		return web.Redirect(location).WithError("provider", "Confirm the change of default provider.")
+	}
+	res, err := client.SetDefaultProvider(r, &coreapi.SetDefaultProviderReq{ProviderID: id, ExpectedVersion: input.ExpectedVersion})
+	if _, ok := res.(*coreapi.SetDefaultProviderOK); ok && err == nil {
+		return web.Redirect(location)
+	}
+	return providerFailure(r, location, res, err)
+}
+
 func (b backend) providerDelete(r *web.Request) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
@@ -479,22 +509,24 @@ func providerFailure(r *web.Request, location string, result any, err error) *we
 	}
 	switch result.(type) {
 	case *coreapi.ListProvidersUnauthorized, *coreapi.GetProviderUnauthorized, *coreapi.CreateProviderUnauthorized,
-		*coreapi.UpdateProviderUnauthorized, *coreapi.SelectProviderUnauthorized, *coreapi.DeleteProviderUnauthorized:
+		*coreapi.UpdateProviderUnauthorized, *coreapi.SelectProviderUnauthorized, *coreapi.DeleteProviderUnauthorized, *coreapi.SetDefaultProviderUnauthorized:
 		return unauthorized(r)
 	case *coreapi.ListProvidersForbidden, *coreapi.GetProviderForbidden, *coreapi.CreateProviderForbidden,
-		*coreapi.UpdateProviderForbidden, *coreapi.SelectProviderForbidden, *coreapi.DeleteProviderForbidden:
+		*coreapi.UpdateProviderForbidden, *coreapi.SelectProviderForbidden, *coreapi.DeleteProviderForbidden, *coreapi.SetDefaultProviderForbidden:
 		return web.Abort(http.StatusForbidden)
 	case *coreapi.GetProviderNotFound, *coreapi.UpdateProviderNotFound, *coreapi.SelectProviderNotFound, *coreapi.DeleteProviderNotFound:
 		return web.Abort(http.StatusNotFound)
 	case *coreapi.ListProvidersBadRequest, *coreapi.GetProviderBadRequest:
 		return web.Abort(http.StatusBadRequest)
-	case *coreapi.CreateProviderBadRequest, *coreapi.UpdateProviderBadRequest, *coreapi.SelectProviderBadRequest, *coreapi.DeleteProviderBadRequest:
+	case *coreapi.CreateProviderBadRequest, *coreapi.UpdateProviderBadRequest, *coreapi.SelectProviderBadRequest, *coreapi.DeleteProviderBadRequest, *coreapi.SetDefaultProviderBadRequest:
 		return web.Redirect(location).WithError("provider", "Review the fields and confirmation for this provider type.")
 	case *coreapi.CreateProviderGone, *coreapi.UpdateProviderGone:
 		return web.Redirect(location).WithError("provider", "Connection expired. Reconnect before saving.")
+	case *coreapi.SetDefaultProviderUnprocessableEntity:
+		return web.Redirect(location).WithError("provider", "This provider is unavailable. Check its configuration or choose another provider.")
 	case *coreapi.CreateProviderUnprocessableEntity, *coreapi.UpdateProviderUnprocessableEntity:
 		return web.Redirect(location).WithError("provider", "Check the agent settings and try again.")
-	case *coreapi.CreateProviderConflict, *coreapi.UpdateProviderConflict, *coreapi.SelectProviderConflict, *coreapi.DeleteProviderConflict:
+	case *coreapi.CreateProviderConflict, *coreapi.UpdateProviderConflict, *coreapi.SelectProviderConflict, *coreapi.DeleteProviderConflict, *coreapi.SetDefaultProviderConflict:
 		return web.Redirect(location).WithError("provider", "The provider inventory changed. Review the current values before trying again.")
 	default:
 		return web.Abort(http.StatusServiceUnavailable)

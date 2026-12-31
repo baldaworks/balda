@@ -103,6 +103,32 @@ async function run() {
             assert.equal((await page.request.get('http://127.0.0.1:8098/readyz')).status(), 204);
             console.log('Gateway lost readiness and reconnected to the external broker');
         }
+        const addProvider = async id => {
+            await page.goto(origin + '/providers?new=1');
+            await page.getByRole('button', { name: /ACP agent/ }).click();
+            await page.getByRole('button', { name: /OpenCode/ }).click();
+            await page.getByLabel('Provider ID', { exact: true }).fill(id);
+            await page.getByRole('button', { name: 'Use defaults' }).click();
+            await page.getByRole('button', { name: 'Save provider' }).click();
+            await page.waitForURL(origin + '/providers/' + id);
+        };
+        const protectedDefault = page.getByRole('link', { name: 'Choose another default' });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await addProvider('alpha');
+        await protectedDefault.waitFor();
+        await addProvider('beta');
+        await page.goto(origin + '/providers?q=beta&sort=desc');
+        await page.getByText('Default provider: alpha').waitFor();
+        await page.getByRole('link', { name: 'beta', exact: true }).click();
+        await page.getByRole('button', { name: 'Make default' }).click();
+        const modal = page.getByRole('dialog');
+        await modal.getByRole('button', { name: 'Make default' }).click();
+        await protectedDefault.waitFor();
+        assert.equal(await page.getByRole('button', { name: /Disable provider|Delete provider/ }).count(), 0);
+        assert.equal(new URL(page.url()).searchParams.get('q'), 'beta');
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await page.setViewportSize({ width: 1280, height: 900 });
+        console.log('First assignment and filtered replacement verified without starting an agent');
         await page.goto(origin + '/integrations/new');
         await page.getByRole('button', { name: /Telegram/ }).click();
         if (!advanced) assert.equal(await page.getByRole('radio', { name: 'Polling' }).isChecked(), true);
@@ -122,7 +148,9 @@ async function run() {
         start();
         await open(page);
         await overview.waitFor();
-        console.log('A cold copy of all volumes preserved the session');
+        await page.goto(origin + '/providers');
+        await page.getByText('Default provider: beta').waitFor();
+        console.log('A cold copy of all volumes preserved the session and default provider');
         const fresh = await browser.newPage();
         await fresh.goto(origin + '/setup');
         await fresh.waitForURL(origin + '/login');

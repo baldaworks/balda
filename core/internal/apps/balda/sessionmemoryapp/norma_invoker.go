@@ -66,9 +66,6 @@ func NewNormaInvoker(cfg NormaInvokerConfig) (*NormaInvoker, error) {
 	if timeout <= 0 {
 		timeout = portableapp.DefaultDerivationTimeout
 	}
-	if strings.TrimSpace(cfg.ProviderID) == "" {
-		return nil, fmt.Errorf("memory runtime provider is required")
-	}
 	if strings.TrimSpace(cfg.WorkingDir) == "" {
 		return nil, fmt.Errorf("memory runtime working directory is required")
 	}
@@ -101,6 +98,9 @@ func (n *NormaInvoker) Invoke(ctx context.Context, request portableapp.Structure
 			return nil, sessionmemory.RetryableError(sessionmemory.CodeModelFailure, "build isolated memory runtime", nil)
 		}
 		n.runtime = runtime
+		if n.providerID == "" {
+			defer func() { _ = n.releaseRuntime() }()
+		}
 	}
 	if n.runtime.Agent == nil {
 		return nil, sessionmemory.PermanentError(sessionmemory.CodeModelFailure, "memory runtime agent is unavailable", nil)
@@ -184,6 +184,14 @@ func (n *NormaInvoker) Close(context.Context) error {
 		return nil
 	}
 	n.closed = true
+	return n.releaseRuntime()
+}
+
+func (n *NormaInvoker) releaseRuntime() error {
+	defer func() { n.runtime = nil }()
+	if n.runtime != nil && n.runtime.Close != nil {
+		return n.runtime.Close()
+	}
 	if n.runtime != nil {
 		if closer, ok := n.runtime.Agent.(io.Closer); ok {
 			return closer.Close()

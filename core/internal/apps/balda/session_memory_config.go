@@ -134,20 +134,12 @@ func validateSessionMemoryConfig(cfg SessionMemoryConfig) error {
 	return nil
 }
 
-// resolveSessionMemoryProviderID selects the provider used by the isolated
-// session-memory derivation runtime. The explicit session-memory setting wins;
-// the Balda provider remains the backwards-compatible fallback.
-func resolveSessionMemoryProviderID(cfg SessionMemoryConfig, chatProvider string) (string, error) {
+// An empty ID delegates selection to the runtime builder on each invocation.
+func resolveSessionMemoryProviderID(cfg SessionMemoryConfig) string {
 	if !cfg.Enabled {
-		return "", nil
+		return ""
 	}
-	if providerID := strings.TrimSpace(cfg.Provider); providerID != "" {
-		return providerID, nil
-	}
-	if providerID := strings.TrimSpace(chatProvider); providerID != "" {
-		return providerID, nil
-	}
-	return "", fmt.Errorf("balda.session_memory.provider: provider is required when balda.provider is empty")
+	return strings.TrimSpace(cfg.Provider)
 }
 
 func newSessionMemoryDeriver(cfg SessionMemoryConfig, builder sessionmemoryapp.DedicatedRuntimeBuilder, providerID, workingDir string) (*portableapp.Deriver, portableapp.StructuredInvoker, error) {

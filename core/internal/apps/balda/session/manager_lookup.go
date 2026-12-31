@@ -522,9 +522,7 @@ func (m *Manager) GetSessionInfo(ctx context.Context, sessionID string) (TopicSe
 
 func (m *Manager) getProviderName() string {
 	if m.runtimeManager != nil {
-		if providerID := strings.TrimSpace(m.runtimeManager.ProviderID()); providerID != "" {
-			return providerID
-		}
+		return strings.TrimSpace(m.runtimeManager.ProviderID())
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()

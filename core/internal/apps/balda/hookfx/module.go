@@ -26,14 +26,17 @@ func (f hostPluginFactory) NewToolPlugin(scope baldaagent.ToolHookScope) (*plugi
 }
 
 type runtimeAdapter struct {
-	runner   *hooks.Runner
-	provider string
-	native   *hooknativeapp.Service
+	runner *hooks.Runner
+	native *hooknativeapp.Service
 }
 
 func (a runtimeAdapter) Run(ctx context.Context, event hookcmd.Event) (hookcmd.Result, error) {
 	if event.Provider == "" {
-		event.Provider = a.provider
+		id, _, err := a.native.DefaultProvider(ctx)
+		if err != nil {
+			return hookcmd.Result{}, err
+		}
+		event.Provider = id
 	}
 	if event.Name == hookcmd.UserPromptSubmit {
 		if err := a.native.VerifySession(ctx, event.SessionID, event.Provider); err != nil {
@@ -45,9 +48,8 @@ func (a runtimeAdapter) Run(ctx context.Context, event hookcmd.Event) (hookcmd.R
 
 type adapterParams struct {
 	fx.In
-	Runner   *hooks.Runner
-	Provider string `name:"balda_provider"`
-	Native   *hooknativeapp.Service
+	Runner *hooks.Runner
+	Native *hooknativeapp.Service
 }
 
 // Module binds one configuration owner to both lifecycle surfaces and browser management.
@@ -63,10 +65,10 @@ var Module = fx.Module("balda_agent_hooks",
 			return hostPluginFactory{adapter: adapter}
 		},
 		func(p adapterParams) session.HookRunner {
-			return runtimeAdapter{runner: p.Runner, provider: p.Provider, native: p.Native}
+			return runtimeAdapter{runner: p.Runner, native: p.Native}
 		},
 		func(p adapterParams) sessionturnapp.HookRunner {
-			return runtimeAdapter{runner: p.Runner, provider: p.Provider, native: p.Native}
+			return runtimeAdapter{runner: p.Runner, native: p.Native}
 		},
 		hookbackofficeapp.New,
 	),

@@ -216,6 +216,7 @@ type MCPServerDescriptor struct {
 	ConfigRef string         `json:"config_ref,omitempty"`
 	// Configured targeting is captured with the snapshot, independently of
 	// transport revision identity. Known empty means no provider selected it.
+	SessionRoot       bool     `json:"session_root,omitempty"`
 	TargetingKnown    bool     `json:"targeting_known,omitempty"`
 	TargetProviderIDs []string `json:"target_provider_ids,omitempty"`
 }

@@ -184,6 +184,7 @@ func TestApplicationLifecycleStagesStartQuestionProjectorAfterTransport(t *testi
 		"bundled MCP",
 		"managed MCP credential readiness",
 		"managed provider credential readiness",
+		"default provider import",
 		"MCP credential bridge",
 		"runtime contribution catalog",
 		"session-memory runtime",

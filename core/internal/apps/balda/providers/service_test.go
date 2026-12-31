@@ -32,6 +32,12 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 	if s.state.Version != mutation.ExpectedVersion {
 		return State{}, ErrConflict
 	}
+	if mutation.DefaultID != "" {
+		s.state.DefaultID = mutation.DefaultID
+	}
+	if mutation.MarkImported {
+		s.state.DefaultImported = true
+	}
 	replaced := false
 	for i := range s.state.Records {
 		if s.state.Records[i].ID == mutation.Record.ID {
@@ -39,7 +45,7 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 			replaced = true
 		}
 	}
-	if !replaced {
+	if !replaced && mutation.Record.ID != "" {
 		s.state.Records = append(s.state.Records, mutation.Record)
 	}
 	if mutation.Revision != nil {
@@ -49,6 +55,35 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 	return cloneState(s.state), nil
 }
 
+func TestDefaultImport(t *testing.T) {
+	for _, tc := range []struct {
+		name, legacy, want string
+		ids                []string
+	}{
+		{"new", "", "", nil},
+		{"one", "", "local", []string{"local"}},
+		{"multiple", "", "", []string{"a", "b"}},
+		{"selected", "b", "b", []string{"a", "b"}},
+		{"missing", "missing", "missing", []string{"a"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			configured := map[string]agentconfig.Config{}
+			for _, id := range tc.ids {
+				configured[id] = codexConfig("local")
+			}
+			store := &memoryStore{}
+			svc := newTestService(t, configured, store)
+			for _, legacy := range []string{tc.legacy, "changed"} {
+				if err := svc.ImportDefault(t.Context(), legacy); err != nil {
+					t.Fatal(err)
+				}
+				if !store.state.DefaultImported || store.state.DefaultID != tc.want || store.state.Version != 1 {
+					t.Fatalf("default = %q, version %d", store.state.DefaultID, store.state.Version)
+				}
+			}
+		})
+	}
+}
 func (s *memoryStore) Revisions(_ context.Context, refs []RevisionRef) ([]Revision, error) {
 	result := make([]Revision, 0, len(refs))
 	for _, ref := range refs {
@@ -413,7 +448,7 @@ func TestCreateRejectsConfiguredAndActiveProviderCollisions(t *testing.T) {
 
 func TestRecreateDoesNotInheritAPIKey(t *testing.T) {
 	store := &memoryStore{}
-	service := newTestService(t, nil, store)
+	service := newTestService(t, map[string]agentconfig.Config{"local": codexConfig("")}, store)
 	oldAPIKey := "old-api-key"
 	config := agentconfig.Config{Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{Model: "gpt"}}
 	created, err := service.Create(t.Context(), Change{ID: "hosted", Config: config, Protected: ProtectedEdit{APIKey: &oldAPIKey}})
@@ -559,6 +594,10 @@ func TestServiceRejectsUnsafeManagedDefinitionsAndBrokenGraphs(t *testing.T) {
 	}
 	validPool := agentconfig.Config{Type: agentconfig.AgentTypePool, PoolConfig: &agentconfig.PoolConfig{Members: []string{"leaf"}}}
 	state, err = service.Create(ctx, Change{ExpectedVersion: state.Version, ID: "root", Config: validPool})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err = service.SetDefault(ctx, state.Version, "root", usercmd.AuditEvent{})
 	if err != nil {
 		t.Fatal(err)
 	}

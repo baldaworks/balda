@@ -136,8 +136,7 @@ type RuntimeManager struct {
 
 	mu                    sync.RWMutex
 	runtime               *BuiltRuntime
-	runtimeBuilder        *Builder
-	runtimeMCPServerIDs   []string
+	rootBuild             sync.Mutex
 	scopedRuntimes        map[string]*BuiltRuntime
 	sessionBases          map[string]childRuntimeBase
 	knownSessionBases     map[string]struct{}
@@ -490,8 +489,13 @@ func (m *RuntimeManager) Stop(context.Context) error {
 // ProviderID returns the configured balda provider ID.
 func (m *RuntimeManager) ProviderID() string {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.providerID
+	service, legacy := m.providerService, m.providerID
+	m.mu.RUnlock()
+	if service == nil {
+		return legacy
+	}
+	id, _ := service.DefaultID(context.Background(), legacy)
+	return id
 }
 
 // EnsureRuntime initializes the runtime if it has not been created yet.
@@ -520,33 +524,19 @@ func (m *RuntimeManager) CheckTargetProvider(ctx context.Context, id string) err
 // EnsureProviderAvailable validates the current managed-provider graph before
 // reusing or lazily building the provider runtime.
 func (m *RuntimeManager) EnsureProviderAvailable(ctx context.Context) error {
-	m.mu.RLock()
-	builder := m.builder
-	providerID := strings.TrimSpace(m.providerID)
-	m.mu.RUnlock()
-	if builder == nil {
-		return fmt.Errorf("agent builder is required")
-	}
-	if providerID == "" {
-		return fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
-	}
-	if _, _, _, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{}); err != nil {
-		return providerUnavailableError(err)
-	}
 	_, err := m.Runtime(ctx)
 	return err
 }
 
 // Runtime returns the cached app-scoped runtime, creating it on first use.
 func (m *RuntimeManager) Runtime(ctx context.Context) (*BuiltRuntime, error) {
+	// Serialize shared runtime construction, including selection. Session
+	// runtimes own their graphs separately and never acquire this lock.
+	m.rootBuild.Lock()
+	defer m.rootBuild.Unlock()
 	m.mu.RLock()
-	if m.runtime != nil {
-		runtime := m.runtime
-		m.mu.RUnlock()
-		return runtime, nil
-	}
+	previous := m.runtime
 	builder := m.builder
-	providerID := strings.TrimSpace(m.providerID)
 	workingDir := m.workingDir
 	extraMCPServerIDs := append([]string(nil), m.baldaMCPServerIDs...)
 	binder := m.capabilityBinder
@@ -555,12 +545,15 @@ func (m *RuntimeManager) Runtime(ctx context.Context) (*BuiltRuntime, error) {
 	if builder == nil {
 		return nil, fmt.Errorf("agent builder is required")
 	}
-	if providerID == "" {
-		return nil, fmt.Errorf("%w: balda provider is not configured", ErrProviderUnavailable)
-	}
-	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, SessionRuntimeRequest{})
+	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, "", SessionRuntimeRequest{})
 	if err != nil {
 		return nil, providerUnavailableError(err)
+	}
+	if providerID == "" {
+		return nil, ErrProviderUnavailable
+	}
+	if previous != nil && previous.ProviderID == providerID && previous.ProviderBindingJSON == providerBindingJSON {
+		return previous, nil
 	}
 	if builder.ssh != nil {
 		extraMCPServerIDs = nil
@@ -624,20 +617,16 @@ func (m *RuntimeManager) Runtime(ctx context.Context) (*BuiltRuntime, error) {
 	runtime.ProviderID = providerID
 	runtime.PublicRuntimeMetadata = publicMetadata
 
+	runtime.baseBuilder = builder
+	runtime.baseMCPServerIDs = append([]string(nil), extraMCPServerIDs...)
 	m.mu.Lock()
-	if existing := m.runtime; existing != nil {
-		m.mu.Unlock()
-		if runtime != nil {
-			if closeErr := runtime.Close(); closeErr != nil {
-				m.logger.Warn().Err(closeErr).Str("agent", providerID).Msg("failed to close duplicate balda provider runtime")
-			}
-		}
-		return existing, nil
-	}
 	m.runtime = runtime
-	m.runtimeBuilder = builder
-	m.runtimeMCPServerIDs = append([]string(nil), extraMCPServerIDs...)
 	m.mu.Unlock()
+	if previous != nil && previous.Close != nil {
+		if err := previous.Close(); err != nil {
+			m.logger.Warn().Err(err).Msg("failed to close replaced default runtime")
+		}
+	}
 
 	m.logger.Info().Str("agent", providerID).Msg("balda provider runtime ready")
 	return runtime, nil
@@ -671,12 +660,12 @@ func (m *RuntimeManager) CurrentSessionSnapshot(ctx context.Context, workspaceDi
 // CurrentSessionProvider selects the same provider graph and model as a new session.
 func (m *RuntimeManager) CurrentSessionProvider(ctx context.Context) (string, string, error) {
 	m.mu.RLock()
-	builder, root := m.builder, m.providerID
+	builder := m.builder
 	m.mu.RUnlock()
 	if builder == nil {
 		return "", "", ErrProviderUnavailable
 	}
-	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, root, SessionRuntimeRequest{})
+	bound, id, binding, err := m.resolveProviderGraph(ctx, builder, "", SessionRuntimeRequest{})
 	if err != nil {
 		return "", "", providerUnavailableError(err)
 	}
@@ -694,7 +683,7 @@ func (m *RuntimeManager) DescribeSessionConfiguration(ctx context.Context, reque
 	}
 	m.mu.RLock()
 	binder := m.capabilityBinder
-	providerID := m.providerID
+	providerID := strings.TrimSpace(request.TargetProviderID)
 	builder := m.builder
 	m.mu.RUnlock()
 	builder, providerID, _, err := m.resolveProviderGraph(ctx, builder, providerID, request)
@@ -823,14 +812,13 @@ func (m *RuntimeManager) buildSessionRuntime(ctx context.Context, request Sessio
 	}
 	m.mu.RLock()
 	binder := m.capabilityBinder
-	providerID := m.providerID
+	providerID := strings.TrimSpace(request.TargetProviderID)
 	builder := m.builder
 	m.mu.RUnlock()
-	if targetProviderID := strings.TrimSpace(request.TargetProviderID); targetProviderID != "" {
+	if providerID != "" {
 		if strings.TrimSpace(request.ProviderBindingJSON) != "" || request.ModelOverride != nil {
 			return nil, fmt.Errorf("target provider switch requires empty provider binding and nil model override")
 		}
-		providerID = targetProviderID
 	}
 	builder, providerID, providerBindingJSON, err := m.resolveProviderGraph(ctx, builder, providerID, request)
 	if err != nil {
@@ -1156,9 +1144,12 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 	rootID = strings.TrimSpace(rootID)
 	bindingJSON := strings.TrimSpace(request.ProviderBindingJSON)
 	m.mu.RLock()
-	service := m.providerService
+	service, legacy := m.providerService, m.providerID
 	m.mu.RUnlock()
 	if service == nil {
+		if rootID == "" {
+			rootID = legacy
+		}
 		if bindingJSON != "" || request.FallbackFromBinding != nil && *request.FallbackFromBinding != "" {
 			return nil, "", "", fmt.Errorf("restore provider binding: %w", providers.ErrUnavailable)
 		}
@@ -1168,9 +1159,12 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 		compiled providers.Compiled
 		err      error
 	)
-	if bindingJSON == "" {
+	switch {
+	case bindingJSON == "" && rootID == "":
+		compiled, err = service.CompileDefault(ctx, legacy)
+	case bindingJSON == "":
 		compiled, err = service.CompileCurrent(ctx, rootID)
-	} else {
+	default:
 		var binding providers.Binding
 		if json.Unmarshal([]byte(bindingJSON), &binding) != nil {
 			return nil, "", "", fmt.Errorf("decode provider binding: %w", providers.ErrUnavailable)
@@ -1521,10 +1515,10 @@ func (m *RuntimeManager) childRuntimeBase(ctx context.Context, sourceSessionID s
 	m.mu.RLock()
 	base := childRuntimeBase{
 		runtime:           runtime,
-		builder:           m.runtimeBuilder,
-		providerID:        strings.TrimSpace(m.providerID),
+		builder:           runtime.baseBuilder,
+		providerID:        runtime.ProviderID,
 		workingDir:        strings.TrimSpace(m.workingDir),
-		extraMCPServerIDs: append([]string(nil), m.runtimeMCPServerIDs...),
+		extraMCPServerIDs: append([]string(nil), runtime.baseMCPServerIDs...),
 	}
 	m.mu.RUnlock()
 
@@ -1638,6 +1632,8 @@ func goalWorkspaceBranchName(jobID string) string {
 }
 
 func (m *RuntimeManager) close() error {
+	m.rootBuild.Lock()
+	defer m.rootBuild.Unlock()
 	m.mu.Lock()
 	runtime := m.runtime
 	pendingReplacements := make([]*BuiltRuntime, 0, len(m.replacementCandidates))
@@ -1658,8 +1654,6 @@ func (m *RuntimeManager) close() error {
 	m.replacementCandidates = make(map[string]*BuiltRuntime)
 	m.replacementCandidates = make(map[string]*BuiltRuntime)
 	m.runtime = nil
-	m.runtimeBuilder = nil
-	m.runtimeMCPServerIDs = nil
 	m.mu.Unlock()
 	// Manager shutdown owns every unpublished/promoted candidate after the maps
 	// are detached. Allow their normal aggregate close path to settle exactly

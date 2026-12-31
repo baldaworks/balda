@@ -400,11 +400,17 @@ state.
 
 Provider listing, editing, and validation are passive: they do not launch an
 ACP process, call a hosted provider, authenticate, fetch Registry metadata, or
-discover models. Managed `generic_acp`, explicit commands, command overrides,
-and managed root selection are intentionally unavailable.
+discover models. The first enabled provider becomes the default automatically.
+Providers and Pools show the same selection across filters and pages. In
+**Current state**, use **Make default** on another enabled provider or pool,
+including a read-only configured definition. Confirm the change for new
+conversations. Existing bindings and explicit job targets are preserved.
+Choose a replacement before disabling or deleting the default. A concurrent
+change refreshes the detail page for review. The server checks the inventory
+version and records the change in Audit.
 
 The selected agent provider is also outside the base startup readiness gate.
-Backoffice remains available when `balda.provider` is empty or points to a
+Backoffice remains available when the default is unset or points to a
 disabled, deleted, incomplete, or otherwise unusable managed provider, so an
 administrator can repair it here. The first provider-backed operation resolves
 and builds the current graph; failure is limited to that operation and does not

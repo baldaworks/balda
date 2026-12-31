@@ -21,7 +21,8 @@ func TestSSHBindingRestoresExactConnectionAcrossRevisions(t *testing.T) {
 	ctx := t.Context()
 	store := &memoryStore{connections: map[string]bool{connectionA: true, connectionB: true}}
 	service := newTestService(t, nil, store)
-	for id, driver := range map[string]string{"alpha": agentconfig.AgentTypeCodexACP, "beta": agentconfig.AgentTypeOpenCodeACP} {
+	for _, tc := range []struct{ id, driver string }{{"alpha", agentconfig.AgentTypeCodexACP}, {"beta", agentconfig.AgentTypeOpenCodeACP}} {
+		id, driver := tc.id, tc.driver
 		_, err := service.Create(ctx, Change{ExpectedVersion: store.state.Version, ID: id, Config: agentconfig.Config{Type: driver}, SSHConnectionID: connectionA})
 		if err != nil {
 			t.Fatal(err)
