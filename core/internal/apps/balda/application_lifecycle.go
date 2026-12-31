@@ -46,6 +46,10 @@ type lifecycleStage struct {
 	stop  func(context.Context) error
 }
 
+// InitializeDefaultProvider persists the initial CLI selection before the first start.
+func InitializeDefaultProvider(ctx context.Context, db state.Provider, id string) error {
+	return providers.New(nil, db.ProviderManagement(), nil).ImportDefault(ctx, id)
+}
 const sharedHTTPIngressStage = "shared HTTP ingress"
 
 type applicationLifecycle struct {

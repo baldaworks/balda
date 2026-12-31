@@ -32,6 +32,35 @@ func (s *Service) SetDefault(ctx context.Context, expected StateVersion, id stri
 	})
 }
 
+// DefaultID is for display and routing hints only. Executions use CompileDefault
+// so that the selection and all managed revisions come from the same read.
+func (s *Service) DefaultID(ctx context.Context, legacy string) (string, error) {
+	state, err := s.store.Read(ctx)
+	if err != nil {
+		return "", err
+	}
+	return state.defaultID(legacy), nil
+}
+
+func (state State) defaultID(legacy string) string {
+	if !state.DefaultImported && state.DefaultID == "" {
+		return legacy
+	}
+	return state.DefaultID
+}
+
+func (s *Service) CompileDefault(ctx context.Context, legacy string) (Compiled, error) {
+	state, err := s.store.Read(ctx)
+	if err != nil {
+		return Compiled{}, err
+	}
+	id := state.defaultID(legacy)
+	if id == "" {
+		return Compiled{}, ErrUnavailable
+	}
+	return s.compileAvailable(ctx, id, state, nil)
+}
+
 // ImportDefault consumes the effective legacy setting once. Never infer a
 // preference from iteration order or start an agent during initialization.
 func (s *Service) ImportDefault(ctx context.Context, legacy string) error {

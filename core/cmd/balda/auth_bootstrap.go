@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda"
 	"github.com/baldaworks/balda/core/internal/apps/balda/auth"
-	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	baldastate "github.com/baldaworks/balda/core/internal/apps/balda/state"
 )
 
@@ -21,7 +21,7 @@ func initializeBaldaState(ctx context.Context, database baldastate.DatabaseConfi
 	}
 	defer func() { _ = provider.Close() }()
 	if selected != "" {
-		if err := providers.New(nil, provider.ProviderManagement(), nil).ImportDefault(ctx, selected); err != nil {
+		if err := balda.InitializeDefaultProvider(ctx, provider, selected); err != nil {
 			return "", fmt.Errorf("initialize default provider: %w", err)
 		}
 	}

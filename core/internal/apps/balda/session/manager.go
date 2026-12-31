@@ -692,6 +692,9 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 			ProjectWorkspace: m.projectWorkspace(branchName),
 		})
 		if err == nil {
+			if sessionRuntime.ProviderID != "" {
+				baldaProvider = sessionRuntime.ProviderID
+			}
 			if transient {
 				sess, err = builder.CreateRuntimeSession(
 					ctx, sessionRuntime, baldaProvider, userID, agentSessionID, workspaceDir, runtimeSessionCtx,

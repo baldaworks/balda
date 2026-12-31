@@ -135,10 +135,11 @@ func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {
 	oldRevision := revision("old", "old-model", oldReasoning, "old-tools")
 	newRevision := revision("new", "new-model", "low", "new-tools")
 	store := &providerStateFixture{state: providers.State{
+		DefaultImported: true, DefaultID: "managed",
 		Records:   []providers.Record{{ID: "managed", CurrentRevisionID: oldRevision.ID, Enabled: true}},
 		Revisions: []providers.Revision{oldRevision, newRevision},
 	}}
-	service := providers.New(nil, store, nil)
+	service := providers.New(map[string]agentconfig.Config{"second": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "second-model"}}}, store, nil)
 	capture := &providerGraphCapture{}
 	scoped := &graphFactory{capture: capture}
 	builder := &Builder{
@@ -150,7 +151,7 @@ func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {
 	}
 	binder := &recordingCapabilityBinder{binding: SessionCapabilityBinding{SnapshotID: "snapshot", Skills: SkillMetadataProjection{Snapshot: "snapshot"}}}
 	manager := NewRuntimeManager(RuntimeManagerParams{
-		Builder: builder, BaldaProviderID: "managed", WorkingDir: t.TempDir(), StateDir: t.TempDir(),
+		Builder: builder, BaldaProviderID: "obsolete", WorkingDir: t.TempDir(), StateDir: t.TempDir(),
 		CapabilityBinder: binder, ProviderService: service, MCPRegistry: mcpregistry.New(nil), Logger: zerolog.Nop(),
 	})
 	if store.readCalls != 0 {
@@ -191,6 +192,15 @@ func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {
 		!slicesEqualStrings(metadata.MCPServers, []string{"balda", "new-tools"}) {
 		t.Fatalf("current public runtime metadata = %+v", metadata)
 	}
+	store.state.DefaultID = "second"
+	switched, err := manager.RuntimeForSession(t.Context(), SessionRuntimeRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = switched.Close() }()
+	if switched.ProviderID != "second" || switched.RecipeModel != "second-model" || current.ProviderID != "managed" {
+		t.Fatal("default replacement crossed session boundaries")
+	}
 	store.state.Records[0].Enabled = false
 	restored, err := manager.RuntimeForSession(t.Context(), SessionRuntimeRequest{ProviderBindingJSON: fresh.ProviderBindingJSON})
 	if err != nil {
@@ -204,10 +214,11 @@ func TestRuntimeManagerPinsAndRestoresProviderGraph(t *testing.T) {
 		!slicesEqualStrings(metadata.MCPServers, []string{"balda", "old-tools"}) {
 		t.Fatalf("restored public runtime metadata = %+v, want exact old binding receipt", metadata)
 	}
+	store.state.DefaultID = "managed"
 	if _, err := manager.RuntimeForSession(t.Context(), SessionRuntimeRequest{}); !errors.Is(err, providers.ErrUnavailable) {
 		t.Fatalf("disabled current graph error = %v", err)
 	}
-	if got, want := capture.models, []string{"old-model", "new-model", "old-model"}; !slicesEqualStrings(got, want) {
+	if got, want := capture.models, []string{"old-model", "new-model", "second-model", "old-model"}; !slicesEqualStrings(got, want) {
 		t.Fatalf("built models = %v, want %v", got, want)
 	}
 }
