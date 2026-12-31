@@ -91,6 +91,14 @@ Stop with `docker compose down` before a cold backup. Copy **all** named
 volumes, including PostgreSQL, JetStream, keys, identity, broker configuration
 and role credentials, together with the Compose file and image references.
 Restore the complete set into a stopped project. Treat backups as secrets.
+On a clean host, start the saved Compose file with a copy of all volumes
+under the original project name. Check login, the selected provider and
+Gateway readiness before resuming traffic. If a rollback is necessary,
+pause ingress and writes, reconcile pending deliveries and restore the
+previous Compose file with its matching cold copy. Changes after the
+snapshot will be lost. A missing PostgreSQL volume or mismatched credentials
+requires recovery from backup.
+
 Never use `down -v` for an upgrade or create replacement keys for an existing
 database. If a component fails, restore the matching snapshot and images.
 
