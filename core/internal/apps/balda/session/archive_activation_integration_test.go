@@ -462,3 +462,42 @@ func TestArchiveFailedResumeHookDoesNotReplay(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationProviderOnlyOnFreshConversation(t *testing.T) {
+	f := newArchiveFixture(t)
+	ctx := t.Context()
+	input := archiveInput()
+	input.Locator.IntegrationID = "02c6074d-6a2e-4ade-afd1-52ce2d229ed0"
+	m := f.manager()
+	m.integrationProvider = func(context.Context, string) (string, error) { return "", ErrRuntimeUnavailable }
+	if _, err := m.EnsureSession(ctx, input, "saved"); !errors.Is(err, ErrRuntimeUnavailable) {
+		t.Fatalf("failed lookup = %v", err)
+	}
+	m.integrationProvider = func(_ context.Context, id string) (string, error) {
+		if id != input.Locator.IntegrationID {
+			t.Fatalf("integration = %q", id)
+		}
+		return "alpha", nil
+	}
+	f.runtime.ProviderID = "alpha"
+	first, err := m.EnsureSession(ctx, input, "saved")
+	if err != nil {
+		t.Fatal(err)
+	}
+	requests := m.runtimeManager.(*fakeScopedRuntimeManager).sessionRequests
+	if len(requests) != 1 || requests[0].TargetProviderID != "alpha" {
+		t.Fatalf("expected one runtime request for alpha, got %v", requests)
+	}
+	restarted := f.manager()
+	restarted.integrationProvider = func(context.Context, string) (string, error) {
+		t.Fatal("restore looked up current selection")
+		return "beta", nil
+	}
+	restored, err := restarted.EnsureSession(ctx, input, "saved")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.GetArchiveID() != restored.GetArchiveID() {
+		t.Fatal("lost the original conversation")
+	}
+}
