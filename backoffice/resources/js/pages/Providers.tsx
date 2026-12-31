@@ -4,6 +4,8 @@ import Layout from '../Layout';
 import type { ProviderRow } from '../ProviderEditor';
 
 type Props = {
+    defaultID: string;
+    defaultUnavailable: boolean;
     rows: ProviderRow[];
     filters: { tab?: string; lifecycle: string; q: string; sort: string; page: number };
     total: number;
@@ -11,7 +13,7 @@ type Props = {
     next: string;
 };
 
-export default function Providers({ rows, filters, total, previous, next }: Props) {
+export default function Providers({ defaultID, defaultUnavailable, rows, filters, total, previous, next }: Props) {
     const current = new URLSearchParams();
     const pools = filters.tab === 'pools';
     const poolsPath = '/providers?tab=pools';
@@ -23,6 +25,12 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
     const query = current.size ? '?' + current.toString() : '';
     return (
         <Layout title="Providers" action={<Link href={'/providers' + (query ? query + '&' : '?') + 'new=1'} className="btn btn-primary">{pools ? "Add pool" : "Add provider"}</Link>}>
+            {defaultID ? <p className={'text-break ' + (defaultUnavailable ? 'alert alert-warning' : '')}>
+                Default provider: <strong>{defaultID}</strong>
+                {defaultUnavailable && ' is unavailable. Restore it or choose another default.'}
+            </p> : <p className="alert alert-info">
+                Choose a default provider for new conversations. The first enabled provider becomes the default automatically.
+            </p>}
             <nav className="nav nav-tabs mb-4" aria-label="Provider views">
                 <Link href="/providers" className={'nav-link' + (pools ? '' : ' active')} aria-current={pools ? undefined : 'page'}>Providers</Link>
                 <Link href={poolsPath} className={'nav-link' + (pools ? ' active' : '')} aria-current={pools ? 'page' : undefined}>Pools</Link>
@@ -46,7 +54,7 @@ export default function Providers({ rows, filters, total, previous, next }: Prop
                         </tr></thead>
                         <tbody>
                             {rows.map(row => <tr key={row.id}>
-                                <td><Link href={'/providers/' + encodeURIComponent(row.id) + query}>{row.id}</Link></td>
+                                <td><Link href={'/providers/' + encodeURIComponent(row.id) + query}>{row.id}</Link>{row.id === defaultID && <span className="badge text-bg-primary ms-2">Default</span>}</td>
                                 <td>{row.source}</td>
                                 {!pools && <td>{row.type}{row.ssh_connection_id && <span className="badge text-bg-secondary ms-2">SSH</span>}</td>}
                                 <td>{(pools ? row.members : row.model_or_mode) || '—'}</td>

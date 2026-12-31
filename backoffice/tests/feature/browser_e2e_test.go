@@ -118,9 +118,11 @@ func browserCore(t *testing.T) http.Handler {
 	browserJobProviders(t, core)
 	core.HandleFunc("GET /api/core/v1/providers/live", func(w http.ResponseWriter, _ *http.Request) {
 		coreJSON(t, w, &coreapi.ProviderEditor{
-			Row:              coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
-			Capabilities:     coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
-			EnvironmentNames: []string{},
+			DefaultProviderID:  coreapi.NewOptString("retired"),
+			DefaultUnavailable: coreapi.NewOptBool(true),
+			Row:                coreapi.ProviderRow{ID: "live", Type: "opencode", Revision: "current", ReadOnly: true, Enabled: true, Version: "1"},
+			Capabilities:       coreapi.ProviderCapabilities{Status: "ready", Models: []string{"dynamic-model"}, FastForward: true},
+			EnvironmentNames:   []string{},
 		})
 	})
 	core.HandleFunc("GET /api/core/v1/chat-sessions", func(w http.ResponseWriter, _ *http.Request) {

@@ -19,7 +19,7 @@ const groups = [
     { key: 'acp', name: 'ACP agent', icon: 'terminal', hint: 'Run an installed agent locally or over SSH.' },
 ];
 
-export default function ProviderNew({ csrf, types, version, list, connections }: { csrf: string; connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
+export default function ProviderNew({ csrf, types, version, list, connections, noDefault }: { noDefault: boolean; csrf: string; connections?: SSHOption[]; types: ProviderType[]; version: string; list: string }) {
     const [kind, choose] = useState('');
     const [selected, select] = useState('');
     const [checked, setChecked] = useState(false);
@@ -29,6 +29,7 @@ export default function ProviderNew({ csrf, types, version, list, connections }:
     const step = !group ? 0 : !driver ? 1 : checked ? 3 : 2;
     return (
         <Layout title="Add provider" action={<Link href={list} className="btn btn-outline-secondary">All providers</Link>}>
+            {noDefault && <p className="alert alert-info">The first enabled provider becomes the default for new conversations.</p>}
             <div className="action-row justify-content-between mb-3">
                 <span className="badge text-bg-light border" role="status">Step {step + 1} of 4</span>
                 <ol className="action-row integration-steps mb-0" aria-label="Add provider">

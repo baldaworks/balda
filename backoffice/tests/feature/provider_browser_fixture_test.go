@@ -91,7 +91,31 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 	core.HandleFunc("POST /api/core/v1/providers/probes", serveProbe)
 	core.HandleFunc("/api/core/v1/providers/probes/sample", serveProbe)
 	var current coreapi.ProviderEditor
+	selected := "alpha"
+	core.HandleFunc("PUT /api/core/v1/default-provider", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		var input coreapi.SetDefaultProviderReq
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if input.ProviderID == "live" && input.ExpectedVersion == "1" {
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		if input.ProviderID != "team" || input.ExpectedVersion != "2" || selected != "alpha" {
+			t.Error("unexpected default provider change")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		selected = input.ProviderID
+		coreJSON(t, w, &coreapi.SetDefaultProviderOK{ProviderID: selected, Version: "3"})
+	})
 	core.HandleFunc("GET /api/core/v1/providers", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
 		items := []coreapi.ProviderRow{}
 		if r.URL.Query().Get("kind") == "provider" {
 			items = []coreapi.ProviderRow{
@@ -99,10 +123,15 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 				{ID: "disabled", Version: "1", Type: acp.Type}, {ID: "remote", Version: "1", Type: acp.Type, Enabled: true, SSHConnectionID: coreapi.NewOptString("server")},
 			}
 		}
-		coreJSON(t, w, &coreapi.ProviderPage{Version: "1", Types: types, Items: items, Total: len(items)})
+		if r.URL.Query().Get("kind") == "pool" && selected == "team" {
+			items = []coreapi.ProviderRow{{ID: "team", Version: "3", Type: "pool", Enabled: true, Members: "beta, alpha"}}
+		}
+		coreJSON(t, w, &coreapi.ProviderPage{DefaultProviderID: coreapi.NewOptString(selected), Version: "1", Types: types, Items: items, Total: len(items)})
 	})
 	core.HandleFunc("GET /api/core/v1/providers/team", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.ProviderEditor{
+		mu.Lock()
+		defer mu.Unlock()
+		coreJSON(t, w, &coreapi.ProviderEditor{DefaultProviderID: coreapi.NewOptString(selected),
 			Row:    coreapi.ProviderRow{ID: "team", Type: "pool", Enabled: true, Version: "2"},
 			Driver: coreapi.ProviderType{Type: "pool", DriverClass: "pool"}, EnvironmentNames: []string{},
 			Settings: coreapi.ProviderSettings{PoolMembers: "beta\nalpha"},
@@ -123,6 +152,7 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 			return
 		}
 		if form.Type == "pool" {
+			selected = "alpha"
 			if form.ID != "team" || form.PoolMembers.Or("") != "beta\nalpha" {
 				t.Error("unexpected pool membership")
 			}

@@ -55,6 +55,8 @@ type Settings = {
 };
 
 export type Provider = {
+    default_provider_id?: string;
+    default_unavailable?: boolean;
     capabilities?: { status: string; models: string[]; fast_forward: boolean };
     row: ProviderRow; driver: ProviderType; settings: Settings; has_api_key: boolean; environment_names: string[];
 };
