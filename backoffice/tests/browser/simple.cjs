@@ -138,6 +138,13 @@ async function run() {
         const config = JSON.parse(compose('config', '--format', 'json'));
         const image = config.services.backoffice.image;
         compose('down');
+        if (advanced) {
+            // Simulate loss of PostgreSQL without removing any of the source volumes.
+            assert.throws(() => docker('run', '--rm', '--network', 'none', '--user', '0',
+                '--entrypoint', '/usr/local/bin/advanced-init', '--tmpfs', '/pgdata',
+                '-v', original + '_identity:/identity:ro', image),
+                error => error.stderr.includes('Restore the original Advanced PostgreSQL volume'));
+        }
         project = original + '-restore';
         compose('create');
         for (const volume of Object.keys(config.volumes)) {

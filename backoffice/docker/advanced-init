@@ -4,7 +4,17 @@ umask 077
 # Runs once before the services, without a network or database access.
 # Never replace an existing installation's credentials.
 if [ -f /identity/advanced ]; then
-    for file in /core/postgres /core/nats /core/key /gateway/nats /gateway/key /broker/server.conf /database/password /web/postgres /database/roles.sql; do
+    if [ -e /identity/core ] && [ ! -s /pgdata/PG_VERSION ]; then
+        echo "Restore the original Advanced PostgreSQL volume" >&2
+        exit 1
+    fi
+    for file in /core/postgres /core/nats /core/key /gateway/nats /gateway/key /broker/server.conf /web/postgres; do
+        [ -s "$file" ] && [ -f "$file" ] && [ ! -L "$file" ] && [ "$(stat -c '%a:%u' "$file")" = "600:65532" ] || {
+            echo "Restore the original Advanced secrets and permissions" >&2
+            exit 1
+        }
+    done
+    for file in /database/password /database/roles.sql; do
         [ -s "$file" ] || { echo "Restore the original Advanced secrets volumes" >&2; exit 1; }
     done
     [ -s /stream/.installation ] && [ "$(cat /identity/advanced)" = "$(cat /stream/.installation)" ] || {
@@ -14,7 +24,7 @@ if [ -f /identity/advanced ]; then
     [ "$(cat /core/key)" = "$(cat /gateway/key)" ]
     exit 0
 fi
-for dir in /identity /core /gateway /broker /database /stream /web; do
+for dir in /pgdata /identity /core /gateway /broker /database /stream /web; do
     [ -z "$(ls -A "$dir")" ] || { echo "Expected empty Advanced volumes" >&2; exit 1; }
 done
 random() {
