@@ -484,7 +484,10 @@ func (s *TurnExecutionService) Execute(ctx context.Context, req ExecutionRequest
 	}
 
 	events := readTurnEvents(runCtx, func(ctx context.Context) iter.Seq2[*adksession.Event, error] {
-		return req.Runner.Run(ctx, req.UserID, req.AgentSessionID, userContent, agent.RunConfig{}, req.RunOptions...)
+		// ADK emits TurnComplete for streaming Chat Completions. A plain
+		// non-streaming response has no terminal marker for the turn reader.
+		cfg := agent.RunConfig{StreamingMode: agent.StreamingModeSSE}
+		return req.Runner.Run(ctx, req.UserID, req.AgentSessionID, userContent, cfg, req.RunOptions...)
 	})
 	for ev, err := range events {
 		if err != nil {
