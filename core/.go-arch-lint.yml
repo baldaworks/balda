@@ -489,6 +489,11 @@ components:
     in:
       - internal/apps/balda/sshconnections
 
+  # Shared launch targets and argv resolution. No transport, UI or storage dependencies.
+  acp_launch:
+    in:
+      - internal/apps/balda/acplaunch
+
   ssh_transport:
     in:
       - internal/apps/balda/sshtransport
@@ -1153,6 +1158,7 @@ deps:
 
   backoffice_application:
     mayDependOn:
+      - acp_launch
       - integration_contracts
       - chat_archive_contracts
       - hook_contracts
@@ -1235,6 +1241,7 @@ deps:
 
   application:
     mayDependOn:
+      - acp_launch
       - chat_archive_contracts
       - hook_contracts
       - memory_policy
@@ -1319,8 +1326,14 @@ deps:
     deepScan: false
     anyVendorDeps: false
 
+  acp_launch:
+    anyVendorDeps: false
+    canUse:
+      - native_hook_provider_config
+
   ssh_connections:
     mayDependOn:
+      - acp_launch
       - secret_protection
       - user_contracts
     deepScan: false
@@ -1331,6 +1344,7 @@ deps:
 
   ssh_transport:
     mayDependOn:
+      - acp_launch
       - ssh_connections
     deepScan: false
     anyVendorDeps: false
@@ -1340,6 +1354,7 @@ deps:
 
   providers:
     mayDependOn:
+      - acp_launch
       - secret_protection
       - user_contracts
     deepScan: false
@@ -1406,6 +1421,7 @@ deps:
 
   catalog_wiring:
     mayDependOn:
+      - acp_launch
       - plugin_policy
       # Classify retained tool hooks before selecting remote capabilities.
       - hook_contracts
