@@ -371,6 +371,7 @@ func PreflightRuntime(
 				},
 				fx.As(new(session.BoundaryObserver)),
 			),
+			sessionapp.NewIntegrationProvider,
 			session.NewManager,
 			func(manager *session.Manager, dispatcher actortransport.Dispatcher, logger zerolog.Logger) *sessionapp.ProgressService {
 				return sessionapp.NewProgressService(manager, dispatcher, nil, logger)
