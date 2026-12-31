@@ -6,7 +6,7 @@ services:
       BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
       BALDA_QUICKSTART: advanced
       BALDA_SIMPLE_IDENTITY_DIR: /identity
-    image: ghcr.io/baldaworks/balda@sha256:543943182a27e82140e7b1a4eb17b4c838639b994821bba1ee69e1162d6d462e
+    image: ghcr.io/baldaworks/balda@sha256:4edb3d071d5fc935117c2078aa7712dca10fc43b77fe89738f4cc951065e9d42
     network_mode: service:core
     volumes:
       - type: volume
@@ -44,7 +44,7 @@ services:
       BALDA_STATE_DIR: /data/state
       BALDA_WORKING_DIR: /data
       HOME: /tmp
-    image: ghcr.io/baldaworks/balda@sha256:34acd595329512ed82003699efec08f76bae3960b366ff8041008277a6e2dcf9
+    image: ghcr.io/baldaworks/balda@sha256:316c978b416ffd85da5f8537a752c6be18552554440d83e51ca6ae38b89c5c67
     networks:
       broker: null
       database: null
@@ -93,7 +93,7 @@ services:
     environment:
       BALDA_GATEWAY_KEY_FILE: /private/key
       BALDA_GATEWAY_NATS_URL_FILE: /private/nats
-    image: ghcr.io/baldaworks/balda@sha256:a8652ccdc67c3edad097655dc646c171502c96dbe9d4d063c69d24fa61b8d940
+    image: ghcr.io/baldaworks/balda@sha256:2ac568b276a8846ef638e96265b57a3ae8a5b2e4f4ed0c84fc838b78a7def23e
     networks:
       broker: null
       edge: null
@@ -119,7 +119,7 @@ services:
   initialize:
     entrypoint:
       - /usr/local/bin/advanced-init
-    image: ghcr.io/baldaworks/balda@sha256:543943182a27e82140e7b1a4eb17b4c838639b994821bba1ee69e1162d6d462e
+    image: ghcr.io/baldaworks/balda@sha256:4edb3d071d5fc935117c2078aa7712dca10fc43b77fe89738f4cc951065e9d42
     network_mode: none
     read_only: true
     user: '0:0'
