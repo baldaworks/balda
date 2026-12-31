@@ -47,6 +47,7 @@ Open the private link within ten minutes. Save the generated password for
 `superuser` or enter your own, then select **Get started**. You can sign in
 before configuring a provider or connecting a bot. Simple runs Core and
 Backoffice with local SQLite, embedded JetStream and Telegram polling.
+For a [first Telegram reply](docs/reference/onboarding.md#first-telegram-reply), choose a default provider and link your administrator account to the bot.
 See [setup and recovery](docs/reference/onboarding.md#simple-with-docker-compose)
 for manual setup, restarts and backups.
 

@@ -6,7 +6,7 @@ owns browser pages and forms.
 
 Administrators connect Telegram, Slack Agent, Mattermost and Zulip in
 [Integrations](integrations.md). Each instance has its own identity, settings,
-activation status and binding invitations. The archive displays the saved
+activation status, [provider selection](integrations.md#provider-selection) and binding invitations. The archive displays the saved
 integration ID. The aliases and schedules editors fetch enabled options
 from the typed Core client when the form opens.
 
