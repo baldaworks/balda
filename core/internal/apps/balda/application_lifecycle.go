@@ -50,6 +50,7 @@ type lifecycleStage struct {
 func InitializeDefaultProvider(ctx context.Context, db state.Provider, id string) error {
 	return providers.New(nil, db.ProviderManagement(), nil).ImportDefault(ctx, id)
 }
+
 const sharedHTTPIngressStage = "shared HTTP ingress"
 
 type applicationLifecycle struct {
