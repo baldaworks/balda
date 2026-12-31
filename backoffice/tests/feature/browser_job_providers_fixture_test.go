@@ -15,7 +15,7 @@ import (
 func browserJobProviders(t *testing.T, core *http.ServeMux) {
 	t.Helper()
 	core.HandleFunc("GET /api/core/v1/job-providers", func(w http.ResponseWriter, _ *http.Request) {
-		coreJSON(t, w, &coreapi.JobProviders{Items: []coreapi.JobProvider{
+		coreJSON(t, w, &coreapi.JobProviders{DefaultProviderID: coreapi.NewOptString("alpha"), Items: []coreapi.JobProvider{
 			{ID: "alpha", Label: "Alpha"}, {ID: "beta", Label: "Beta"},
 		}})
 	})
