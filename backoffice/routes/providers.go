@@ -19,6 +19,7 @@ import (
 const providersPath = "/providers"
 
 type providerFilters struct {
+	Tab       string `json:"tab,omitempty"`
 	Lifecycle string `json:"lifecycle"`
 	Search    string `json:"q"`
 	Sort      string `json:"sort"`
@@ -32,6 +33,9 @@ func (f *providerFilters) Rules() validation.Rules {
 
 func (f providerFilters) listPath() string {
 	query := url.Values{}
+	if f.Tab == "pools" {
+		query.Set("tab", f.Tab)
+	}
 	if f.Lifecycle != "active" {
 		query.Set("lifecycle", f.Lifecycle)
 	}
@@ -48,6 +52,10 @@ func (f providerFilters) listPath() string {
 }
 
 type providerInput struct {
+	ProbeHandle             string                  `json:"probe_handle"`
+	ProbeRevision           int64                   `json:"probe_revision"`
+	ResetOptions            bool                    `json:"reset_options"`
+	BinaryPath              string                  `json:"binary_path"`
 	SSHConnectionID         string                  `json:"ssh_connection_id"`
 	ID                      string                  `json:"id"`
 	Type                    string                  `json:"type"`
@@ -72,8 +80,27 @@ type providerInput struct {
 }
 
 func (d providerInput) request() *coreapi.ProviderForm {
+	req := d.providerForm()
+	if strings.HasSuffix(d.Type, "_acp") || d.BinaryPath != "" {
+		req.BinaryPath.SetTo(d.BinaryPath)
+	}
+	if d.ProbeHandle != "" {
+		req.ProbeHandle.SetTo(d.ProbeHandle)
+		req.ProbeRevision.SetTo(d.ProbeRevision)
+	}
+	if d.ResetOptions {
+		req.ResetOptions.SetTo(true)
+	}
+	return req
+}
+
+func (d providerInput) providerForm() *coreapi.ProviderForm {
 	if d.SSHConnectionID != "" {
-		return &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
+		req := &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version, SSHConnectionID: coreapi.NewOptString(d.SSHConnectionID)}
+		if d.Type == "registry_acp" {
+			req.RegistryID.SetTo(d.RegistryID)
+		}
+		return req
 	}
 	req := &coreapi.ProviderForm{ID: d.ID, Type: d.Type, ExpectedVersion: d.Version,
 		Model: coreapi.NewOptString(d.Model), ReasoningEffort: coreapi.NewOptString(d.ReasoningEffort),
@@ -101,6 +128,12 @@ func (d providerInput) request() *coreapi.ProviderForm {
 func (b backend) providerRoutes(router *routing.Router) {
 	router.Get("/providers", b.providerList)
 	router.Post("/providers", b.providerCreate)
+	router.Post("/providers/probes", b.providerProbe)
+	router.Get("/providers/probes/{handle}", b.providerProbe)
+	router.Patch("/providers/probes/{handle}", b.providerProbe)
+	router.Delete("/providers/probes/{handle}", b.providerProbe)
+	router.Post("/providers/catalog/models", b.providerModels)
+	router.Post("/providers/check/configuration", b.providerCheck)
 	router.Get("/providers/{id}", b.providerDetail)
 	router.Post("/providers/{id}", b.providerUpdate)
 	router.Post("/providers/{id}/selection", b.providerSelection)
@@ -116,13 +149,30 @@ func (b backend) providerList(r *web.Request) *web.Response {
 	if err := r.QueryInto(&f); err != nil {
 		return web.Fail(err)
 	}
+	kind := coreapi.ListProvidersKindProvider
+	if f.Tab == "pools" {
+		kind = coreapi.ListProvidersKindPool
+	}
 	const size = 10
 	res, err := client.ListProviders(r, coreapi.ListProvidersParams{
+		Kind:      coreapi.NewOptListProvidersKind(kind),
 		Lifecycle: coreapi.NewOptListProvidersLifecycle(coreapi.ListProvidersLifecycle(f.Lifecycle)), Q: coreapi.NewOptString(f.Search),
 		Sort: coreapi.NewOptListProvidersSort(coreapi.ListProvidersSort(f.Sort)), Page: coreapi.NewOptInt(f.Page), PerPage: coreapi.NewOptInt(size),
 	})
 	if page, ok := res.(*coreapi.ProviderPage); ok && err == nil {
 		if r.URL.Query().Get("new") == "1" {
+			if kind == coreapi.ListProvidersKindPool {
+				for _, driver := range page.Types {
+					if driver.Type == "pool" {
+						options, fail := poolOptions(r, client)
+						if fail != nil {
+							return fail
+						}
+						return inertia.Render("PoolNew", inertia.Props{"options": options, "driver": driver, "version": page.Version, "list": f.listPath()})
+					}
+				}
+				return web.Abort(http.StatusNotFound)
+			}
 			var ssh []sshOption
 			for _, driver := range page.Types {
 				if driver.SupportsSSH {
@@ -133,16 +183,42 @@ func (b backend) providerList(r *web.Request) *web.Response {
 					break
 				}
 			}
-			return inertia.Render("ProviderNew", inertia.Props{"connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
+			return inertia.Render("ProviderNew", inertia.Props{"csrf": r.Session().Token(), "connections": ssh, "types": page.Types, "version": page.Version, "list": f.listPath()})
+		}
+		applied := url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}}
+		if kind == coreapi.ListProvidersKindPool {
+			applied.Set("tab", "pools")
 		}
 		pager := pagination.New(page.Items, page.Total, pagination.Page{
 			URL: &url.URL{Path: providersPath}, Number: f.Page, Size: size,
-		}).Appends(url.Values{"q": {f.Search}, "lifecycle": {f.Lifecycle}, "sort": {f.Sort}})
+		}).Appends(applied)
 		return inertia.Render("Providers", inertia.Props{
 			"rows": page.Items, "total": page.Total, "filters": f, "previous": pager.PreviousPageURL(), "next": pager.NextPageURL(),
 		})
 	}
 	return providerFailure(r, "", res, err)
+}
+
+func poolOptions(r *web.Request, client *coreapi.Client) ([]string, *web.Response) {
+	options := []string{}
+	for number := 1; ; number++ {
+		res, err := client.ListProviders(r, coreapi.ListProvidersParams{
+			Kind: coreapi.NewOptListProvidersKind(coreapi.ListProvidersKindProvider),
+			Page: coreapi.NewOptInt(number), PerPage: coreapi.NewOptInt(100),
+		})
+		page, ok := res.(*coreapi.ProviderPage)
+		if err != nil || !ok {
+			return nil, providerFailure(r, "", res, err)
+		}
+		for _, item := range page.Items {
+			if item.Enabled && !item.Deleted && item.SSHConnectionID.Or("") == "" && item.Type != "pool" {
+				options = append(options, item.ID)
+			}
+		}
+		if len(page.Items) == 0 || number*100 >= page.Total {
+			return options, nil
+		}
+	}
 }
 
 func (b backend) providerDetail(r *web.Request) *web.Response {
@@ -163,7 +239,17 @@ func (b backend) providerDetail(r *web.Request) *web.Response {
 				return fail
 			}
 		}
-		return inertia.Render("Provider", inertia.Props{"connections": ssh, "provider": detail, "list": f.listPath()})
+		var options []string
+		if detail.Row.Type == "pool" {
+			f.Tab = "pools"
+			if !detail.Row.Deleted && !detail.Row.ReadOnly {
+				options, fail = poolOptions(r, client)
+				if fail != nil {
+					return fail
+				}
+			}
+		}
+		return inertia.Render("Provider", inertia.Props{"csrf": r.Session().Token(), "options": options, "connections": ssh, "provider": detail, "list": f.listPath()})
 	}
 	return providerFailure(r, "", res, err)
 }
@@ -177,9 +263,12 @@ func (d providerInput) validate(location string) *web.Response {
 		return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
 	}
 	if d.SSHConnectionID != "" {
-		allowed := providerInput{ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		allowed := providerInput{BinaryPath: d.BinaryPath, ProbeHandle: d.ProbeHandle, ProbeRevision: d.ProbeRevision, ResetOptions: d.ResetOptions, ID: d.ID, Type: d.Type, Version: d.Version, SSHConnectionID: d.SSHConnectionID}
+		if d.Type == "registry_acp" {
+			allowed.RegistryID = d.RegistryID
+		}
 		if d != allowed {
-			return web.Redirect(location).WithError("provider", "SSH providers accept only a provider ID, type and connection.")
+			return web.Redirect(location).WithError("provider", "Remove local settings before using SSH.")
 		}
 	}
 	switch d.Type {
@@ -225,7 +314,17 @@ func providerReturnQuery(r *web.Request) (string, error) {
 	return strings.TrimPrefix(f.listPath(), providersPath), nil
 }
 
+// providerCheck validates the draft against the current catalog without writing
+// credentials, starting an agent or contacting a hosted provider.
+func (b backend) providerCheck(r *web.Request) *web.Response {
+	return b.providerDraft(r, true)
+}
+
 func (b backend) providerCreate(r *web.Request) *web.Response {
+	return b.providerDraft(r, false)
+}
+
+func (b backend) providerDraft(r *web.Request, check bool) *web.Response {
 	client, fail := b.authenticated(r)
 	if fail != nil {
 		return fail
@@ -244,6 +343,59 @@ func (b backend) providerCreate(r *web.Request) *web.Response {
 	}
 	if fail := input.validate(location); fail != nil {
 		return fail
+	}
+	if check {
+		id := strings.TrimSpace(input.ID)
+		query := []rune(id)
+		params := coreapi.ListProvidersParams{
+			Q:       coreapi.NewOptString(string(query[:min(100, len(query))])),
+			PerPage: coreapi.NewOptInt(100),
+		}
+		var types []coreapi.ProviderType
+		for number := 1; ; number++ {
+			params.Page = coreapi.NewOptInt(number)
+			res, err := client.ListProviders(r, params)
+			page, ok := res.(*coreapi.ProviderPage)
+			if err != nil || !ok {
+				return providerFailure(r, location, res, err)
+			}
+			if page.Version != input.Version {
+				return web.Redirect(location).WithError("provider", "The provider list changed. Reload before continuing.")
+			}
+			for _, item := range page.Items {
+				if item.ID == id {
+					return web.Redirect(location).WithError("id", "This provider ID is already in use.")
+				}
+			}
+			if len(page.Items) == 0 || number*100 >= page.Total {
+				types = page.Types
+				break
+			}
+		}
+		for _, preset := range types {
+			if preset.Type != input.Type {
+				continue
+			}
+			if preset.RequireAPIKey && strings.TrimSpace(input.APIKey) == "" {
+				return web.Redirect(location).WithError("api_key", "Enter a non-empty API key.")
+			}
+			if input.SSHConnectionID == "" {
+				return web.Redirect(location)
+			}
+			if preset.SupportsSSH {
+				options, fail := sshOptions(r, client)
+				if fail != nil {
+					return fail
+				}
+				for _, option := range options {
+					if option.ID == input.SSHConnectionID {
+						return web.Redirect(location)
+					}
+				}
+			}
+			return web.Redirect(location).WithError("provider", "Choose an available SSH connection.")
+		}
+		return web.Redirect(location).WithError("provider", "Choose an available preset.")
 	}
 	res, err := client.CreateProvider(r, input.request())
 	if result, ok := res.(*coreapi.ProviderWriteResult); ok && err == nil {
@@ -283,7 +435,11 @@ func (b backend) providerSelection(r *web.Request) *web.Response {
 		return fail
 	}
 	id := r.PathValue("id")
-	location := providersPath + "/" + url.PathEscape(id)
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
 	var input coreapi.ProviderSelectRequest
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
@@ -301,14 +457,18 @@ func (b backend) providerDelete(r *web.Request) *web.Response {
 		return fail
 	}
 	id := r.PathValue("id")
-	location := providersPath + "/" + url.PathEscape(id)
+	query, err := providerReturnQuery(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	location := providersPath + "/" + url.PathEscape(id) + query
 	var input coreapi.ProviderDeleteRequest
 	if err := r.BindInto(&input); err != nil {
 		return invalidAccessInput(location, err)
 	}
 	res, err := client.DeleteProvider(r, &input, coreapi.DeleteProviderParams{ID: id})
 	if _, ok := res.(*coreapi.DeleteProviderNoContent); ok && err == nil {
-		return web.Redirect(providersPath)
+		return web.Redirect(providersPath + query)
 	}
 	return providerFailure(r, location, res, err)
 }
@@ -330,9 +490,36 @@ func providerFailure(r *web.Request, location string, result any, err error) *we
 		return web.Abort(http.StatusBadRequest)
 	case *coreapi.CreateProviderBadRequest, *coreapi.UpdateProviderBadRequest, *coreapi.SelectProviderBadRequest, *coreapi.DeleteProviderBadRequest:
 		return web.Redirect(location).WithError("provider", "Review the fields and confirmation for this provider type.")
+	case *coreapi.CreateProviderGone, *coreapi.UpdateProviderGone:
+		return web.Redirect(location).WithError("provider", "Connection expired. Reconnect before saving.")
+	case *coreapi.CreateProviderUnprocessableEntity, *coreapi.UpdateProviderUnprocessableEntity:
+		return web.Redirect(location).WithError("provider", "Check the agent settings and try again.")
 	case *coreapi.CreateProviderConflict, *coreapi.UpdateProviderConflict, *coreapi.SelectProviderConflict, *coreapi.DeleteProviderConflict:
 		return web.Redirect(location).WithError("provider", "The provider inventory changed. Review the current values before trying again.")
 	default:
 		return web.Abort(http.StatusServiceUnavailable)
 	}
+}
+
+func (b backend) providerModels(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	var input struct {
+		Type string `json:"type"`
+		Key  string `json:"api_key"`
+	}
+	if err := r.BindInto(&input); err != nil {
+		return web.JSON(nil).WithStatus(http.StatusBadRequest)
+	}
+	req := &coreapi.DiscoverProviderModelsReq{Type: coreapi.DiscoverProviderModelsReqType(input.Type)}
+	if input.Key != "" {
+		req.APIKey.SetTo(input.Key)
+	}
+	result, err := client.DiscoverProviderModels(r, req)
+	if models, ok := result.(*coreapi.DiscoverProviderModelsOK); ok && err == nil {
+		return web.JSON(models).WithHeader("Cache-Control", "no-store")
+	}
+	return web.JSON(nil).WithStatus(http.StatusServiceUnavailable)
 }

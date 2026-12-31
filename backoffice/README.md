@@ -5,12 +5,56 @@ Balda Backoffice is a standalone Laravel Go application with Inertia, React and 
 ## Provider setup
 
 In **Administration → Providers**, choose **Add provider**, then select a type.
-Core supplies the available types. For OpenCode, enter a unique provider ID and
-leave the model blank to use the provider default. Hosted providers require a
-model. OpenAI and DeepSeek also require an API key. A pool takes one provider
-ID per line. ACP Registry needs the registry ID.
+Choose a preset and a unique provider ID. ACP Registry needs a registry ID.
 
-Expand **Advanced settings** for driver options, arguments, MCP servers, and
+For an ACP agent, choose a target in **Run on**. The **Command** field fills in
+automatically when you select a preset and updates when you switch hosts. Local means the Balda Core process
+or its container. SSH runs the selected command as the remote login user.
+
+- Keep the preset command or open **Launch settings**. For presets using
+  npx, **Use installed binary** bypasses npx. Leave **Binary path** blank
+  to use PATH, or specify the absolute path to the preset executable.
+  Core supplies the ACP arguments. Only the selected host's path is saved.
+- For a different agent, the operator can list trusted absolute paths
+  in `BALDA_ACP_CUSTOM_BINARIES` on Core, separated by the OS path list
+  separator. **Custom ACP** then offers these executables. Removing a path
+  prevents future launches that reference it.
+
+Install and sign in on the chosen host first. Select **Connect** to read
+the agent's current settings without sending a message. This starts a
+temporary session. The agent may retain its own record of that session.
+
+- Choose a model and reasoning level if the agent offers them. Open **More
+  agent settings** for other controls. Unsupported controls are read-only.
+- **Agent default** inherits the current value. Choosing **Off** explicitly
+  pins false. A choice named **Default** supplied by the agent is also an
+  explicit selection. Choose **Use agent default** to remove a selection.
+- Changing the model can change other choices. Resolve any conflicts before
+  saving. If the connection expires, reconnect and review the available values.
+- Choose **Use defaults** to create a provider offline. When editing, connect
+  to review saved choices. Saving other settings without connecting preserves
+  existing choices. Reconnect after changing the host or binary to
+  review the new agent's options. Save advanced arguments before connecting.
+
+Select **Check configuration**, review the choices and select **Save provider**.
+Existing chats retain their pinned provider revision. Use `/model` to change
+the model for a chat. If a new chat cannot apply a required setting, reconnect
+in the provider editor and choose an available value or reset it.
+
+For OpenAI, DeepSeek and Google AI Studio, enter an API key and click **Load
+models**. Core queries the provider with this key without saving it. OpenAI
+uses the configured `OPENAI_BASE_URL` when present. Catalog access does not
+prove that a model supports chat. For offline setup or a private deployment,
+choose **Enter model ID manually**. OpenAI and DeepSeek require a key to save.
+
+**Check configuration** validates the draft. Only **Connect** or **Load models** contacts the provider during setup.
+
+To group existing providers, open **Providers → Pools → Add pool**. Enter a
+unique pool ID, choose an enabled provider and click **Add member**. SSH
+providers cannot join a pool. Use the arrows to change the order, then click
+**Save pool**. Open a pool from the Pools tab to update its members.
+
+After saving, expand **Advanced settings** for driver options, arguments, MCP servers, and
 system instructions. Collapsing this section keeps its values. Editing opens
 the settings directly. Configuration-owned entries are read-only. Stored keys
 and environment values never appear in the editor. Select replacement only
@@ -18,17 +62,27 @@ when rotating a key or supplying the full new environment. After an error,
 re-enter any replacement secret. If another editor saved first, reopen the
 provider and review the current settings.
 
-## Run OpenCode or Codex over SSH
+## Run an ACP agent over SSH
 
-Install and sign in to `opencode acp` or `codex-acp` on the remote host first.
+Make the displayed command available and sign in on the remote host first.
+Codex, Claude Code, Antigravity and ACP Registry use npx by default.
+The first launch may fetch the package on the SSH host. To avoid npx,
+select **Launch settings → Use installed binary**.
 Use a dedicated account and confirm the SHA256 host key fingerprint with its
 administrator independently. In **Administration → SSH connections**, enter
 the endpoint, username, fingerprint and an unencrypted private key. Save,
 then choose **Check saved login**. This checks authentication only. A mismatch
 requires verifying the host again. For a new endpoint create a new connection.
 
-In **Providers**, choose OpenCode or Codex, enter a provider ID and select
-the saved connection under **Run on**. Multiple providers can share one
+In **Providers**, choose any ACP preset, enter a provider ID and select
+the saved connection under **Run on**. Check the remote **Command**.
+For ACP Registry, select an agent from the official catalog or enter
+`name/agent` for a registry configured on the execution host. The browser
+loads public suggestions without cookies or a referrer. Private IDs stay
+in the form and manual entry also works when the catalog is unavailable.
+For Custom ACP,
+install the approved executable at the selected absolute path.
+Multiple providers can share one
 connection. Rename it or replace its key in one place. Leave the key blank
 to keep it. Release provider references and active sessions before deletion.
 

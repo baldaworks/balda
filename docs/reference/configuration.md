@@ -130,8 +130,9 @@ not require one.
 
 Managed provider changes are available under Backoffice Administration →
 Providers. They apply to new sessions; `/reset` and `/new` preserve an active
-session's stored binding. The managed source excludes generic ACP definitions, explicit
-commands, and command overrides. Root selection remains in configuration.
+session's stored binding. Managed presets accept an executable path and
+fixed arguments. Custom ACP requires an operator-approved executable.
+Root selection remains in configuration.
 Protected API keys and ACP environment values use
 the application-wide `balda.security.key`; see
 [Providers management](backoffice.md#providers-management) and
@@ -139,9 +140,41 @@ the application-wide `balda.security.key`; see
 
 ### Remote ACP providers
 
-A managed SSH provider uses a preinstalled and authenticated `opencode acp`
-or `codex-acp` on the selected host. Balda opens SSH only for a turn or an
-active model operation. The login directory, a second SSH connection, the
+All managed ACP presets support SSH. Authenticate as the login user on
+the selected host. Presets using npx require it on the remote PATH and
+access to npm when the package is not cached.
+
+| Preset | Command on the SSH host |
+| --- | --- |
+| OpenCode | `opencode acp` |
+| Codex | `npx -y codex-acp@1.11.0` |
+| GitHub Copilot | `copilot --acp --stdio` |
+| Claude Code | `npx -y @zed-industries/claude-code-acp@latest` |
+| Antigravity CLI | `npx -y @baldaworks/acprun@0.2.1 run antigravity-acp` |
+| Grok | `grok agent stdio` |
+| ACP Registry | `npx -y @baldaworks/acprun@0.2.1 run <registry-id>` |
+
+Focus **Registry ID** to choose an agent from the public ACP catalog. The
+browser requests the official manifest without credentials. Suggestions
+use `acp/<id>` so a different default registry cannot change the selected
+agent. For private sources, enter `name/<id>` and configure the alias in
+acprun on the execution host. Bare IDs still use that host's default.
+Manual entry works offline. Qualified IDs need acprun 0.2.0 or newer.
+
+Select **Launch settings → Use installed binary** to bypass npx. This uses
+`codex-acp`, `claude-agent-acp`, `antigravity acp --process-per-session`
+or `acprun run <registry-id>` respectively. Supply an absolute path if the
+SSH login PATH omits the executable. Existing SSH providers keep their
+installed commands until you deselect this option and save.
+Custom ACP requires an absolute path listed in `BALDA_ACP_CUSTOM_BINARIES`
+on Core and installed at that path on the server. Agent IDs start with
+an ASCII letter, digit or underscore and allow letters, digits, underscores,
+dots and hyphens. An optional registry prefix starts with a lowercase letter
+and allows lowercase letters, digits and hyphens. The full reference is
+limited to 256 characters.
+
+Balda opens SSH on Connect, a turn or an active model operation.
+The login directory, a second SSH connection, the
 host checks and ACP initialization share `balda.acp_startup_timeout`. Changing
 the selected model keeps the same provider identity. The next explicit
 operation after a disconnect can reconnect. Balda does not replay the prompt.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	baldaagent "github.com/baldaworks/balda/core/internal/apps/balda/agent"
 	"github.com/baldaworks/balda/core/internal/apps/balda/hookcmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/runtimecatalogcmd"
@@ -32,13 +33,8 @@ func (f *ProviderFactory) BuildSSHProduct(ctx context.Context, request agentfact
 	if request.ACPDial == nil || remaining <= 0 || len(request.MCPServerIDs) > 0 {
 		return nil, baldaagent.ErrProviderUnavailable
 	}
-	cfg := agentconfig.Config{Type: driver}
-	switch driver {
-	case agentconfig.AgentTypeCodexACP:
-		cfg.CodexACP = &agentconfig.ACPConfig{}
-	case agentconfig.AgentTypeOpenCodeACP:
-		cfg.OpenCodeACP = &agentconfig.ACPConfig{}
-	default:
+	cfg, ok := acplaunch.Config(driver, "")
+	if !ok {
 		return nil, baldaagent.ErrProviderUnavailable
 	}
 	// Policy is checked before directory discovery and again by ACPDial.

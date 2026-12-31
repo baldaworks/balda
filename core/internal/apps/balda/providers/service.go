@@ -335,15 +335,30 @@ func (s *Service) Restore(ctx context.Context, binding Binding) (Compiled, error
 
 func (s *Service) makeRevision(ctx context.Context, change Change, current *Revision) (Revision, error) {
 	id, cfg, edit := change.ID, change.Config, change.Protected
-	if current != nil && current.FormatVersion == StorageFormatVersionSSH && change.SSHConnectionID == "" {
+	if current != nil && current.remote() && change.SSHConnectionID == "" {
 		return Revision{}, fmt.Errorf("%w: SSH connection required when editing a remote provider", ErrInvalid)
 	}
 	if err := validateID(id); err != nil {
 		return Revision{}, err
 	}
 	descriptor, ok := s.registry.Lookup(cfg.Type)
-	if !ok || descriptor.ContractVersion == 0 || descriptor.Class == agentconfig.DriverClassACP && descriptor.Type == agentconfig.AgentTypeGenericACP {
+	if !ok || descriptor.ContractVersion == 0 {
 		return Revision{}, fmt.Errorf("%w: unsupported managed provider type", ErrInvalid)
+	}
+	if current != nil && current.Definition.SSHConnectionID == change.SSHConnectionID && !change.BinarySet && change.BinaryPath == "" {
+		change.BinaryPath = current.EffectiveBinaryPath()
+	}
+	if err := checkBinary(cfg.Type, change.BinaryPath, change.SSHConnectionID != ""); err != nil {
+		return Revision{}, err
+	}
+	if current != nil && change.Options == nil {
+		if len(current.Definition.Options) != 0 && (current.Definition.SSHConnectionID != change.SSHConnectionID || current.EffectiveBinaryPath() != change.BinaryPath) {
+			return Revision{}, fmt.Errorf("%w: reconnect or reset ACP settings when changing the target", ErrInvalid)
+		}
+		change.Options = current.Definition.Options
+	}
+	if err := validateOptions(descriptor.Type, change.Options); err != nil {
+		return Revision{}, err
 	}
 	if change.SSHConnectionID != "" {
 		return s.makeSSHRevision(ctx, change, descriptor.ContractVersion)
@@ -364,7 +379,11 @@ func (s *Service) makeRevision(ctx context.Context, change Change, current *Revi
 	public := cloneConfig(cfg)
 	public.Type = descriptor.Type
 	redact(&public)
-	if _, err := agentconfig.NormalizeConfig(reconstruct(public, values), ""); err != nil {
+	launch, err := applyBinary(reconstruct(public, values), change.BinaryPath)
+	if err != nil {
+		return Revision{}, err
+	}
+	if _, err := agentconfig.NormalizeConfig(launch, ""); err != nil {
 		return Revision{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	revision := Revision{
@@ -373,6 +392,8 @@ func (s *Service) makeRevision(ctx context.Context, change Change, current *Revi
 		Definition: Definition{Config: public, HasAPIKey: values.APIKey != "", EnvironmentNames: sortedKeys(values.Environment), Reproducible: managedReproducible(public, descriptor)},
 		CreatedAt:  s.now().UTC(),
 	}
+	revision.setOptions(change.Options)
+	revision.setBinary(change.BinaryPath)
 	if values.APIKey != "" || len(values.Environment) > 0 {
 		payload, marshalErr := json.Marshal(values)
 		if marshalErr != nil {
@@ -448,6 +469,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 		}
 	}
 	var transport *SSHTransport
+	options := make(map[string][]ACPOption)
 	configs := make(map[string]agentconfig.Config)
 	binding := Binding{RootProviderID: root, Reproducible: true}
 	visiting := make(map[string]bool)
@@ -474,11 +496,14 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 			if !found || descriptor.ContractVersion != revision.ContractVersion {
 				return ErrUnavailable
 			}
-			if revision.FormatVersion == StorageFormatVersionSSH {
+			if len(revision.Definition.Options) > 0 {
+				options[id] = revision.Definition.Options
+			}
+			if revision.remote() {
 				if depth != 0 {
 					return fmt.Errorf("%w: SSH providers cannot be pool or fallback members", ErrInvalid)
 				}
-				transport = &SSHTransport{ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
+				transport = &SSHTransport{RegistryID: registryIdentity(revision.Definition.Config), BinaryPath: revision.EffectiveBinaryPath(), ProviderID: id, RevisionID: revision.ID, DriverType: revision.DriverType, ConnectionID: revision.Definition.SSHConnectionID}
 			}
 			values, err := s.open(revision)
 			if err != nil {
@@ -491,6 +516,12 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 				return ErrUnavailable
 			}
 			cfg = reconstruct(revision.Definition.Config, values)
+			if !revision.remote() {
+				cfg, err = applyBinary(cfg, revision.Definition.BinaryPath)
+				if err != nil {
+					return err
+				}
+			}
 			entry = Entry{ProviderID: id, Source: SourceManaged, RevisionID: revision.ID}
 			if !revision.Definition.Reproducible {
 				binding.Reproducible = false
@@ -551,7 +582,7 @@ func (s *Service) compile(root string, state State, exact *Binding) (Compiled, e
 	if exact != nil && len(binding.Entries) != len(exact.Entries) {
 		return Compiled{}, fmt.Errorf("%w: provider binding contains unused entries", ErrUnavailable)
 	}
-	return Compiled{Binding: binding, Configs: configs, ssh: transport}, nil
+	return Compiled{Binding: binding, Configs: configs, ssh: transport, options: options}, nil
 }
 
 func (s *Service) validateCandidate(state State, record Record, revision Revision) error {
@@ -679,7 +710,7 @@ func managedReproducible(cfg agentconfig.Config, descriptor agentconfig.DriverDe
 }
 
 func managedWarning(id string, revision Revision) string {
-	if revision.FormatVersion == StorageFormatVersionSSH {
+	if revision.remote() {
 		return "provider " + id + " uses an external SSH agent"
 	}
 	if revision.DriverType == agentconfig.AgentTypeRegistryACP {
@@ -741,11 +772,14 @@ func reconstruct(public agentconfig.Config, values protectedValues) agentconfig.
 }
 
 func immutableIdentity(revision Revision) string {
-	registryID := ""
-	if revision.Definition.Config.RegistryACP != nil {
-		registryID = revision.Definition.Config.RegistryACP.RegistryID
+	return revision.DriverType + "\x00" + registryIdentity(revision.Definition.Config)
+}
+
+func registryIdentity(cfg agentconfig.Config) string {
+	if cfg.RegistryACP != nil {
+		return cfg.RegistryACP.RegistryID
 	}
-	return revision.DriverType + "\x00" + registryID
+	return ""
 }
 
 func validateID(id string) error {

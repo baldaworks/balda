@@ -369,7 +369,7 @@ require (
 	github.com/baldaworks/balda/api v0.0.0
 	github.com/baldaworks/balda/gateway v0.0.0
 	github.com/baldaworks/go-actorlayer v0.1.1
-	github.com/baldaworks/runtime/v2 v2.12.0
+	github.com/baldaworks/runtime/v2 v2.13.0
 	github.com/blevesearch/bleve/v2 v2.4.0
 	github.com/coder/acp-go-sdk v0.13.5
 	github.com/dgraph-io/badger/v4 v4.9.6
@@ -383,7 +383,7 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/joho/godotenv v1.5.1
 	github.com/metalagman/appkit v0.1.0
-	github.com/metalagman/go-adk-acpagent/v3 v3.0.0
+	github.com/metalagman/go-adk-acpagent/v3 v3.1.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nats-io/nats-server/v2 v2.14.3
 	github.com/nats-io/nats.go v1.52.0

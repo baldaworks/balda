@@ -331,6 +331,91 @@ func decodeCancelMCPAuthorizationParams(args [1]string, argsEscaped bool, r *htt
 	return params, nil
 }
 
+// ChangeProviderProbeParams is parameters of changeProviderProbe operation.
+type ChangeProviderProbeParams struct {
+	Handle string
+}
+
+func unpackChangeProviderProbeParams(packed middleware.Parameters) (params ChangeProviderProbeParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "handle",
+			In:   "path",
+		}
+		params.Handle = packed[key].(string)
+	}
+	return params
+}
+
+func decodeChangeProviderProbeParams(args [1]string, argsEscaped bool, r *http.Request) (params ChangeProviderProbeParams, _ error) {
+	// Decode path: handle.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "handle",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.Handle = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := (validate.String{
+					MinLength:     1,
+					MinLengthSet:  true,
+					MaxLength:     64,
+					MaxLengthSet:  true,
+					Email:         false,
+					Hostname:      false,
+					Regex:         nil,
+					MinNumeric:    0,
+					MinNumericSet: false,
+					MaxNumeric:    0,
+					MaxNumericSet: false,
+				}).Validate(string(params.Handle)); err != nil {
+					return errors.Wrap(err, "string")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "handle",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // ChangeSkillParams is parameters of changeSkill operation.
 type ChangeSkillParams struct {
 	ID string
@@ -585,6 +670,91 @@ func decodeCheckSSHConnectionParams(args [1]string, argsEscaped bool, r *http.Re
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// CloseProviderProbeParams is parameters of closeProviderProbe operation.
+type CloseProviderProbeParams struct {
+	Handle string
+}
+
+func unpackCloseProviderProbeParams(packed middleware.Parameters) (params CloseProviderProbeParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "handle",
+			In:   "path",
+		}
+		params.Handle = packed[key].(string)
+	}
+	return params
+}
+
+func decodeCloseProviderProbeParams(args [1]string, argsEscaped bool, r *http.Request) (params CloseProviderProbeParams, _ error) {
+	// Decode path: handle.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "handle",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.Handle = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := (validate.String{
+					MinLength:     1,
+					MinLengthSet:  true,
+					MaxLength:     64,
+					MaxLengthSet:  true,
+					Email:         false,
+					Hostname:      false,
+					Regex:         nil,
+					MinNumeric:    0,
+					MinNumericSet: false,
+					MaxNumeric:    0,
+					MaxNumericSet: false,
+				}).Validate(string(params.Handle)); err != nil {
+					return errors.Wrap(err, "string")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "handle",
 			In:   "path",
 			Err:  err,
 		}
@@ -8073,6 +8243,8 @@ func decodeListPluginMarketplacesParams(args [0]string, argsEscaped bool, r *htt
 
 // ListProvidersParams is parameters of listProviders operation.
 type ListProvidersParams struct {
+	// Filter before pagination. Omit to include both providers and pools.
+	Kind      OptListProvidersKind      `json:",omitempty,omitzero"`
 	Lifecycle OptListProvidersLifecycle `json:",omitempty,omitzero"`
 	Q         OptString                 `json:",omitempty,omitzero"`
 	Sort      OptListProvidersSort      `json:",omitempty,omitzero"`
@@ -8081,6 +8253,15 @@ type ListProvidersParams struct {
 }
 
 func unpackListProvidersParams(packed middleware.Parameters) (params ListProvidersParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "kind",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Kind = v.(OptListProvidersKind)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "lifecycle",
@@ -8131,6 +8312,62 @@ func unpackListProvidersParams(packed middleware.Parameters) (params ListProvide
 
 func decodeListProvidersParams(args [0]string, argsEscaped bool, r *http.Request) (params ListProvidersParams, _ error) {
 	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: kind.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "kind",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotKindVal ListProvidersKind
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotKindVal = ListProvidersKind(c)
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Kind.SetTo(paramsDotKindVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if value, ok := params.Kind.Get(); ok {
+					if err := func() error {
+						if err := value.Validate(); err != nil {
+							return err
+						}
+						return nil
+					}(); err != nil {
+						return err
+					}
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "kind",
+			In:   "query",
+			Err:  err,
+		}
+	}
 	// Set default value for query: lifecycle.
 	{
 		val := ListProvidersLifecycle("active")
@@ -10446,6 +10683,91 @@ func decodeListWebhooksParams(args [0]string, argsEscaped bool, r *http.Request)
 		return params, &ogenerrors.DecodeParamError{
 			Name: "per_page",
 			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// ReadProviderProbeParams is parameters of readProviderProbe operation.
+type ReadProviderProbeParams struct {
+	Handle string
+}
+
+func unpackReadProviderProbeParams(packed middleware.Parameters) (params ReadProviderProbeParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "handle",
+			In:   "path",
+		}
+		params.Handle = packed[key].(string)
+	}
+	return params
+}
+
+func decodeReadProviderProbeParams(args [1]string, argsEscaped bool, r *http.Request) (params ReadProviderProbeParams, _ error) {
+	// Decode path: handle.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "handle",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.Handle = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := (validate.String{
+					MinLength:     1,
+					MinLengthSet:  true,
+					MaxLength:     64,
+					MaxLengthSet:  true,
+					Email:         false,
+					Hostname:      false,
+					Regex:         nil,
+					MinNumeric:    0,
+					MinNumericSet: false,
+					MaxNumeric:    0,
+					MaxNumericSet: false,
+				}).Validate(string(params.Handle)); err != nil {
+					return errors.Wrap(err, "string")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "handle",
+			In:   "path",
 			Err:  err,
 		}
 	}

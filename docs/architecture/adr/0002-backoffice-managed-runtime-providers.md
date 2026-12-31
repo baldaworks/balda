@@ -25,10 +25,11 @@ revisions or clear the requested model override.
 
 ADR 0003 defines the runtime driver registry and YAML normalization. This
 decision adds only the persistence, encryption, and session binding needed for
-managed providers. Authentication, probing, model discovery, auth homes,
-artifact retention, and custom executables are deferred.
+managed providers. The approved amendment in `balda-cjue` permits an explicit
+short-lived ACP connection for discovery. Agent sign-in, auth home management,
+artifact retention and arbitrary shell commands remain outside this decision.
 
-## Repository status at last review
+## Original implementation (October 2026)
 
 This decision was approved and implemented on 2026-10-19 through Prism Story
 `balda-2pss`.
@@ -103,9 +104,12 @@ runtime registry for canonical type, validation, normalization, and
 `immutable_identity_fields`; it does not add a second driver registry.
 
 Changing an immutable field requires a new provider ID. For ACP this includes
-canonical type and `registry_id`. The first increment rejects `generic_acp`,
-explicit `cmd`, and command overrides, so executable identity cannot change
-under an existing managed ID.
+canonical type and `registry_id`. Managed forms reject explicit `cmd`. An installed
+binary can be selected by preset name on PATH or by absolute path to that
+executable. Custom ACP requires an operator-listed executable on Core.
+Probes bind the binary selection to the host and provider revision. A change
+of host or executable requires reconnection or an explicit reset when
+selections are pinned.
 
 Managed Registry ACP may remain floating. Such a revision is valid but marked
 non-reproducible until a future artifact contract retains exact bytes.
@@ -267,17 +271,55 @@ Configured rows are read-only. Managed rows support create, edit, enable,
 disable, and delete. Protected fields accept replace or clear and otherwise
 show presence only.
 
-The surface uses the existing Backoffice Web UI foundation: Go
-`html/template`, the shared `webui.Page` and shell, AdminLTE 4.9.1, HTMX
-2.0.10, local Bootstrap Icons, embedded versioned assets, and limited vanilla
-JavaScript. It preserves the existing full-document, HTMX fragment, history
-restore, mutation redirect, and error-status contracts. Synthetic QA states
-reuse production templates and assets and receive the standard responsive and
-keyboard browser review.
+### Optional ACP discovery and replay (balda-cjue)
 
-Listing, validation, mutations, startup compilation, and page loads do not
-launch ACP, call hosted providers, authenticate accounts, fetch Registry
-metadata, or discover models.
+Backoffice uses Laravel Go, Inertia, React, AdminLTE and Bootstrap. Listing,
+opening the editor, validating a draft and saving offline do not start an
+agent. The administrator can explicitly connect to a signed-in agent.
+Cloud API model discovery remains a separate explicit action.
+
+Core owns the probe. It uses the same runtime driver as execution, the Core
+working directory for a local agent and the verified login directory for SSH.
+Only the preset, registry identifier, provider identity, SSH reference and
+expected inventory version come from the form. Core resolves retained launch
+settings and secrets. The SSH service checks the endpoint version during
+directory discovery and dialing. The probe has no MCP bindings, tool grants,
+Balda conversation or prompt. An agent may retain its own session record.
+
+Under `/api/core/v1/providers/probes`, POST creates a handle. GET, PATCH and
+DELETE on the handle read, change and release it. All require current provider
+management rights and the same authenticated owner. Core holds at most two per
+operator and sixteen in total. The idle timeout is five minutes, the absolute
+lifetime fifteen minutes. Reading does not extend the lease. Reconnect after
+Core restarts or a request reaches a different replica. Route requests to the
+same Core process while a probe is active. No shared session store is needed.
+
+Each full response or config update replaces the option set. A reset opens a
+fresh probe and replays the remaining explicit choices. The browser submits
+the handle and revision on Save. Core checks the target, inventory version and
+confirmed selections and consumes the handle after a successful write.
+Unsupported kinds remain visible and cannot be selected. Never infer an ID
+from a label. Model and thought level are presentation categories only.
+
+Revisions with a binary override use format 5 locally and 6 over SSH,
+with optional selections. Core derives argv at execution time and checks
+custom executable authorization again. Without a binary override, revisions
+with selections use format 3 locally and 4 over SSH. Versions 1
+and 2 remain readable without backfill. The existing definition JSON stores
+ordered ID, kind and value triples. Omission inherits the agent value. Boolean
+false and the string `default` are explicit values. The option catalog and
+probe handles are transient. No DDL changes are needed. Each new runtime and
+pool member uses the exact bound revision. A session model preference takes
+priority over the recipe model. Apply the model first, verify the final set
+and stop before the prompt if a required option disappeared or drifted.
+
+### Upgrade and rollback
+
+Publish the compatible ACP client first, then runtime, then Core and its
+generated API client. Upgrade all readers before exposing writes through
+Backoffice. Keep compatible readers in place when rolling back the UI.
+After formats 3 through 6 have been written an older Core cannot replay those
+revisions. Disable new probe writes first and retain revision history.
 
 Mutations require current administrator authority, same-origin and CSRF checks,
 optimistic state, and an audit event in the same transaction.
@@ -366,7 +408,7 @@ and key rotation remain future work.
 8. Runtime and native-hook provider resolution use the bound graph.
 9. New sessions adopt current committed state; active sessions retain their
    binding across `/reset` and `/new`.
-10. Managed generic and explicit ACP commands are rejected.
+10. Managed explicit commands and unlisted generic executables are rejected.
 11. Missing revisions, contracts, keys, or required artifacts fail exact
     restore without silently selecting newer managed revisions.
 12. Listing, validation, mutations, and startup compilation do not execute

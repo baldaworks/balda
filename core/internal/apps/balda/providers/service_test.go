@@ -666,3 +666,35 @@ func TestDeepSeekCredentialsFollowProviderBinding(t *testing.T) {
 		}
 	}
 }
+
+func TestInstalledACPRevision(t *testing.T) {
+	ctx := t.Context()
+	svc := newTestService(t, nil, &memoryStore{})
+	for _, invalid := range []string{"../codex-acp", "/opt/bin/other", "codex-acp --args", "/opt/../codex-acp"} {
+		if _, err := svc.Create(ctx, Change{ID: "local", Config: codexConfig(""), BinaryPath: invalid}); err == nil {
+			t.Fatal(invalid)
+		}
+	}
+	t.Setenv("BALDA_ACP_CUSTOM_BINARIES", "/opt/trusted")
+	for i, c := range []Change{
+		{ID: "local", Config: codexConfig(""), BinaryPath: "/opt/bin/codex-acp"},
+		{ID: "custom", Config: agentconfig.Config{Type: agentconfig.AgentTypeGenericACP, GenericACP: &agentconfig.ACPConfig{}}, BinaryPath: "/opt/trusted"},
+	} {
+		c.ExpectedVersion = StateVersion(i)
+		if _, err := svc.Create(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		item, _, err := svc.Get(ctx, c.ID)
+		if err != nil || item.Revision.FormatVersion != StorageFormatVersionBinary || rejectExplicitCommand(item.Revision.Definition.Config) != nil {
+			t.Fatalf("stored revision %v", err)
+		}
+		compiled, err := svc.CompileCurrent(ctx, c.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resolved, err := agentconfig.NormalizeConfig(compiled.Configs[c.ID], "")
+		if err != nil || len(resolved.Command) != 1 || resolved.Command[0] != c.BinaryPath {
+			t.Fatalf("unexpected launch %q %v", resolved.Command, err)
+		}
+	}
+}

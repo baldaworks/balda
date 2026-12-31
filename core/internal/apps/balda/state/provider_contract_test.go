@@ -1211,11 +1211,17 @@ func checkProviderManagedProviderState(t *testing.T, open contractOpener) {
 	}
 	second := first
 	second.ID = "revision-2"
+	second.FormatVersion = providers.StorageFormatVersionOptions
+	second.Definition.Options = []providers.ACPOption{{ID: "effort", Kind: "select", Value: "max"}, {ID: "speed", Kind: "boolean", Value: false}}
 	second.Definition.Config = agentconfig.Config{Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{Model: "second"}}
 	second.CreatedAt = now.Add(time.Second)
 	state, err = store.Apply(ctx, providers.Mutation{ExpectedVersion: 1, Record: providers.Record{ID: "managed", CurrentRevisionID: second.ID, Enabled: true}, Revision: &second, Audit: audit("provider-2")})
 	if err != nil || state.Version != 2 || state.Revisions[0].ID != second.ID {
 		t.Fatalf("second mutation = %+v, %v", state, err)
+	}
+	if got := state.Revisions[0]; got.FormatVersion != second.FormatVersion || len(got.Definition.Options) != 2 ||
+		got.Definition.Options[0] != second.Definition.Options[0] || got.Definition.Options[1] != second.Definition.Options[1] {
+		t.Fatal("local typed options changed on read")
 	}
 	retained, err := store.Revisions(ctx, []providers.RevisionRef{{ProviderID: "managed", RevisionID: first.ID}})
 	if err != nil || len(retained) != 1 || retained[0].Definition.Config.CodexACP.Model != "first" {

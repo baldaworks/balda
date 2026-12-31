@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/core/internal/apps/balda/state"
 )
 
@@ -21,6 +22,7 @@ type Runtime struct {
 	handlerStarted    bool
 	mcp               MCPOperations
 	providers         ProvidersOperations
+	probes            *providers.Probes
 	sshConnections    SSHConnectionsOperations
 	sshChecks         sshCheckLimit
 	inspector         ProviderInspector

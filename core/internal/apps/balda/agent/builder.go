@@ -23,6 +23,7 @@ import (
 	"github.com/baldaworks/runtime/v2/agentproduct"
 	runtimeconfig "github.com/baldaworks/runtime/v2/appconfig"
 	"github.com/baldaworks/runtime/v2/sessionstate"
+	acpagent "github.com/metalagman/go-adk-acpagent/v3"
 	"go.uber.org/fx"
 	"google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/runner"
@@ -54,6 +55,7 @@ const (
 type Builder struct {
 	ssh                      *sshBinding
 	sshRuntime               SSHRuntime
+	acpOptions               map[string][]acpagent.SessionConfigValue
 	providerMCPSelections    map[string][]string
 	factory                  runtimeFactory
 	scopedFactory            ScopedRuntimeFactory
@@ -509,6 +511,7 @@ func (b *Builder) runtimeFromProduct(product *RuntimeProduct, constructionModel 
 }
 
 func (b *Builder) buildRuntimeProduct(ctx context.Context, req agentfactory.BuildRequest, sessionID string) (*RuntimeProduct, error) {
+	req.ACPOptions = b.acpOptions
 	if sessionID != "" {
 		if factory, ok := b.scopedFactory.(SessionProductRuntimeFactory); ok {
 			return factory.BuildSessionProduct(ctx, req, b.providerMCPSelections, sessionID)

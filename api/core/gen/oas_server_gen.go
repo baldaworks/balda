@@ -28,6 +28,10 @@ type Handler interface {
 	//
 	// DELETE /mcp/oauth/attempts/{id}
 	CancelMCPAuthorization(ctx context.Context, params CancelMCPAuthorizationParams) (CancelMCPAuthorizationRes, error)
+	// ChangeProviderProbe implements changeProviderProbe operation.
+	//
+	// PATCH /providers/probes/{handle}
+	ChangeProviderProbe(ctx context.Context, req *ProbeChange, params ChangeProviderProbeParams) (ChangeProviderProbeRes, error)
 	// ChangeSkill implements changeSkill operation.
 	//
 	// POST /skills/managed/{id}/selection
@@ -48,6 +52,10 @@ type Handler interface {
 	//
 	// POST /setup/claim
 	ClaimSetup(ctx context.Context, req *SetupClaim) (ClaimSetupRes, error)
+	// CloseProviderProbe implements closeProviderProbe operation.
+	//
+	// DELETE /providers/probes/{handle}
+	CloseProviderProbe(ctx context.Context, params CloseProviderProbeParams) (CloseProviderProbeRes, error)
 	// CreateAccessUser implements createAccessUser operation.
 	//
 	// POST /access/users
@@ -140,6 +148,10 @@ type Handler interface {
 	//
 	// POST /mcp/connections/{id}/oauth/disconnect
 	DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (DisconnectMCPAuthorizationRes, error)
+	// DiscoverProviderModels implements discoverProviderModels operation.
+	//
+	// POST /providers/catalog/models
+	DiscoverProviderModels(ctx context.Context, req *DiscoverProviderModelsReq) (DiscoverProviderModelsRes, error)
 	// EditMemoryFact implements editMemoryFact operation.
 	//
 	// PUT /memory/facts/{id}
@@ -344,6 +356,14 @@ type Handler interface {
 	//
 	// POST /auth/logout
 	LogoutSession(ctx context.Context) (LogoutSessionRes, error)
+	// OpenProviderProbe implements openProviderProbe operation.
+	//
+	// POST /providers/probes
+	OpenProviderProbe(ctx context.Context, req *ProbeTarget) (OpenProviderProbeRes, error)
+	// ReadProviderProbe implements readProviderProbe operation.
+	//
+	// GET /providers/probes/{handle}
+	ReadProviderProbe(ctx context.Context, params ReadProviderProbeParams) (ReadProviderProbeRes, error)
 	// RefreshAccessBindingChannel implements refreshAccessBindingChannel operation.
 	//
 	// POST /access/binding-channels/{channel}/refresh

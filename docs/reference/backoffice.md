@@ -459,8 +459,9 @@ the connection ID.
 
 ### Assigning an SSH connection
 
-The provider inventory advertises `supports_ssh` for `codex_acp` and
-`opencode_acp`. Send a provider ID, one of these types, the provider
+The provider inventory advertises `supports_ssh` for every available ACP preset.
+Include `registry_id` for ACP Registry or an approved `binary_path` for Custom ACP.
+Send a provider ID, the preset type, the provider
 inventory's `expected_version` and a nonempty `ssh_connection_id` to select
 SSH. Changing the connection creates a new revision. Always send the ID
 when editing an SSH provider. Omitting it fails the edit, preventing old

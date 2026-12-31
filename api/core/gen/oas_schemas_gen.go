@@ -1718,6 +1718,46 @@ type CancelMCPAuthorizationUnprocessableEntity struct{}
 
 func (*CancelMCPAuthorizationUnprocessableEntity) cancelMCPAuthorizationRes() {}
 
+// ChangeProviderProbeConflict is response for ChangeProviderProbe operation.
+type ChangeProviderProbeConflict struct{}
+
+func (*ChangeProviderProbeConflict) changeProviderProbeRes() {}
+
+// ChangeProviderProbeForbidden is response for ChangeProviderProbe operation.
+type ChangeProviderProbeForbidden struct{}
+
+func (*ChangeProviderProbeForbidden) changeProviderProbeRes() {}
+
+// ChangeProviderProbeGone is response for ChangeProviderProbe operation.
+type ChangeProviderProbeGone struct{}
+
+func (*ChangeProviderProbeGone) changeProviderProbeRes() {}
+
+// ChangeProviderProbeNotFound is response for ChangeProviderProbe operation.
+type ChangeProviderProbeNotFound struct{}
+
+func (*ChangeProviderProbeNotFound) changeProviderProbeRes() {}
+
+// ChangeProviderProbeServiceUnavailable is response for ChangeProviderProbe operation.
+type ChangeProviderProbeServiceUnavailable struct{}
+
+func (*ChangeProviderProbeServiceUnavailable) changeProviderProbeRes() {}
+
+// ChangeProviderProbeTooManyRequests is response for ChangeProviderProbe operation.
+type ChangeProviderProbeTooManyRequests struct{}
+
+func (*ChangeProviderProbeTooManyRequests) changeProviderProbeRes() {}
+
+// ChangeProviderProbeUnauthorized is response for ChangeProviderProbe operation.
+type ChangeProviderProbeUnauthorized struct{}
+
+func (*ChangeProviderProbeUnauthorized) changeProviderProbeRes() {}
+
+// ChangeProviderProbeUnprocessableEntity is response for ChangeProviderProbe operation.
+type ChangeProviderProbeUnprocessableEntity struct{}
+
+func (*ChangeProviderProbeUnprocessableEntity) changeProviderProbeRes() {}
+
 // ChangeSkillBadRequest is response for ChangeSkill operation.
 type ChangeSkillBadRequest struct{}
 
@@ -2279,6 +2319,51 @@ type ClaimSetupUnprocessableEntity struct{}
 
 func (*ClaimSetupUnprocessableEntity) claimSetupRes() {}
 
+// CloseProviderProbeConflict is response for CloseProviderProbe operation.
+type CloseProviderProbeConflict struct{}
+
+func (*CloseProviderProbeConflict) closeProviderProbeRes() {}
+
+// CloseProviderProbeForbidden is response for CloseProviderProbe operation.
+type CloseProviderProbeForbidden struct{}
+
+func (*CloseProviderProbeForbidden) closeProviderProbeRes() {}
+
+// CloseProviderProbeGone is response for CloseProviderProbe operation.
+type CloseProviderProbeGone struct{}
+
+func (*CloseProviderProbeGone) closeProviderProbeRes() {}
+
+// CloseProviderProbeNoContent is response for CloseProviderProbe operation.
+type CloseProviderProbeNoContent struct{}
+
+func (*CloseProviderProbeNoContent) closeProviderProbeRes() {}
+
+// CloseProviderProbeNotFound is response for CloseProviderProbe operation.
+type CloseProviderProbeNotFound struct{}
+
+func (*CloseProviderProbeNotFound) closeProviderProbeRes() {}
+
+// CloseProviderProbeServiceUnavailable is response for CloseProviderProbe operation.
+type CloseProviderProbeServiceUnavailable struct{}
+
+func (*CloseProviderProbeServiceUnavailable) closeProviderProbeRes() {}
+
+// CloseProviderProbeTooManyRequests is response for CloseProviderProbe operation.
+type CloseProviderProbeTooManyRequests struct{}
+
+func (*CloseProviderProbeTooManyRequests) closeProviderProbeRes() {}
+
+// CloseProviderProbeUnauthorized is response for CloseProviderProbe operation.
+type CloseProviderProbeUnauthorized struct{}
+
+func (*CloseProviderProbeUnauthorized) closeProviderProbeRes() {}
+
+// CloseProviderProbeUnprocessableEntity is response for CloseProviderProbe operation.
+type CloseProviderProbeUnprocessableEntity struct{}
+
+func (*CloseProviderProbeUnprocessableEntity) closeProviderProbeRes() {}
+
 // CreateAccessUserBadRequest is response for CreateAccessUser operation.
 type CreateAccessUserBadRequest struct{}
 
@@ -2586,6 +2671,11 @@ type CreateProviderForbidden struct{}
 
 func (*CreateProviderForbidden) createProviderRes() {}
 
+// CreateProviderGone is response for CreateProvider operation.
+type CreateProviderGone struct{}
+
+func (*CreateProviderGone) createProviderRes() {}
+
 // CreateProviderNotFound is response for CreateProvider operation.
 type CreateProviderNotFound struct{}
 
@@ -2600,6 +2690,11 @@ func (*CreateProviderServiceUnavailable) createProviderRes() {}
 type CreateProviderUnauthorized struct{}
 
 func (*CreateProviderUnauthorized) createProviderRes() {}
+
+// CreateProviderUnprocessableEntity is response for CreateProvider operation.
+type CreateProviderUnprocessableEntity struct{}
+
+func (*CreateProviderUnprocessableEntity) createProviderRes() {}
 
 // CreateSSHConnectionBadRequest is response for CreateSSHConnection operation.
 type CreateSSHConnectionBadRequest struct{}
@@ -3225,6 +3320,110 @@ func (*DisconnectMCPAuthorizationUnauthorized) disconnectMCPAuthorizationRes() {
 type DisconnectMCPAuthorizationUnprocessableEntity struct{}
 
 func (*DisconnectMCPAuthorizationUnprocessableEntity) disconnectMCPAuthorizationRes() {}
+
+// DiscoverProviderModelsForbidden is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsForbidden struct{}
+
+func (*DiscoverProviderModelsForbidden) discoverProviderModelsRes() {}
+
+type DiscoverProviderModelsOK struct {
+	Models []string `json:"models"`
+}
+
+// GetModels returns the value of Models.
+func (s *DiscoverProviderModelsOK) GetModels() []string {
+	return s.Models
+}
+
+// SetModels sets the value of Models.
+func (s *DiscoverProviderModelsOK) SetModels(val []string) {
+	s.Models = val
+}
+
+func (*DiscoverProviderModelsOK) discoverProviderModelsRes() {}
+
+type DiscoverProviderModelsReq struct {
+	Type   DiscoverProviderModelsReqType `json:"type"`
+	APIKey OptString                     `json:"api_key"`
+}
+
+// GetType returns the value of Type.
+func (s *DiscoverProviderModelsReq) GetType() DiscoverProviderModelsReqType {
+	return s.Type
+}
+
+// GetAPIKey returns the value of APIKey.
+func (s *DiscoverProviderModelsReq) GetAPIKey() OptString {
+	return s.APIKey
+}
+
+// SetType sets the value of Type.
+func (s *DiscoverProviderModelsReq) SetType(val DiscoverProviderModelsReqType) {
+	s.Type = val
+}
+
+// SetAPIKey sets the value of APIKey.
+func (s *DiscoverProviderModelsReq) SetAPIKey(val OptString) {
+	s.APIKey = val
+}
+
+type DiscoverProviderModelsReqType string
+
+const (
+	DiscoverProviderModelsReqTypeOpenai   DiscoverProviderModelsReqType = "openai"
+	DiscoverProviderModelsReqTypeDeepseek DiscoverProviderModelsReqType = "deepseek"
+	DiscoverProviderModelsReqTypeAistudio DiscoverProviderModelsReqType = "aistudio"
+)
+
+// AllValues returns all DiscoverProviderModelsReqType values.
+func (DiscoverProviderModelsReqType) AllValues() []DiscoverProviderModelsReqType {
+	return []DiscoverProviderModelsReqType{
+		DiscoverProviderModelsReqTypeOpenai,
+		DiscoverProviderModelsReqTypeDeepseek,
+		DiscoverProviderModelsReqTypeAistudio,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s DiscoverProviderModelsReqType) MarshalText() ([]byte, error) {
+	switch s {
+	case DiscoverProviderModelsReqTypeOpenai:
+		return []byte(s), nil
+	case DiscoverProviderModelsReqTypeDeepseek:
+		return []byte(s), nil
+	case DiscoverProviderModelsReqTypeAistudio:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *DiscoverProviderModelsReqType) UnmarshalText(data []byte) error {
+	switch DiscoverProviderModelsReqType(data) {
+	case DiscoverProviderModelsReqTypeOpenai:
+		*s = DiscoverProviderModelsReqTypeOpenai
+		return nil
+	case DiscoverProviderModelsReqTypeDeepseek:
+		*s = DiscoverProviderModelsReqTypeDeepseek
+		return nil
+	case DiscoverProviderModelsReqTypeAistudio:
+		*s = DiscoverProviderModelsReqTypeAistudio
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// DiscoverProviderModelsServiceUnavailable is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsServiceUnavailable struct{}
+
+func (*DiscoverProviderModelsServiceUnavailable) discoverProviderModelsRes() {}
+
+// DiscoverProviderModelsUnauthorized is response for DiscoverProviderModels operation.
+type DiscoverProviderModelsUnauthorized struct{}
+
+func (*DiscoverProviderModelsUnauthorized) discoverProviderModelsRes() {}
 
 // EditMemoryFactBadRequest is response for EditMemoryFact operation.
 type EditMemoryFactBadRequest struct{}
@@ -6224,6 +6423,47 @@ type ListProvidersForbidden struct{}
 
 func (*ListProvidersForbidden) listProvidersRes() {}
 
+type ListProvidersKind string
+
+const (
+	ListProvidersKindProvider ListProvidersKind = "provider"
+	ListProvidersKindPool     ListProvidersKind = "pool"
+)
+
+// AllValues returns all ListProvidersKind values.
+func (ListProvidersKind) AllValues() []ListProvidersKind {
+	return []ListProvidersKind{
+		ListProvidersKindProvider,
+		ListProvidersKindPool,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ListProvidersKind) MarshalText() ([]byte, error) {
+	switch s {
+	case ListProvidersKindProvider:
+		return []byte(s), nil
+	case ListProvidersKindPool:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ListProvidersKind) UnmarshalText(data []byte) error {
+	switch ListProvidersKind(data) {
+	case ListProvidersKindProvider:
+		*s = ListProvidersKindProvider
+		return nil
+	case ListProvidersKindPool:
+		*s = ListProvidersKindPool
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 type ListProvidersLifecycle string
 
 const (
@@ -8640,6 +8880,46 @@ func (s *NavItem) SetIcon(val string) {
 	s.Icon = val
 }
 
+// OpenProviderProbeConflict is response for OpenProviderProbe operation.
+type OpenProviderProbeConflict struct{}
+
+func (*OpenProviderProbeConflict) openProviderProbeRes() {}
+
+// OpenProviderProbeForbidden is response for OpenProviderProbe operation.
+type OpenProviderProbeForbidden struct{}
+
+func (*OpenProviderProbeForbidden) openProviderProbeRes() {}
+
+// OpenProviderProbeGone is response for OpenProviderProbe operation.
+type OpenProviderProbeGone struct{}
+
+func (*OpenProviderProbeGone) openProviderProbeRes() {}
+
+// OpenProviderProbeNotFound is response for OpenProviderProbe operation.
+type OpenProviderProbeNotFound struct{}
+
+func (*OpenProviderProbeNotFound) openProviderProbeRes() {}
+
+// OpenProviderProbeServiceUnavailable is response for OpenProviderProbe operation.
+type OpenProviderProbeServiceUnavailable struct{}
+
+func (*OpenProviderProbeServiceUnavailable) openProviderProbeRes() {}
+
+// OpenProviderProbeTooManyRequests is response for OpenProviderProbe operation.
+type OpenProviderProbeTooManyRequests struct{}
+
+func (*OpenProviderProbeTooManyRequests) openProviderProbeRes() {}
+
+// OpenProviderProbeUnauthorized is response for OpenProviderProbe operation.
+type OpenProviderProbeUnauthorized struct{}
+
+func (*OpenProviderProbeUnauthorized) openProviderProbeRes() {}
+
+// OpenProviderProbeUnprocessableEntity is response for OpenProviderProbe operation.
+type OpenProviderProbeUnprocessableEntity struct{}
+
+func (*OpenProviderProbeUnprocessableEntity) openProviderProbeRes() {}
+
 // NewOptAccessRole returns new OptAccessRole with value set to v.
 func NewOptAccessRole(v AccessRole) OptAccessRole {
 	return OptAccessRole{
@@ -8910,6 +9190,52 @@ func (o OptInt) Get() (v int, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptInt64 returns new OptInt64 with value set to v.
+func NewOptInt64(v int64) OptInt64 {
+	return OptInt64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInt64 is optional int64.
+type OptInt64 struct {
+	Value int64
+	Set   bool
+}
+
+// IsSet returns true if OptInt64 was set.
+func (o OptInt64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInt64) Reset() {
+	var v int64
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInt64) SetTo(v int64) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInt64) Get() (v int64, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInt64) Or(d int64) int64 {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -9416,6 +9742,52 @@ func (o OptListPluginMarketplacesSort) Get() (v ListPluginMarketplacesSort, ok b
 
 // Or returns value if set, or given parameter if does not.
 func (o OptListPluginMarketplacesSort) Or(d ListPluginMarketplacesSort) ListPluginMarketplacesSort {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptListProvidersKind returns new OptListProvidersKind with value set to v.
+func NewOptListProvidersKind(v ListProvidersKind) OptListProvidersKind {
+	return OptListProvidersKind{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptListProvidersKind is optional ListProvidersKind.
+type OptListProvidersKind struct {
+	Value ListProvidersKind
+	Set   bool
+}
+
+// IsSet returns true if OptListProvidersKind was set.
+func (o OptListProvidersKind) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptListProvidersKind) Reset() {
+	var v ListProvidersKind
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptListProvidersKind) SetTo(v ListProvidersKind) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptListProvidersKind) Get() (v ListProvidersKind, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptListProvidersKind) Or(d ListProvidersKind) ListProvidersKind {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -11715,6 +12087,308 @@ func (s *PluginRevision) SetCurrent(val bool) {
 	s.Current = val
 }
 
+// Ref: #/components/schemas/ProbeChange
+type ProbeChange struct {
+	Revision  int64     `json:"revision"`
+	ID        string    `json:"id"`
+	Selection OptString `json:"selection"`
+	Boolean   OptBool   `json:"boolean"`
+	Reset     OptBool   `json:"reset"`
+}
+
+// GetRevision returns the value of Revision.
+func (s *ProbeChange) GetRevision() int64 {
+	return s.Revision
+}
+
+// GetID returns the value of ID.
+func (s *ProbeChange) GetID() string {
+	return s.ID
+}
+
+// GetSelection returns the value of Selection.
+func (s *ProbeChange) GetSelection() OptString {
+	return s.Selection
+}
+
+// GetBoolean returns the value of Boolean.
+func (s *ProbeChange) GetBoolean() OptBool {
+	return s.Boolean
+}
+
+// GetReset returns the value of Reset.
+func (s *ProbeChange) GetReset() OptBool {
+	return s.Reset
+}
+
+// SetRevision sets the value of Revision.
+func (s *ProbeChange) SetRevision(val int64) {
+	s.Revision = val
+}
+
+// SetID sets the value of ID.
+func (s *ProbeChange) SetID(val string) {
+	s.ID = val
+}
+
+// SetSelection sets the value of Selection.
+func (s *ProbeChange) SetSelection(val OptString) {
+	s.Selection = val
+}
+
+// SetBoolean sets the value of Boolean.
+func (s *ProbeChange) SetBoolean(val OptBool) {
+	s.Boolean = val
+}
+
+// SetReset sets the value of Reset.
+func (s *ProbeChange) SetReset(val OptBool) {
+	s.Reset = val
+}
+
+// Ref: #/components/schemas/ProbeChoice
+type ProbeChoice struct {
+	Group       string `json:"group"`
+	GroupID     string `json:"group_id"`
+	Value       string `json:"value"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// GetGroup returns the value of Group.
+func (s *ProbeChoice) GetGroup() string {
+	return s.Group
+}
+
+// GetGroupID returns the value of GroupID.
+func (s *ProbeChoice) GetGroupID() string {
+	return s.GroupID
+}
+
+// GetValue returns the value of Value.
+func (s *ProbeChoice) GetValue() string {
+	return s.Value
+}
+
+// GetName returns the value of Name.
+func (s *ProbeChoice) GetName() string {
+	return s.Name
+}
+
+// GetDescription returns the value of Description.
+func (s *ProbeChoice) GetDescription() string {
+	return s.Description
+}
+
+// SetGroup sets the value of Group.
+func (s *ProbeChoice) SetGroup(val string) {
+	s.Group = val
+}
+
+// SetGroupID sets the value of GroupID.
+func (s *ProbeChoice) SetGroupID(val string) {
+	s.GroupID = val
+}
+
+// SetValue sets the value of Value.
+func (s *ProbeChoice) SetValue(val string) {
+	s.Value = val
+}
+
+// SetName sets the value of Name.
+func (s *ProbeChoice) SetName(val string) {
+	s.Name = val
+}
+
+// SetDescription sets the value of Description.
+func (s *ProbeChoice) SetDescription(val string) {
+	s.Description = val
+}
+
+// Ref: #/components/schemas/ProbeField
+type ProbeField struct {
+	ID          string        `json:"id"`
+	Kind        string        `json:"kind"`
+	Name        string        `json:"name"`
+	Category    string        `json:"category"`
+	Description string        `json:"description"`
+	Explicit    bool          `json:"explicit"`
+	Selection   OptString     `json:"selection"`
+	Boolean     OptBool       `json:"boolean"`
+	Choices     []ProbeChoice `json:"choices"`
+}
+
+// GetID returns the value of ID.
+func (s *ProbeField) GetID() string {
+	return s.ID
+}
+
+// GetKind returns the value of Kind.
+func (s *ProbeField) GetKind() string {
+	return s.Kind
+}
+
+// GetName returns the value of Name.
+func (s *ProbeField) GetName() string {
+	return s.Name
+}
+
+// GetCategory returns the value of Category.
+func (s *ProbeField) GetCategory() string {
+	return s.Category
+}
+
+// GetDescription returns the value of Description.
+func (s *ProbeField) GetDescription() string {
+	return s.Description
+}
+
+// GetExplicit returns the value of Explicit.
+func (s *ProbeField) GetExplicit() bool {
+	return s.Explicit
+}
+
+// GetSelection returns the value of Selection.
+func (s *ProbeField) GetSelection() OptString {
+	return s.Selection
+}
+
+// GetBoolean returns the value of Boolean.
+func (s *ProbeField) GetBoolean() OptBool {
+	return s.Boolean
+}
+
+// GetChoices returns the value of Choices.
+func (s *ProbeField) GetChoices() []ProbeChoice {
+	return s.Choices
+}
+
+// SetID sets the value of ID.
+func (s *ProbeField) SetID(val string) {
+	s.ID = val
+}
+
+// SetKind sets the value of Kind.
+func (s *ProbeField) SetKind(val string) {
+	s.Kind = val
+}
+
+// SetName sets the value of Name.
+func (s *ProbeField) SetName(val string) {
+	s.Name = val
+}
+
+// SetCategory sets the value of Category.
+func (s *ProbeField) SetCategory(val string) {
+	s.Category = val
+}
+
+// SetDescription sets the value of Description.
+func (s *ProbeField) SetDescription(val string) {
+	s.Description = val
+}
+
+// SetExplicit sets the value of Explicit.
+func (s *ProbeField) SetExplicit(val bool) {
+	s.Explicit = val
+}
+
+// SetSelection sets the value of Selection.
+func (s *ProbeField) SetSelection(val OptString) {
+	s.Selection = val
+}
+
+// SetBoolean sets the value of Boolean.
+func (s *ProbeField) SetBoolean(val OptBool) {
+	s.Boolean = val
+}
+
+// SetChoices sets the value of Choices.
+func (s *ProbeField) SetChoices(val []ProbeChoice) {
+	s.Choices = val
+}
+
+// Ref: #/components/schemas/ProbeTarget
+type ProbeTarget struct {
+	BinaryPath      OptString       `json:"binary_path"`
+	ID              string          `json:"id"`
+	Type            string          `json:"type"`
+	Edit            bool            `json:"edit"`
+	RegistryID      OptString       `json:"registry_id"`
+	SSHConnectionID OptString       `json:"ssh_connection_id"`
+	ExpectedVersion ProviderVersion `json:"expected_version"`
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProbeTarget) GetBinaryPath() OptString {
+	return s.BinaryPath
+}
+
+// GetID returns the value of ID.
+func (s *ProbeTarget) GetID() string {
+	return s.ID
+}
+
+// GetType returns the value of Type.
+func (s *ProbeTarget) GetType() string {
+	return s.Type
+}
+
+// GetEdit returns the value of Edit.
+func (s *ProbeTarget) GetEdit() bool {
+	return s.Edit
+}
+
+// GetRegistryID returns the value of RegistryID.
+func (s *ProbeTarget) GetRegistryID() OptString {
+	return s.RegistryID
+}
+
+// GetSSHConnectionID returns the value of SSHConnectionID.
+func (s *ProbeTarget) GetSSHConnectionID() OptString {
+	return s.SSHConnectionID
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *ProbeTarget) GetExpectedVersion() ProviderVersion {
+	return s.ExpectedVersion
+}
+
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProbeTarget) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
+}
+
+// SetID sets the value of ID.
+func (s *ProbeTarget) SetID(val string) {
+	s.ID = val
+}
+
+// SetType sets the value of Type.
+func (s *ProbeTarget) SetType(val string) {
+	s.Type = val
+}
+
+// SetEdit sets the value of Edit.
+func (s *ProbeTarget) SetEdit(val bool) {
+	s.Edit = val
+}
+
+// SetRegistryID sets the value of RegistryID.
+func (s *ProbeTarget) SetRegistryID(val OptString) {
+	s.RegistryID = val
+}
+
+// SetSSHConnectionID sets the value of SSHConnectionID.
+func (s *ProbeTarget) SetSSHConnectionID(val OptString) {
+	s.SSHConnectionID = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *ProbeTarget) SetExpectedVersion(val ProviderVersion) {
+	s.ExpectedVersion = val
+}
+
 // Ref: #/components/schemas/ProviderCapabilities
 type ProviderCapabilities struct {
 	Status      string   `json:"status"`
@@ -11852,6 +12526,10 @@ func (*ProviderEditor) getProviderRes() {}
 
 // Ref: #/components/schemas/ProviderForm
 type ProviderForm struct {
+	ProbeHandle             OptString                        `json:"probe_handle"`
+	BinaryPath              OptString                        `json:"binary_path"`
+	ProbeRevision           OptInt64                         `json:"probe_revision"`
+	ResetOptions            OptBool                          `json:"reset_options"`
 	SSHConnectionID         OptString                        `json:"ssh_connection_id"`
 	ID                      string                           `json:"id"`
 	Type                    string                           `json:"type"`
@@ -11873,6 +12551,26 @@ type ProviderForm struct {
 	APIKey                  OptString                        `json:"api_key"`
 	EnvironmentAction       OptProviderFormEnvironmentAction `json:"environment_action"`
 	Environment             OptString                        `json:"environment"`
+}
+
+// GetProbeHandle returns the value of ProbeHandle.
+func (s *ProviderForm) GetProbeHandle() OptString {
+	return s.ProbeHandle
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProviderForm) GetBinaryPath() OptString {
+	return s.BinaryPath
+}
+
+// GetProbeRevision returns the value of ProbeRevision.
+func (s *ProviderForm) GetProbeRevision() OptInt64 {
+	return s.ProbeRevision
+}
+
+// GetResetOptions returns the value of ResetOptions.
+func (s *ProviderForm) GetResetOptions() OptBool {
+	return s.ResetOptions
 }
 
 // GetSSHConnectionID returns the value of SSHConnectionID.
@@ -11978,6 +12676,26 @@ func (s *ProviderForm) GetEnvironmentAction() OptProviderFormEnvironmentAction {
 // GetEnvironment returns the value of Environment.
 func (s *ProviderForm) GetEnvironment() OptString {
 	return s.Environment
+}
+
+// SetProbeHandle sets the value of ProbeHandle.
+func (s *ProviderForm) SetProbeHandle(val OptString) {
+	s.ProbeHandle = val
+}
+
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProviderForm) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
+}
+
+// SetProbeRevision sets the value of ProbeRevision.
+func (s *ProviderForm) SetProbeRevision(val OptInt64) {
+	s.ProbeRevision = val
+}
+
+// SetResetOptions sets the value of ResetOptions.
+func (s *ProviderForm) SetResetOptions(val OptBool) {
+	s.ResetOptions = val
 }
 
 // SetSSHConnectionID sets the value of SSHConnectionID.
@@ -12231,6 +12949,80 @@ func (s *ProviderPage) SetTypes(val []ProviderType) {
 
 func (*ProviderPage) listProvidersRes() {}
 
+// Ref: #/components/schemas/ProviderProbe
+type ProviderProbe struct {
+	Handle     string       `json:"handle"`
+	Revision   int64        `json:"revision"`
+	ExpiresAt  int64        `json:"expires_at"`
+	Fields     []ProbeField `json:"fields"`
+	Conflicts  []string     `json:"conflicts"`
+	LegacyMode string       `json:"legacy_mode"`
+}
+
+// GetHandle returns the value of Handle.
+func (s *ProviderProbe) GetHandle() string {
+	return s.Handle
+}
+
+// GetRevision returns the value of Revision.
+func (s *ProviderProbe) GetRevision() int64 {
+	return s.Revision
+}
+
+// GetExpiresAt returns the value of ExpiresAt.
+func (s *ProviderProbe) GetExpiresAt() int64 {
+	return s.ExpiresAt
+}
+
+// GetFields returns the value of Fields.
+func (s *ProviderProbe) GetFields() []ProbeField {
+	return s.Fields
+}
+
+// GetConflicts returns the value of Conflicts.
+func (s *ProviderProbe) GetConflicts() []string {
+	return s.Conflicts
+}
+
+// GetLegacyMode returns the value of LegacyMode.
+func (s *ProviderProbe) GetLegacyMode() string {
+	return s.LegacyMode
+}
+
+// SetHandle sets the value of Handle.
+func (s *ProviderProbe) SetHandle(val string) {
+	s.Handle = val
+}
+
+// SetRevision sets the value of Revision.
+func (s *ProviderProbe) SetRevision(val int64) {
+	s.Revision = val
+}
+
+// SetExpiresAt sets the value of ExpiresAt.
+func (s *ProviderProbe) SetExpiresAt(val int64) {
+	s.ExpiresAt = val
+}
+
+// SetFields sets the value of Fields.
+func (s *ProviderProbe) SetFields(val []ProbeField) {
+	s.Fields = val
+}
+
+// SetConflicts sets the value of Conflicts.
+func (s *ProviderProbe) SetConflicts(val []string) {
+	s.Conflicts = val
+}
+
+// SetLegacyMode sets the value of LegacyMode.
+func (s *ProviderProbe) SetLegacyMode(val string) {
+	s.LegacyMode = val
+}
+
+func (*ProviderProbe) changeProviderProbeRes() {}
+func (*ProviderProbe) openProviderProbeRes()   {}
+func (*ProviderProbe) readProviderProbeRes()   {}
+
 // Ref: #/components/schemas/ProviderRow
 type ProviderRow struct {
 	SSHConnectionID OptString       `json:"ssh_connection_id"`
@@ -12418,6 +13210,7 @@ func (s *ProviderSelectRequest) SetEnabled(val bool) {
 // Ref: #/components/schemas/ProviderSettings
 type ProviderSettings struct {
 	SSHConnectionID         OptString `json:"ssh_connection_id"`
+	BinaryPath              OptString `json:"binary_path"`
 	Model                   string    `json:"model"`
 	ReasoningEffort         string    `json:"reasoning_effort"`
 	Mode                    string    `json:"mode"`
@@ -12436,6 +13229,11 @@ type ProviderSettings struct {
 // GetSSHConnectionID returns the value of SSHConnectionID.
 func (s *ProviderSettings) GetSSHConnectionID() OptString {
 	return s.SSHConnectionID
+}
+
+// GetBinaryPath returns the value of BinaryPath.
+func (s *ProviderSettings) GetBinaryPath() OptString {
+	return s.BinaryPath
 }
 
 // GetModel returns the value of Model.
@@ -12508,6 +13306,11 @@ func (s *ProviderSettings) SetSSHConnectionID(val OptString) {
 	s.SSHConnectionID = val
 }
 
+// SetBinaryPath sets the value of BinaryPath.
+func (s *ProviderSettings) SetBinaryPath(val OptString) {
+	s.BinaryPath = val
+}
+
 // SetModel sets the value of Model.
 func (s *ProviderSettings) SetModel(val string) {
 	s.Model = val
@@ -12575,21 +13378,39 @@ func (s *ProviderSettings) SetSystemInstructions(val string) {
 
 // Ref: #/components/schemas/ProviderType
 type ProviderType struct {
-	SupportsSSH       bool   `json:"supports_ssh"`
-	Type              string `json:"type"`
-	DriverClass       string `json:"driver_class"`
-	ShowAPIKey        bool   `json:"show_api_key"`
-	RequireAPIKey     bool   `json:"require_api_key"`
-	ShowEnvironment   bool   `json:"show_environment"`
-	ShowReasoning     bool   `json:"show_reasoning"`
-	ShowTimeout       bool   `json:"show_timeout"`
-	ShowBridgeVersion bool   `json:"show_bridge_version"`
-	ShowRegistryID    bool   `json:"show_registry_id"`
+	SupportsSSH       bool     `json:"supports_ssh"`
+	AutomaticCommand  []string `json:"automatic_command"`
+	CustomBinaries    []string `json:"custom_binaries"`
+	InstalledCommand  []string `json:"installed_command"`
+	Type              string   `json:"type"`
+	DriverClass       string   `json:"driver_class"`
+	ShowAPIKey        bool     `json:"show_api_key"`
+	RequireAPIKey     bool     `json:"require_api_key"`
+	ShowEnvironment   bool     `json:"show_environment"`
+	ShowReasoning     bool     `json:"show_reasoning"`
+	ShowTimeout       bool     `json:"show_timeout"`
+	ShowBridgeVersion bool     `json:"show_bridge_version"`
+	ShowRegistryID    bool     `json:"show_registry_id"`
 }
 
 // GetSupportsSSH returns the value of SupportsSSH.
 func (s *ProviderType) GetSupportsSSH() bool {
 	return s.SupportsSSH
+}
+
+// GetAutomaticCommand returns the value of AutomaticCommand.
+func (s *ProviderType) GetAutomaticCommand() []string {
+	return s.AutomaticCommand
+}
+
+// GetCustomBinaries returns the value of CustomBinaries.
+func (s *ProviderType) GetCustomBinaries() []string {
+	return s.CustomBinaries
+}
+
+// GetInstalledCommand returns the value of InstalledCommand.
+func (s *ProviderType) GetInstalledCommand() []string {
+	return s.InstalledCommand
 }
 
 // GetType returns the value of Type.
@@ -12640,6 +13461,21 @@ func (s *ProviderType) GetShowRegistryID() bool {
 // SetSupportsSSH sets the value of SupportsSSH.
 func (s *ProviderType) SetSupportsSSH(val bool) {
 	s.SupportsSSH = val
+}
+
+// SetAutomaticCommand sets the value of AutomaticCommand.
+func (s *ProviderType) SetAutomaticCommand(val []string) {
+	s.AutomaticCommand = val
+}
+
+// SetCustomBinaries sets the value of CustomBinaries.
+func (s *ProviderType) SetCustomBinaries(val []string) {
+	s.CustomBinaries = val
+}
+
+// SetInstalledCommand sets the value of InstalledCommand.
+func (s *ProviderType) SetInstalledCommand(val []string) {
+	s.InstalledCommand = val
 }
 
 // SetType sets the value of Type.
@@ -12706,6 +13542,46 @@ func (s *ProviderWriteResult) SetID(val string) {
 
 func (*ProviderWriteResult) createProviderRes() {}
 func (*ProviderWriteResult) updateProviderRes() {}
+
+// ReadProviderProbeConflict is response for ReadProviderProbe operation.
+type ReadProviderProbeConflict struct{}
+
+func (*ReadProviderProbeConflict) readProviderProbeRes() {}
+
+// ReadProviderProbeForbidden is response for ReadProviderProbe operation.
+type ReadProviderProbeForbidden struct{}
+
+func (*ReadProviderProbeForbidden) readProviderProbeRes() {}
+
+// ReadProviderProbeGone is response for ReadProviderProbe operation.
+type ReadProviderProbeGone struct{}
+
+func (*ReadProviderProbeGone) readProviderProbeRes() {}
+
+// ReadProviderProbeNotFound is response for ReadProviderProbe operation.
+type ReadProviderProbeNotFound struct{}
+
+func (*ReadProviderProbeNotFound) readProviderProbeRes() {}
+
+// ReadProviderProbeServiceUnavailable is response for ReadProviderProbe operation.
+type ReadProviderProbeServiceUnavailable struct{}
+
+func (*ReadProviderProbeServiceUnavailable) readProviderProbeRes() {}
+
+// ReadProviderProbeTooManyRequests is response for ReadProviderProbe operation.
+type ReadProviderProbeTooManyRequests struct{}
+
+func (*ReadProviderProbeTooManyRequests) readProviderProbeRes() {}
+
+// ReadProviderProbeUnauthorized is response for ReadProviderProbe operation.
+type ReadProviderProbeUnauthorized struct{}
+
+func (*ReadProviderProbeUnauthorized) readProviderProbeRes() {}
+
+// ReadProviderProbeUnprocessableEntity is response for ReadProviderProbe operation.
+type ReadProviderProbeUnprocessableEntity struct{}
+
+func (*ReadProviderProbeUnprocessableEntity) readProviderProbeRes() {}
 
 // RefreshAccessBindingChannelBadRequest is response for RefreshAccessBindingChannel operation.
 type RefreshAccessBindingChannelBadRequest struct{}
@@ -15581,6 +16457,11 @@ type UpdateProviderForbidden struct{}
 
 func (*UpdateProviderForbidden) updateProviderRes() {}
 
+// UpdateProviderGone is response for UpdateProvider operation.
+type UpdateProviderGone struct{}
+
+func (*UpdateProviderGone) updateProviderRes() {}
+
 // UpdateProviderNotFound is response for UpdateProvider operation.
 type UpdateProviderNotFound struct{}
 
@@ -15595,6 +16476,11 @@ func (*UpdateProviderServiceUnavailable) updateProviderRes() {}
 type UpdateProviderUnauthorized struct{}
 
 func (*UpdateProviderUnauthorized) updateProviderRes() {}
+
+// UpdateProviderUnprocessableEntity is response for UpdateProvider operation.
+type UpdateProviderUnprocessableEntity struct{}
+
+func (*UpdateProviderUnprocessableEntity) updateProviderRes() {}
 
 // UpdateSSHConnectionBadRequest is response for UpdateSSHConnection operation.
 type UpdateSSHConnectionBadRequest struct{}

@@ -48,6 +48,13 @@ func (UnimplementedHandler) CancelMCPAuthorization(ctx context.Context, params C
 	return r, ht.ErrNotImplemented
 }
 
+// ChangeProviderProbe implements changeProviderProbe operation.
+//
+// PATCH /providers/probes/{handle}
+func (UnimplementedHandler) ChangeProviderProbe(ctx context.Context, req *ProbeChange, params ChangeProviderProbeParams) (r ChangeProviderProbeRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // ChangeSkill implements changeSkill operation.
 //
 // POST /skills/managed/{id}/selection
@@ -77,6 +84,13 @@ func (UnimplementedHandler) CheckSSHConnection(ctx context.Context, req *SSHConn
 //
 // POST /setup/claim
 func (UnimplementedHandler) ClaimSetup(ctx context.Context, req *SetupClaim) (r ClaimSetupRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// CloseProviderProbe implements closeProviderProbe operation.
+//
+// DELETE /providers/probes/{handle}
+func (UnimplementedHandler) CloseProviderProbe(ctx context.Context, params CloseProviderProbeParams) (r CloseProviderProbeRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -238,6 +252,13 @@ func (UnimplementedHandler) DisableAccountPasskey(ctx context.Context, req *Disa
 //
 // POST /mcp/connections/{id}/oauth/disconnect
 func (UnimplementedHandler) DisconnectMCPAuthorization(ctx context.Context, req *MCPRevokeAuthorization, params DisconnectMCPAuthorizationParams) (r DisconnectMCPAuthorizationRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// DiscoverProviderModels implements discoverProviderModels operation.
+//
+// POST /providers/catalog/models
+func (UnimplementedHandler) DiscoverProviderModels(ctx context.Context, req *DiscoverProviderModelsReq) (r DiscoverProviderModelsRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -586,6 +607,20 @@ func (UnimplementedHandler) LoginSession(ctx context.Context, req *LoginRequest)
 //
 // POST /auth/logout
 func (UnimplementedHandler) LogoutSession(ctx context.Context) (r LogoutSessionRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// OpenProviderProbe implements openProviderProbe operation.
+//
+// POST /providers/probes
+func (UnimplementedHandler) OpenProviderProbe(ctx context.Context, req *ProbeTarget) (r OpenProviderProbeRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// ReadProviderProbe implements readProviderProbe operation.
+//
+// GET /providers/probes/{handle}
+func (UnimplementedHandler) ReadProviderProbe(ctx context.Context, params ReadProviderProbeParams) (r ReadProviderProbeRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

@@ -39,19 +39,22 @@ async function exercise(browser, width) {
         }
 
         await page.goto(origin + '/providers?new=1');
+        await page.getByRole('button', { name: /ACP agent/ }).click();
         await page.getByRole('button', { name: /OpenCode/ }).click();
         await field('Provider ID').fill(id);
+        await button('Use defaults').click();
         await button('Save provider').click();
         await page.waitForURL(url => url.pathname === '/providers/' + id);
         await page.reload();
         assert.equal(await field('Provider ID').inputValue(), id);
-        await field('Model (optional)').fill('model-x');
+        await page.locator('summary').filter({ hasText: 'Advanced settings' }).click();
+        await field('System instructions').fill('QA instructions');
         await Promise.all([
             page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/providers/' + id),
             button('Save provider').click(),
         ]);
         await page.reload();
-        assert.equal(await field('Model (optional)').inputValue(), 'model-x');
+        assert.equal(await field('System instructions').inputValue(), 'QA instructions');
         await capture('provider');
 
         await page.goto(origin + '/schedules?new=1');

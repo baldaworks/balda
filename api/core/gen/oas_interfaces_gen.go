@@ -21,6 +21,10 @@ type CancelMCPAuthorizationRes interface {
 	cancelMCPAuthorizationRes()
 }
 
+type ChangeProviderProbeRes interface {
+	changeProviderProbeRes()
+}
+
 type ChangeSkillRes interface {
 	changeSkillRes()
 }
@@ -35,6 +39,10 @@ type CheckSSHConnectionRes interface {
 
 type ClaimSetupRes interface {
 	claimSetupRes()
+}
+
+type CloseProviderProbeRes interface {
+	closeProviderProbeRes()
 }
 
 type CreateAccessUserRes interface {
@@ -127,6 +135,10 @@ type DisableAccountPasskeyRes interface {
 
 type DisconnectMCPAuthorizationRes interface {
 	disconnectMCPAuthorizationRes()
+}
+
+type DiscoverProviderModelsRes interface {
+	discoverProviderModelsRes()
 }
 
 type EditMemoryFactRes interface {
@@ -319,6 +331,14 @@ type LoginSessionRes interface {
 
 type LogoutSessionRes interface {
 	logoutSessionRes()
+}
+
+type OpenProviderProbeRes interface {
+	openProviderProbeRes()
+}
+
+type ReadProviderProbeRes interface {
+	readProviderProbeRes()
 }
 
 type RefreshAccessBindingChannelRes interface {

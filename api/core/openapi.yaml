@@ -3375,6 +3375,12 @@ paths:
     get:
       operationId: listProviders
       parameters:
+        - name: kind
+          in: query
+          description: Filter before pagination. Omit to include both providers and pools.
+          schema:
+            type: string
+            enum: [provider, pool]
         - name: lifecycle
           in: query
           schema:
@@ -3449,8 +3455,126 @@ paths:
           description: No such provider
         '409':
           description: Provider inventory version changed
+        '410': {description: Probe expired}
+        '422': {description: Invalid selection}
         '503':
           description: Provider management unavailable
+  /providers/probes:
+    post:
+      operationId: openProviderProbe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProbeTarget'}
+      responses:
+        '200':
+          description: Current complete agent options
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProviderProbe'}
+        '401': {description: Login required}
+        '403': {description: Provider management required}
+        '404': {description: Unknown probe}
+        '409': {description: Snapshot or target changed}
+        '410': {description: Reconnect required}
+        '422': {description: Invalid selection}
+        '429': {description: Probe limit reached}
+        '503': {description: Provider unavailable}
+  /providers/probes/{handle}:
+    get:
+      operationId: readProviderProbe
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200':
+          description: Current complete agent options
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProviderProbe'}
+        '401': {description: Login required}
+        '403': {description: Provider management required}
+        '404': {description: Unknown probe}
+        '409': {description: Snapshot or target changed}
+        '410': {description: Reconnect required}
+        '422': {description: Invalid selection}
+        '429': {description: Probe limit reached}
+        '503': {description: Provider unavailable}
+    patch:
+      operationId: changeProviderProbe
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProbeChange'}
+      responses:
+        '200':
+          description: Current complete agent options
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProviderProbe'}
+        '401': {description: Login required}
+        '403': {description: Provider management required}
+        '404': {description: Unknown probe}
+        '409': {description: Snapshot or target changed}
+        '410': {description: Reconnect required}
+        '422': {description: Invalid selection}
+        '429': {description: Probe limit reached}
+        '503': {description: Provider unavailable}
+    delete:
+      operationId: closeProviderProbe
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '204': {description: Probe released}
+        '401': {description: Login required}
+        '403': {description: Provider management required}
+        '404': {description: Unknown probe}
+        '409': {description: Snapshot or target changed}
+        '410': {description: Reconnect required}
+        '422': {description: Invalid selection}
+        '429': {description: Probe limit reached}
+        '503': {description: Provider unavailable}
+  /providers/catalog/models:
+    post:
+      operationId: discoverProviderModels
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: {type: string, enum: [openai, deepseek, aistudio]}
+                api_key: {type: string, writeOnly: true, maxLength: 8192}
+      responses:
+        '200':
+          description: Models returned by the selected provider
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [models]
+                properties:
+                  models: {type: array, items: {type: string}}
+        '401':
+          description: Missing or expired credential
+        '403':
+          description: Forbidden
+        '503':
+          description: Catalog unavailable
   /providers/{id}:
     get:
       operationId: getProvider
@@ -3512,6 +3636,8 @@ paths:
           description: No such provider
         '409':
           description: Provider inventory version changed
+        '410': {description: Probe expired}
+        '422': {description: Invalid selection}
         '503':
           description: Provider management unavailable
     delete:
@@ -5773,6 +5899,9 @@ components:
       required: [type, driver_class, show_api_key, require_api_key, show_environment, show_reasoning, show_timeout, show_bridge_version, show_registry_id, supports_ssh]
       properties:
         supports_ssh: {type: boolean}
+        automatic_command: {type: array, items: {type: string}}
+        custom_binaries: {type: array, items: {type: string}}
+        installed_command: {type: array, items: {type: string}}
         type:
           type: string
         driver_class:
@@ -5820,6 +5949,7 @@ components:
       required: [model, reasoning_effort, mode, timeout, bridge_version, registry_id, model_config_id, reasoning_effort_config_id, extra_args, inherit_env, pool_members, mcp_servers, system_instructions]
       properties:
         ssh_connection_id: {type: string, minLength: 1}
+        binary_path: {type: string, maxLength: 1024}
         model:
           type: string
         reasoning_effort:
@@ -5863,11 +5993,69 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProviderType'
+    ProbeTarget:
+      type: object
+      additionalProperties: false
+      required: [id, type, edit, expected_version]
+      properties:
+        binary_path: {type: string, maxLength: 1024}
+        id: {type: string, minLength: 1, maxLength: 128}
+        type: {type: string, maxLength: 128}
+        edit: {type: boolean}
+        registry_id: {type: string, maxLength: 256}
+        ssh_connection_id: {type: string, maxLength: 64}
+        expected_version: {$ref: '#/components/schemas/ProviderVersion'}
+    ProbeChange:
+      type: object
+      additionalProperties: false
+      required: [revision, id]
+      properties:
+        revision: {type: integer, format: int64, minimum: 1}
+        id: {type: string, minLength: 1, maxLength: 1024}
+        selection: {type: string, minLength: 1, maxLength: 1024}
+        boolean: {type: boolean}
+        reset: {type: boolean}
+    ProbeChoice:
+      type: object
+      required: [group, group_id, value, name, description]
+      properties:
+        group: {type: string}
+        group_id: {type: string}
+        value: {type: string}
+        name: {type: string}
+        description: {type: string}
+    ProbeField:
+      type: object
+      required: [id, kind, name, description, category, explicit, choices]
+      properties:
+        id: {type: string}
+        kind: {type: string}
+        name: {type: string}
+        category: {type: string}
+        description: {type: string}
+        explicit: {type: boolean}
+        selection: {type: string}
+        boolean: {type: boolean}
+        choices: {type: array, items: {$ref: '#/components/schemas/ProbeChoice'}}
+    ProviderProbe:
+      type: object
+      required: [handle, revision, expires_at, fields, conflicts, legacy_mode]
+      properties:
+        handle: {type: string}
+        revision: {type: integer, format: int64}
+        expires_at: {type: integer, format: int64}
+        fields: {type: array, items: {$ref: '#/components/schemas/ProbeField'}}
+        conflicts: {type: array, items: {type: string}}
+        legacy_mode: {type: string}
     ProviderForm:
       type: object
       additionalProperties: false
       required: [id, type, expected_version]
       properties:
+        probe_handle: {type: string, minLength: 1, maxLength: 64}
+        binary_path: {type: string, maxLength: 1024}
+        probe_revision: {type: integer, format: int64, minimum: 1}
+        reset_options: {type: boolean}
         ssh_connection_id: {type: string, minLength: 1}
         id:
           type: string

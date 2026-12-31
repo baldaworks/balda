@@ -480,7 +480,7 @@ func Module(
 			func(provider baldastate.Provider, protector *secrets.Protector) *providers.Service {
 				return providers.New(normaCfg.Providers, provider.ProviderManagement(), protector)
 			},
-			func(provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, sshConnections *sshconnections.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, connections *integrationbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
+			func(lc fx.Lifecycle, provider baldastate.Provider, invitations *auth.BindingInvitations, channels *auth.BindingChannels, mcp *mcpbackofficeapp.Operations, providerOperations *providers.Service, sshConnections *sshconnections.Service, schedules *schedulebackofficeapp.Operations, aliases *aliasbackofficeapp.Operations, connections *integrationbackofficeapp.Operations, webhooks *webhookbackofficeapp.Operations, facts *memorybackofficeapp.Operations, plugins *pluginbackofficeapp.Operations, hooks *hookbackofficeapp.Operations, skills *skillbackofficeapp.Operations, archive *chatarchivebackofficeapp.Operations) (*backoffice.Runtime, error) {
 				runtime, err := backoffice.NewRuntime(backofficeConfig, provider)
 				if err != nil {
 					return nil, err
@@ -494,6 +494,9 @@ func Module(
 				if err := runtime.ConfigureSSHConnections(sshConnections); err != nil {
 					return nil, err
 				}
+				probes := providers.NewProbes(providerOperations, sshConnections, workingDir)
+				runtime.ConfigureProviderProbes(probes)
+				lc.Append(fx.Hook{OnStop: func(context.Context) error { probes.Close(); return nil }})
 				if err := runtime.ConfigureProvidersOperations(providerOperations); err != nil {
 					return nil, err
 				}

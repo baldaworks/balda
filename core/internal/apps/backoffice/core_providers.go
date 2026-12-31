@@ -11,6 +11,7 @@ import (
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/internal/projection"
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/security"
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/core/internal/apps/balda/schedulecmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
@@ -53,7 +54,21 @@ func coreProviderRow(row projection.ProviderRow) coreapi.ProviderRow {
 }
 
 func coreProviderType(editor *projection.ProviderEditor) coreapi.ProviderType {
-	return coreapi.ProviderType{
+	var automatic, custom []string
+	if editor.Type == agentconfig.AgentTypeGenericACP {
+		custom = acplaunch.CustomBinaries()
+	} else if editor.DriverClass == "acp" {
+		cfg := agentconfig.Config{Type: editor.Type}
+		block := &agentconfig.ACPConfig{BridgeVersion: editor.BridgeVersion}
+		if editor.ShowRegistryID {
+			block.RegistryID = "REGISTRY_ID"
+		}
+		setProviderACPBlock(&cfg, editor.Type, block)
+		if resolved, err := agentconfig.NormalizeConfig(cfg, ""); err == nil {
+			automatic = resolved.Command
+		}
+	}
+	return coreapi.ProviderType{CustomBinaries: custom, AutomaticCommand: automatic, InstalledCommand: acplaunch.InstalledCommand(editor.Type),
 		Type: editor.Type, DriverClass: editor.DriverClass, ShowAPIKey: editor.ShowAPIKey, RequireAPIKey: editor.RequireAPIKey,
 		SupportsSSH:     providers.SupportsSSH(editor.Type),
 		ShowEnvironment: editor.ShowEnvironment, ShowReasoning: editor.ShowReasoning, ShowTimeout: editor.ShowTimeout,
@@ -74,6 +89,9 @@ func (a *coreApplication) ListProviders(ctx context.Context, params coreapi.List
 	rows := make([]coreapi.ProviderRow, 0, len(inventory.Items))
 	for _, item := range inventory.Items {
 		row := projectProviderRow(item, inventory.Version)
+		if kind, set := params.Kind.Get(); set && (kind == coreapi.ListProvidersKindPool) != (row.Type == agentconfig.AgentTypePool) {
+			continue
+		}
 		if strings.Contains(strings.ToLower(row.ID+" "+row.Type), query) {
 			rows = append(rows, coreProviderRow(row))
 		}
@@ -119,7 +137,7 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
 		Row:          coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
-		Settings: coreapi.ProviderSettings{
+		Settings: coreapi.ProviderSettings{BinaryPath: integrationString(item.Revision.EffectiveBinaryPath()),
 			SSHConnectionID: integrationString(editor.Row.SSHConnectionID),
 			Model:           editor.Model, ReasoningEffort: editor.ReasoningEffort, Mode: editor.Mode, Timeout: editor.Timeout,
 			BridgeVersion: editor.BridgeVersion, RegistryID: editor.RegistryID, ModelConfigID: editor.ModelConfigID,
@@ -134,12 +152,20 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 		if current != nil && current.Row.SSHConnectionID != "" {
 			return providers.Change{}, providers.ErrInvalid
 		}
-		return providerChange(coreProviderForm(req), current, audit)
+		c, err := providerChange(coreProviderForm(req), current, audit)
+		c.BinaryPath, c.BinarySet = req.BinaryPath.Get()
+		return c, err
 	}
 
 	// Compare before applying local defaults so even explicitly empty fields are rejected.
-	allowed := coreapi.ProviderForm{
+	allowed := coreapi.ProviderForm{BinaryPath: req.BinaryPath,
+		ProbeHandle: req.ProbeHandle, ProbeRevision: req.ProbeRevision, ResetOptions: req.ResetOptions,
 		ID: req.ID, Type: req.Type, ExpectedVersion: req.ExpectedVersion, SSHConnectionID: req.SSHConnectionID,
+	}
+	cfg := agentconfig.Config{Type: req.Type}
+	if req.Type == agentconfig.AgentTypeRegistryACP {
+		allowed.RegistryID = req.RegistryID
+		cfg.RegistryACP = &agentconfig.ACPConfig{RegistryID: req.RegistryID.Or("")}
 	}
 	if *req != allowed || req.SSHConnectionID.Value == "" || !providers.SupportsSSH(req.Type) {
 		return providers.Change{}, providers.ErrInvalid
@@ -150,7 +176,7 @@ func coreProviderChange(req *coreapi.ProviderForm, current *projection.ProviderE
 	}
 	return providers.Change{
 		ID: strings.TrimSpace(req.ID), ExpectedVersion: version, Audit: audit,
-		Config: agentconfig.Config{Type: req.Type}, SSHConnectionID: req.SSHConnectionID.Value,
+		BinarySet: req.BinaryPath.IsSet(), BinaryPath: req.BinaryPath.Or(""), Config: cfg, SSHConnectionID: req.SSHConnectionID.Value,
 	}, nil
 }
 
@@ -187,8 +213,8 @@ func (a *coreApplication) CreateProvider(ctx context.Context, request *coreapi.P
 	if err != nil {
 		return nil, coreProviderError(err)
 	}
-	if _, err := a.providers.Create(ctx, change); err != nil {
-		return nil, coreProviderError(err)
+	if err := a.writeProvider(ctx, p, request, change, false); err != nil {
+		return nil, err
 	}
 	return &coreapi.ProviderWriteResult{ID: change.ID}, nil
 }
@@ -213,8 +239,8 @@ func (a *coreApplication) UpdateProvider(ctx context.Context, request *coreapi.P
 	if err != nil {
 		return nil, coreProviderError(err)
 	}
-	if _, err := a.providers.Update(ctx, change); err != nil {
-		return nil, coreProviderError(err)
+	if err := a.writeProvider(ctx, p, request, change, true); err != nil {
+		return nil, err
 	}
 	return &coreapi.ProviderWriteResult{ID: change.ID}, nil
 }
@@ -247,4 +273,15 @@ func (a *coreApplication) DeleteProvider(ctx context.Context, request *coreapi.P
 		return nil, coreProviderError(err)
 	}
 	return &coreapi.DeleteProviderNoContent{}, nil
+}
+
+func (a *coreApplication) DiscoverProviderModels(ctx context.Context, req *coreapi.DiscoverProviderModelsReq) (coreapi.DiscoverProviderModelsRes, error) {
+	if _, err := a.providerPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	ids := providers.DiscoverModels(ctx, string(req.Type), req.APIKey.Or(""))
+	if len(ids) == 0 {
+		return &coreapi.DiscoverProviderModelsServiceUnavailable{}, nil
+	}
+	return &coreapi.DiscoverProviderModelsOK{Models: ids}, nil
 }

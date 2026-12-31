@@ -66,6 +66,20 @@ func encodeCancelAccessInvitationRequest(
 	return nil
 }
 
+func encodeChangeProviderProbeRequest(
+	req *ProbeChange,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeChangeSkillRequest(
 	req *SkillChangeRequest,
 	r *http.Request,
@@ -416,6 +430,20 @@ func encodeDisconnectMCPAuthorizationRequest(
 	return nil
 }
 
+func encodeDiscoverProviderModelsRequest(
+	req *DiscoverProviderModelsReq,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
 func encodeEditMemoryFactRequest(
 	req *MemoryFactEdit,
 	r *http.Request,
@@ -474,6 +502,20 @@ func encodeIssueAccessInvitationRequest(
 
 func encodeLoginSessionRequest(
 	req *LoginRequest,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeOpenProviderProbeRequest(
+	req *ProbeTarget,
 	r *http.Request,
 ) error {
 	const contentType = "application/json"

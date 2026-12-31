@@ -11,6 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 	"golang.org/x/crypto/ssh"
 )
@@ -45,8 +46,8 @@ func (tr *testTransport) WorkingDirectory(_ context.Context, c Connection, key s
 	return "/remote", tr.login(c, key)
 }
 
-func (tr *testTransport) Dial(_ context.Context, c Connection, key ssh.Signer, driver, dir string) (io.ReadWriteCloser, error) {
-	if driver != "codex_acp" || dir != "/remote" {
+func (tr *testTransport) Dial(_ context.Context, c Connection, key ssh.Signer, dir string, target acplaunch.Target) (io.ReadWriteCloser, error) {
+	if target.Driver != "codex_acp" || dir != "/remote" {
 		return nil, ErrInvalid
 	}
 	if err := tr.login(c, key); err != nil {
@@ -98,7 +99,7 @@ func TestAccessKeyRotationAndLifetime(t *testing.T) {
 	if err != nil || store.held != 0 {
 		t.Fatalf("WorkingDirectory: %v, held: %d", err, store.held)
 	}
-	stream, err := service.Dial(ctx, conn.ID, "codex_acp", dir)
+	stream, err := service.Dial(ctx, conn.ID, dir, acplaunch.Target{Driver: "codex_acp"})
 	if err != nil || store.held != 1 {
 		t.Fatalf("Dial: %v, held: %d", err, store.held)
 	}
@@ -158,7 +159,7 @@ func TestAccessFailureReleasesConnection(t *testing.T) {
 		logins++
 		return ErrAuthFailed
 	}}
-	if _, err := service.Dial(ctx, c.ID, "codex_acp", "/remote"); !errors.Is(err, ErrAuthFailed) {
+	if _, err := service.Dial(ctx, c.ID, "/remote", acplaunch.Target{Driver: "codex_acp"}); !errors.Is(err, ErrAuthFailed) {
 		t.Fatalf("Dial error = %v", err)
 	}
 	if err := service.Check(ctx, c.ID, c.Version+1); !errors.Is(err, ErrConflict) {

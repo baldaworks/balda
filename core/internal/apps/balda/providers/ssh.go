@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/runtime/v2/agentconfig"
 	"github.com/google/uuid"
 )
@@ -14,6 +15,8 @@ import (
 // SSHTransport describes a single managed agent. Only the SSH connection
 // service can resolve ConnectionID to an endpoint and credentials.
 type SSHTransport struct {
+	RegistryID   string
+	BinaryPath   string
 	ProviderID   string
 	RevisionID   string
 	DriverType   string
@@ -29,20 +32,52 @@ func (c Compiled) SSH(providerID string) (SSHTransport, bool) {
 	return *c.ssh, true
 }
 
-// SupportsSSH lists the pre-installed ACP drivers with a fixed remote command.
+// EffectiveBinaryPath preserves the original PATH lookup for pre-npx SSH revisions.
+func (r Revision) EffectiveBinaryPath() string {
+	if (r.FormatVersion == StorageFormatVersionSSH || r.FormatVersion == StorageFormatVersionSSHOptions) && acplaunch.UsesNPX(r.DriverType) {
+		return acplaunch.InstalledCommand(r.DriverType)[0]
+	}
+	return r.Definition.BinaryPath
+}
+
+// SupportsSSH lists ACP presets that can run on a remote host.
 func SupportsSSH(driver string) bool {
-	return driver == agentconfig.AgentTypeCodexACP || driver == agentconfig.AgentTypeOpenCodeACP
+	return len(acplaunch.InstalledCommand(driver)) != 0 || driver == agentconfig.AgentTypeGenericACP
 }
 
 // ValidateRevisionTransport checks both new writes and exact historical reads.
-// Keep local definitions at v1. Remote definitions carry only a driver and a
-// connection ID, even if the local driver later gains more configuration fields.
+// Options are stored separately from the strictly limited remote configuration.
 func ValidateRevisionTransport(revision Revision) error {
 	def := revision.Definition
-	if revision.FormatVersion == StorageFormatVersion && def.SSHConnectionID == "" {
+	hasOptions := revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionSSHOptions
+	binary := revision.FormatVersion == StorageFormatVersionBinary || revision.FormatVersion == StorageFormatVersionSSHBinary
+	if binary != (def.BinaryPath != "") || !acplaunch.ValidPath(revision.DriverType, def.BinaryPath, revision.remote()) {
+		return ErrInvalid
+	}
+	if revision.FormatVersion == StorageFormatVersionSSHNPX && !acplaunch.UsesNPX(revision.DriverType) {
+		return ErrInvalid
+	}
+	if binary || revision.FormatVersion == StorageFormatVersionSSHNPX {
+		hasOptions = len(def.Options) > 0
+		if def.Config.Type != revision.DriverType || rejectExplicitCommand(def.Config) != nil {
+			return ErrInvalid
+		}
+	}
+	if hasOptions != (len(def.Options) > 0) {
+		return ErrInvalid
+	}
+	if hasOptions {
+		if def.Config.Type != revision.DriverType {
+			return ErrInvalid
+		}
+		if err := validateOptions(revision.DriverType, def.Options); err != nil {
+			return err
+		}
+	}
+	if (revision.FormatVersion == StorageFormatVersion || revision.FormatVersion == StorageFormatVersionOptions || revision.FormatVersion == StorageFormatVersionBinary) && def.SSHConnectionID == "" {
 		return nil
 	}
-	if revision.FormatVersion != StorageFormatVersionSSH || !SupportsSSH(revision.DriverType) {
+	if !revision.remote() || !SupportsSSH(revision.DriverType) {
 		return fmt.Errorf("%w: unsupported SSH provider type or format", ErrInvalid)
 	}
 	id, err := uuid.Parse(def.SSHConnectionID)
@@ -52,15 +87,14 @@ func ValidateRevisionTransport(revision Revision) error {
 	if def.HasAPIKey || len(def.EnvironmentNames) != 0 || len(revision.ProtectedValues) != 0 || def.Reproducible {
 		return fmt.Errorf("%w: invalid SSH provider metadata", ErrInvalid)
 	}
-	minimal := agentconfig.Config{Type: revision.DriverType}
-	if reflect.DeepEqual(def.Config, minimal) {
+	registryID := registryIdentity(def.Config)
+	if !(acplaunch.Target{Driver: revision.DriverType, RegistryID: registryID}).ValidRegistry() {
+		return ErrInvalid
+	}
+	if registryID == "" && reflect.DeepEqual(def.Config, agentconfig.Config{Type: revision.DriverType}) {
 		return nil
 	}
-	if revision.DriverType == agentconfig.AgentTypeCodexACP {
-		minimal.CodexACP = &agentconfig.ACPConfig{}
-	} else {
-		minimal.OpenCodeACP = &agentconfig.ACPConfig{}
-	}
+	minimal, _ := acplaunch.Config(revision.DriverType, registryID)
 	if !reflect.DeepEqual(def.Config, minimal) {
 		return fmt.Errorf("%w: SSH providers accept only a driver and connection", ErrInvalid)
 	}
@@ -76,11 +110,18 @@ func (s *Service) makeSSHRevision(ctx context.Context, change Change, contract u
 		FormatVersion: StorageFormatVersionSSH, CreatedAt: s.now().UTC(),
 		Definition: Definition{Config: change.Config, SSHConnectionID: change.SSHConnectionID},
 	}
+	revision.setOptions(change.Options)
+	revision.setBinary(change.BinaryPath)
+	if change.BinaryPath == "" && acplaunch.UsesNPX(revision.DriverType) {
+		revision.FormatVersion = StorageFormatVersionSSHNPX
+	}
 	if err := ValidateRevisionTransport(revision); err != nil {
 		return Revision{}, err
 	}
 	// Persist a single canonical shape without local command defaults.
-	revision.Definition.Config = agentconfig.Config{Type: revision.DriverType}
+	if change.Config.RegistryACP == nil {
+		revision.Definition.Config = agentconfig.Config{Type: revision.DriverType}
+	}
 	ok, err := s.store.HasSSHConnection(ctx, change.SSHConnectionID)
 	if err != nil {
 		return Revision{}, err
@@ -130,7 +171,7 @@ func (s *Service) CheckRestoreFallback(ctx context.Context, previous string, tar
 	}
 	for _, ref := range refs {
 		revision := findRevision(revisions, ref.ProviderID, ref.RevisionID)
-		if revision == nil || revision.FormatVersion != StorageFormatVersion || ValidateRevisionTransport(*revision) != nil {
+		if revision == nil || revision.remote() || ValidateRevisionTransport(*revision) != nil {
 			return ErrUnavailable
 		}
 	}
@@ -155,7 +196,7 @@ func (s *Service) validateSSHPools(state State) error {
 		if revision == nil {
 			return ErrUnavailable
 		}
-		if revision.FormatVersion == StorageFormatVersionSSH {
+		if revision.remote() {
 			remote[record.ID] = true
 		}
 		if pool := revision.Definition.Config.PoolConfig; pool != nil {

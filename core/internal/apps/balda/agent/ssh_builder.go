@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/acplaunch"
 	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	acpagent "github.com/metalagman/go-adk-acpagent/v3"
@@ -18,7 +19,7 @@ import (
 // details and credentials stay behind this port.
 type SSHAccess interface {
 	WorkingDirectory(ctx context.Context, id string) (string, error)
-	Dial(ctx context.Context, id, driver, cwd string) (io.ReadWriteCloser, error)
+	Dial(ctx context.Context, id, cwd string, target acplaunch.Target) (io.ReadWriteCloser, error)
 }
 
 // SSHRuntime carries the deployment's finite startup budget and access service.
@@ -123,10 +124,11 @@ func (b *Builder) buildSSHRuntime(providerID string, modelOverride *string) (*Bu
 			if err := s.verify(ctx); err != nil {
 				return nil, err
 			}
-			return b.sshRuntime.Access.Dial(ctx, t.ConnectionID, t.DriverType, cwd)
+			return b.sshRuntime.Access.Dial(ctx, t.ConnectionID, cwd, acplaunch.Target{Driver: t.DriverType, BinaryPath: t.BinaryPath, RegistryID: t.RegistryID})
 		})
 		return s.factory.BuildSSHProduct(lifetime, agentfactory.BuildRequest{
 			AgentID: t.ProviderID, Name: name, Description: description,
+			ACPOptions:        b.acpOptions,
 			Instruction:       strings.ReplaceAll(instruction, "{cwd}", cwd),
 			GlobalInstruction: strings.ReplaceAll(b.baldaGlobalInstruction, "{cwd}", cwd),
 			WorkingDirectory:  cwd,
