@@ -18,7 +18,7 @@ func (s *Service) project(r integrationcmd.Record) (integrationcmd.Item, error) 
 			status.Phase = integrationcmd.Connecting
 		}
 	}
-	item := integrationcmd.Item{Status: status, DisplayName: r.DisplayName, Enabled: r.Enabled}
+	item := integrationcmd.Item{Status: status, DisplayName: r.DisplayName, ProviderID: r.ProviderID, Enabled: r.Enabled}
 	if json.Unmarshal([]byte(r.SettingsJSON), &item.Options) != nil {
 		return integrationcmd.Item{}, integrationcmd.ErrUnavailable
 	}

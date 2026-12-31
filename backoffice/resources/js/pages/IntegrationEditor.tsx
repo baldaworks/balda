@@ -1,9 +1,10 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useRef, useState } from 'react';
+import JobProviderSelect, { type JobProvider, unavailableProvider } from '../JobProviderSelect';
 import Layout from '../Layout';
 import { type Connection, type Transport, transportIcons, transports } from '../IntegrationControls';
 
-type Props = { item?: Connection; action: string; list: string; webhookAvailable: boolean; callbacks?: boolean };
+type Props = { providers: JobProvider[]; defaultProviderID: string; item?: Connection; action: string; list: string; webhookAvailable: boolean; callbacks?: boolean };
 const descriptions = { telegram: 'Webhook or long polling', slackagent: 'Assistant events and commands',
     mattermost: 'WebSocket and optional slash commands', zulip: 'Outgoing webhook and REST replies' };
 
@@ -11,6 +12,14 @@ export default function IntegrationEditor(props: Props) {
     const callbacks = props.callbacks ?? true;
     const available = (type: Transport) => callbacks || type === 'telegram' || type === 'mattermost';
     const [kind, choose] = useState<Transport | undefined>(props.item?.channel_type);
+    if (!props.item && !props.defaultProviderID) return <Layout title="Add integration"
+        action={<Link href={props.list} className="btn btn-outline-secondary">All integrations</Link>}>
+        <section className="card form-card"><div className="card-body">
+            <h2 className="h5">No default provider configured</h2>
+            <p>Choose a default provider before adding a messaging integration.</p>
+            <Link href="/providers" className="btn btn-primary">Set up provider</Link>
+        </div></section>
+    </Layout>;
     return <Layout title={props.item ? 'Edit integration' : 'Add integration'}
         description="Configure a messaging transport and verify its connection."
         action={<Link href={props.list} className="btn btn-outline-secondary">All integrations</Link>}>
@@ -35,7 +44,7 @@ export default function IntegrationEditor(props: Props) {
     </Layout>;
 }
 
-function Settings({ item, list, action, kind, change, webhookAvailable, callbacks = true }: Props & { kind: Transport; change: () => void }) {
+function Settings({ providers, defaultProviderID, item, list, action, kind, change, webhookAvailable, callbacks = true }: Props & { kind: Transport; change: () => void }) {
     const { processing, transform, post, errors } = useForm<Record<string, string>>({});
     const { url } = usePage();
     const [checked, setChecked] = useState(false);
@@ -45,7 +54,9 @@ function Settings({ item, list, action, kind, change, webhookAvailable, callback
     const stale = item && revision.current !== item.version;
     // A disabled radio is omitted by FormData. Require an explicit mode change.
     const webhookUnavailable = kind === 'telegram' && mode === 'webhook' && !webhookAvailable;
-    const blocked = processing || stale || webhookUnavailable;
+    const [provider, setProvider] = useState(item?.provider_id ?? '');
+    const unavailable = unavailableProvider(providers, provider);
+    const blocked = processing || stale || webhookUnavailable || unavailable;
     const options = item?.settings;
     const summary = useRef<HTMLParagraphElement>(null);
     const label = transports[kind];
@@ -65,7 +76,7 @@ function Settings({ item, list, action, kind, change, webhookAvailable, callback
         form.querySelectorAll<HTMLInputElement>('input[data-switch]').forEach(input => {
             settings[input.name] = input.checked;
         });
-        transform(() => ({ channel_type: kind, display_name: text('display_name'), enabled: data.has('enabled'),
+        transform(() => ({ channel_type: kind, provider_id: provider, display_name: text('display_name'), enabled: data.has('enabled'),
             ...(item && { expected_version: revision.current }), ...secrets, settings }));
         setChecked(false);
         post(action + (check ? (action.includes('?') ? '&' : '?') + 'check=1' : ''), {
@@ -109,6 +120,12 @@ function Settings({ item, list, action, kind, change, webhookAvailable, callback
                     {Object.values(errors)[0]} {stale && <Link href={url}>Reload integration</Link>}
                 </p>}
                 {field('display_name', 'Name', item?.display_name)}
+                <div>
+                    <JobProviderSelect providers={providers} value={provider} unavailable={unavailable}
+                        automatic={defaultProviderID ? 'Use default (' + defaultProviderID + ')' : 'No default configured'}
+                        error={errors.provider_id} onChange={id => { setProvider(id); setChecked(false); }} />
+                    <div className="form-text">Applies to new conversations only.</div>
+                </div>
                 {kind === 'telegram' && <>
                     {secret('token', 'Bot token')}
                     <div className="form-text mt-0">Use the bot token issued by @BotFather.</div>

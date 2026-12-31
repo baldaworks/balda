@@ -8742,6 +8742,12 @@ func (s *Integration) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *Integration) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("id")
 		e.Str(s.ID)
 	}
@@ -8783,16 +8789,17 @@ func (s *Integration) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfIntegration = [9]string{
-	0: "id",
-	1: "version",
-	2: "channel_type",
-	3: "display_name",
-	4: "enabled",
-	5: "settings",
-	6: "status",
-	7: "failure_code",
-	8: "endpoints",
+var jsonFieldsNameOfIntegration = [10]string{
+	0: "provider_id",
+	1: "id",
+	2: "version",
+	3: "channel_type",
+	4: "display_name",
+	5: "enabled",
+	6: "settings",
+	7: "status",
+	8: "failure_code",
+	9: "endpoints",
 }
 
 // Decode decodes Integration from json.
@@ -8804,8 +8811,18 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
 		case "id":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ID = string(v)
@@ -8817,7 +8834,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"id\"")
 			}
 		case "version":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.Version = string(v)
@@ -8829,7 +8846,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"version\"")
 			}
 		case "channel_type":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Str()
 				s.ChannelType = string(v)
@@ -8841,7 +8858,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"channel_type\"")
 			}
 		case "display_name":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				v, err := d.Str()
 				s.DisplayName = string(v)
@@ -8853,7 +8870,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"display_name\"")
 			}
 		case "enabled":
-			requiredBitSet[0] |= 1 << 4
+			requiredBitSet[0] |= 1 << 5
 			if err := func() error {
 				v, err := d.Bool()
 				s.Enabled = bool(v)
@@ -8865,7 +8882,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"enabled\"")
 			}
 		case "settings":
-			requiredBitSet[0] |= 1 << 5
+			requiredBitSet[0] |= 1 << 6
 			if err := func() error {
 				if err := s.Settings.Decode(d); err != nil {
 					return err
@@ -8875,7 +8892,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"settings\"")
 			}
 		case "status":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				v, err := d.Str()
 				s.Status = string(v)
@@ -8887,7 +8904,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"status\"")
 			}
 		case "failure_code":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 0
 			if err := func() error {
 				v, err := d.Str()
 				s.FailureCode = string(v)
@@ -8899,7 +8916,7 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"failure_code\"")
 			}
 		case "endpoints":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 1
 			if err := func() error {
 				s.Endpoints = make([]IntegrationEndpoint, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -8926,8 +8943,8 @@ func (s *Integration) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b11111111,
-		0b00000001,
+		0b11111110,
+		0b00000011,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9209,6 +9226,12 @@ func (s *IntegrationInput) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *IntegrationInput) encodeFields(e *jx.Encoder) {
 	{
+		if s.ProviderID.Set {
+			e.FieldStart("provider_id")
+			s.ProviderID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("channel_type")
 		e.Str(s.ChannelType)
 	}
@@ -9274,19 +9297,20 @@ func (s *IntegrationInput) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfIntegrationInput = [12]string{
-	0:  "channel_type",
-	1:  "display_name",
-	2:  "enabled",
-	3:  "settings",
-	4:  "expected_version",
-	5:  "token",
-	6:  "auth_token",
-	7:  "bot_token",
-	8:  "signing_secret",
-	9:  "commands_token",
-	10: "api_key",
-	11: "webhook_token",
+var jsonFieldsNameOfIntegrationInput = [13]string{
+	0:  "provider_id",
+	1:  "channel_type",
+	2:  "display_name",
+	3:  "enabled",
+	4:  "settings",
+	5:  "expected_version",
+	6:  "token",
+	7:  "auth_token",
+	8:  "bot_token",
+	9:  "signing_secret",
+	10: "commands_token",
+	11: "api_key",
+	12: "webhook_token",
 }
 
 // Decode decodes IntegrationInput from json.
@@ -9298,8 +9322,18 @@ func (s *IntegrationInput) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "provider_id":
+			if err := func() error {
+				s.ProviderID.Reset()
+				if err := s.ProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"provider_id\"")
+			}
 		case "channel_type":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				v, err := d.Str()
 				s.ChannelType = string(v)
@@ -9311,7 +9345,7 @@ func (s *IntegrationInput) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"channel_type\"")
 			}
 		case "display_name":
-			requiredBitSet[0] |= 1 << 1
+			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
 				v, err := d.Str()
 				s.DisplayName = string(v)
@@ -9323,7 +9357,7 @@ func (s *IntegrationInput) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"display_name\"")
 			}
 		case "enabled":
-			requiredBitSet[0] |= 1 << 2
+			requiredBitSet[0] |= 1 << 3
 			if err := func() error {
 				v, err := d.Bool()
 				s.Enabled = bool(v)
@@ -9335,7 +9369,7 @@ func (s *IntegrationInput) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"enabled\"")
 			}
 		case "settings":
-			requiredBitSet[0] |= 1 << 3
+			requiredBitSet[0] |= 1 << 4
 			if err := func() error {
 				if err := s.Settings.Decode(d); err != nil {
 					return err
@@ -9434,7 +9468,7 @@ func (s *IntegrationInput) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
-		0b00001111,
+		0b00011110,
 		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
@@ -10478,6 +10512,12 @@ func (s *JobProviders) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *JobProviders) encodeFields(e *jx.Encoder) {
 	{
+		if s.DefaultProviderID.Set {
+			e.FieldStart("default_provider_id")
+			s.DefaultProviderID.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("items")
 		e.ArrStart()
 		for _, elem := range s.Items {
@@ -10487,8 +10527,9 @@ func (s *JobProviders) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfJobProviders = [1]string{
-	0: "items",
+var jsonFieldsNameOfJobProviders = [2]string{
+	0: "default_provider_id",
+	1: "items",
 }
 
 // Decode decodes JobProviders from json.
@@ -10500,8 +10541,18 @@ func (s *JobProviders) Decode(d *jx.Decoder) error {
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
+		case "default_provider_id":
+			if err := func() error {
+				s.DefaultProviderID.Reset()
+				if err := s.DefaultProviderID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"default_provider_id\"")
+			}
 		case "items":
-			requiredBitSet[0] |= 1 << 0
+			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
 				s.Items = make([]JobProvider, 0)
 				if err := d.Arr(func(d *jx.Decoder) error {
@@ -10528,7 +10579,7 @@ func (s *JobProviders) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000001,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

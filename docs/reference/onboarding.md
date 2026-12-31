@@ -109,6 +109,38 @@ requires recovery from backup.
 Never use `down -v` for an upgrade or create replacement keys for an existing
 database. If a component fails, restore the matching snapshot and images.
 
+## First Telegram reply
+
+Both Compose profiles support this flow without public ingress.
+
+1. In **Providers**, add an enabled provider. For a hosted model, supply its
+   API key and choose a model. For an installed and authorized ACP agent,
+   select a saved SSH connection. Keep the existing workspace requirements.
+   The release Core image does not bundle local agent executables. Saving
+   settings does not send a prompt.
+2. Confirm the **Default** badge. If needed, open the provider and select
+   **Make default**. Follow **Add integration** and choose **Telegram**.
+   You can stop after login and resume from **Integrations** at any time.
+3. Name the integration, select **Use default** or a particular provider
+   and enter the BotFather token. Choose **Polling**, keep direct messages
+   and the integration enabled, and turn off groups for a private test.
+   Use a bot with no other poller or webhook. **Check connection** verifies
+   the bot identity. Save and wait for **Connected**.
+4. In **Link my Telegram account**, generate an invitation. Open the bot
+   and press **Start**, or send the displayed command in its private chat.
+   Treat this single-use command like a password. To replace a lost invitation,
+   confirm replacement first. No second user or owner token is required.
+5. Select **Check linking status**. Wait for confirmation, then send a short
+   message such as “Reply with hello 42” to the bot. Check the actual reply.
+   An issued invitation and a successful identity check alone prove neither
+   ownership of the chat nor a working model.
+
+If connection fails, correct the bot credentials or delivery settings and
+retry. If the bot is connected but cannot answer, check the selected provider,
+its credentials and model access. Backoffice remains available. Correct the
+settings and retry in Telegram. Start a new conversation to test a different
+integration selection. See [provider routing and upgrades](integrations.md#provider-selection).
+
 ## CLI onboarding
 
 The primary onboarding path runs Balda as a single app with its built-in

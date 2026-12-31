@@ -44,6 +44,7 @@ type Options struct {
 type Input struct {
 	Expected                 Revision
 	ChannelType, DisplayName string
+	ProviderID               *string
 	Enabled                  bool
 	Options                  Options
 	Secrets                  map[string]string `json:"-"`
@@ -53,6 +54,7 @@ type Endpoint struct{ Name, URL string }
 type Item struct {
 	Status
 	DisplayName string
+	ProviderID  string
 	Enabled     bool
 	Options     Options
 	Endpoints   []Endpoint

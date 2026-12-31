@@ -79,7 +79,9 @@ func TestCoreIntegrationManagement(t *testing.T) {
 	require.NoError(t, live.Prepare(ctx))
 	require.NoError(t, live.Start(ctx))
 	defer func() { require.NoError(t, live.Stop(ctx)) }()
-	port := integrationbackofficeapp.New(integrations.NewService(store, live, integrations.NewCredentials(protector), "https://example.test/base/gateway", verifiers))
+	assigned := false
+	selection := func(_ context.Context, id string) (bool, bool, error) { return assigned, id == "default", nil }
+	port := integrationbackofficeapp.New(integrations.NewService(store, live, integrations.NewCredentials(protector), "https://example.test/base/gateway", verifiers, selection))
 	aliasService := aliasfx.NewService(provider)
 	scheduleService := scheduledjobs.NewManagementWithResolver(provider.ScheduledJobs(), provider.ScheduleManagement(), provider.ScheduleRuns(), nil, nil, aliasfx.NewDestinationResolver(nil, provider, aliasService))
 	rt := Runtime{config: cfg, provider: provider, aliases: aliasService, schedules: scheduleService}
@@ -109,6 +111,11 @@ func TestCoreIntegrationManagement(t *testing.T) {
 	}
 	const list = "integrations"
 	const body = `{"channel_type":"telegram","display_name":"Alpha","settings":{"mode":"webhook","direct":false,"groups":false},"enabled":true,"token":"private-1"}`
+	require.Contains(t, request("POST", list, strings.Replace(body, "true", "false", 1), machine, 422), "default_required")
+	request("POST", list+"/check", body, admin, 422)
+	assigned = true
+	request("POST", list, strings.Replace(body, "{", `{"provider_id":"missing",`, 1), admin, 422)
+	require.Zero(t, probes)
 	normal := h
 	for _, mode := range []string{"simple", "advanced", ""} {
 		local := cfg
@@ -118,7 +125,7 @@ func TestCoreIntegrationManagement(t *testing.T) {
 		if mode == "simple" {
 			gateway = ""
 		}
-		service := integrations.NewService(store, live, integrations.NewCredentials(protector), gateway, verifiers)
+		service := integrations.NewService(store, live, integrations.NewCredentials(protector), gateway, verifiers, selection)
 		require.NoError(t, runtime.ConfigureIntegrations(integrationbackofficeapp.New(service)))
 		handler, err := runtime.CoreHandler()
 		require.NoError(t, err)
@@ -150,7 +157,7 @@ func TestCoreIntegrationManagement(t *testing.T) {
 	request("POST", list, strings.ReplaceAll(body, "private-1", "rejected-key"), machine, 422)
 	require.Contains(t, request("GET", list, "", admin, 200), `"total":0`)
 	var bot coreapi.Integration
-	require.NoError(t, json.Unmarshal([]byte(request("POST", list, body, machine, 200)), &bot))
+	require.NoError(t, json.Unmarshal([]byte(request("POST", list, strings.Replace(body, "{", `{"provider_id":"default",`, 1), machine, 200)), &bot))
 	require.NotEmpty(t, bot.ID)
 	require.Equal(t, "1", bot.Version)
 	require.Equal(t, "https://example.test/base/gateway/telegram/"+bot.ID, bot.Endpoints[0].URL)
@@ -172,7 +179,7 @@ func TestCoreIntegrationManagement(t *testing.T) {
 	edit := strings.ReplaceAll(strings.ReplaceAll(body, "Alpha", "Beta"), `"token":"private-1"`, `"expected_version":"1","token":""`)
 	request("PUT", path, strings.ReplaceAll(edit, `"token":""`, `"token":"rejected-key"`), machine, 422)
 	require.Contains(t, request("GET", path, "", admin, 200), "Alpha")
-	require.Contains(t, request("PUT", path, edit, admin, 200), bot.ID)
+	require.Contains(t, request("PUT", path, edit, admin, 200), `"provider_id":"default"`)
 	require.Contains(t, request("PUT", path, edit, machine, 409), "version_conflict")
 	require.Contains(t, request("GET", "overview", "", admin, 200), "Beta")
 	require.Contains(t, request("PUT", path+"/selection", `{"enabled":false,"expected_version":"2"}`, machine, 200), "Disabled")

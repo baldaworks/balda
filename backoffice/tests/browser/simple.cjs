@@ -79,6 +79,11 @@ async function run() {
             await overview.waitFor();
         }
         assert.throws(issue);
+        await page.goto(origin + '/integrations/new');
+        await page.getByRole('link', { name: 'Set up provider' }).click();
+        await page.waitForURL(origin + '/providers');
+        await page.goto(origin);
+        await overview.waitFor();
         console.log('Administrator created and signed in without a provider');
         compose('down');
         start();
@@ -142,8 +147,10 @@ async function run() {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
         await page.setViewportSize({ width: 1280, height: 900 });
         console.log('First assignment and filtered replacement verified without starting an agent');
-        await page.goto(origin + '/integrations/new');
+        await page.getByRole('link', { name: 'Add integration', exact: true }).click();
         await page.getByRole('button', { name: /Telegram/ }).click();
+        await page.getByRole('option', { name: 'Use default (beta)' }).waitFor({ state: 'attached' });
+        await page.getByLabel('Provider', { exact: true }).selectOption('alpha');
         if (!advanced) assert.equal(await page.getByRole('radio', { name: 'Polling' }).isChecked(), true);
         else await page.getByRole('radio', { name: 'Polling' }).waitFor();
         console.log('Restored browser session and polling editor verified');

@@ -11,7 +11,7 @@ and `balda.security.key`, bootstrap the first administrator as described in
 The shared listener belongs to Core. Point Backoffice at its `/api/core/v1`
 API, including any configured deployment prefix.
 
-1. Choose **Add integration**, select a transport and give this bot a recognizable
+1. Assign a default in **Providers**. Choose **Add integration**, select a transport and give this bot a recognizable
    name. Use a different external bot for each connection.
 2. Enter the credentials below. **Check connection** verifies the bot identity.
    It does not prove that a remote service can reach a callback. Save the form,
@@ -20,10 +20,29 @@ API, including any configured deployment prefix.
    If activation fails after saving, the record remains in **Error**. Correct
    the cause and use **Retry** on the same record. **Disabled** stops the
    connection and retains its settings.
-4. Open **Access**, select a user, find the matching name and ID and generate
+4. For your own Telegram account, follow [First Telegram reply](onboarding.md#first-telegram-reply). For another user open **Access**, select a user, find the matching name and ID and generate
    an invitation. Complete it in that bot's DM. Verify one real exchange and,
    where applicable, a mention in a group or thread. A grant on another bot
    does not authorize this one.
+
+## Provider selection
+
+A running installation can have no default provider. Creating a connection
+requires one, even for a disabled bot. **Use default** resolves the current
+default when a conversation starts. An explicit selection stays pinned to that
+provider ID. Changing either setting leaves established conversations intact.
+The chat command `/provider` changes only that conversation. A missing explicit
+provider stops startup of the new conversation. Restore it or edit the
+integration instead of routing messages to another model implicitly.
+
+When upgrading SQLite or PostgreSQL, Balda pins all existing non-deleted
+integrations (including disabled bots) to the current default ID once. This
+also covers legacy configuration imports. With no default, the field remains
+unset. A later change back to **Use default** survives restarts. The Core API
+preserves the current selection when an update omits `provider_id`. Send an
+empty string to inherit. The literal ID `default` names a specific provider.
+
+## Transport settings
 
 | Transport | Inputs and checks | Gateway path relative to the Core deployment prefix |
 | --- | --- | --- |

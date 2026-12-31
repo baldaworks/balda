@@ -95,7 +95,7 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 				if strings.HasPrefix(r.DisplayName, "Retry fixture") && failFirst(&failed, r.ID) {
 					return integrationruntime.Client{}, integrationcmd.ErrRegistration
 				}
-				binding := usercmd.BindingIntegration{IntegrationID: string(r.ID), ChannelType: r.ChannelType, Key: fmt.Sprint(crc32.ChecksumIEEE([]byte(r.ID)))}
+				binding := usercmd.BindingIntegration{IntegrationID: string(r.ID), ChannelType: r.ChannelType, Key: r.AccountKey}
 				if r.ChannelType == browserTelegram {
 					if err := channels.Register(usercmd.BindingChannel{Integration: binding, Name: r.DisplayName, BotUsername: "qa_bot"}); err != nil {
 						return integrationruntime.Client{}, err
@@ -109,7 +109,7 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 	require.NoError(t, live.Prepare(ctx))
 	require.NoError(t, live.Start(ctx))
 	defer func() { require.NoError(t, live.Stop(ctx)) }()
-	port := integrationbackofficeapp.New(integrations.NewService(store, live, integrations.NewCredentials(protector), "https://example.test/base/gateway", verifiers))
+
 	aliasService := aliasfx.NewService(provider)
 	scheduleService := scheduledjobs.NewManagementWithResolver(provider.ScheduledJobs(), provider.ScheduleManagement(), provider.ScheduleRuns(), nil, nil, aliasfx.NewDestinationResolver(nil, provider, aliasService))
 	invites, err := auth.NewBindingInvitations(provider.Users().(usercmd.InvitationStore))
@@ -121,11 +121,14 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 		"alpha": {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{}},
 		"beta":  {Type: agentconfig.AgentTypeCodexACP, CodexACP: &agentconfig.ACPConfig{}},
 	}
+	catalog := providers.New(configured, provider.ProviderManagement(), keys)
+	require.NoError(t, catalog.ImportDefault(ctx, "alpha"))
+	port := integrationbackofficeapp.New(integrations.NewService(store, live, integrations.NewCredentials(protector), "https://example.test/base/gateway", verifiers, catalog.ProviderSelection))
 	base, public := "/webhooks", "https://gateway.example.test"
 	cfg.Server.WebhookURLBasePath, cfg.Server.WebhookPublicOrigin = &base, &public
 	routes := webhookmanagement.New(webhookroutefx.NewStore(provider))
 	rt := Runtime{
-		providers:       providers.New(configured, provider.ProviderManagement(), keys),
+		providers:       catalog,
 		webhooks:        webhookbackofficeapp.New(routes, nil, provider.WebhookAdmissions()),
 		bindingChannels: channels, invitations: invites, chatArchive: chatarchivebackofficeapp.New(chatarchiveapp.NewReader(provider.ChatArchive())),
 		config: cfg, provider: provider, aliases: aliasService, schedules: scheduleService,

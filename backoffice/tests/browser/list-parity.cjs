@@ -128,6 +128,7 @@ async function checkSimple(page) {
     assert.equal(await page.getByLabel('Slash commands').count(), 0);
     await page.goto(link);
     await page.getByLabel('Username').waitFor();
+    await page.waitForURL(origin + '/login');
     assert.equal(page.url(), origin + '/login');
 }
 

@@ -252,3 +252,30 @@ func (s *sqlIntegrationStore) ConfirmCallback(ctx context.Context, id integratio
 	}
 	return nil
 }
+
+// PinLegacyProviders completes the SQL migration after both YAML imports.
+// A committed marker also preserves deliberate inheritance on future starts.
+func (s *sqlIntegrationStore) PinLegacyProviders(ctx context.Context) error {
+	tx, err := s.users.begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_integration_imports(version,completed_at)
+ VALUES(2,?) ON CONFLICT(version) DO NOTHING`), time.Now().UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 0 {
+		if _, err = tx.ExecContext(ctx, `UPDATE balda_integrations
+ SET provider_id = (SELECT default_provider_id FROM balda_provider_state WHERE singleton=1)
+ WHERE deleted=0 AND provider_id IS NULL`); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}

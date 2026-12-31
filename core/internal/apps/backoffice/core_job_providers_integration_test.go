@@ -98,6 +98,7 @@ func TestCoreJobProviders(t *testing.T) {
 	options := func() []string {
 		t.Helper()
 		var choices struct {
+			DefaultProviderID string `json:"default_provider_id"`
 			Items []struct {
 				ID    string `json:"id"`
 				Label string `json:"label"`

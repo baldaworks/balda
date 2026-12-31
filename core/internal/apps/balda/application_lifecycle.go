@@ -262,7 +262,10 @@ func applicationLifecycleStages(p applicationLifecycleParams, telegram *telegram
 		}},
 		{name: "managed provider credential readiness", start: p.ProviderManagement.ValidateCredentials},
 		{name: "default provider import", start: func(ctx context.Context) error {
-			return p.ProviderManagement.ImportDefault(ctx, p.LegacyProvider)
+			if err := p.ProviderManagement.ImportDefault(ctx, p.LegacyProvider); err != nil {
+				return err
+			}
+			return p.StateProvider.Integrations().PinLegacyProviders(ctx)
 		}},
 		{name: "MCP credential bridge", start: p.MCPBridge.Start, stop: p.MCPBridge.Close},
 		{name: "runtime contribution catalog", start: p.Catalog.Start, stop: p.Catalog.Stop},

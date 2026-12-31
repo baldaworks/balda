@@ -249,24 +249,25 @@ type EnsureWorkspaceResult struct {
 
 // Manager manages Balda sessions backed by the configured runtime and persists session metadata.
 type Manager struct {
-	archive            ArchiveLifecycle
-	bootID             string
-	agentBuilder       AgentBuilder
-	runtimeManager     RuntimeManager
-	baldaMCPServerIDs  []string
-	baldaProviderName  string
-	workingDir         string
-	workspaces         WorkspaceManager
-	workspaceEnabled   bool
-	workspaceBaseRef   string
-	sessionsPersistent bool
-	sessionStore       baldastate.SessionStore
-	runtimeOperations  baldastate.RuntimeOperationStore
-	logger             zerolog.Logger
-	hooks              HookRunner
-	boundaryObserver   BoundaryObserver
-	kindResolver       KindResolver
-	now                func() time.Time
+	integrationProvider IntegrationProvider
+	archive             ArchiveLifecycle
+	bootID              string
+	agentBuilder        AgentBuilder
+	runtimeManager      RuntimeManager
+	baldaMCPServerIDs   []string
+	baldaProviderName   string
+	workingDir          string
+	workspaces          WorkspaceManager
+	workspaceEnabled    bool
+	workspaceBaseRef    string
+	sessionsPersistent  bool
+	sessionStore        baldastate.SessionStore
+	runtimeOperations   baldastate.RuntimeOperationStore
+	logger              zerolog.Logger
+	hooks               HookRunner
+	boundaryObserver    BoundaryObserver
+	kindResolver        KindResolver
+	now                 func() time.Time
 
 	mu                 sync.RWMutex
 	lifecycleMu        sync.RWMutex
@@ -284,26 +285,30 @@ type sessionOperation struct {
 	refs int
 }
 
+// IntegrationProvider resolves the initial provider for a new messenger conversation.
+type IntegrationProvider func(ctx context.Context, integrationID string) (string, error)
+
 // ManagerParams provides dependencies for Manager.
 type ManagerParams struct {
 	fx.In
 
-	Archive            ArchiveLifecycle
-	AgentBuilder       AgentBuilder
-	RuntimeManager     RuntimeManager
-	BaldaMCPServerIDs  []string `name:"balda_mcp_servers"`
-	BaldaProviderID    string   `name:"balda_provider"`
-	WorkingDir         string
-	WorkspaceEnabled   bool   `name:"balda_workspace_enabled"`
-	WorkspaceBaseRef   string `name:"balda_workspace_base_branch"`
-	Workspaces         WorkspaceManager
-	SessionsPersistent bool `name:"balda_sessions_persistent"`
-	SessionStore       baldastate.SessionStore
-	RuntimeOperations  baldastate.RuntimeOperationStore `optional:"true"`
-	BoundaryObserver   BoundaryObserver                 `optional:"true"`
-	KindResolver       KindResolver                     `optional:"true"`
-	Hooks              HookRunner                       `optional:"true"`
-	Logger             zerolog.Logger
+	IntegrationProvider IntegrationProvider
+	Archive             ArchiveLifecycle
+	AgentBuilder        AgentBuilder
+	RuntimeManager      RuntimeManager
+	BaldaMCPServerIDs   []string `name:"balda_mcp_servers"`
+	BaldaProviderID     string   `name:"balda_provider"`
+	WorkingDir          string
+	WorkspaceEnabled    bool   `name:"balda_workspace_enabled"`
+	WorkspaceBaseRef    string `name:"balda_workspace_base_branch"`
+	Workspaces          WorkspaceManager
+	SessionsPersistent  bool `name:"balda_sessions_persistent"`
+	SessionStore        baldastate.SessionStore
+	RuntimeOperations   baldastate.RuntimeOperationStore `optional:"true"`
+	BoundaryObserver    BoundaryObserver                 `optional:"true"`
+	KindResolver        KindResolver                     `optional:"true"`
+	Hooks               HookRunner                       `optional:"true"`
+	Logger              zerolog.Logger
 }
 
 // NewManager creates a session Manager.
@@ -313,7 +318,7 @@ func NewManager(p ManagerParams) (*Manager, error) {
 	}
 
 	m := &Manager{
-		archive: p.Archive, bootID: uuid.NewString(),
+		integrationProvider: p.IntegrationProvider, archive: p.Archive, bootID: uuid.NewString(),
 		agentBuilder:       p.AgentBuilder,
 		runtimeManager:     p.RuntimeManager,
 		baldaMCPServerIDs:  append([]string(nil), p.BaldaMCPServerIDs...),
@@ -685,11 +690,20 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 	createdFresh := false
 	var fallbackCommit *baldastate.RuntimeOperationRecord
 	if persisted == nil {
-		sessionRuntime, err = m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
-			Locator: locator, UserID: userID, AgentSessionID: agentSessionID,
-			WorkspaceDir: workspaceDir, TargetProviderID: target,
-			ProjectWorkspace: m.projectWorkspace(branchName),
-		})
+		if !transient && locator.IntegrationID != "" {
+			if m.integrationProvider == nil {
+				err = ErrRuntimeUnavailable
+			} else {
+				target, err = m.integrationProvider(ctx, locator.IntegrationID)
+			}
+		}
+		if err == nil {
+			sessionRuntime, err = m.openSessionRuntime(ctx, rootRuntime, SessionRuntimeRequest{
+				Locator: locator, UserID: userID, AgentSessionID: agentSessionID,
+				WorkspaceDir: workspaceDir, TargetProviderID: target,
+				ProjectWorkspace: m.projectWorkspace(branchName),
+			})
+		}
 		if err == nil {
 			if sessionRuntime.ProviderID != "" {
 				baldaProvider = sessionRuntime.ProviderID

@@ -104,6 +104,9 @@ func (a *coreApplication) GetAccessUser(ctx context.Context, params coreapi.GetA
 	if err != nil {
 		return nil, err
 	}
+	if params.UserID == "self" {
+		params.UserID = actor.User.ID
+	}
 	user, err := a.access.GetUser(ctx, actor, params.UserID)
 	if err != nil {
 		return nil, coreAccessError(err)

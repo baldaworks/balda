@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baldaworks/balda/core/internal/apps/balda/integrationcmd"
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -29,6 +30,14 @@ func checkIntegrationManagement(t *testing.T, open contractOpener) {
 	require.NoError(t, err)
 	change := integrationcmd.Mutation{Action: integrationcmd.Create, Authority: a, Record: r, Credentials: []integrationcmd.ProtectedCredential{frame}}
 	require.NoError(t, store.Commit(ctx, change))
+	require.NoError(t, providers.New(nil, p.ProviderManagement(), nil).ImportDefault(ctx, "legacy"))
+	require.NoError(t, store.PinLegacyProviders(ctx))
+	pinned, err := store.Get(ctx, r.ID)
+	require.NoError(t, err)
+	require.Equal(t, "legacy", pinned.ProviderID)
+	selected, err := store.ConversationProvider(ctx, string(r.ID))
+	require.NoError(t, err)
+	require.Equal(t, "legacy", selected)
 	change.Expected = r.Revision
 	change.Action = integrationcmd.Update
 	change.Record.Version++
@@ -46,6 +55,10 @@ func checkIntegrationManagement(t *testing.T, open contractOpener) {
 	require.ErrorIs(t, store.Commit(ctx, stale), integrationcmd.ErrConflict)
 	require.NoError(t, store.Commit(ctx, change))
 	require.ErrorIs(t, store.Commit(ctx, change), integrationcmd.ErrConflict)
+	require.NoError(t, store.PinLegacyProviders(ctx))
+	inherited, err := store.Get(ctx, r.ID)
+	require.NoError(t, err)
+	require.Empty(t, inherited.ProviderID)
 	frames, err = store.CredentialsFor(ctx, change.Record.Revision)
 	require.NoError(t, err)
 	require.Equal(t, change.Credentials, frames)

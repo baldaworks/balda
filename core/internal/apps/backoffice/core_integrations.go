@@ -82,7 +82,11 @@ func integrationInput(id string, r *coreapi.IntegrationInput) (integrationcmd.In
 		return integrationcmd.Input{}, err
 	}
 	o := r.Settings
-	return integrationcmd.Input{Expected: rev, ChannelType: r.ChannelType, DisplayName: r.DisplayName, Enabled: r.Enabled,
+	var provider *string
+	if id, ok := r.ProviderID.Get(); ok {
+		provider = &id
+	}
+	return integrationcmd.Input{Expected: rev, ProviderID: provider, ChannelType: r.ChannelType, DisplayName: r.DisplayName, Enabled: r.Enabled,
 		Options: integrationcmd.Options{
 			Mode: o.Mode.Or(""), Formatting: o.Formatting.Or(""), ServerURL: o.ServerURL.Or(""), BotUserID: o.BotUserID.Or(""), BotUsername: o.BotUsername.Or(""), BotEmail: o.BotEmail.Or(""),
 			Direct: inputFlag(o.Direct), Groups: inputFlag(o.Groups), PlanUpdates: inputFlag(o.PlanUpdates), IncludePrivateChannels: inputFlag(o.IncludePrivateChannels),
@@ -93,7 +97,7 @@ func integrationInput(id string, r *coreapi.IntegrationInput) (integrationcmd.In
 
 func coreIntegration(i integrationcmd.Item) *coreapi.Integration {
 	o := i.Options
-	result := &coreapi.Integration{ID: string(i.ID), Version: strconv.FormatUint(i.Version, 10), ChannelType: i.ChannelType, DisplayName: i.DisplayName,
+	result := &coreapi.Integration{ID: string(i.ID), Version: strconv.FormatUint(i.Version, 10), ChannelType: i.ChannelType, DisplayName: i.DisplayName, ProviderID: coreapi.NewOptString(i.ProviderID),
 		Enabled: i.Enabled, Status: string(i.Phase), FailureCode: i.FailureCode, Endpoints: make([]coreapi.IntegrationEndpoint, 0, len(i.Endpoints)),
 		Settings: coreapi.IntegrationSettings{
 			Mode: integrationString(o.Mode), Formatting: integrationString(o.Formatting), ServerURL: integrationString(o.ServerURL), BotUserID: integrationString(o.BotUserID),

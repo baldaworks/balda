@@ -8,7 +8,7 @@ export const transports = { telegram: 'Telegram', slackagent: 'Slack Agent', mat
 export const transportIcons = { telegram: 'telegram', slackagent: 'slack', mattermost: 'chat-dots', zulip: 'chat-square-text' };
 export type Transport = keyof typeof transports;
 export type Connection = {
-    id: string; channel_type: Transport; display_name: string; version: string; enabled: boolean;
+    id: string; provider_id?: string; channel_type: Transport; display_name: string; version: string; enabled: boolean;
     status: 'Connecting' | 'Connected' | 'Disabled' | 'Error'; failure_code: string;
     endpoints: { name: string; url: string }[];
     settings: {
@@ -22,7 +22,7 @@ export function useConnectionStatus(pending: boolean) {
     useEffect(() => {
         if (!pending) return;
         const timer = window.setInterval(() => {
-            if (!document.hidden) router.reload({ only: ['item', 'rows', 'total', 'previous', 'next'] });
+            if (!document.hidden) router.reload({ only: ['item', 'binding', 'rows', 'total', 'previous', 'next'] });
         }, 2500);
         return () => window.clearInterval(timer);
     }, [pending]);

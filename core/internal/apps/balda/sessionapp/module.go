@@ -18,6 +18,11 @@ import (
 	adksession "google.golang.org/adk/v2/session"
 )
 
+// NewIntegrationProvider binds the same lookup for preflight and runtime.
+func NewIntegrationProvider(provider state.Provider) baldasession.IntegrationProvider {
+	return provider.Integrations().ConversationProvider
+}
+
 type SessionAgentBuilderAdapter struct {
 	Builder *baldaagent.Builder
 }
@@ -438,6 +443,7 @@ var Module = fx.Module("balda_sessionapp",
 			},
 			fx.ParamTags(``, `name:"balda_state_dir"`, `name:"balda_workspace_base_branch"`, `name:"balda_workspace_sessions_dir"`),
 		),
+		NewIntegrationProvider,
 		baldasession.NewManager,
 		func(manager *baldasession.Manager) scheduledjobs.RunSessionCloser { return manager },
 		fx.Annotate(

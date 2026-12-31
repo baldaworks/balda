@@ -27,6 +27,7 @@ export default function Providers({ defaultID, defaultUnavailable, rows, filters
         <Layout title="Providers" action={<Link href={'/providers' + (query ? query + '&' : '?') + 'new=1'} className="btn btn-primary">{pools ? "Add pool" : "Add provider"}</Link>}>
             {defaultID ? <p className={'text-break ' + (defaultUnavailable ? 'alert alert-warning' : '')}>
                 Default provider: <strong>{defaultID}</strong>
+                {!defaultUnavailable && <Link className="ms-2" href="/integrations/new">Add integration</Link>}
                 {defaultUnavailable && ' is unavailable. Restore it or choose another default.'}
             </p> : <p className="alert alert-info">
                 Choose a default provider for new conversations. The first enabled provider becomes the default automatically.

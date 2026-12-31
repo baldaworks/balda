@@ -25,6 +25,7 @@ func jobProviderOptions(r *web.Request, client *coreapi.Client, props inertia.Pr
 	switch page := res.(type) {
 	case *coreapi.JobProviders:
 		props["providers"] = page.Items
+		props["defaultProviderID"] = page.DefaultProviderID.Or("")
 		return nil
 	case *coreapi.ListJobProvidersUnauthorized:
 		return unauthorized(r)

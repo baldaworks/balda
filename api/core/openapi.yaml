@@ -515,6 +515,7 @@ paths:
   /access/users/{user_id}:
     get:
       operationId: getAccessUser
+      description: Use self for the current administrator or a user ID for an explicit account.
       parameters:
         - name: user_id
           in: path
@@ -4130,6 +4131,8 @@ components:
       type: object
       required: [channel_type, display_name, enabled, settings]
       properties:
+        provider_id:
+          type: string
         channel_type:
           type: string
         display_name:
@@ -4173,6 +4176,8 @@ components:
       type: object
       required: [id, version, channel_type, display_name, enabled, settings, status, failure_code, endpoints]
       properties:
+        provider_id:
+          type: string
         id:
           type: string
         version:
@@ -5914,6 +5919,8 @@ components:
       type: object
       required: [items]
       properties:
+        default_provider_id:
+          type: string
         items:
           type: array
           items:

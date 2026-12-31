@@ -373,7 +373,11 @@ summary:not(.btn) { color: var(--accent); font-weight: 500; }
 .content-header:has(.integration-add) { align-items: start; }
 .integration-add { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; }
 @media (min-width: 641px) {
-    .content-header:has(.integration-add) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .content-header:has(.integration-add) { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+    .content-header:has(.integration-add) > div:first-child { display: contents; }
+    .content-header:has(.integration-add) :is(.section-kicker, h1, p) { grid-column: 1; }
+    .content-header:has(.integration-add) > .action-row { grid-column: 2; grid-row: 2; }
+    .content-header:has(.integration-add):not(:has(.section-kicker)) > .action-row { grid-row: 1; }
 }
 .integration-inventory { overflow: hidden; }
 .integration-inventory .card-body::after { content: none; }

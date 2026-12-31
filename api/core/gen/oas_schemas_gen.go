@@ -4928,6 +4928,7 @@ func (*InstalledPluginPage) listInstalledPluginsRes() {}
 
 // Ref: #/components/schemas/Integration
 type Integration struct {
+	ProviderID  OptString             `json:"provider_id"`
 	ID          string                `json:"id"`
 	Version     string                `json:"version"`
 	ChannelType string                `json:"channel_type"`
@@ -4937,6 +4938,11 @@ type Integration struct {
 	Status      string                `json:"status"`
 	FailureCode string                `json:"failure_code"`
 	Endpoints   []IntegrationEndpoint `json:"endpoints"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *Integration) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetID returns the value of ID.
@@ -4982,6 +4988,11 @@ func (s *Integration) GetFailureCode() string {
 // GetEndpoints returns the value of Endpoints.
 func (s *Integration) GetEndpoints() []IntegrationEndpoint {
 	return s.Endpoints
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *Integration) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetID sets the value of ID.
@@ -5089,6 +5100,7 @@ func (s *IntegrationEndpoint) SetURL(val string) {
 
 // Ref: #/components/schemas/IntegrationInput
 type IntegrationInput struct {
+	ProviderID      OptString           `json:"provider_id"`
 	ChannelType     string              `json:"channel_type"`
 	DisplayName     string              `json:"display_name"`
 	Enabled         bool                `json:"enabled"`
@@ -5101,6 +5113,11 @@ type IntegrationInput struct {
 	CommandsToken   OptString           `json:"commands_token"`
 	APIKey          OptString           `json:"api_key"`
 	WebhookToken    OptString           `json:"webhook_token"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *IntegrationInput) GetProviderID() OptString {
+	return s.ProviderID
 }
 
 // GetChannelType returns the value of ChannelType.
@@ -5161,6 +5178,11 @@ func (s *IntegrationInput) GetAPIKey() OptString {
 // GetWebhookToken returns the value of WebhookToken.
 func (s *IntegrationInput) GetWebhookToken() OptString {
 	return s.WebhookToken
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *IntegrationInput) SetProviderID(val OptString) {
+	s.ProviderID = val
 }
 
 // SetChannelType sets the value of ChannelType.
@@ -5587,12 +5609,23 @@ func (s *JobProvider) SetLabel(val string) {
 
 // Ref: #/components/schemas/JobProviders
 type JobProviders struct {
-	Items []JobProvider `json:"items"`
+	DefaultProviderID OptString     `json:"default_provider_id"`
+	Items             []JobProvider `json:"items"`
+}
+
+// GetDefaultProviderID returns the value of DefaultProviderID.
+func (s *JobProviders) GetDefaultProviderID() OptString {
+	return s.DefaultProviderID
 }
 
 // GetItems returns the value of Items.
 func (s *JobProviders) GetItems() []JobProvider {
 	return s.Items
+}
+
+// SetDefaultProviderID sets the value of DefaultProviderID.
+func (s *JobProviders) SetDefaultProviderID(val OptString) {
+	s.DefaultProviderID = val
 }
 
 // SetItems sets the value of Items.
