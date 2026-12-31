@@ -87,7 +87,7 @@ func TestUnconfirmedImportRetainsItsAccount(t *testing.T) {
 		"telegram": func(_ context.Context, _ integrationcmd.Options, keys map[string]string) (string, error) {
 			return accounts[keys["token"]], nil
 		},
-	})
+	}, func(context.Context, string) (bool, bool, error) { return true, true, nil })
 	var actor integrationcmd.Authority
 	in := integrationcmd.Input{ChannelType: "telegram", DisplayName: "Support", Expected: store.origin.Revision,
 		Secrets: map[string]string{"token": "replacement"}}

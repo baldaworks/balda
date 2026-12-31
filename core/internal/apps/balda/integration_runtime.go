@@ -9,6 +9,7 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/integrationbackofficeapp"
 	"github.com/baldaworks/balda/core/internal/apps/balda/integrationruntime"
 	"github.com/baldaworks/balda/core/internal/apps/balda/integrations"
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sessionapp"
 	"github.com/baldaworks/balda/core/internal/apps/balda/state"
 	"go.uber.org/fx"
@@ -24,14 +25,14 @@ var managedTransportModule = fx.Module("managed_transports", fx.Provide(
 	integrationbackofficeapp.New,
 	func(p state.Provider) integrations.ManagementStore { return p.Integrations() },
 	func(m *integrationruntime.Manager) integrations.Live { return m },
-	func(store integrations.ManagementStore, m integrations.Live, c *integrations.Credentials, shared ResolvedHTTPConfig, cfg BaldaConfig) *integrations.Service {
+	func(store integrations.ManagementStore, m integrations.Live, c *integrations.Credentials, shared ResolvedHTTPConfig, cfg BaldaConfig, catalog *providers.Service) *integrations.Service {
 		gateway := shared.PublicURL(shared.BasePath + "/gateway")
 		if cfg.Quickstart == "simple" {
 			gateway = ""
 		}
 		return integrations.NewService(store, m, c, gateway, map[string]integrations.Verify{
 			"telegram": telegramfx.VerifyAccount, "slackagent": slackagentfx.VerifyAccount, "mattermost": mattermostfx.VerifyAccount, "zulip": zulipfx.VerifyAccount,
-		})
+		}, catalog.ProviderSelection)
 	},
 	func(m *integrationruntime.Manager) sessionapp.TelegramTopicChannel { return m },
 	func(m *integrationruntime.Manager) slackagentfx.SessionCloser { return m },

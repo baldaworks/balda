@@ -98,9 +98,9 @@ func (s *sqlIntegrationStore) writeChange(ctx context.Context, tx *sql.Tx, m int
 		if !json.Valid([]byte(r.SettingsJSON)) || len(m.Credentials) == 0 {
 			return integrationcmd.ErrUnavailable
 		}
-		res, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_integrations SET enabled=?,display_name=?,settings_json=?,version=version+1
+		res, err = tx.ExecContext(ctx, s.users.bind(`UPDATE balda_integrations SET enabled=?,display_name=?,settings_json=?,provider_id=NULLIF(?, ''),version=version+1
         WHERE integration_id=? AND version=? AND deleted=0 AND channel_type=? AND COALESCE(account_key,'')=?`),
-			boolInt(r.Enabled), r.DisplayName, r.SettingsJSON, r.ID, m.Expected.Version, r.ChannelType, r.AccountKey)
+			boolInt(r.Enabled), r.DisplayName, r.SettingsJSON, r.ProviderID, r.ID, m.Expected.Version, r.ChannelType, r.AccountKey)
 	default:
 		return integrationcmd.ErrUnavailable
 	}

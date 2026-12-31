@@ -19,6 +19,7 @@ type Record struct {
 	ChannelType  string
 	AccountKey   string
 	DisplayName  string
+	ProviderID   string
 	SettingsJSON string
 	Enabled      bool
 	Deleted      bool

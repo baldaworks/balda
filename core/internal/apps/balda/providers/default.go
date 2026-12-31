@@ -144,3 +144,14 @@ func defaultAudit(event usercmd.AuditEvent, from, to string) usercmd.AuditEvent 
 	event.Reason = fmt.Sprintf("default provider: %q -> %q", from, to)
 	return providerAudit(event, to)
 }
+
+// ProviderSelection checks a proposed selection without probing the agent.
+func (s *Service) ProviderSelection(ctx context.Context, id string) (assigned, selectable bool, err error) {
+	state, err := s.store.Read(ctx)
+	if err != nil {
+		return false, false, err
+	}
+	_, configured := s.configured[id]
+	record := findRecord(state.Records, id)
+	return state.DefaultID != "", configured || (record != nil && record.Enabled && !record.Deleted), nil
+}

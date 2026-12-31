@@ -17,6 +17,7 @@ type IntegrationStore interface {
 	CredentialsFor(ctx context.Context, revision integrationcmd.Revision) ([]integrationcmd.ProtectedCredential, error)
 	OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error)
 	ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error
+	PinLegacyProviders(ctx context.Context) error
 	Imported(ctx context.Context) (bool, error)
 	ImportOrigins(ctx context.Context, origins []integrationcmd.Origin) (bool, error)
 	ConfirmOrigin(ctx context.Context, rev integrationcmd.Revision, key, scope string) error
@@ -62,9 +63,9 @@ func (s *sqlIntegrationStore) insert(ctx context.Context, tx *sql.Tx, record int
 		return integrationcmd.ErrUnavailable
 	}
 	result, err := tx.ExecContext(ctx, s.users.bind(`INSERT INTO balda_integrations
-		(integration_id, channel_type, account_key, display_name, settings_json, enabled, version)
-		VALUES (?, ?, NULLIF(?, ''), ?, ?, ?, 1) ON CONFLICT DO NOTHING`),
-		record.ID, record.ChannelType, record.AccountKey, record.DisplayName, record.SettingsJSON, boolInt(record.Enabled))
+		(integration_id, channel_type, account_key, display_name, settings_json, provider_id, enabled, version)
+		VALUES (?, ?, NULLIF(?, ''), ?, ?, NULLIF(?, ''), ?, 1) ON CONFLICT DO NOTHING`),
+		record.ID, record.ChannelType, record.AccountKey, record.DisplayName, record.SettingsJSON, record.ProviderID, boolInt(record.Enabled))
 	if err := checkIntegrationWrite(result, err); err != nil {
 		return err
 	}
@@ -168,11 +169,11 @@ func (s *sqlIntegrationStore) Destinations(ctx context.Context, channel string) 
 	return set, nil
 }
 
-const integrationSelect = `SELECT integration_id,version,channel_type,COALESCE(account_key,''),display_name,settings_json,enabled,deleted FROM balda_integrations`
+const integrationSelect = `SELECT integration_id,version,channel_type,COALESCE(account_key,''),display_name,settings_json,COALESCE(provider_id,''),enabled,deleted FROM balda_integrations`
 
 func scanIntegration(row interface{ Scan(dest ...any) error }) (integrationcmd.Record, error) {
 	var rec integrationcmd.Record
-	if err := row.Scan(&rec.ID, &rec.Version, &rec.ChannelType, &rec.AccountKey, &rec.DisplayName, &rec.SettingsJSON, &rec.Enabled, &rec.Deleted); err != nil {
+	if err := row.Scan(&rec.ID, &rec.Version, &rec.ChannelType, &rec.AccountKey, &rec.DisplayName, &rec.SettingsJSON, &rec.ProviderID, &rec.Enabled, &rec.Deleted); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return integrationcmd.Record{}, integrationcmd.ErrNotFound
 		}

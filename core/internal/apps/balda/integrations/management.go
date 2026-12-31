@@ -27,7 +27,10 @@ type Live interface {
 
 // Verify performs identity discovery only. It cannot register callbacks.
 type Verify func(ctx context.Context, options integrationcmd.Options, keys map[string]string) (string, error)
+type ProviderSelection func(ctx context.Context, id string) (assigned, selectable bool, err error)
+
 type Service struct {
+	selection   ProviderSelection
 	store       ManagementStore
 	live        Live
 	credentials *Credentials
@@ -35,8 +38,8 @@ type Service struct {
 	verify      map[string]Verify
 }
 
-func NewService(store ManagementStore, live Live, credentials *Credentials, gateway string, verify map[string]Verify) *Service {
-	return &Service{store: store, live: live, credentials: credentials, gateway: strings.TrimRight(gateway, "/"), verify: verify}
+func NewService(store ManagementStore, live Live, credentials *Credentials, gateway string, verify map[string]Verify, selection ProviderSelection) *Service {
+	return &Service{selection: selection, store: store, live: live, credentials: credentials, gateway: strings.TrimRight(gateway, "/"), verify: verify}
 }
 
 func (s *Service) existing(ctx context.Context, expected integrationcmd.Revision) (integrationcmd.Record, error) {
@@ -80,6 +83,21 @@ func (s *Service) prepare(ctx context.Context, a integrationcmd.Authority, input
 		m.Action = integrationcmd.Update
 	} else if input.Expected.Version != 0 {
 		return m, field("expected_version", "invalid")
+	}
+	if input.ProviderID != nil {
+		r.ProviderID = *input.ProviderID
+	}
+	if m.Action == integrationcmd.Create || (input.ProviderID != nil && r.ProviderID != "") {
+		assigned, selectable, err := s.selection(ctx, r.ProviderID)
+		if err != nil {
+			return m, integrationcmd.ErrUnavailable
+		}
+		if m.Action == integrationcmd.Create && !assigned {
+			return m, field("provider_id", "default_required")
+		}
+		if r.ProviderID != "" && !selectable {
+			return m, field("provider_id", "invalid")
+		}
 	}
 	options, keys, err := s.normalize(ctx, r, input)
 	if err != nil {

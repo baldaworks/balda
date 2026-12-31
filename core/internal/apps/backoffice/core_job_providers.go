@@ -10,19 +10,19 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 )
 
-// ListJobProviders exposes only the choices needed by the two job editors.
+// ListJobProviders exposes the safe selection shared by job and integration editors.
 func (a *coreApplication) ListJobProviders(ctx context.Context) (coreapi.ListJobProvidersRes, error) {
 	if _, err := a.providerPrincipal(ctx); err != nil {
 		return nil, err
 	}
-	items, err := a.jobProviders(ctx)
+	page, err := a.jobProviders(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &coreapi.JobProviders{Items: items}, nil
+	return page, nil
 }
 
-func (a *coreApplication) jobProviders(ctx context.Context) ([]coreapi.JobProvider, error) {
+func (a *coreApplication) jobProviders(ctx context.Context) (*coreapi.JobProviders, error) {
 	if a.providers == nil {
 		return nil, schedulecmd.ErrUnavailable
 	}
@@ -37,7 +37,7 @@ func (a *coreApplication) jobProviders(ctx context.Context) ([]coreapi.JobProvid
 			items = append(items, coreapi.JobProvider{ID: id, Label: id + " (" + item.Revision.DriverType + ")"})
 		}
 	}
-	return items, nil
+	return &coreapi.JobProviders{Items: items, DefaultProviderID: coreapi.NewOptString(inventory.Default.ID)}, nil
 }
 
 func (a *coreApplication) validateJobProvider(ctx context.Context, id string) error {
@@ -47,11 +47,11 @@ func (a *coreApplication) validateJobProvider(ctx context.Context, id string) er
 	if id != strings.TrimSpace(id) {
 		return usercmd.ErrInvalid
 	}
-	items, err := a.jobProviders(ctx)
+	page, err := a.jobProviders(ctx)
 	if err != nil {
 		return err
 	}
-	for _, item := range items {
+	for _, item := range page.Items {
 		if id == item.ID {
 			return nil
 		}
