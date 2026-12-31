@@ -244,7 +244,8 @@ func TestCoreSSHConnectionInUse(t *testing.T) {
 		require.NoError(t, json.Unmarshal(api.request(api.admin, http.MethodGet, "providers", nil, 200), &page))
 		return page.Version
 	}
-	for _, name := range []string{"other", "pinned"} {
+	// The first provider is the default. Keep it enabled throughout the test.
+	for _, name := range []string{"pinned", "other"} {
 		api.request(api.admin, http.MethodPost, "providers", map[string]any{
 			"id": name, "type": "codex_acp", "expected_version": version(), "ssh_connection_id": id,
 		}, 201)

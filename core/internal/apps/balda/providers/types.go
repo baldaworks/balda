@@ -79,9 +79,11 @@ type Revision struct {
 }
 
 type State struct {
-	Version   StateVersion
-	Records   []Record
-	Revisions []Revision
+	DefaultID       string
+	DefaultImported bool
+	Version         StateVersion
+	Records         []Record
+	Revisions       []Revision
 }
 
 // Item is one secret-free provider inventory entry.
@@ -103,6 +105,9 @@ type RevisionRef struct {
 }
 
 type Mutation struct {
+	// DefaultID is empty to keep the current selection. A selection-only
+	// mutation leaves Record and Revision empty.
+	DefaultID       string
 	ExpectedVersion StateVersion
 	Record          Record
 	Revision        *Revision

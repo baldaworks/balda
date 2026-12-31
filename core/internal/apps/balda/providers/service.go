@@ -220,7 +220,7 @@ func (s *Service) Create(ctx context.Context, change Change) (State, error) {
 	if err := s.validateCandidate(state, record, revision); err != nil {
 		return State{}, err
 	}
-	return s.store.Apply(ctx, Mutation{ExpectedVersion: change.ExpectedVersion, Record: record, Revision: &revision, Audit: providerAudit(change.Audit, change.ID)})
+	return s.applyRecord(ctx, state, record, &revision, change.Audit)
 }
 
 // Update creates a revision and preserves immutable driver identity.
@@ -270,7 +270,7 @@ func (s *Service) SetEnabled(ctx context.Context, expected StateVersion, id stri
 	if err := s.validateLifecycle(state, next); err != nil {
 		return State{}, err
 	}
-	return s.store.Apply(ctx, Mutation{ExpectedVersion: expected, Record: next, Audit: providerAudit(audit, id)})
+	return s.applyRecord(ctx, state, next, nil, audit)
 }
 
 // Delete tombstones a provider while retaining all revisions.
@@ -601,21 +601,30 @@ func (s *Service) validateCandidate(state State, record Record, revision Revisio
 	if err := s.validateSSHPools(next); err != nil {
 		return err
 	}
-	for _, candidate := range next.Records {
-		if candidate.Enabled && !candidate.Deleted {
-			if _, err := s.compile(candidate.ID, next, nil); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return s.validateGraphs(state, next)
 }
 
 func (s *Service) validateLifecycle(state State, record Record) error {
+	if record.ID == state.DefaultID && (!record.Enabled || record.Deleted) {
+		return ErrConflict
+	}
 	next := State{Version: state.Version, Records: append([]Record(nil), state.Records...), Revisions: state.Revisions}
 	for i := range next.Records {
 		if next.Records[i].ID == record.ID {
 			next.Records[i] = record
+		}
+	}
+	return s.validateGraphs(state, next)
+}
+
+func (s *Service) validateGraphs(state, next State) error {
+	// Configured roots can depend on managed records. Preserve a working
+	// graph, but allow repairs when the imported root is already broken.
+	if _, configured := s.configured[state.DefaultID]; configured {
+		if _, err := s.compile(state.DefaultID, next, nil); err != nil {
+			if _, prior := s.compile(state.DefaultID, state, nil); prior == nil {
+				return ErrConflict
+			}
 		}
 	}
 	for _, candidate := range next.Records {

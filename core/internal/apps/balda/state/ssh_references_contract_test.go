@@ -82,7 +82,7 @@ func checkSSHProviderReferences(t *testing.T, open contractOpener) {
 	connections := sshContractService(t, peer, 1)
 	first := createSSHConnection(t, connections, "worker")
 	second := createSSHConnection(t, connections, "replacement")
-	svc := providers.New(nil, p.ProviderManagement(), nil)
+	svc := providers.New(map[string]agentconfig.Config{"local": {Type: agentconfig.AgentTypeCodexACP}}, p.ProviderManagement(), nil)
 
 	if _, err := svc.Create(ctx, sshProviderChange("a", first.ID, "a1", 0)); err != nil {
 		t.Fatal(err)
@@ -250,7 +250,7 @@ func checkSSHProviderRaces(t *testing.T, open contractOpener) {
 	}
 
 	pin := createSSHConnection(t, admin, "pin")
-	svc := providers.New(nil, p.ProviderManagement(), nil)
+	svc := providers.New(map[string]agentconfig.Config{"local": {Type: agentconfig.AgentTypeCodexACP}}, p.ProviderManagement(), nil)
 	saved, err := svc.Create(ctx, sshProviderChange("pin", pin.ID, "pin-create", state.Version))
 	if err != nil {
 		t.Fatal(err)

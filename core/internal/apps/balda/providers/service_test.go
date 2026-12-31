@@ -32,6 +32,9 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 	if s.state.Version != mutation.ExpectedVersion {
 		return State{}, ErrConflict
 	}
+	if mutation.DefaultID != "" {
+		s.state.DefaultID = mutation.DefaultID
+	}
 	replaced := false
 	for i := range s.state.Records {
 		if s.state.Records[i].ID == mutation.Record.ID {
@@ -39,7 +42,7 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 			replaced = true
 		}
 	}
-	if !replaced {
+	if !replaced && mutation.Record.ID != "" {
 		s.state.Records = append(s.state.Records, mutation.Record)
 	}
 	if mutation.Revision != nil {
@@ -413,7 +416,7 @@ func TestCreateRejectsConfiguredAndActiveProviderCollisions(t *testing.T) {
 
 func TestRecreateDoesNotInheritAPIKey(t *testing.T) {
 	store := &memoryStore{}
-	service := newTestService(t, nil, store)
+	service := newTestService(t, map[string]agentconfig.Config{"local": codexConfig("")}, store)
 	oldAPIKey := "old-api-key"
 	config := agentconfig.Config{Type: agentconfig.AgentTypeOpenAI, OpenAI: &agentconfig.LocalAPIConfig{Model: "gpt"}}
 	created, err := service.Create(t.Context(), Change{ID: "hosted", Config: config, Protected: ProtectedEdit{APIKey: &oldAPIKey}})
@@ -559,6 +562,10 @@ func TestServiceRejectsUnsafeManagedDefinitionsAndBrokenGraphs(t *testing.T) {
 	}
 	validPool := agentconfig.Config{Type: agentconfig.AgentTypePool, PoolConfig: &agentconfig.PoolConfig{Members: []string{"leaf"}}}
 	state, err = service.Create(ctx, Change{ExpectedVersion: state.Version, ID: "root", Config: validPool})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err = service.SetDefault(ctx, state.Version, "root", usercmd.AuditEvent{})
 	if err != nil {
 		t.Fatal(err)
 	}
