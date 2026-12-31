@@ -35,7 +35,17 @@ type Link struct {
 	key  cipher.AEAD
 }
 
+// ConnectGateway confines publish acknowledgements to the ingress account's
+// inbox. Core uses a separate connection with its own request subjects.
+func ConnectGateway(url, keyFile, creds string) (*Link, error) {
+	return connect(url, keyFile, creds, nats.CustomInboxPrefix("_INBOX.baldaGateway"))
+}
+
 func Connect(url, keyFile, creds string) (*Link, error) {
+	return connect(url, keyFile, creds)
+}
+
+func connect(url, keyFile, creds string, opts ...nats.Option) (*Link, error) {
 	if path := os.Getenv("BALDA_GATEWAY_NATS_URL_FILE"); url == "" && path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -62,7 +72,7 @@ func Connect(url, keyFile, creds string) (*Link, error) {
 	if err != nil {
 		return nil, err
 	}
-	opts := []nats.Option{nats.Name("balda-gateway"), nats.Timeout(4 * time.Second), nats.MaxReconnects(-1), nats.ReconnectBufSize(0)}
+	opts = append(opts, nats.Name("balda-gateway"), nats.Timeout(4 * time.Second), nats.MaxReconnects(-1), nats.ReconnectBufSize(0))
 	if creds != "" {
 		opts = append(opts, nats.UserCredentials(creds))
 	}

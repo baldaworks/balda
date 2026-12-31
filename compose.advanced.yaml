@@ -13,6 +13,7 @@ services:
       - broker_config:/broker
       - db_secret:/database
       - jetstream:/stream
+      - postgres:/pgdata:ro
   postgres:
     image: postgres:17-alpine
     depends_on:

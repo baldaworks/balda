@@ -15,6 +15,52 @@ includes:
     dir: ./backoffice
 
 tasks:
+  quickstart:bundle:
+    desc: Resolve the public images for a commit and build both pinned Compose files
+    requires:
+      vars: [REVISION]
+    env:
+      REVISION: '{{.REVISION}}'
+    cmds:
+      - |
+        set -eu
+        echo "$REVISION" | grep -Eq '^[0-9a-f]{40}$'
+        auth=$(mktemp -d)
+        export DOCKER_CONFIG="$auth"
+        trap 'rm -rf "$auth"' EXIT
+        image() {
+          repo=ghcr.io/baldaworks/balda
+          info=$(docker buildx imagetools inspect "$repo:$1") || exit 1
+          digest=$(echo "$info" | awk '/^Digest:/ {print $2; exit}')
+          echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$' || exit 1
+          echo "$repo@$digest"
+        }
+        CORE_IMAGE=$(image "$REVISION")
+        GATEWAY_IMAGE=$(image "gateway-$REVISION")
+        BACKOFFICE_IMAGE=$(image "backoffice-$REVISION")
+        export CORE_IMAGE GATEWAY_IMAGE BACKOFFICE_IMAGE
+        task simple:bundle
+        task advanced:bundle
+        for profile in simple advanced; do
+          docker compose -p "balda-$profile" -f "dist/$profile/compose.yaml" pull
+        done
+
+  quickstart:pin:
+    desc: Stage the tested digest-pinned Compose files for review
+    cmds:
+      - |
+        set -eu
+        for profile in simple advanced; do
+          file="dist/$profile/compose.yaml"
+          docker compose -p "balda-$profile" -f "$file" config -q
+          count=2
+          if [ "$profile" = advanced ]; then count=4; fi
+          test "$(grep -Ec '^    image: ghcr.io/baldaworks/balda@sha256:[0-9a-f]{64}$' "$file")" = "$count"
+        done
+        for profile in simple advanced; do
+          install -D -m 644 "dist/$profile/compose.yaml" "deploy/$profile/compose.yaml"
+        done
+
   advanced:local:
     desc: Build the Advanced Compose bundle locally
     cmds:

@@ -1,4 +1,4 @@
-name: Simple images
+name: Quickstart images
 
 on:
   workflow_dispatch:
@@ -16,6 +16,8 @@ jobs:
         include:
           - file: core/Dockerfile.release
             tag: ${{ github.sha }}
+          - file: gateway/Dockerfile
+            tag: gateway-${{ github.sha }}
           - file: backoffice/Dockerfile
             tag: backoffice-${{ github.sha }}
     steps:
@@ -29,7 +31,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish Simple by commit SHA
+      - name: Publish Quickstart by commit SHA
         id: image
         uses: docker/build-push-action@v6
         with:
@@ -45,4 +47,4 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
       - name: Show pinned image
-        run: echo "${{ matrix.file }} — ghcr.io/${{ github.repository }}@${{ steps.image.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "${{ matrix.file }} — ghcr.io/${{ github.repository }}@${{ steps.image.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
