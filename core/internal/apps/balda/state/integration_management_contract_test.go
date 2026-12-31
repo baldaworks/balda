@@ -35,6 +35,9 @@ func checkIntegrationManagement(t *testing.T, open contractOpener) {
 	pinned, err := store.Get(ctx, r.ID)
 	require.NoError(t, err)
 	require.Equal(t, "legacy", pinned.ProviderID)
+	selected, err := store.ConversationProvider(ctx, string(r.ID))
+	require.NoError(t, err)
+	require.Equal(t, "legacy", selected)
 	change.Expected = r.Revision
 	change.Action = integrationcmd.Update
 	change.Record.Version++

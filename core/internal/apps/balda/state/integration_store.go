@@ -18,6 +18,7 @@ type IntegrationStore interface {
 	OriginalRoutes(ctx context.Context) ([]integrationcmd.OriginalRoute, error)
 	ConfirmCallback(ctx context.Context, id integrationcmd.ID, endpoint string) error
 	PinLegacyProviders(ctx context.Context) error
+	ConversationProvider(ctx context.Context, id string) (string, error)
 	Imported(ctx context.Context) (bool, error)
 	ImportOrigins(ctx context.Context, origins []integrationcmd.Origin) (bool, error)
 	ConfirmOrigin(ctx context.Context, rev integrationcmd.Revision, key, scope string) error
@@ -205,4 +206,13 @@ func (s *sqlIntegrationStore) List(ctx context.Context) ([]integrationcmd.Record
 		return nil, integrationcmd.ErrUnavailable
 	}
 	return records, nil
+}
+
+func (s *sqlIntegrationStore) ConversationProvider(ctx context.Context, id string) (string, error) {
+	var selection string
+	err := s.users.db.QueryRowContext(ctx, s.users.bind(`SELECT COALESCE(provider_id,'') FROM balda_integrations WHERE integration_id = ? AND deleted = 0`), id).Scan(&selection)
+	if err != nil {
+		return "", integrationcmd.ErrUnavailable
+	}
+	return selection, nil
 }

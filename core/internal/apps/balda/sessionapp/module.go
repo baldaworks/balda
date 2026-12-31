@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	baldaagent "github.com/baldaworks/balda/core/internal/apps/balda/agent"
-	"github.com/baldaworks/balda/core/internal/apps/balda/integrationcmd"
 	"github.com/baldaworks/balda/core/internal/apps/balda/scheduledjobs"
 	baldasession "github.com/baldaworks/balda/core/internal/apps/balda/session"
 	"github.com/baldaworks/balda/core/internal/apps/balda/sessioncmd"
@@ -440,13 +439,7 @@ var Module = fx.Module("balda_sessionapp",
 			fx.ParamTags(``, `name:"balda_state_dir"`, `name:"balda_workspace_base_branch"`, `name:"balda_workspace_sessions_dir"`),
 		),
 		func(provider state.Provider) baldasession.IntegrationProvider {
-			return func(ctx context.Context, id string) (string, error) {
-				record, err := provider.Integrations().Get(ctx, integrationcmd.ID(id))
-				if err != nil || record.Deleted {
-					return "", baldasession.ErrRuntimeUnavailable
-				}
-				return record.ProviderID, nil
-			}
+			return provider.Integrations().ConversationProvider
 		},
 		baldasession.NewManager,
 		func(manager *baldasession.Manager) scheduledjobs.RunSessionCloser { return manager },
