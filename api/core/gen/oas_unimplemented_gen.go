@@ -350,6 +350,9 @@ func (UnimplementedHandler) GetMCPConnection(ctx context.Context, params GetMCPC
 
 // GetMCPDeviceAuthorization implements getMCPDeviceAuthorization operation.
 //
+// Read safe progress for a browser or device attempt. Only the initiating administrator session can
+// poll.
+//
 // GET /mcp/oauth/device/{id}
 func (UnimplementedHandler) GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (r GetMCPDeviceAuthorizationRes, _ error) {
 	return r, ht.ErrNotImplemented

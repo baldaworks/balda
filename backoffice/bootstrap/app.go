@@ -48,7 +48,6 @@ func Options() laravel.Options {
 			}
 			// Only the literal empty provider ID selects automatic execution.
 			m.Replace(middleware.ConvertEmptyStrings{Except: []string{"provider_id"}})
-			m.Replace(middleware.EncryptCookies{Except: []string{routes.MCPOAuthCallbackCookie}})
 			serializeSessions(&m.Web)
 			m.Web.Append(inertia.Middleware{ErrorPage: "Error", EncryptHistory: true})
 		},

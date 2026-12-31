@@ -310,6 +310,7 @@ async function main() {
         await checkLists(page);
         await require('./job-providers.cjs')(page, origin, width);
         await require('./providers.cjs')(page, origin, width);
+        await require('./mcp-authorization.cjs')(page, origin, width);
         assert.deepEqual(pageErrors, []);
         console.log('Login, navigation, filters, sorting, pagination, detail forms, and confirmations passed.');
     } finally {

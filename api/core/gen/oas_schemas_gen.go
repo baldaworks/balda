@@ -7493,10 +7493,8 @@ func (s *MCPBinding) SetKind(val MCPValueKind) {
 
 // Ref: #/components/schemas/MCPBrowserStart
 type MCPBrowserStart struct {
+	// Single-use link for this worker authorization. Open or share privately before expires_at.
 	AuthorizationURL string `json:"authorization_url"`
-	CallbackPath     string `json:"callback_path"`
-	CallbackSecure   bool   `json:"callback_secure"`
-	CallbackTicket   string `json:"callback_ticket"`
 }
 
 // GetAuthorizationURL returns the value of AuthorizationURL.
@@ -7504,39 +7502,9 @@ func (s *MCPBrowserStart) GetAuthorizationURL() string {
 	return s.AuthorizationURL
 }
 
-// GetCallbackPath returns the value of CallbackPath.
-func (s *MCPBrowserStart) GetCallbackPath() string {
-	return s.CallbackPath
-}
-
-// GetCallbackSecure returns the value of CallbackSecure.
-func (s *MCPBrowserStart) GetCallbackSecure() bool {
-	return s.CallbackSecure
-}
-
-// GetCallbackTicket returns the value of CallbackTicket.
-func (s *MCPBrowserStart) GetCallbackTicket() string {
-	return s.CallbackTicket
-}
-
 // SetAuthorizationURL sets the value of AuthorizationURL.
 func (s *MCPBrowserStart) SetAuthorizationURL(val string) {
 	s.AuthorizationURL = val
-}
-
-// SetCallbackPath sets the value of CallbackPath.
-func (s *MCPBrowserStart) SetCallbackPath(val string) {
-	s.CallbackPath = val
-}
-
-// SetCallbackSecure sets the value of CallbackSecure.
-func (s *MCPBrowserStart) SetCallbackSecure(val bool) {
-	s.CallbackSecure = val
-}
-
-// SetCallbackTicket sets the value of CallbackTicket.
-func (s *MCPBrowserStart) SetCallbackTicket(val string) {
-	s.CallbackTicket = val
 }
 
 // Ref: #/components/schemas/MCPConnectionChange

@@ -2,6 +2,7 @@ package backoffice
 
 import (
 	"context"
+	"strings"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"github.com/baldaworks/balda/core/internal/apps/backoffice/internal/projection"
@@ -30,6 +31,9 @@ func (a *coreApplication) BeginMCPAuthorization(ctx context.Context, req *coreap
 	actor, err := a.mcpAuthorizationActor(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if req.Flow == coreapi.MCPBeginAuthorizationFlowDevice && strings.TrimSpace(req.ClientID) == "" {
+		return nil, mcpcmd.ErrInvalid
 	}
 	id := req.ConnectionID.Or("")
 	form, hasDefinition := req.Definition.Get()
@@ -95,6 +99,13 @@ func (a *coreApplication) GetMCPDeviceAuthorization(ctx context.Context, params 
 	if err != nil {
 		return nil, err
 	}
+	// The existing private progress endpoint serves both worker flows.
+	if status, err := a.mcpBrowserHandoffs.status(params.ID, actor); err != nil || status != nil {
+		if err != nil {
+			return nil, err
+		}
+		return status, nil
+	}
 	device, err := a.mcpAuthorizations.Device(ctx, params.ID, actor)
 	if err != nil {
 		return nil, err
@@ -113,6 +124,7 @@ func (a *coreApplication) CancelMCPAuthorization(ctx context.Context, params cor
 	if err := a.mcpAuthorizations.Cancel(ctx, params.ID, actor); err != nil {
 		return nil, err
 	}
+	a.mcpBrowserHandoffs.forget(params.ID, "")
 	return &coreapi.CancelMCPAuthorizationNoContent{}, nil
 }
 
@@ -130,6 +142,7 @@ func (a *coreApplication) DisconnectMCPAuthorization(ctx context.Context, req *c
 	if err := a.mcpAuthorizations.Disconnect(ctx, params.ID, actor); err != nil {
 		return nil, err
 	}
+	a.mcpBrowserHandoffs.forget("", params.ID)
 	return &coreapi.DisconnectMCPAuthorizationNoContent{}, nil
 }
 

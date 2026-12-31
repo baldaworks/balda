@@ -25,6 +25,8 @@ const mcpOAuthCallbackPath = "/mcp/oauth/callback"
 func (a *oauthCallback) handler() http.Handler {
 	mux := http.NewServeMux()
 	callback := a.basePath + mcpOAuthCallbackPath
+	mux.HandleFunc("POST "+callback, a.launch)
+	mux.HandleFunc("POST "+callback+"/{issuer_digest}", a.launch)
 	mux.HandleFunc("GET "+callback, a.complete)
 	mux.HandleFunc("GET "+callback+"/{issuer_digest}", a.complete)
 	mux.Handle("GET "+a.basePath+"/healthz", http.StripPrefix(a.basePath, healthHandler()))

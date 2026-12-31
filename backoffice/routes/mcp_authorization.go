@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"time"
 
 	coreapi "github.com/baldaworks/balda/api/core/gen"
 	"go.laravel.com/inertia"
@@ -11,13 +12,11 @@ import (
 	"go.laravel.com/web"
 )
 
-// MCPOAuthCallbackCookie is read by Core at the shared OAuth callback.
-const MCPOAuthCallbackCookie = "balda_v2_mcp_callback"
-
 var mcpConnectionID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 
 func (b backend) mcpAuthorizationRoutes(router *routing.Router) {
 	router.Post("/mcp/oauth/attempts", b.mcpBeginAuthorization)
+	router.Get("/mcp/oauth/attempts/{attempt}/status", b.mcpAuthorizationStatus)
 	router.Get("/mcp/connections/{id}/oauth/browser", b.mcpDetail)
 	router.Get("/mcp/connections/{id}/oauth/device", b.mcpDetail)
 	router.Post("/mcp/oauth/attempts/{attempt}/cancel", b.mcpCancelAuthorization)
@@ -38,7 +37,12 @@ type mcpAuthorizationInput struct {
 }
 
 func (b backend) mcpBeginAuthorization(r *web.Request) *web.Response {
-	client, fail := b.mcpMutationClient(r)
+	// Refresh before starting so a nearly expired access token cannot
+	// truncate a ten-minute handoff or rotate during device polling.
+	httpClient := *b.http
+	httpClient.Timeout = 20 * time.Second
+	b.http = &httpClient
+	client, fail := b.authenticatedFor(r, 10*time.Minute+httpClient.Timeout)
 	if fail != nil {
 		return fail
 	}
@@ -60,35 +64,45 @@ func (b backend) mcpBeginAuthorization(r *web.Request) *web.Response {
 	}
 	switch result := res.(type) {
 	case *coreapi.MCPAuthorizationStarted:
+		attempt := url.PathEscape(result.ID)
+		path := mcpPath + "/oauth/attempts/" + attempt
+		payload := inertia.Props{"expiresAt": result.ExpiresAt, "cancelPath": path + "/cancel", "connectionPath": mcpConnectionPath(result.ConnectionID)}
 		if browser, ok := result.Browser.Get(); ok {
-			return web.JSON(inertia.Props{"redirect": browser.AuthorizationURL}).
-				WithCookie(&http.Cookie{Name: MCPOAuthCallbackCookie, Value: browser.CallbackTicket, Path: browser.CallbackPath,
-					Expires: result.ExpiresAt, Secure: browser.CallbackSecure, HttpOnly: true, SameSite: http.SameSiteLaxMode}).
-				WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")
+			payload["redirect"] = browser.AuthorizationURL
+			payload["statusPath"] = path + "/status"
+		} else if device, ok := result.Device.Get(); ok {
+			payload["device"] = &device
+			payload["statusPath"] = mcpPath + "/oauth/device/" + attempt
+			payload["pollPath"] = path + "/status"
+		} else {
+			return mcpAuthorizationJSON(http.StatusServiceUnavailable, "Authorization is temporarily unavailable.")
 		}
-		if device, ok := result.Device.Get(); ok {
-			attempt := url.PathEscape(result.ID)
-			return web.JSON(inertia.Props{"device": &device, "expiresAt": result.ExpiresAt,
-				"statusPath":     mcpPath + "/oauth/device/" + attempt,
-				"cancelPath":     mcpPath + "/oauth/attempts/" + attempt + "/cancel",
-				"connectionPath": mcpConnectionPath(result.ConnectionID),
-			}).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")
-		}
+		return web.JSON(payload).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")
 	case *coreapi.MCPConnectionCommitted:
+		message := "The connection was saved. Open it to retry authorization."
+		if input.Flow == coreapi.MCPBeginAuthorizationFlowDevice {
+			message = "The connection was saved. Device authorization could not start. Check client support or use the browser link."
+		}
 		return web.JSON(inertia.Props{
-			"message": "The connection was saved. Open it to retry authorization.", "connection": mcpConnectionPath(result.ID),
+			"message": message, "connection": mcpConnectionPath(result.ID),
 		}).WithStatus(http.StatusAccepted).WithHeader("Cache-Control", "no-store")
 	case *coreapi.BeginMCPAuthorizationUnauthorized:
 		return unauthorized(r)
 	case *coreapi.BeginMCPAuthorizationForbidden:
 		return mcpAuthorizationJSON(http.StatusForbidden, "Your authorization context changed or this connection does not support this action.")
 	case *coreapi.BeginMCPAuthorizationBadRequest:
+		if input.Flow == coreapi.MCPBeginAuthorizationFlowDevice {
+			return mcpAuthorizationJSON(http.StatusBadRequest, "Enter a registered client ID and check the device authorization settings.")
+		}
 		return mcpAuthorizationJSON(http.StatusBadRequest, "Review the transport, client settings and provider targets.")
 	case *coreapi.BeginMCPAuthorizationNotFound:
 		return mcpAuthorizationJSON(http.StatusNotFound, "This connection is unavailable.")
 	case *coreapi.BeginMCPAuthorizationConflict:
 		return mcpAuthorizationJSON(http.StatusConflict, "The connection or its authorization changed. Reopen it before trying again.")
 	case *coreapi.BeginMCPAuthorizationUnprocessableEntity:
+		if input.Flow == coreapi.MCPBeginAuthorizationFlowDevice {
+			return mcpAuthorizationJSON(http.StatusUnprocessableEntity, "The issuer or client does not allow device authorization. Check the client settings or use the browser link.")
+		}
 		return mcpAuthorizationJSON(http.StatusUnprocessableEntity, "The issuer could not start this authorization. Check the client and flow settings.")
 	}
 	return mcpAuthorizationJSON(http.StatusServiceUnavailable, "Authorization is temporarily unavailable.")
@@ -96,6 +110,29 @@ func (b backend) mcpBeginAuthorization(r *web.Request) *web.Response {
 
 func mcpAuthorizationJSON(status int, message string) *web.Response {
 	return web.JSON(inertia.Props{"message": message}).WithStatus(status).WithHeader("Cache-Control", "no-store")
+}
+
+func (b backend) mcpAuthorizationStatus(r *web.Request) *web.Response {
+	client, fail := b.authenticated(r)
+	if fail != nil {
+		return fail
+	}
+	res, err := client.GetMCPDeviceAuthorization(r, coreapi.GetMCPDeviceAuthorizationParams{ID: r.PathValue("attempt")})
+	if err != nil {
+		return mcpAuthorizationJSON(http.StatusServiceUnavailable, "Authorization status is unavailable.")
+	}
+	switch result := res.(type) {
+	case *coreapi.MCPDeviceStatus:
+		return web.JSON(inertia.Props{"status": result.Status, "connectionPath": mcpConnectionPath(result.ConnectionID)}).WithHeader("Cache-Control", "no-store")
+	case *coreapi.GetMCPDeviceAuthorizationNotFound:
+		return web.JSON(inertia.Props{"status": "expired"}).WithHeader("Cache-Control", "no-store")
+	case *coreapi.GetMCPDeviceAuthorizationUnauthorized:
+		return unauthorized(r)
+	case *coreapi.GetMCPDeviceAuthorizationForbidden:
+		return mcpAuthorizationJSON(http.StatusForbidden, "Only the initiating session can check this attempt.")
+	default:
+		return mcpAuthorizationJSON(http.StatusServiceUnavailable, "Authorization status is unavailable.")
+	}
 }
 
 func (b backend) mcpDeviceAuthorization(r *web.Request) *web.Response {
@@ -128,26 +165,26 @@ func (b backend) mcpDeviceAuthorization(r *web.Request) *web.Response {
 
 func mcpOAuthReturn(r *web.Request) *web.Response {
 	query := r.URL.Query()
-	location := mcpPath
+	location := ""
 	if id := query.Get("connection"); mcpConnectionID.MatchString(id) {
 		location = mcpConnectionPath(id)
 	}
 	var message string
 	switch query.Get("result") {
 	case "authorized_pending":
-		message = "Authorization was saved. Open the connection to check tool availability."
+		message = "Authorization was saved. You can close this tab. The connection will update in Balda."
 	case "invalid":
-		message = "The authorization response was invalid. Open the connection to start again."
+		message = "The authorization response was invalid. Ask the administrator for a new link."
 	case "forbidden":
-		message = "Your administrator session changed. Sign in and start again."
+		message = "The initiating session changed. Ask the administrator for a new link."
 	case "denied":
-		message = "Authorization was denied. Open the connection to start again."
+		message = "Authorization was denied. Ask the administrator for a new link."
 	case "conflict":
-		message = "The connection or authorization changed. Open the connection to review its current state."
+		message = "The connection or authorization changed. Ask the administrator to check the connection."
 	case "ended":
-		message = "This attempt has ended. Open the connection to review its current state."
+		message = "This link has expired or was already used. Ask the administrator for a new link if needed."
 	default:
-		message = "Authorization could not complete. Open the connection to review its current state."
+		message = "Authorization could not complete. Ask the administrator to check the connection."
 	}
 	return web.View("mcp-return", map[string]string{"Message": message, "Location": location}).
 		WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")

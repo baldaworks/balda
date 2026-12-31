@@ -8,6 +8,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baldaworks/balda/core/internal/apps/balda/mcpcmd"
@@ -105,7 +106,7 @@ func TestDeviceCompletionBindsSavedGrantOutsideAttemptLock(t *testing.T) {
 }
 
 func TestDeviceAuthorizationUsesPersistedConfidentialClientSecret(t *testing.T) {
-	s, _, o, r, a := deviceHarness(t)
+	s, store, o, r, a := deviceHarness(t)
 	defer s.Close()
 	o.metadata.AuthMethods = []string{mcpcmd.ClientAuthSecretBasic}
 	o.deviceBegin = func(_ context.Context, _ mcpcmd.Grant, secrets GrantSecrets) (OAuthDevice, error) {
@@ -123,6 +124,10 @@ func TestDeviceAuthorizationUsesPersistedConfidentialClientSecret(t *testing.T) 
 	}
 	if _, err := s.BeginDevice(t.Context(), r, "", OAuthClient{ID: "worker-client", Secret: "worker-client-secret", AuthMethod: mcpcmd.ClientAuthSecretBasic}, a); err != nil {
 		t.Fatalf("confidential device authorization failed: %v", err)
+	}
+	secrets, err := s.grants.credentials.OpenGrant(store.grant)
+	if err != nil || secrets.ClientSecret != "worker-client-secret" {
+		t.Fatal("issued device code did not persist the confidential client secret")
 	}
 }
 
@@ -239,26 +244,73 @@ func TestDeviceAuthorizationDoesNotRequireBrowserCallbackConfiguration(t *testin
 	}
 }
 
-func TestDeviceUnsupportedCapabilityAndMissingClientPreserveGrant(t *testing.T) {
-	for _, change := range []func(*grantOAuth, *OAuthClient){
-		func(o *grantOAuth, _ *OAuthClient) { o.metadata.DeviceAuthorizationEndpoint = "" },
-		func(o *grantOAuth, _ *OAuthClient) { o.metadata.GrantTypes = []string{"authorization_code"} },
-		func(_ *grantOAuth, c *OAuthClient) { c.ID = "" },
+func TestDeviceStartFailurePreservesGrant(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(*grantOAuth, *OAuthClient)
+		want   error
+	}{
+		{"no endpoint", func(o *grantOAuth, _ *OAuthClient) { o.metadata.DeviceAuthorizationEndpoint = "" }, mcpcmd.ErrAuthRequired},
+		{"no grant", func(o *grantOAuth, _ *OAuthClient) { o.metadata.GrantTypes = []string{"authorization_code"} }, mcpcmd.ErrAuthRequired},
+		{"no client", func(_ *grantOAuth, c *OAuthClient) { c.ID = "" }, mcpcmd.ErrInvalid},
+		{"blank client", func(_ *grantOAuth, c *OAuthClient) { c.ID = " " }, mcpcmd.ErrInvalid},
+		{"malformed code", func(o *grantOAuth, _ *OAuthClient) { o.device.Code = "" }, mcpcmd.ErrUnavailable},
+		{"rejected client", func(o *grantOAuth, _ *OAuthClient) {
+			o.deviceBegin = func(context.Context, mcpcmd.Grant, GrantSecrets) (OAuthDevice, error) {
+				return OAuthDevice{}, mcpcmd.ErrAuthRequired
+			}
+		}, mcpcmd.ErrAuthRequired},
 	} {
-		s, store, o, r, a := deviceHarness(t)
-		client := OAuthClient{ID: "worker-client", AuthMethod: mcpcmd.ClientAuthNone}
-		change(o, &client)
-		before := store.grant
-		o.register = func(context.Context) (OAuthClient, error) {
-			t.Error("unsupported device begin registered another client")
-			return OAuthClient{}, mcpcmd.ErrUnavailable
-		}
-		_, err := s.BeginDevice(t.Context(), r, "", client, a)
-		s.Close()
-		if !errors.Is(err, mcpcmd.ErrUnavailable) || len(store.writes) != 0 || store.grant.Generation != before.Generation || store.grant.Status != before.Status {
-			t.Fatalf("unsupported begin changed worker grant: %v", err)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, o, r, a := deviceHarness(t)
+			defer s.Close()
+			client := OAuthClient{ID: "worker-client", AuthMethod: mcpcmd.ClientAuthNone}
+			tc.change(o, &client)
+			before := store.grant
+			o.register = func(context.Context) (OAuthClient, error) {
+				t.Error("unsupported device begin registered another client")
+				return OAuthClient{}, mcpcmd.ErrUnavailable
+			}
+			_, err := s.BeginDevice(t.Context(), r, "", client, a)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("start error = %v, want %v", err, tc.want)
+			}
+			if len(store.writes) != 0 || store.grant.Generation != before.Generation || store.grant.Status != before.Status {
+				t.Fatal("failed device start changed the worker grant")
+			}
+			if _, found, err := s.CurrentAttempt(t.Context(), r.ConnectionID, a); err != nil || found {
+				t.Fatal("failed device start left an attempt pending")
+			}
+		})
 	}
+}
+
+func TestDeviceSuccessRemainsReadableAfterCodeExpiry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, _, o, r, a := deviceHarness(t)
+		defer s.Close()
+		o.device.ExpiresAt = time.Now().Add(time.Second)
+		o.poll = func(context.Context, mcpcmd.Grant, GrantSecrets, OAuthDevice) (OAuthToken, error) {
+			return OAuthToken{Secrets: GrantSecrets{AccessToken: "device-worker-access", TokenType: "Bearer"}}, nil
+		}
+		started, err := s.BeginDevice(t.Context(), r, "", OAuthClient{ID: "worker-client", AuthMethod: mcpcmd.ClientAuthNone}, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.polls.Wait()
+		time.Sleep(2 * time.Second)
+		status, err := s.Device(t.Context(), started.ID, a)
+		if err != nil || status.Status != mcpcmd.DeviceAuthorized || !status.ExpiresAt.Equal(started.ExpiresAt) {
+			t.Fatalf("late status = %s, %v", status.Status, err)
+		}
+		if status.UserCode != "" || status.VerificationURI != "" || status.VerificationURIComplete != "" {
+			t.Fatal("completed attempt retained verification instructions")
+		}
+		time.Sleep(time.Minute)
+		if _, err := s.Device(t.Context(), started.ID, a); !errors.Is(err, mcpcmd.ErrAuthAttempt) {
+			t.Fatal("completed status did not expire")
+		}
+	})
 }
 
 func TestDeviceLatePollingCannotInstallAfterCancelDisconnectRestartOrGenerationChange(t *testing.T) {

@@ -28,7 +28,7 @@ func (s *Authorizations) BeginDevice(ctx context.Context, r mcpcmd.Revision, met
 	if err := s.grants.store.CheckMCPAuthority(ctx, authority); err != nil {
 		return mcpcmd.DeviceAuthorization{}, safeOperationError(err)
 	}
-	if r.ConnectionID == "" {
+	if r.ConnectionID == "" || strings.TrimSpace(client.ID) == "" {
 		return mcpcmd.DeviceAuthorization{}, mcpcmd.ErrInvalid
 	}
 	a, err := s.reserve(r.ConnectionID, authority, authorizationDevice)
@@ -47,23 +47,22 @@ func (s *Authorizations) BeginDevice(ctx context.Context, r mcpcmd.Revision, met
 	if err != nil {
 		return mcpcmd.DeviceAuthorization{}, err
 	}
-	stored, found, err := s.grants.store.GetMCPGrant(ctx, g.Binding)
+	previous, found, err := s.grants.store.GetMCPGrant(ctx, g.Binding)
 	if err != nil {
 		return mcpcmd.DeviceAuthorization{}, safeOperationError(err)
 	}
-	if !found || stored.Generation != g.Generation || stored.Status != mcpcmd.GrantAuthRequired {
+	if !found {
+		previous = mcpcmd.Grant{}
+	}
+	if (found && previous.ID != g.ID) || previous.Generation+1 != g.Generation {
 		return mcpcmd.DeviceAuthorization{}, mcpcmd.ErrConflict
 	}
-	g = stored
-	secrets, err := s.grants.credentials.OpenGrant(g)
-	if err != nil {
-		return mcpcmd.DeviceAuthorization{}, err
-	}
+	secrets := GrantSecrets{ClientSecret: client.Secret}
 	authority.At = time.Now().UTC()
 	if err := s.grants.store.CheckMCPAuthority(ctx, authority); err != nil {
 		return mcpcmd.DeviceAuthorization{}, safeOperationError(err)
 	}
-	if !validOAuthClient(OAuthClient{ID: g.Binding.ClientID, Secret: secrets.ClientSecret, AuthMethod: g.TokenEndpointAuthMethod, SecretExpiresAt: g.ClientSecretExpiresAt}, metadata, authority.At) {
+	if !validOAuthClient(client, metadata, authority.At) {
 		return mcpcmd.DeviceAuthorization{}, mcpcmd.ErrAuthRequired
 	}
 	beginCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
@@ -79,6 +78,11 @@ func (s *Authorizations) BeginDevice(ctx context.Context, r mcpcmd.Revision, met
 	defer s.mu.Unlock()
 	if s.attempts[a.ID] != a || a.ctx.Err() != nil {
 		return mcpcmd.DeviceAuthorization{}, mcpcmd.ErrAuthAttempt
+	}
+	authority.At = time.Now().UTC()
+	g.UpdatedAt = authority.At
+	if err := s.grants.save(ctx, previous, g, secrets, mcpcmd.GrantRegister, &authority, ""); err != nil {
+		return mcpcmd.DeviceAuthorization{}, err
 	}
 	if device.ExpiresAt.Before(a.ExpiresAt) {
 		a.ExpiresAt = device.ExpiresAt
@@ -138,6 +142,11 @@ func (s *Authorizations) pollDevice(a *authorizationAttempt, device OAuthDevice,
 	}
 	a.Device.UserCode, a.Device.VerificationURI, a.Device.VerificationURIComplete = "", "", ""
 	a.Consumed = true
+	// Keep the final status available for a delayed UI poll without extending
+	// the code deadline or exposing the verification instructions.
+	if until := time.Now().Add(time.Minute); a.ExpiresAt.Before(until) {
+		a.ExpiresAt = until
+	}
 	if s.byConnection[a.ConnectionID] == a.ID {
 		delete(s.byConnection, a.ConnectionID)
 	}

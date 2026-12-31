@@ -5,9 +5,10 @@ package balda
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
+
 	"os"
 	"strings"
 	"testing"
@@ -168,21 +169,31 @@ func TestSharedBackofficeMCPBrowserOAuthUsesSharedCallback(t *testing.T) {
 			URL: issuer.server.URL + "/mcp", TargetsAll: true,
 		}),
 	}
-	_, browser := beginCoreBrowserOAuth(t, core, token, request)
-	authorizationURL, err := url.Parse(browser.AuthorizationURL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	started, browser := beginCoreBrowserOAuth(t, core, token, request)
+	authorizationURL := launchFixtureOAuth(t, handler, browser)
 	const callbackURL = "https://balda.example.com/balda/backoffice/mcp/oauth/callback"
 	if got := authorizationURL.Query().Get("redirect_uri"); got != callbackURL {
 		t.Fatalf("issued OAuth redirect_uri = %q, want %q", got, callbackURL)
 	}
-	callbackLocation := approveFixtureOAuth(t, issuer, browser)
+	callbackLocation := approveFixtureOAuth(t, issuer, authorizationURL)
 	if callbackLocation.Scheme+"://"+callbackLocation.Host+callbackLocation.Path != callbackURL {
 		t.Fatalf("issuer callback location = %q", callbackLocation.String())
 	}
-	callback := callCoreBrowserOAuthCallback(handler, callbackLocation, browser)
+	callback := callCoreBrowserOAuthCallback(handler, callbackLocation)
 	if callback.Code != http.StatusSeeOther || !strings.HasPrefix(callback.Header().Get("Location"), "/mcp/oauth/return?") || !strings.Contains(callback.Header().Get("Location"), "result=authorized_pending") {
 		t.Fatalf("shared OAuth callback = %d, Location %q", callback.Code, callback.Header().Get("Location"))
+	}
+
+	poll := httptest.NewRequest(http.MethodGet, "/mcp/oauth/device/"+started.ID, nil)
+	poll.Header.Set("Authorization", "Bearer "+token)
+	status := httptest.NewRecorder()
+	core.ServeHTTP(status, poll)
+	var progress coreapi.MCPDeviceStatus
+	if status.Code != http.StatusOK || json.Unmarshal(status.Body.Bytes(), &progress) != nil || string(progress.Status) != "authorized" || progress.ConnectionID != started.ConnectionID {
+		t.Fatalf("initiator did not see authorization, status %d", status.Code)
+	}
+	replay := callCoreBrowserOAuthCallback(handler, callbackLocation)
+	if replay.Header().Get("Location") != "/mcp/oauth/return?result=ended" || issuer.exchanges.Load() != 1 {
+		t.Fatal("callback must exchange exactly once")
 	}
 }

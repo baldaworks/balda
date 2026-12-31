@@ -204,6 +204,9 @@ type Handler interface {
 	GetMCPConnection(ctx context.Context, params GetMCPConnectionParams) (GetMCPConnectionRes, error)
 	// GetMCPDeviceAuthorization implements getMCPDeviceAuthorization operation.
 	//
+	// Read safe progress for a browser or device attempt. Only the initiating administrator session can
+	// poll.
+	//
 	// GET /mcp/oauth/device/{id}
 	GetMCPDeviceAuthorization(ctx context.Context, params GetMCPDeviceAuthorizationParams) (GetMCPDeviceAuthorizationRes, error)
 	// GetManagedSkill implements getManagedSkill operation.
