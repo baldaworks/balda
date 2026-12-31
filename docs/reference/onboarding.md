@@ -157,7 +157,21 @@ non-terminal stdin can provide an operator-chosen password.
 `balda start` applies embedded schema and data migrations and refuses bot ingress
 or Backoffice HTTP until canonical users and administrator credentials are ready.
 
-An agent provider is optional for base startup. With no `balda.provider`, or
+In Simple and Advanced, sign in and open **Providers → Add provider**.
+Saving the first enabled provider makes it the default. To switch, open another
+enabled provider or pool, select **Make default**, review the two IDs and
+confirm. Existing conversations and explicit job targets keep their bindings.
+Assigning the default does not test credentials or start the agent.
+
+On upgrade the first regular start imports the effective legacy provider once.
+With no previous selection and several enabled candidates, select one manually.
+Restore an unavailable selection or choose a replacement in Providers.
+Before rolling back, pause writes, take a consistent backup of the database
+and encryption keys, copy the current default ID into the old configuration
+and restore compatible Core and Backoffice versions together. Keep historical
+revisions and session bindings.
+
+An agent provider is optional for base startup. With no default, or
 while a selected Backoffice-managed provider is disabled or unusable, Balda
 still starts Backoffice and configured integrations so the administrator can
 manage accounts, bindings, and providers. The first chat turn, GoalKeeper run,
