@@ -3,6 +3,7 @@
 package session
 
 import (
+	"context"
 	"testing"
 
 	baldastate "github.com/baldaworks/balda/core/internal/apps/balda/state"
@@ -12,6 +13,7 @@ import (
 func TestIntegrationSessionAddress(t *testing.T) {
 	f := newArchiveFixture(t)
 	manager := f.manager()
+	manager.integrationProvider = func(context.Context, string) (string, error) { return "", nil }
 	ctx := t.Context()
 	seen := make(map[string]bool)
 	for _, id := range []string{"02c6074d-6a2e-4ade-afd1-52ce2d229ed0", "999263c9-9b22-410b-b02c-b66159780d50"} {
