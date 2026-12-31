@@ -31,10 +31,15 @@ and use the same one-time administrator setup link.
 
 ## Simple with Docker Compose
 
-In a new directory with the [Simple bundle](docs/reference/onboarding.md#simple-with-docker-compose),
-run this once in an interactive terminal:
+Download [compose.yaml](https://raw.githubusercontent.com/baldaworks/balda/main/deploy/simple/compose.yaml)
+into an empty directory. Docker Compose pulls both public images by digest.
+No checkout, registry login or local build is needed.
+
+Run these commands in a terminal on the Docker host. Skip the download
+if you already saved the file.
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/baldaworks/balda/main/deploy/simple/compose.yaml -o compose.yaml
 docker compose up -d --wait && docker compose exec core /usr/local/bin/balda setup-link
 ```
 
@@ -42,6 +47,8 @@ Open the private link within ten minutes. Save the generated password for
 `superuser` or enter your own, then select **Get started**. You can sign in
 before configuring a provider or connecting a bot. Simple runs Core and
 Backoffice with local SQLite, embedded JetStream and Telegram polling.
+See [setup and recovery](docs/reference/onboarding.md#simple-with-docker-compose)
+for manual setup, restarts and backups.
 
 ### Build Simple from a checkout
 

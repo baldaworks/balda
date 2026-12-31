@@ -7,13 +7,11 @@ the original security key together.
 
 ## Simple with Docker Compose
 
-To build both services locally without GHCR access, run `task simple:local`
-from the repository root with Docker Compose and Task installed. Change to
-`dist/simple` and use the generated Compose file on that Docker host.
-
-Start in an empty directory with the packaged `compose.yaml` for your image
-pair. The repository's root `compose.yaml` is for development. The source
-template `compose.simple.yaml` needs image references before distribution.
+Download the [Simple Compose file](https://raw.githubusercontent.com/baldaworks/balda/main/deploy/simple/compose.yaml)
+as `compose.yaml` in an empty directory. Keep this file with your backup.
+It pins both public images by digest for Linux amd64 and arm64.
+For a local build instead, follow [Build Simple from a checkout](../../README.md#build-simple-from-a-checkout).
+The repository's root `compose.yaml` is for development.
 Use separate volumes for a fresh installation. Do not attach an existing CLI
 installation or change the database by switching templates.
 
