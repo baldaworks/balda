@@ -597,7 +597,7 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 	baldaProvider := target
 	// Scoped builders return the provider with the exact binding. A separate
 	// read here could observe a different default or block archive recovery.
-	if baldaProvider == "" && !scopedRestore {
+	if baldaProvider == "" && (!scopedRestore || persisted != nil && persisted.ProviderBindingJSON == "") {
 		baldaProvider = strings.TrimSpace(runtimeManager.ProviderID())
 	}
 
