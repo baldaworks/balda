@@ -88,19 +88,32 @@ async function run() {
         assert.equal((await page.locator('a[href="/settings/webhooks"]').count()) > 0, advanced);
         if (advanced) {
             assert.equal(compose('port', 'gateway', '8098'), '127.0.0.1:8098');
-            const ready = await page.request.get('http://127.0.0.1:8098/readyz');
-            assert.equal(ready.status(), 204);
+            const ready = async () => {
+                for (let attempt = 0; attempt < 30; attempt++) {
+                    const res = await page.request.get('http://127.0.0.1:8098/readyz', { timeout: 2000 }).catch(() => null);
+                    if (res?.status() === 204) return;
+                    await page.waitForTimeout(500);
+                }
+                throw new Error('Gateway did not reach Core through JetStream');
+            };
+            await ready();
             const privateAPI = await page.request.get('http://127.0.0.1:8098/api/core/v1/setup/status');
             assert.equal(privateAPI.status(), 404);
+            const services = JSON.parse(compose('config', '--format', 'json')).services;
+            assert.deepEqual(Object.keys(services.gateway.networks).sort(), ['broker', 'edge']);
+            assert.deepEqual(services.gateway.volumes.map(v => [v.source, v.read_only]), [['gateway_secrets', true]]);
+            assert.equal(services.postgres.ports, undefined);
+            assert.equal(services.nats.ports, undefined);
+            compose('stop', 'gateway');
+            await page.reload();
+            await overview.waitFor();
+            compose('start', 'gateway');
+            await ready();
             compose('stop', 'nats');
             const offline = await page.request.get('http://127.0.0.1:8098/readyz');
             assert.equal(offline.status(), 503);
             compose('start', 'nats');
-            for (let attempt = 0; attempt < 30; attempt++) {
-                if ((await page.request.get('http://127.0.0.1:8098/readyz')).status() === 204) break;
-                await page.waitForTimeout(500);
-            }
-            assert.equal((await page.request.get('http://127.0.0.1:8098/readyz')).status(), 204);
+            await ready();
             console.log('Gateway lost readiness and reconnected to the external broker');
         }
         const addProvider = async id => {

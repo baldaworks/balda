@@ -24,7 +24,7 @@ func main() {
 func run(log zerolog.Logger) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	link, err := bridge.Connect(os.Getenv("BALDA_GATEWAY_NATS_URL"), os.Getenv("BALDA_GATEWAY_KEY_FILE"), os.Getenv("BALDA_GATEWAY_NATS_CREDS"))
+	link, err := bridge.ConnectGateway(os.Getenv("BALDA_GATEWAY_NATS_URL"), os.Getenv("BALDA_GATEWAY_KEY_FILE"), os.Getenv("BALDA_GATEWAY_NATS_CREDS"))
 	if err != nil {
 		return err
 	}

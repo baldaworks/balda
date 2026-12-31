@@ -59,7 +59,7 @@ authorization {
     { user: core, password: "$core" }
     { user: gateway, password: "$gateway", permissions: {
       publish: ["balda.gateway.in.v1"]
-      subscribe: ["_INBOX.>", "balda.gateway.reply.v1.*"]
+      subscribe: ["_INBOX.baldaGateway.>", "balda.gateway.reply.v1.*"]
     } }
   ]
 }

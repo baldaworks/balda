@@ -17,9 +17,13 @@ fails startup.
 2. Provision distinct NATS credentials for the two processes. Core creates
    stream `BALDA_GATEWAY_HTTP` and durable consumer `core`. Give Gateway
    publish access to `balda.gateway.in.v1` and subscribe access to
-   `_INBOX.>` for publish acknowledgements and `balda.gateway.reply.v1.*`
+   `_INBOX.baldaGateway.>` for publish acknowledgements and `balda.gateway.reply.v1.*`
    for results. Gateway needs no stream administration, KV or actor subjects.
    Use a separate account per installation to isolate these names.
+   For existing deployments, upgrade the Gateway binary before narrowing
+   the old `_INBOX.>` subscription in the broker permissions. Restart the
+   broker and verify `/readyz`. Restore the previous permissions before
+   reverting to an older Gateway.
 3. Generate a dedicated bridge secret once with `openssl rand -hex 32` and
    mount the same file read-only into both processes. Keep it out of Git and
    logs. Use a separate key from the Core application key. Arrange file
