@@ -22,13 +22,13 @@ func browserProviders(t *testing.T, core *http.ServeMux) {
 		{Type: "codex_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"codex-acp"}, AutomaticCommand: []string{"npx", "-y", "codex-acp@1.11.0"}},
 		{Type: "copilot_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"copilot", "--acp", "--stdio"}, AutomaticCommand: []string{"copilot", "--acp", "--stdio"}},
 		{Type: "claude_code_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"claude-agent-acp"}, AutomaticCommand: []string{"npx", "-y", "@zed-industries/claude-code-acp@latest"}},
-		{Type: "agy_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"antigravity", "acp", "--process-per-session"}, AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.1.6", "run", "antigravity-acp"}},
+		{Type: "agy_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"antigravity", "acp", "--process-per-session"}, AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.2.1", "run", "antigravity-acp"}},
 		{Type: "grok_acp", DriverClass: "acp", SupportsSSH: true, InstalledCommand: []string{"grok", "agent", "stdio"}, AutomaticCommand: []string{"grok", "agent", "stdio"}},
 		{Type: "openai", DriverClass: "hosted", ShowAPIKey: true, RequireAPIKey: true, ShowTimeout: true, ShowReasoning: true},
 		{Type: "deepseek", DriverClass: "hosted", ShowAPIKey: true, RequireAPIKey: true, ShowTimeout: true, ShowReasoning: true},
 		{Type: "aistudio", DriverClass: "hosted", ShowAPIKey: true},
 		{Type: "pool", DriverClass: "pool"},
-		{Type: "registry_acp", SupportsSSH: true, InstalledCommand: []string{"acprun", "run", "REGISTRY_ID"}, AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.1.6", "run", "REGISTRY_ID"}, DriverClass: "acp", ShowRegistryID: true},
+		{Type: "registry_acp", SupportsSSH: true, InstalledCommand: []string{"acprun", "run", "REGISTRY_ID"}, AutomaticCommand: []string{"npx", "-y", "@baldaworks/acprun@0.2.1", "run", "REGISTRY_ID"}, DriverClass: "acp", ShowRegistryID: true},
 	}
 	core.HandleFunc("POST /api/core/v1/providers/catalog/models", func(w http.ResponseWriter, r *http.Request) {
 		var req coreapi.DiscoverProviderModelsReq

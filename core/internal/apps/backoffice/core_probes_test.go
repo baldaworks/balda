@@ -67,7 +67,7 @@ func TestCoreProviderProbe(t *testing.T) {
 		}
 	}
 	id := api.create("remote")
-	for _, invalid := range []string{"", "-flag", "a b", "a;bad"} {
+	for _, invalid := range []string{"", "-flag", "a b", "a;bad", "acp/-flag", "../agent", "acp/a/b", "acp/"} {
 		api.request(api.admin, "POST", "providers/probes", map[string]any{"type": "registry_acp", "registry_id": invalid, "ssh_connection_id": id, "id": "bad", "expected_version": "0", "edit": false}, 422)
 	}
 	target := map[string]any{"binary_path": "/opt/bin/opencode", "type": "opencode_acp", "ssh_connection_id": id, "id": "remote", "expected_version": "0", "edit": false}

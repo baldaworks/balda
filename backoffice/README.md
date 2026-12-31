@@ -76,7 +76,11 @@ requires verifying the host again. For a new endpoint create a new connection.
 
 In **Providers**, choose any ACP preset, enter a provider ID and select
 the saved connection under **Run on**. Check the remote **Command**.
-For ACP Registry, supply a registry ID. For Custom ACP,
+For ACP Registry, select an agent from the official catalog or enter
+`name/agent` for a registry configured on the execution host. The browser
+loads public suggestions without cookies or a referrer. Private IDs stay
+in the form and manual entry also works when the catalog is unavailable.
+For Custom ACP,
 install the approved executable at the selected absolute path.
 Multiple providers can share one
 connection. Rename it or replace its key in one place. Leave the key blank

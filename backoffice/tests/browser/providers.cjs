@@ -1,6 +1,11 @@
 const assert = require('node:assert/strict');
 
 module.exports = async function providers(page, origin, width) {
+    const catalog = 'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
+    await page.route(catalog, route => route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: { agents: [{ id: 'demo-agent', name: 'Demo' }, { id: '-flag', name: 'Invalid' }] },
+    }));
     const byLabel = name => page.getByLabel(name, { exact: true });
     const button = name => page.getByRole('button', { name });
     async function capture(state) {
@@ -8,6 +13,7 @@ module.exports = async function providers(page, origin, width) {
             await page.screenshot({ path: '/tmp/balda-provider-' + width + '-' + state + '.png', fullPage: true });
         }
     }
+    await page.route(catalog, route => route.abort(), { times: 1 });
     const save = button('Save provider');
     const advanced = page.locator('summary').filter({ hasText: 'Advanced settings' });
     const link = name => page.getByRole('link', { name, exact: true });
@@ -52,6 +58,11 @@ module.exports = async function providers(page, origin, width) {
         await button(name === 'ACP Registry' ? 'ACP agent' : 'Cloud API').click();
         await button(name).click();
         for (const field of fields) assert.ok(await byLabel(field).evaluate(input => input.required));
+        if (name === 'ACP Registry') {
+            await page.getByText(/ACP catalog unavailable/).waitFor();
+            await byLabel('Registry ID').fill('team/demo-agent');
+            assert.match(await byLabel('Command').innerText(), /run team\/demo-agent$/);
+        }
         if (name === 'Google AI Studio') {
             assert.equal(await byLabel('New API key').count(), 0);
             assert.equal(await byLabel('Reasoning effort').count(), 0);
@@ -94,22 +105,28 @@ module.exports = async function providers(page, origin, width) {
         for (const [preset, expected] of [
             ['GitHub Copilot', 'copilot --acp --stdio'],
             ['Claude Code', 'npx -y @zed-industries/claude-code-acp@latest'],
-            ['Antigravity CLI', 'npx -y @baldaworks/acprun@0.1.6 run antigravity-acp'],
+            ['Antigravity CLI', 'npx -y @baldaworks/acprun@0.2.1 run antigravity-acp'],
             ['Grok', 'grok agent stdio'],
-            ['ACP Registry', 'npx -y @baldaworks/acprun@0.1.6 run demo-agent'],
+            ['ACP Registry', 'npx -y @baldaworks/acprun@0.2.1 run acp/demo-agent'],
             ['OpenCode', 'opencode acp'],
         ]) {
             await button(preset).click();
             await byLabel('Run on').selectOption('qa');
-            if (preset === 'ACP Registry') await byLabel('Registry ID').fill('demo-agent');
+            if (preset === 'ACP Registry') {
+                const options = page.locator('#provider-registry_id-choices option');
+                await options.first().waitFor({ state: 'attached' });
+                assert.equal(await options.count(), 1);
+                assert.equal(await options.first().getAttribute('label'), 'Demo');
+                await byLabel('Registry ID').fill(await options.first().getAttribute('value'));
+            }
             assert.equal(await byLabel('Command').innerText(), expected);
             await capture('ssh-' + preset.replaceAll(' ', '-'));
             if (preset === 'ACP Registry') {
                 await page.getByText('Launch settings').click();
                 await byLabel('Use installed binary').check();
-                assert.equal(await byLabel('Command').innerText(), 'acprun run demo-agent');
+                assert.equal(await byLabel('Command').innerText(), 'acprun run acp/demo-agent');
                 await byLabel('Binary path').fill('/opt/bin/acprun');
-                assert.equal(await byLabel('Command').innerText(), '/opt/bin/acprun run demo-agent');
+                assert.equal(await byLabel('Command').innerText(), '/opt/bin/acprun run acp/demo-agent');
                 await capture('ssh-registry-installed');
                 await byLabel('Use installed binary').uncheck();
                 assert.equal(await byLabel('Command').innerText(), expected);

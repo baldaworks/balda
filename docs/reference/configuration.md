@@ -150,9 +150,16 @@ access to npm when the package is not cached.
 | Codex | `npx -y codex-acp@1.11.0` |
 | GitHub Copilot | `copilot --acp --stdio` |
 | Claude Code | `npx -y @zed-industries/claude-code-acp@latest` |
-| Antigravity CLI | `npx -y @baldaworks/acprun@0.1.6 run antigravity-acp` |
+| Antigravity CLI | `npx -y @baldaworks/acprun@0.2.1 run antigravity-acp` |
 | Grok | `grok agent stdio` |
-| ACP Registry | `npx -y @baldaworks/acprun@0.1.6 run <registry-id>` |
+| ACP Registry | `npx -y @baldaworks/acprun@0.2.1 run <registry-id>` |
+
+Focus **Registry ID** to choose an agent from the public ACP catalog. The
+browser requests the official manifest without credentials. Suggestions
+use `acp/<id>` so a different default registry cannot change the selected
+agent. For private sources, enter `name/<id>` and configure the alias in
+acprun on the execution host. Bare IDs still use that host's default.
+Manual entry works offline. Qualified IDs need acprun 0.2.0 or newer.
 
 Select **Launch settings → Use installed binary** to bypass npx. This uses
 `codex-acp`, `claude-agent-acp`, `antigravity acp --process-per-session`
@@ -160,9 +167,11 @@ or `acprun run <registry-id>` respectively. Supply an absolute path if the
 SSH login PATH omits the executable. Existing SSH providers keep their
 installed commands until you deselect this option and save.
 Custom ACP requires an absolute path listed in `BALDA_ACP_CUSTOM_BINARIES`
-on Core and installed at that path on the server. Registry IDs start with
+on Core and installed at that path on the server. Agent IDs start with
 an ASCII letter, digit or underscore and allow letters, digits, underscores,
-dots and hyphens up to 256 characters.
+dots and hyphens. An optional registry prefix starts with a lowercase letter
+and allows lowercase letters, digits and hyphens. The full reference is
+limited to 256 characters.
 
 Balda opens SSH on Connect, a turn or an active model operation.
 The login directory, a second SSH connection, the

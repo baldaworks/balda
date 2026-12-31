@@ -109,11 +109,11 @@ type Target struct {
 	RegistryID string
 }
 
-var registryName = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,255}$`)
+var registryName = regexp.MustCompile(`^([a-z][a-z0-9-]*/)?[a-zA-Z0-9_][a-zA-Z0-9_.-]*$`)
 
 func (t Target) ValidRegistry() bool {
 	if t.Driver == agentconfig.AgentTypeRegistryACP {
-		return registryName.MatchString(t.RegistryID)
+		return len(t.RegistryID) <= 256 && registryName.MatchString(t.RegistryID)
 	}
 	return t.RegistryID == ""
 }

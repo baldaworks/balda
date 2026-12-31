@@ -1,7 +1,7 @@
 import { AgentLaunch } from './AgentLaunch';
 import { AgentOptions, optionLabel, useAgentOptions } from './AgentOptions';
 import { Form, Link } from '@inertiajs/react';
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export type SSHOption = { id: string; name: string };
 
@@ -63,7 +63,7 @@ const FieldErrors = createContext<Record<string, string>>({});
 
 function Field({ name, title, value, lines, required, hint, choices, readOnly }: {
     name: string; title: string; value?: string; lines?: number; required?: boolean; hint?: string;
-    choices?: string[]; readOnly?: boolean;
+    choices?: Map<string, string>; readOnly?: boolean;
 }) {
     const id = 'provider-' + name;
     const error = useContext(FieldErrors)[name];
@@ -75,13 +75,47 @@ function Field({ name, title, value, lines, required, hint, choices, readOnly }:
         <div className={lines ? 'col-12' : 'col-md-6'}>
             <label htmlFor={id} className="form-label">{title}</label>
             {lines ? <textarea {...input} rows={lines} /> :
-                <input {...input} list={choices?.length ? id + '-choices' : undefined} />}
-            {!!choices?.length && <datalist id={id + '-choices'}>{choices.map(option =>
-                <option key={option} value={option} />)}</datalist>}
+                <input {...input} list={choices?.size ? id + '-choices' : undefined} />}
+            {!!choices?.size && <datalist id={id + '-choices'}>{Array.from(choices, ([id, name]) =>
+                <option key={id} value={id} label={name} />)}</datalist>}
             {error && <div className="invalid-feedback" id={id + '-error'}>{error}</div>}
             {hint && <div className="form-text" id={id + '-hint'}>{hint}</div>}
         </div>
     );
+}
+
+function RegistryField() {
+    const [choices, setChoices] = useState<Map<string, string>>();
+    useEffect(() => {
+        const request = new AbortController();
+        const timer = setTimeout(() => request.abort(), 8000);
+        let active = true;
+        async function load() {
+            const entries = new Map<string, string>();
+            try {
+                const response = await fetch('https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json', {
+                    credentials: 'omit', referrerPolicy: 'no-referrer', signal: request.signal, redirect: 'error',
+                });
+                if (!response.ok) throw new Error();
+                const { agents } = await response.json();
+                for (const agent of agents) {
+                    if (typeof agent?.id !== 'string' || !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,251}$/.test(agent.id)) continue;
+                    entries.set('acp/' + agent.id, typeof agent.name === 'string' ? agent.name : agent.id);
+                }
+            } catch {
+                entries.clear();
+            } finally {
+                clearTimeout(timer);
+                if (active) setChoices(entries);
+            }
+        }
+        void load();
+        return () => { active = false; clearTimeout(timer); request.abort(); };
+    }, []);
+    const hint = !choices ? 'Loading the ACP catalog… You can also enter an ID.' : choices.size
+        ? 'Choose an ACP agent or enter an ID from another registry, e.g. team/agent.'
+        : 'ACP catalog unavailable. Enter the agent ID or registry/agent.';
+    return <Field name="registry_id" title="Registry ID" required choices={choices} hint={hint} />;
 }
 
 function ModelPicker({ driver, csrf, provider, busy, loading }: {
@@ -324,8 +358,9 @@ export default function ProviderEditor({ driver, version, provider, title, chang
                             Sign in to the agent as the SSH user on the remote host. Local workspaces and Balda MCP tools are unavailable over SSH.
                         </div></div>}
 
-                        {driver.show_registry_id && <Field name="registry_id" title="Registry ID" required
-                            readOnly={!!provider} value={settings?.registry_id} />}
+                        {driver.show_registry_id && (provider
+                            ? <Field name="registry_id" title="Registry ID" required readOnly value={settings?.registry_id} />
+                            : <RegistryField />)}
                         {acp && <AgentLaunch driver={driver} initialSSH={initialSSH} initialPath={settings?.binary_path || ''}
                             ssh={ssh} registry={registry} />}
                         {pool && <PoolMembers available={options || []} initial={settings?.pool_members} />}
