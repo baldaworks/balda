@@ -1,4 +1,4 @@
-name: Simple image
+name: Simple images
 
 on:
   workflow_dispatch:
@@ -11,6 +11,13 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - file: core/Dockerfile.release
+            tag: ${{ github.sha }}
+          - file: backoffice/Dockerfile
+            tag: backoffice-${{ github.sha }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,15 +34,15 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: core/Dockerfile.release
+          file: ${{ matrix.file }}
           build-args: |
             VERSION=${{ github.sha }}
             COMMIT=${{ github.sha }}
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository }}:${{ matrix.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
       - name: Show pinned image
-        run: echo "ghcr.io/${{ github.repository }}@${{ steps.image.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "${{ matrix.file }} — ghcr.io/${{ github.repository }}@${{ steps.image.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
