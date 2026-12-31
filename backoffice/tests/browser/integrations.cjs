@@ -129,6 +129,7 @@ async function exercise(browser, width) {
         await title('Telegram settings');
         await field('Name').fill(name);
         await field('Groups').uncheck();
+        await field('Provider').selectOption('beta');
         await field('Bot token').fill(marker);
         await button('Check connection');
         await see('Bot identity verified. Save to apply these settings.');
@@ -136,6 +137,21 @@ async function exercise(browser, width) {
         await button('Save integration');
         await title(name);
         await see('Connected');
+        await see('beta');
+        await title('Link my Telegram account');
+        await snapshot('link');
+        await button('Generate invitation');
+        await field('Invitation code').waitFor();
+        await button('Done');
+        await field('Replace the pending invitation').waitFor();
+        assert(await role('button', 'Generate invitation').isDisabled());
+        await field('Replace the pending invitation').check();
+        await button('Generate invitation');
+        await field('Invitation code').waitFor();
+        await button('Done');
+        await field('Replace the pending invitation').waitFor();
+        await button('Check linking status');
+        assert.equal(await page.getByText(/Telegram account linked/).count(), 0);
         const id = new URL(page.url()).pathname.split('/').pop();
         // Concurrent changes must not overwrite the winning update or lose the list's query.
         const filteredURL = origin + base + '?' + new URLSearchParams({ q: name, channel_type: 'telegram', per_page: '25', sort: 'status', direction: 'desc' });
@@ -157,6 +173,7 @@ async function exercise(browser, width) {
         }
         await role('link', 'Edit', row).click();
         await title('Edit integration');
+        assert.equal(await field('Provider').inputValue(), 'beta');
         const oldURL = page.url();
         const otherTab = await page.context().newPage();
         try {

@@ -7387,6 +7387,8 @@ func (s *Server) handleFinishPasskeyLoginRequest(args [0]string, argsEscaped boo
 
 // handleGetAccessUserRequest handles getAccessUser operation.
 //
+// Use self for the current administrator or a user ID for an explicit account.
+//
 // GET /access/users/{user_id}
 func (s *Server) handleGetAccessUserRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	// Set the matched route, so that instrumentation like otelhttp can use it

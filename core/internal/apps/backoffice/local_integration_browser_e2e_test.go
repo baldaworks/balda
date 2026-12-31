@@ -95,7 +95,7 @@ func TestLocalIntegrationBrowserHost(t *testing.T) {
 				if strings.HasPrefix(r.DisplayName, "Retry fixture") && failFirst(&failed, r.ID) {
 					return integrationruntime.Client{}, integrationcmd.ErrRegistration
 				}
-				binding := usercmd.BindingIntegration{IntegrationID: string(r.ID), ChannelType: r.ChannelType, Key: fmt.Sprint(crc32.ChecksumIEEE([]byte(r.ID)))}
+				binding := usercmd.BindingIntegration{IntegrationID: string(r.ID), ChannelType: r.ChannelType, Key: r.AccountKey}
 				if r.ChannelType == browserTelegram {
 					if err := channels.Register(usercmd.BindingChannel{Integration: binding, Name: r.DisplayName, BotUsername: "qa_bot"}); err != nil {
 						return integrationruntime.Client{}, err

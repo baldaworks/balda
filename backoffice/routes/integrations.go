@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/pagination"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
 
@@ -89,6 +90,9 @@ func (b backend) integrationEditor(r *web.Request) *web.Response {
 		return integrationFailure(r, "", res, err)
 	}
 	props := inertia.Props{"webhookAvailable": info.WebhookAvailable, "list": integrationPath(r, ""), "action": integrationPath(r, "")}
+	if fail := jobProviderOptions(r, client, props); fail != nil {
+		return fail
+	}
 	if id := r.PathValue("id"); id != "" {
 		res, err := client.GetIntegration(r, coreapi.GetIntegrationParams{ID: id})
 		item, ok := res.(*coreapi.Integration)
@@ -110,21 +114,46 @@ func (b backend) integrationDetail(r *web.Request) *web.Response {
 	if err != nil || !ok {
 		return integrationFailure(r, "", res, err)
 	}
-	return inertia.Render("Integration", inertia.Props{"item": item, "list": integrationPath(r, ""), "query": integrationQuery(r).Encode()})
+	props := inertia.Props{"item": item, "list": integrationPath(r, ""), "query": integrationQuery(r).Encode()}
+	if item.ChannelType == "telegram" && item.Status == "Connected" && item.Enabled && item.Settings.Direct.Or(true) && len(r.Header.Values("Authorization")) == 0 {
+		props["binding"] = telegramBinding(r, client, item.ID)
+	}
+	return inertia.Render("Integration", props)
+}
+
+// Only project this account's channel. Invitation secrets stay in the one-time Access response.
+func telegramBinding(r *web.Request, client *coreapi.Client, id string) inertia.Props {
+	result, err := client.GetAccessUser(r, coreapi.GetAccessUserParams{UserID: "self"})
+	user, ok := result.(*coreapi.AccessUserDetails)
+	if err != nil || !ok || !user.Own {
+		return nil
+	}
+	for _, binding := range user.User.Bindings {
+		if binding.IntegrationID.Or("") == id && binding.Channel == "telegram" {
+			return inertia.Props{"linked": true}
+		}
+	}
+	for _, ch := range user.Channels {
+		if ch.IntegrationID.Or("") == id {
+			return inertia.Props{"channel": ch, "userID": user.User.ID, "version": user.User.Version, "csrf": r.Session().Token()}
+		}
+	}
+	return nil
 }
 
 type integrationForm struct {
-	ChannelType     string `json:"channel_type"`
-	DisplayName     string `json:"display_name"`
-	ExpectedVersion string `json:"expected_version"`
-	Token           string `json:"token"`
-	BotToken        string `json:"bot_token"`
-	AuthToken       string `json:"auth_token"`
-	SigningSecret   string `json:"signing_secret"`
-	APIKey          string `json:"api_key"`
-	WebhookToken    string `json:"webhook_token"`
-	CommandsToken   string `json:"commands_token"`
-	Enabled         bool   `json:"enabled"`
+	ProviderID      validation.Sometimes[string] `json:"provider_id"`
+	ChannelType     string                       `json:"channel_type"`
+	DisplayName     string                       `json:"display_name"`
+	ExpectedVersion string                       `json:"expected_version"`
+	Token           string                       `json:"token"`
+	BotToken        string                       `json:"bot_token"`
+	AuthToken       string                       `json:"auth_token"`
+	SigningSecret   string                       `json:"signing_secret"`
+	APIKey          string                       `json:"api_key"`
+	WebhookToken    string                       `json:"webhook_token"`
+	CommandsToken   string                       `json:"commands_token"`
+	Enabled         bool                         `json:"enabled"`
 	Settings        struct {
 		ServerURL              string `json:"server_url"`
 		Mode                   string `json:"mode"`
@@ -159,7 +188,7 @@ func optionalSwitch(value *bool) coreapi.OptBool {
 func (f integrationForm) request() coreapi.IntegrationInput {
 	o := f.Settings
 	return coreapi.IntegrationInput{
-		DisplayName: f.DisplayName, ChannelType: f.ChannelType, Enabled: f.Enabled,
+		ProviderID: jobProviderID(f.ProviderID), DisplayName: f.DisplayName, ChannelType: f.ChannelType, Enabled: f.Enabled,
 		ExpectedVersion: optionalText(f.ExpectedVersion),
 		Token:           optionalText(f.Token), AuthToken: optionalText(f.AuthToken), BotToken: optionalText(f.BotToken),
 		SigningSecret: optionalText(f.SigningSecret), APIKey: optionalText(f.APIKey),
@@ -312,6 +341,8 @@ func integrationFailure(r *web.Request, back string, result any, err error) *web
 	switch problem.Code {
 	case "callbacks_disabled":
 		return web.Redirect(back).WithError("integration", "Incoming callbacks are disabled. Use Telegram polling or Mattermost without slash commands.")
+	case "default_required":
+		message = "Choose a default provider before adding an integration."
 	case "identity":
 		message = "Could not verify the bot. Check its credentials and try again."
 	case "different_account":

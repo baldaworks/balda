@@ -168,6 +168,8 @@ type Handler interface {
 	FinishPasskeyLogin(ctx context.Context, req *VerifyRequest) (FinishPasskeyLoginRes, error)
 	// GetAccessUser implements getAccessUser operation.
 	//
+	// Use self for the current administrator or a user ID for an explicit account.
+	//
 	// GET /access/users/{user_id}
 	GetAccessUser(ctx context.Context, params GetAccessUserParams) (GetAccessUserRes, error)
 	// GetAccount implements getAccount operation.

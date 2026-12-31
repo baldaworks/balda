@@ -515,6 +515,7 @@ paths:
   /access/users/{user_id}:
     get:
       operationId: getAccessUser
+      description: Use self for the current administrator or a user ID for an explicit account.
       parameters:
         - name: user_id
           in: path

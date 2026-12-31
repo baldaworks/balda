@@ -47,7 +47,7 @@ export default function Provider({ csrf, provider, list, connections, options }:
                         {provider.environment_names.length > 0 && <><dt>Environment names</dt><dd>{provider.environment_names.join(', ')}</dd></>}
                         {row.read_only && settings.mcp_servers && <><dt>MCP servers</dt><dd className="archive-text">{settings.mcp_servers}</dd></>}
                     </dl>
-                    {isDefault && <p className="mb-0">Default for new conversations. <Link href={list}>Choose another default</Link> to replace this {noun}.{!row.read_only && ' The default cannot be disabled or deleted.'}</p>}
+                    {isDefault && <p className="mb-0">Default for new conversations. <Link href="/integrations/new">Add integration</Link> · <Link href={list}>Choose another default</Link> to replace this {noun}.{!row.read_only && ' The default cannot be disabled or deleted.'}</p>}
                     {provider.default_unavailable && <p className="alert alert-warning text-break">Default provider {current} is unavailable.</p>}
                     {!isDefault && row.enabled && !row.deleted && <ConfirmAction action={path + '/default' + query}
                         data={{ confirm: 'true', expected_version: row.version }} label="Make default">

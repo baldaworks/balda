@@ -189,6 +189,8 @@ type Invoker interface {
 	FinishPasskeyLogin(ctx context.Context, request *VerifyRequest) (FinishPasskeyLoginRes, error)
 	// GetAccessUser invokes getAccessUser operation.
 	//
+	// Use self for the current administrator or a user ID for an explicit account.
+	//
 	// GET /access/users/{user_id}
 	GetAccessUser(ctx context.Context, params GetAccessUserParams) (GetAccessUserRes, error)
 	// GetAccount invokes getAccount operation.
@@ -5270,6 +5272,8 @@ func (c *Client) sendFinishPasskeyLogin(ctx context.Context, request *VerifyRequ
 }
 
 // GetAccessUser invokes getAccessUser operation.
+//
+// Use self for the current administrator or a user ID for an explicit account.
 //
 // GET /access/users/{user_id}
 func (c *Client) GetAccessUser(ctx context.Context, params GetAccessUserParams) (GetAccessUserRes, error) {

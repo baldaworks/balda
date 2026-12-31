@@ -287,6 +287,8 @@ func (UnimplementedHandler) FinishPasskeyLogin(ctx context.Context, req *VerifyR
 
 // GetAccessUser implements getAccessUser operation.
 //
+// Use self for the current administrator or a user ID for an explicit account.
+//
 // GET /access/users/{user_id}
 func (UnimplementedHandler) GetAccessUser(ctx context.Context, params GetAccessUserParams) (r GetAccessUserRes, _ error) {
 	return r, ht.ErrNotImplemented
