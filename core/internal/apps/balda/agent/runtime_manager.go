@@ -1159,11 +1159,12 @@ func (m *RuntimeManager) resolveProviderGraph(ctx context.Context, builder *Buil
 		compiled providers.Compiled
 		err      error
 	)
-	if bindingJSON == "" && rootID == "" {
+	switch {
+	case bindingJSON == "" && rootID == "":
 		compiled, err = service.CompileDefault(ctx, legacy)
-	} else if bindingJSON == "" {
+	case bindingJSON == "":
 		compiled, err = service.CompileCurrent(ctx, rootID)
-	} else {
+	default:
 		var binding providers.Binding
 		if json.Unmarshal([]byte(bindingJSON), &binding) != nil {
 			return nil, "", "", fmt.Errorf("decode provider binding: %w", providers.ErrUnavailable)

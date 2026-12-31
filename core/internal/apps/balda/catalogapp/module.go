@@ -174,7 +174,6 @@ type runtimeParams struct {
 	Commands       *commandcmd.Registry
 	Credentials    *mcpmanage.Service
 	Bridge         *mcpbridge.Bridge
-	ProviderID     string   `name:"balda_provider"`
 	MCPServerIDs   []string `name:"balda_mcp_servers"`
 }
 
@@ -223,7 +222,7 @@ func newRuntime(params runtimeParams) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := runtime.configureProviderMCP(params.Norma.Providers, params.ProviderID, params.MCPServerIDs); err != nil {
+	if err := runtime.configureProviderMCP(params.Norma.Providers, "", params.MCPServerIDs); err != nil {
 		return nil, err
 	}
 	return runtime, nil

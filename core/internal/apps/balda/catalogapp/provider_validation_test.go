@@ -5,6 +5,8 @@ package catalogapp
 import (
 	"testing"
 
+	"github.com/baldaworks/balda/core/internal/apps/balda/runtimecatalogcmd"
+
 	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
@@ -33,5 +35,27 @@ func TestProviderMCPDefaultsValidatesSelectedGraph(t *testing.T) {
 				t.Fatalf("selected graph error = %v, want failure %t", err, tc.wantError)
 			}
 		})
+	}
+}
+
+func TestConfiguredMCPTargetsFollowBoundGraph(t *testing.T) {
+	server := func(name string) runtimecatalogcmd.MCPServerDescriptor {
+		source := runtimecatalogcmd.SourceID{Kind: runtimecatalogcmd.SourceKindConfiguredMCP, Name: name}
+		return runtimecatalogcmd.MCPServerDescriptor{ID: runtimecatalogcmd.ContributionID{Source: source, Name: name}, Name: name, Revision: "1", TargetingKnown: true}
+	}
+	shared, private := server("shared"), server("private")
+	shared.SessionRoot = true
+	private.TargetProviderIDs = []string{"alpha"}
+	snapshot := runtimecatalogcmd.Snapshot{MCPServers: map[runtimecatalogcmd.ContributionID]runtimecatalogcmd.MCPServerDescriptor{shared.ID: shared, private.ID: private}}
+	r := &Runtime{}
+	for _, id := range []string{"alpha", "beta", "alpha"} {
+		ids, _, err := r.selectProviderMCPServerIDs(t.Context(), snapshot, map[string][]string{id: {"shared"}})
+		want := 1
+		if id == "alpha" {
+			want++
+		}
+		if err != nil || len(ids[id]) != want || id == "beta" && ids[id][0] != descriptorRegistryID(shared) {
+			t.Fatalf("%s grants = %v, error = %v", id, ids, err)
+		}
 	}
 }

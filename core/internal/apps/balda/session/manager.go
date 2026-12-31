@@ -595,11 +595,10 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		}
 	}
 	baldaProvider := target
-	if baldaProvider == "" {
+	// Scoped builders return the provider with the exact binding. A separate
+	// read here could observe a different default or block archive recovery.
+	if baldaProvider == "" && !scopedRestore {
 		baldaProvider = strings.TrimSpace(runtimeManager.ProviderID())
-	}
-	if baldaProvider == "" {
-		baldaProvider = m.getProviderName()
 	}
 
 	agentSessionID := m.newAgentSessionID(sessionID)
@@ -694,6 +693,8 @@ func (m *Manager) createSessionLocked(ctx context.Context, sessionCtx SessionCon
 		if err == nil {
 			if sessionRuntime.ProviderID != "" {
 				baldaProvider = sessionRuntime.ProviderID
+			} else if baldaProvider == "" {
+				baldaProvider = m.getProviderName()
 			}
 			if transient {
 				sess, err = builder.CreateRuntimeSession(

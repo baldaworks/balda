@@ -46,7 +46,10 @@ func NewConfiguredDefinitions(configs map[string]agentconfig.MCPServerConfig, pr
 				}
 			}
 		}
-		if slices.Contains(defaults, id) && !slices.Contains(d.Targets.Providers, root) {
+		if slices.Contains(defaults, id) && root == "" {
+			d.Targets.All = true
+			d.Targets.Providers = nil
+		} else if slices.Contains(defaults, id) && !slices.Contains(d.Targets.Providers, root) {
 			d.Targets.Providers = append(d.Targets.Providers, root)
 			sort.Strings(d.Targets.Providers)
 		}

@@ -328,10 +328,7 @@ func Module(
 		mcpServers[k] = v
 	}
 	mcpReg := mcpregistry.New(mcpServers)
-	sessionMemoryProviderID, err := resolveSessionMemoryProviderID(cfg.Balda.SessionMemory, cfg.Balda.Provider)
-	if err != nil {
-		return fx.Module("balda", fx.Error(err))
-	}
+	sessionMemoryProviderID := resolveSessionMemoryProviderID(cfg.Balda.SessionMemory)
 
 	return fx.Module("balda",
 		fx.Supply(
@@ -377,7 +374,7 @@ func Module(
 				if err != nil {
 					return nil, err
 				}
-				configured := mcpfx.NewConfiguredDefinitions(normaCfg.MCPServers, normaCfg.Providers, cfg.Balda.Provider, cfg.Balda.MCPServers)
+				configured := mcpfx.NewConfiguredDefinitions(normaCfg.MCPServers, normaCfg.Providers, "", cfg.Balda.MCPServers)
 				return mcpmanage.NewDefinitions(credentials, mcpfx.NewDefinitionStore(provider.MCP()), configured, catalog, probe, diagnostic)
 			},
 			func(grants *mcpmanage.Grants, definitions *mcpmanage.Definitions, catalog *catalogapp.Runtime) (*mcpbackofficeapp.Operations, *mcpmanage.Authorizations, error) {
@@ -972,8 +969,8 @@ func Module(
 				agentfactory.WithACPInitializeTimeout(acpStartupTimeout),
 			)
 		}),
-		fx.Provide(func(lifecycle fx.Lifecycle, runner *hooks.Runner, reader *pluginapp.HookReader) (*hooknativeapp.Service, error) {
-			native, err := hooknativeapp.New(runner, reader, cfg.Balda.Provider, normaCfg.Providers,
+		fx.Provide(func(lifecycle fx.Lifecycle, runner *hooks.Runner, reader *pluginapp.HookReader, selection *providers.Service) (*hooknativeapp.Service, error) {
+			native, err := hooknativeapp.New(runner, reader, "", nil,
 				claude.New,
 				codex.New,
 				opencode.New,
@@ -981,6 +978,17 @@ func Module(
 			if err != nil {
 				return nil, err
 			}
+			native.ConfigureDefault(func(ctx context.Context) (string, agentconfig.Config, error) {
+				graph, err := selection.CompileDefault(ctx, cfg.Balda.Provider)
+				if err != nil {
+					return "", agentconfig.Config{}, err
+				}
+				id := graph.Binding.RootProviderID
+				if _, remote := graph.SSH(id); remote {
+					return id, agentconfig.Config{}, nil
+				}
+				return id, graph.Configs[id], nil
+			})
 			lifecycle.Append(fx.Hook{OnStop: func(context.Context) error { return native.Close() }})
 			return native, nil
 		}),

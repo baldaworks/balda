@@ -62,8 +62,9 @@ func (r *Runtime) selectProviderMCPServerIDs(ctx context.Context, snapshot runti
 			}
 			all, targets = revision.Definition.Targets.All, revision.Definition.Targets.Providers
 		}
-		for providerID := range configured {
-			if all || slices.Contains(targets, providerID) {
+		for providerID, names := range configured {
+			global := kind == runtimecatalogcmd.SourceKindConfiguredMCP && descriptor.SessionRoot && slices.Contains(names, descriptor.ID.Name)
+			if all || global || slices.Contains(targets, providerID) {
 				selected[descriptor.ID] = descriptor
 				result[providerID] = append(result[providerID], descriptorRegistryID(descriptor))
 			}
@@ -148,8 +149,14 @@ func (r *Runtime) configureProviderMCP(providers map[string]agentconfig.Config, 
 			selected[name] = append(selected[name], id)
 		}
 	}
+	for _, name := range extra {
+		if name != "" && name != "balda" && selected[name] == nil {
+			selected[name] = []string{}
+		}
+	}
 	for i := range r.configuredMCP {
 		name := r.configuredMCP[i].Descriptor.ID.Name
+		r.configuredMCP[i].MCPServers[0].SessionRoot = slices.Contains(extra, name)
 		targets := selected[name]
 		sort.Strings(targets)
 		r.configuredMCP[i].MCPServers[0].TargetProviderIDs = slices.Compact(targets)

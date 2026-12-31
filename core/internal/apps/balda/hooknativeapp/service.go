@@ -27,6 +27,7 @@ type sessionKey struct{ session, provider string }
 type Service struct {
 	bindings   *hookprovider.Service
 	records    Configuration
+	resolve    func(context.Context) (string, agentconfig.Config, error)
 	root       string
 	providers  map[string]agentconfig.Config
 	executable string
@@ -66,15 +67,34 @@ func (s *Service) Bind(ctx context.Context, scope hookprovider.BindingScope) (*h
 }
 func (s *Service) Executable() string { return s.executable }
 
-func (s *Service) ValidateDefinition(_ context.Context, definition hookcmd.Definition) error {
+// ConfigureDefault installs the lazy selection reader before the service starts.
+func (s *Service) ConfigureDefault(resolve func(context.Context) (string, agentconfig.Config, error)) {
+	s.resolve = resolve
+}
+
+func (s *Service) DefaultProvider(ctx context.Context) (string, agentconfig.Config, error) {
+	if s.resolve != nil {
+		return s.resolve(ctx)
+	}
+	return s.root, s.providers[s.root], nil
+}
+
+func (s *Service) ValidateDefinition(ctx context.Context, definition hookcmd.Definition) error {
 	if !definition.Event.ToolEvent() || !definition.Enabled {
 		return nil
 	}
-	if !hookprovider.NativePlatformSupported() || definition.Provider != "" && definition.Provider != s.root {
+	id, config, err := s.DefaultProvider(ctx)
+	if err != nil || definition.Provider != "" && definition.Provider != id {
 		return hookcmd.ErrUnsupported
 	}
-	config, ok := s.providers[s.root]
-	if !ok || !agentconfig.IsPoolType(config.Type) && !agentconfig.IsACPType(config.Type) {
+	return s.validateConfig(config)
+}
+
+func (s *Service) validateConfig(config agentconfig.Config) error {
+	if !hookprovider.NativePlatformSupported() {
+		return hookcmd.ErrUnsupported
+	}
+	if !agentconfig.IsPoolType(config.Type) && !agentconfig.IsACPType(config.Type) {
 		return hookcmd.ErrUnsupported
 	}
 	if !agentconfig.IsPoolType(config.Type) && s.registry.Validate(config) != nil {
@@ -135,10 +155,11 @@ func (s *Service) track(key sessionKey, underlying func() error) func() error {
 }
 
 func (s *Service) CapabilityDescription() string {
-	if s.ValidateDefinition(context.Background(), hookcmd.Definition{Enabled: true, Event: hookcmd.PreToolUse}) != nil {
+	id, config, err := s.DefaultProvider(context.Background())
+	if err != nil || s.validateConfig(config) != nil {
 		return "Native tool hooks are unavailable for the configured provider. Lifecycle hooks remain available."
 	}
-	return fmt.Sprintf("Native PreToolUse and PostToolUse adapters are configured for provider %s. Activation requires a new session: use /reset for an existing session. In-flight tool calls are unaffected. Native engine deadlines still apply; Claude's outer timer is about 24.8 days. Unsupported native versions fail explicitly.", s.root)
+	return fmt.Sprintf("Native PreToolUse and PostToolUse adapters are configured for provider %s. Activation requires a new session: use /reset for an existing session. In-flight tool calls are unaffected. Native engine deadlines still apply; Claude's outer timer is about 24.8 days. Unsupported native versions fail explicitly.", id)
 }
 
 func (s *Service) VerifySession(ctx context.Context, sessionID, providerID string) error {

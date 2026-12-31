@@ -34,52 +34,18 @@ func TestSessionMemoryConfigDisabledIgnoresOptionalValues(t *testing.T) {
 	}
 }
 
-func TestResolveSessionMemoryProviderIDPrefersDedicatedProvider(t *testing.T) {
-	providerID, err := resolveSessionMemoryProviderID(
-		SessionMemoryConfig{Enabled: true, Provider: " memory "},
-		"chat",
-	)
-	if err != nil {
-		t.Fatalf("resolveSessionMemoryProviderID() error = %v", err)
-	}
-	if providerID != "memory" {
-		t.Fatalf("selected provider = %q, want memory", providerID)
-	}
-}
-
-func TestResolveSessionMemoryProviderIDFallsBackToBaldaProvider(t *testing.T) {
-	providerID, err := resolveSessionMemoryProviderID(
-		SessionMemoryConfig{Enabled: true},
-		" chat ",
-	)
-	if err != nil {
-		t.Fatalf("resolveSessionMemoryProviderID() error = %v", err)
-	}
-	if providerID != "chat" {
-		t.Fatalf("fallback provider = %q, want chat", providerID)
-	}
-}
-
-func TestResolveSessionMemoryProviderIDRequiresProviderWhenEnabled(t *testing.T) {
-	_, err := resolveSessionMemoryProviderID(
-		SessionMemoryConfig{Enabled: true},
-		" ",
-	)
-	if err == nil || !strings.Contains(err.Error(), "balda.session_memory.provider") {
-		t.Fatalf("resolveSessionMemoryProviderID() error = %v, want provider requirement", err)
-	}
-}
-
-func TestResolveSessionMemoryProviderIDDisabledIsInert(t *testing.T) {
-	providerID, err := resolveSessionMemoryProviderID(
-		SessionMemoryConfig{Provider: "missing-provider"},
-		" ",
-	)
-	if err != nil {
-		t.Fatalf("resolveSessionMemoryProviderID() error = %v, want nil while disabled", err)
-	}
-	if providerID != "" {
-		t.Fatalf("disabled provider ID = %q, want empty", providerID)
+func TestResolveSessionMemoryProviderID(t *testing.T) {
+	for _, tc := range []struct {
+		cfg  SessionMemoryConfig
+		want string
+	}{
+		{SessionMemoryConfig{Enabled: true, Provider: " memory "}, "memory"},
+		{SessionMemoryConfig{Enabled: true}, ""},
+		{SessionMemoryConfig{Provider: "disabled"}, ""},
+	} {
+		if got := resolveSessionMemoryProviderID(tc.cfg); got != tc.want {
+			t.Fatalf("selected provider = %q, want %q", got, tc.want)
+		}
 	}
 }
 
@@ -94,13 +60,7 @@ func TestSessionMemoryProviderSettingsComeOnlyFromSelectedEntry(t *testing.T) {
 			CodexACP: &agentconfig.ACPConfig{Model: "memory-fast"},
 		},
 	}
-	providerID, err := resolveSessionMemoryProviderID(
-		SessionMemoryConfig{Enabled: true, Provider: "memory"},
-		"chat",
-	)
-	if err != nil {
-		t.Fatalf("resolveSessionMemoryProviderID() error = %v", err)
-	}
+	providerID := resolveSessionMemoryProviderID(SessionMemoryConfig{Enabled: true, Provider: "memory"})
 	resolved, err := agentconfig.NormalizeConfig(providers[providerID], "")
 	if err != nil {
 		t.Fatalf("agentconfig.NormalizeConfig() error = %v", err)
