@@ -9,6 +9,19 @@ import (
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 )
 
+// Selection describes configuration only. No external availability check is made.
+type Selection struct {
+	ID          string
+	Unavailable bool
+}
+
+func (s *Service) selection(state State) Selection {
+	id := state.DefaultID
+	_, configured := s.configured[id]
+	record := findRecord(state.Records, id)
+	return Selection{ID: id, Unavailable: id != "" && !configured && (record == nil || record.Deleted || !record.Enabled)}
+}
+
 // SetDefault selects a root without editing its definition or probing the agent.
 func (s *Service) SetDefault(ctx context.Context, expected StateVersion, id string, audit usercmd.AuditEvent) (State, error) {
 	if err := validateID(id); err != nil {
@@ -108,6 +121,7 @@ func (s *Service) soleProvider(state State) string {
 	}
 	return id
 }
+
 func (s *Service) applyRecord(ctx context.Context, state State, record Record, revision *Revision, audit usercmd.AuditEvent) (State, error) {
 	m := Mutation{ExpectedVersion: state.Version, Record: record, Revision: revision, Audit: providerAudit(audit, record.ID)}
 	if state.DefaultID == "" && record.Enabled && len(s.configured) == 0 && !hasEnabledRecord(state) {

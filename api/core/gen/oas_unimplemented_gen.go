@@ -773,6 +773,15 @@ func (UnimplementedHandler) SelectWebhook(ctx context.Context, req *WebhookChang
 	return r, ht.ErrNotImplemented
 }
 
+// SetDefaultProvider implements setDefaultProvider operation.
+//
+// Select the root for new conversations without changing existing bindings.
+//
+// PUT /default-provider
+func (UnimplementedHandler) SetDefaultProvider(ctx context.Context, req *SetDefaultProviderReq) (r SetDefaultProviderRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // SetIntegrationEnabled implements setIntegrationEnabled operation.
 //
 // PUT /integrations/{id}/selection

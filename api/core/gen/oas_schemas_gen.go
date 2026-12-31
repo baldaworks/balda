@@ -12454,12 +12454,24 @@ func (s *ProviderDeleteRequest) SetConfirm(val bool) {
 
 // Ref: #/components/schemas/ProviderEditor
 type ProviderEditor struct {
-	Capabilities     ProviderCapabilities `json:"capabilities"`
-	Row              ProviderRow          `json:"row"`
-	Driver           ProviderType         `json:"driver"`
-	Settings         ProviderSettings     `json:"settings"`
-	HasAPIKey        bool                 `json:"has_api_key"`
-	EnvironmentNames []string             `json:"environment_names"`
+	DefaultProviderID  OptString            `json:"default_provider_id"`
+	DefaultUnavailable OptBool              `json:"default_unavailable"`
+	Capabilities       ProviderCapabilities `json:"capabilities"`
+	Row                ProviderRow          `json:"row"`
+	Driver             ProviderType         `json:"driver"`
+	Settings           ProviderSettings     `json:"settings"`
+	HasAPIKey          bool                 `json:"has_api_key"`
+	EnvironmentNames   []string             `json:"environment_names"`
+}
+
+// GetDefaultProviderID returns the value of DefaultProviderID.
+func (s *ProviderEditor) GetDefaultProviderID() OptString {
+	return s.DefaultProviderID
+}
+
+// GetDefaultUnavailable returns the value of DefaultUnavailable.
+func (s *ProviderEditor) GetDefaultUnavailable() OptBool {
+	return s.DefaultUnavailable
 }
 
 // GetCapabilities returns the value of Capabilities.
@@ -12490,6 +12502,16 @@ func (s *ProviderEditor) GetHasAPIKey() bool {
 // GetEnvironmentNames returns the value of EnvironmentNames.
 func (s *ProviderEditor) GetEnvironmentNames() []string {
 	return s.EnvironmentNames
+}
+
+// SetDefaultProviderID sets the value of DefaultProviderID.
+func (s *ProviderEditor) SetDefaultProviderID(val OptString) {
+	s.DefaultProviderID = val
+}
+
+// SetDefaultUnavailable sets the value of DefaultUnavailable.
+func (s *ProviderEditor) SetDefaultUnavailable(val OptBool) {
+	s.DefaultUnavailable = val
 }
 
 // SetCapabilities sets the value of Capabilities.
@@ -12901,10 +12923,22 @@ func (s *ProviderFormEnvironmentAction) UnmarshalText(data []byte) error {
 
 // Ref: #/components/schemas/ProviderPage
 type ProviderPage struct {
-	Items   []ProviderRow   `json:"items"`
-	Total   int             `json:"total"`
-	Version ProviderVersion `json:"version"`
-	Types   []ProviderType  `json:"types"`
+	DefaultProviderID  OptString       `json:"default_provider_id"`
+	DefaultUnavailable OptBool         `json:"default_unavailable"`
+	Items              []ProviderRow   `json:"items"`
+	Total              int             `json:"total"`
+	Version            ProviderVersion `json:"version"`
+	Types              []ProviderType  `json:"types"`
+}
+
+// GetDefaultProviderID returns the value of DefaultProviderID.
+func (s *ProviderPage) GetDefaultProviderID() OptString {
+	return s.DefaultProviderID
+}
+
+// GetDefaultUnavailable returns the value of DefaultUnavailable.
+func (s *ProviderPage) GetDefaultUnavailable() OptBool {
+	return s.DefaultUnavailable
 }
 
 // GetItems returns the value of Items.
@@ -12925,6 +12959,16 @@ func (s *ProviderPage) GetVersion() ProviderVersion {
 // GetTypes returns the value of Types.
 func (s *ProviderPage) GetTypes() []ProviderType {
 	return s.Types
+}
+
+// SetDefaultProviderID sets the value of DefaultProviderID.
+func (s *ProviderPage) SetDefaultProviderID(val OptString) {
+	s.DefaultProviderID = val
+}
+
+// SetDefaultUnavailable sets the value of DefaultUnavailable.
+func (s *ProviderPage) SetDefaultUnavailable(val OptBool) {
+	s.DefaultUnavailable = val
 }
 
 // SetItems sets the value of Items.
@@ -15375,6 +15419,88 @@ func (*SessionCredentials) loginSessionRes()           {}
 func (*SessionCredentials) refreshSessionRes()         {}
 func (*SessionCredentials) replaceAccountPasswordRes() {}
 func (*SessionCredentials) verifySessionRes()          {}
+
+// SetDefaultProviderBadRequest is response for SetDefaultProvider operation.
+type SetDefaultProviderBadRequest struct{}
+
+func (*SetDefaultProviderBadRequest) setDefaultProviderRes() {}
+
+// SetDefaultProviderConflict is response for SetDefaultProvider operation.
+type SetDefaultProviderConflict struct{}
+
+func (*SetDefaultProviderConflict) setDefaultProviderRes() {}
+
+// SetDefaultProviderForbidden is response for SetDefaultProvider operation.
+type SetDefaultProviderForbidden struct{}
+
+func (*SetDefaultProviderForbidden) setDefaultProviderRes() {}
+
+type SetDefaultProviderOK struct {
+	ProviderID string          `json:"provider_id"`
+	Version    ProviderVersion `json:"version"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *SetDefaultProviderOK) GetProviderID() string {
+	return s.ProviderID
+}
+
+// GetVersion returns the value of Version.
+func (s *SetDefaultProviderOK) GetVersion() ProviderVersion {
+	return s.Version
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *SetDefaultProviderOK) SetProviderID(val string) {
+	s.ProviderID = val
+}
+
+// SetVersion sets the value of Version.
+func (s *SetDefaultProviderOK) SetVersion(val ProviderVersion) {
+	s.Version = val
+}
+
+func (*SetDefaultProviderOK) setDefaultProviderRes() {}
+
+type SetDefaultProviderReq struct {
+	ProviderID      string          `json:"provider_id"`
+	ExpectedVersion ProviderVersion `json:"expected_version"`
+}
+
+// GetProviderID returns the value of ProviderID.
+func (s *SetDefaultProviderReq) GetProviderID() string {
+	return s.ProviderID
+}
+
+// GetExpectedVersion returns the value of ExpectedVersion.
+func (s *SetDefaultProviderReq) GetExpectedVersion() ProviderVersion {
+	return s.ExpectedVersion
+}
+
+// SetProviderID sets the value of ProviderID.
+func (s *SetDefaultProviderReq) SetProviderID(val string) {
+	s.ProviderID = val
+}
+
+// SetExpectedVersion sets the value of ExpectedVersion.
+func (s *SetDefaultProviderReq) SetExpectedVersion(val ProviderVersion) {
+	s.ExpectedVersion = val
+}
+
+// SetDefaultProviderServiceUnavailable is response for SetDefaultProvider operation.
+type SetDefaultProviderServiceUnavailable struct{}
+
+func (*SetDefaultProviderServiceUnavailable) setDefaultProviderRes() {}
+
+// SetDefaultProviderUnauthorized is response for SetDefaultProvider operation.
+type SetDefaultProviderUnauthorized struct{}
+
+func (*SetDefaultProviderUnauthorized) setDefaultProviderRes() {}
+
+// SetDefaultProviderUnprocessableEntity is response for SetDefaultProvider operation.
+type SetDefaultProviderUnprocessableEntity struct{}
+
+func (*SetDefaultProviderUnprocessableEntity) setDefaultProviderRes() {}
 
 // SetIntegrationEnabledBadRequest is response for SetIntegrationEnabled operation.
 type SetIntegrationEnabledBadRequest struct{}

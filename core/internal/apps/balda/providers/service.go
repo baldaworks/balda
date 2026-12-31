@@ -121,7 +121,7 @@ func (s *Service) InventoryByFilter(ctx context.Context, filter InventoryFilter)
 		items = append(items, Item{Source: SourceManaged, Record: record, Revision: publicRevision})
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].Record.ID < items[j].Record.ID })
-	return Inventory{Version: state.Version, Items: items}, nil
+	return Inventory{Default: s.selection(state), Version: state.Version, Items: items}, nil
 }
 
 // Get returns one passive current provider projection and the state version used
@@ -141,6 +141,7 @@ func (s *Service) Get(ctx context.Context, id string) (Item, StateVersion, error
 	}
 	if isConfigured {
 		item, itemErr := s.configuredItem(id, configured)
+		item.Default = s.selection(state)
 		return item, state.Version, itemErr
 	}
 	if record == nil {
@@ -152,7 +153,7 @@ func (s *Service) Get(ctx context.Context, id string) (Item, StateVersion, error
 	}
 	publicRevision := *revision
 	publicRevision.ProtectedValues = nil
-	return Item{Source: SourceManaged, Record: *record, Revision: publicRevision}, state.Version, nil
+	return Item{Default: s.selection(state), Source: SourceManaged, Record: *record, Revision: publicRevision}, state.Version, nil
 }
 
 func (s *Service) configuredItem(id string, cfg agentconfig.Config) (Item, error) {

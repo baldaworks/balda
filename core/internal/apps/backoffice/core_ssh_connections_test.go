@@ -234,6 +234,34 @@ func TestCoreSSHConnectionValidation(t *testing.T) {
 	require.Zero(t, api.transport.calls.Load())
 }
 
+func TestCoreDefaultProvider(t *testing.T) {
+	api := newSSHAPI(t)
+	const path = "default-provider"
+	body := map[string]any{"provider_id": "default", "expected_version": "0"}
+	api.request("", http.MethodPut, path, body, 401)
+	api.request(api.operator, http.MethodPut, path, body, 403)
+	api.request(api.admin, http.MethodPut, path, body, 422)
+	for _, value := range []any{nil, ""} {
+		api.request(api.admin, http.MethodPut, path, map[string]any{"provider_id": value, "expected_version": "0"}, 400)
+	}
+	api.request(api.admin, http.MethodPut, path, map[string]any{"expected_version": "0"}, 400)
+	conn := api.create("shared")
+	for i, name := range []string{"first", "default"} {
+		api.request(api.admin, http.MethodPost, "providers", map[string]any{"id": name, "type": "codex_acp", "expected_version": []string{"0", "1"}[i], "ssh_connection_id": conn}, 201)
+	}
+	api.request(api.admin, http.MethodPut, path, body, 409)
+	body["expected_version"] = "2"
+	require.JSONEq(t, `{"provider_id":"default","version":"3"}`, string(api.request(api.admin, http.MethodPut, path, body, 200)))
+	for _, route := range []string{"providers?q=first", "providers/default"} {
+		var result struct {
+			ID string `json:"default_provider_id"`
+		}
+		require.NoError(t, json.Unmarshal(api.request(api.admin, http.MethodGet, route, nil, 200), &result))
+		require.Equal(t, "default", result.ID)
+	}
+	require.Zero(t, api.transport.calls.Load())
+}
+
 func TestCoreSSHConnectionInUse(t *testing.T) {
 	api := newSSHAPI(t)
 	id := api.create("shared")

@@ -112,6 +112,7 @@ const (
 	SelectMCPConnectionOperation         OperationName = "SelectMCPConnection"
 	SelectProviderOperation              OperationName = "SelectProvider"
 	SelectWebhookOperation               OperationName = "SelectWebhook"
+	SetDefaultProviderOperation          OperationName = "SetDefaultProvider"
 	SetIntegrationEnabledOperation       OperationName = "SetIntegrationEnabled"
 	SetScheduleEnabledOperation          OperationName = "SetScheduleEnabled"
 	StartAccountPasskeyOperation         OperationName = "StartAccountPasskey"

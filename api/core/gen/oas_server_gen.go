@@ -450,6 +450,12 @@ type Handler interface {
 	//
 	// PUT /webhooks/{name}/selection
 	SelectWebhook(ctx context.Context, req *WebhookChange, params SelectWebhookParams) (SelectWebhookRes, error)
+	// SetDefaultProvider implements setDefaultProvider operation.
+	//
+	// Select the root for new conversations without changing existing bindings.
+	//
+	// PUT /default-provider
+	SetDefaultProvider(ctx context.Context, req *SetDefaultProviderReq) (SetDefaultProviderRes, error)
 	// SetIntegrationEnabled implements setIntegrationEnabled operation.
 	//
 	// PUT /integrations/{id}/selection

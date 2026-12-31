@@ -135,6 +135,7 @@ var operationRolesBearer = map[string][]string{
 	SelectMCPConnectionOperation:         []string{},
 	SelectProviderOperation:              []string{},
 	SelectWebhookOperation:               []string{},
+	SetDefaultProviderOperation:          []string{},
 	SetIntegrationEnabledOperation:       []string{},
 	SetScheduleEnabledOperation:          []string{},
 	StartAccountPasskeyOperation:         []string{},

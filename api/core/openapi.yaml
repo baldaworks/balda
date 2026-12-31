@@ -3371,6 +3371,38 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SSHConnectionProblem'}
+  /default-provider:
+    put:
+      operationId: setDefaultProvider
+      summary: Select the root for new conversations without changing existing bindings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider_id, expected_version]
+              properties:
+                provider_id: {type: string, minLength: 1, maxLength: 128}
+                expected_version: {$ref: '#/components/schemas/ProviderVersion'}
+      responses:
+        '200':
+          description: Current assignment
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provider_id, version]
+                properties:
+                  provider_id: {type: string}
+                  version: {$ref: '#/components/schemas/ProviderVersion'}
+        '400': {description: Invalid request}
+        '401': {description: Login required}
+        '403': {description: ManageProviders required}
+        '409': {description: Stale provider inventory}
+        '422': {description: Invalid provider target}
+        '503': {description: Provider storage unavailable}
   /providers:
     get:
       operationId: listProviders
@@ -5931,6 +5963,8 @@ components:
       type: object
       required: [row, driver, settings, has_api_key, environment_names, capabilities]
       properties:
+        default_provider_id: {type: string}
+        default_unavailable: {type: boolean}
         capabilities: {$ref: '#/components/schemas/ProviderCapabilities'}
         row:
           $ref: '#/components/schemas/ProviderRow'
@@ -5980,6 +6014,8 @@ components:
       type: object
       required: [items, total, version, types]
       properties:
+        default_provider_id: {type: string}
+        default_unavailable: {type: boolean}
         items:
           type: array
           items:

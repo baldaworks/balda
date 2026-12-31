@@ -111,7 +111,7 @@ func (a *coreApplication) ListProviders(ctx context.Context, params coreapi.List
 	for _, option := range options {
 		types = append(types, coreProviderType(projectProviderEditorForType(providers.Item{}, inventory.Version, true, option.Value)))
 	}
-	return &coreapi.ProviderPage{Items: rows[start : start+min(size, total-start)], Total: total,
+	return &coreapi.ProviderPage{DefaultProviderID: integrationString(inventory.Default.ID), DefaultUnavailable: coreapi.NewOptBool(inventory.Default.Unavailable), Items: rows[start : start+min(size, total-start)], Total: total,
 		Version: coreapi.ProviderVersion(strconv.FormatUint(uint64(inventory.Version), 10)), Types: types}, nil
 }
 
@@ -134,6 +134,7 @@ func (a *coreApplication) GetProvider(ctx context.Context, params coreapi.GetPro
 		})
 	}
 	return &coreapi.ProviderEditor{
+		DefaultProviderID: integrationString(item.Default.ID), DefaultUnavailable: coreapi.NewOptBool(item.Default.Unavailable),
 		Capabilities: coreapi.ProviderCapabilities{Status: caps.Status, Models: append([]string{}, caps.Models...), FastForward: caps.FastForward},
 		Row:          coreProviderRow(editor.Row), Driver: coreProviderType(editor), HasAPIKey: editor.HasAPIKey,
 		EnvironmentNames: append([]string{}, editor.EnvironmentNames...),
@@ -243,6 +244,25 @@ func (a *coreApplication) UpdateProvider(ctx context.Context, request *coreapi.P
 		return nil, err
 	}
 	return &coreapi.ProviderWriteResult{ID: change.ID}, nil
+}
+
+func (a *coreApplication) SetDefaultProvider(ctx context.Context, request *coreapi.SetDefaultProviderReq) (coreapi.SetDefaultProviderRes, error) {
+	p, err := a.providerPrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	version, err := providerVersion(url.Values{"expected_version": {string(request.ExpectedVersion)}})
+	if err != nil || strings.TrimSpace(request.ProviderID) == "" {
+		return nil, usercmd.ErrInvalid
+	}
+	state, err := a.providers.SetDefault(ctx, version, request.ProviderID, providerAudit(p))
+	if errors.Is(err, providers.ErrUnavailable) || errors.Is(err, providers.ErrInvalid) {
+		return nil, providers.ErrInvalid
+	}
+	if err != nil {
+		return nil, coreProviderError(err)
+	}
+	return &coreapi.SetDefaultProviderOK{ProviderID: state.DefaultID, Version: coreapi.ProviderVersion(strconv.FormatUint(uint64(state.Version), 10))}, nil
 }
 
 func (a *coreApplication) SelectProvider(ctx context.Context, request *coreapi.ProviderSelectRequest, params coreapi.SelectProviderParams) (coreapi.SelectProviderRes, error) {

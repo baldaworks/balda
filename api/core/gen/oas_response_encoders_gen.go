@@ -5387,6 +5387,56 @@ func encodeSelectWebhookResponse(response SelectWebhookRes, w http.ResponseWrite
 	}
 }
 
+func encodeSetDefaultProviderResponse(response SetDefaultProviderRes, w http.ResponseWriter, span trace.Span) error {
+	switch response := response.(type) {
+	case *SetDefaultProviderOK:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(200)
+
+		e := new(jx.Encoder)
+		response.Encode(e)
+		if _, err := e.WriteTo(w); err != nil {
+			return errors.Wrap(err, "write")
+		}
+
+		return nil
+
+	case *SetDefaultProviderBadRequest:
+		w.WriteHeader(400)
+
+		return nil
+
+	case *SetDefaultProviderUnauthorized:
+		w.WriteHeader(401)
+
+		return nil
+
+	case *SetDefaultProviderForbidden:
+		w.WriteHeader(403)
+
+		return nil
+
+	case *SetDefaultProviderConflict:
+		w.WriteHeader(409)
+
+		return nil
+
+	case *SetDefaultProviderUnprocessableEntity:
+		w.WriteHeader(422)
+
+		return nil
+
+	case *SetDefaultProviderServiceUnavailable:
+		w.WriteHeader(503)
+		span.SetStatus(codes.Error, http.StatusText(503))
+
+		return nil
+
+	default:
+		return errors.Errorf("unexpected response type: %T", response)
+	}
+}
+
 func encodeSetIntegrationEnabledResponse(response SetIntegrationEnabledRes, w http.ResponseWriter, span trace.Span) error {
 	switch response := response.(type) {
 	case *Integration:

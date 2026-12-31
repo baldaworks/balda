@@ -88,6 +88,7 @@ type State struct {
 
 // Item is one secret-free provider inventory entry.
 type Item struct {
+	Default  Selection
 	Source   Source
 	Record   Record
 	Revision Revision
@@ -95,6 +96,7 @@ type Item struct {
 
 // Inventory is one consistent public projection of configured and managed providers.
 type Inventory struct {
+	Default Selection
 	Version StateVersion
 	Items   []Item
 }
