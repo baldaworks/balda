@@ -75,4 +75,12 @@ func checkDefaultProvider(t *testing.T, open contractOpener) {
 		t.Fatal(err)
 	}
 	check("yaml", 4, 2)
+	if err := configured.ImportDefault(ctx, "stale"); err != nil {
+		t.Fatal(err)
+	}
+	check("yaml", 5, 2)
+	if err := configured.ImportDefault(ctx, "other"); err != nil {
+		t.Fatal(err)
+	}
+	check("yaml", 5, 2)
 }

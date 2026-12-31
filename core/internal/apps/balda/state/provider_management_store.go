@@ -110,8 +110,9 @@ func (s *sqlProviderManagementStore) Apply(ctx context.Context, mutation provide
 		}
 	}
 	result, err := tx.ExecContext(ctx, s.bind(`UPDATE balda_provider_state
-		SET state_version = state_version + 1, default_provider_id = COALESCE(NULLIF(?, ''), default_provider_id)
-		WHERE singleton = 1 AND state_version = ?`), mutation.DefaultID, version)
+		SET state_version = state_version + 1, default_provider_id = COALESCE(NULLIF(?, ''), default_provider_id),
+		default_imported = CASE WHEN ? = 1 THEN 1 ELSE default_imported END
+		WHERE singleton = 1 AND state_version = ?`), mutation.DefaultID, boolInt(mutation.MarkImported), version)
 	if err != nil {
 		return providers.State{}, s.wrapError("advance provider state version", err)
 	}
@@ -288,10 +289,13 @@ func validateProviderMutation(mutation providers.Mutation) error {
 	target := mutation.Record.ID
 	switch {
 	case target == "":
-		if mutation.DefaultID == "" || mutation.Record != (providers.Record{}) || mutation.Revision != nil {
+		if (mutation.DefaultID == "" && !mutation.MarkImported) || mutation.Record != (providers.Record{}) || mutation.Revision != nil {
 			return providers.ErrInvalid
 		}
 		target = mutation.DefaultID
+		if target == "" {
+			target = "default-provider"
+		}
 	case mutation.DefaultID != "" && (mutation.DefaultID != target || !mutation.Record.Enabled || mutation.Record.Deleted):
 		return providers.ErrInvalid
 	case mutation.Record.CurrentRevisionID == "" ||

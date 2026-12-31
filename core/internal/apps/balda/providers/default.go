@@ -2,7 +2,9 @@ package providers
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/baldaworks/balda/core/internal/apps/balda/usercmd"
 )
@@ -30,6 +32,53 @@ func (s *Service) SetDefault(ctx context.Context, expected StateVersion, id stri
 	})
 }
 
+// ImportDefault consumes the effective legacy setting once. Never infer a
+// preference from iteration order or start an agent during initialization.
+func (s *Service) ImportDefault(ctx context.Context, legacy string) error {
+	for {
+		state, err := s.store.Read(ctx)
+		if err != nil {
+			return err
+		}
+		id := state.DefaultID
+		if id == "" && !state.DefaultImported {
+			id = strings.TrimSpace(legacy)
+		}
+		if id == "" {
+			id = s.soleProvider(state)
+		}
+		if state.DefaultImported && (state.DefaultID != "" || id == "") {
+			return nil
+		}
+		audit := defaultAudit(usercmd.AuditEvent{ID: s.newID(), OccurredAt: s.now().UTC(), Source: "bootstrap"}, state.DefaultID, id)
+		if id == "" {
+			audit.TargetID = "default-provider"
+		}
+		_, err = s.store.Apply(ctx, Mutation{ExpectedVersion: state.Version, DefaultID: id, MarkImported: true, Audit: audit})
+		if !errors.Is(err, ErrConflict) {
+			return err
+		}
+	}
+}
+
+func (s *Service) soleProvider(state State) string {
+	var id string
+	for key := range s.configured {
+		if id != "" {
+			return ""
+		}
+		id = key
+	}
+	for _, r := range state.Records {
+		if r.Enabled && !r.Deleted {
+			if id != "" {
+				return ""
+			}
+			id = r.ID
+		}
+	}
+	return id
+}
 func (s *Service) applyRecord(ctx context.Context, state State, record Record, revision *Revision, audit usercmd.AuditEvent) (State, error) {
 	m := Mutation{ExpectedVersion: state.Version, Record: record, Revision: revision, Audit: providerAudit(audit, record.ID)}
 	if state.DefaultID == "" && record.Enabled && len(s.configured) == 0 && !hasEnabledRecord(state) {

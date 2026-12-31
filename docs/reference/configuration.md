@@ -106,8 +106,16 @@ therefore surface when provider-backed work first uses that provider.
 
 Backoffice-managed provider definitions supplement `runtime.providers`; they
 do not replace or rewrite YAML. Both sources share one provider-ID namespace,
-and `balda.provider` may name either source. A collision fails startup rather
+and the default can name either source. A collision fails startup rather
 than selecting a source by precedence.
+
+The first start imports the effective legacy `balda.provider` once per database.
+A saved choice wins over later profile and environment changes. An unavailable
+ID stays selected until repaired or replaced. With no previous ID, one enabled
+provider becomes the default. With multiple candidates, choose explicitly in
+**Providers**. A new installation can start empty. Its first enabled provider
+becomes the default automatically. Back up the database and key together.
+Before rolling back, put the current selection in the old configuration.
 
 `balda validate` remains database-free. A root or pool reference absent from
 YAML is deferred because it may be managed. `balda preflight` and `balda start`

@@ -20,9 +20,6 @@ balda:
     # Set via BALDA_SECURITY_KEY.
     key: ""
 
-  # Provider id from runtime providers registry used for Balda sessions.
-  provider: ""
-
   # ACP initialization budget; does not change session attachment or MCP deadlines.
   acp_startup_timeout: "60s"
 
@@ -255,7 +252,7 @@ balda:
   session_memory:
     enabled: false
     # Optional provider ID from runtime.providers for isolated fact extraction.
-    # Empty uses balda.provider for compatibility; the selected provider's
+    # Empty uses the default provider for compatibility; the selected provider's
     # model and reasoning_effort apply only to session-memory extraction.
     # Omit reasoning_effort in that provider entry for no explicit reasoning.
     provider: ""

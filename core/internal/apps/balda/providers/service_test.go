@@ -35,6 +35,9 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 	if mutation.DefaultID != "" {
 		s.state.DefaultID = mutation.DefaultID
 	}
+	if mutation.MarkImported {
+		s.state.DefaultImported = true
+	}
 	replaced := false
 	for i := range s.state.Records {
 		if s.state.Records[i].ID == mutation.Record.ID {
@@ -52,6 +55,35 @@ func (s *memoryStore) Apply(_ context.Context, mutation Mutation) (State, error)
 	return cloneState(s.state), nil
 }
 
+func TestDefaultImport(t *testing.T) {
+	for _, tc := range []struct {
+		name, legacy, want string
+		ids                []string
+	}{
+		{"new", "", "", nil},
+		{"one", "", "local", []string{"local"}},
+		{"multiple", "", "", []string{"a", "b"}},
+		{"selected", "b", "b", []string{"a", "b"}},
+		{"missing", "missing", "missing", []string{"a"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			configured := map[string]agentconfig.Config{}
+			for _, id := range tc.ids {
+				configured[id] = codexConfig("local")
+			}
+			store := &memoryStore{}
+			svc := newTestService(t, configured, store)
+			for _, legacy := range []string{tc.legacy, "changed"} {
+				if err := svc.ImportDefault(t.Context(), legacy); err != nil {
+					t.Fatal(err)
+				}
+				if !store.state.DefaultImported || store.state.DefaultID != tc.want || store.state.Version != 1 {
+					t.Fatalf("default = %q, version %d", store.state.DefaultID, store.state.Version)
+				}
+			}
+		})
+	}
+}
 func (s *memoryStore) Revisions(_ context.Context, refs []RevisionRef) ([]Revision, error) {
 	result := make([]Revision, 0, len(refs))
 	for _, ref := range refs {

@@ -65,11 +65,8 @@ func TestInitCommand_NonInteractiveAutoSelectsRootAndGeneratesDetectedAgents(t *
 	doc := mustReadBaldaDoc(t, workingDir)
 	baldaSection := mustMap(t, doc, "balda")
 	runtimeSection := mustMap(t, doc, "runtime")
-	profiles := mustMap(t, doc, "profiles")
 
-	if got := baldaSection["provider"]; got != testBaldaProviderCodex {
-		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderCodex)
-	}
+	assertStoredDefault(t, workingDir, testBaldaProviderCodex)
 	slackSection := mustMap(t, baldaSection, "slack")
 	for _, key := range []string{"enabled", "listen_addr", "events_path", "commands_path"} {
 		if _, exists := slackSection[key]; exists {
@@ -126,13 +123,6 @@ func TestInitCommand_NonInteractiveAutoSelectsRootAndGeneratesDetectedAgents(t *
 	if !reflect.DeepEqual(poolMembers, wantMembers) {
 		t.Fatalf("pool.members = %#v, want %#v", poolMembers, wantMembers)
 	}
-
-	assertMapHasOnlyKeys(t, profiles, []string{"codex", "opencode", "copilot", "gemini", "claude_code"})
-	assertProfileRoot(t, profiles, "codex", "codex")
-	assertProfileRoot(t, profiles, "opencode", "opencode")
-	assertProfileRoot(t, profiles, "copilot", "copilot")
-	assertProfileRoot(t, profiles, "gemini", "gemini")
-	assertProfileRoot(t, profiles, "claude_code", "claude_code")
 
 	assertBaldaOwnerTokenStored(t, workingDir, "owner-token-init")
 	assertDotEnvTokenValue(t, workingDir, "tg-token")
@@ -209,20 +199,13 @@ func TestInitCommand_InteractiveSelectionAndToken(t *testing.T) {
 
 	doc := mustReadBaldaDoc(t, workingDir)
 	baldaSection := mustMap(t, doc, "balda")
-	if got := baldaSection["provider"]; got != testBaldaProviderOpencode {
-		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderOpencode)
-	}
+	assertStoredDefault(t, workingDir, testBaldaProviderOpencode)
 	assertBaldaGlobalInstructionExample(t, baldaSection)
 	telegramSection := mustMap(t, baldaSection, "telegram")
 	if got := telegramSection["token"]; got != testBaldaTokenMyToken {
 		t.Fatalf("balda.telegram.token = %#v, want %s", got, testBaldaTokenMyToken)
 	}
 	assertDotEnvTokenMissing(t, workingDir)
-	profiles := mustMap(t, doc, "profiles")
-	if _, ok := profiles["default"]; ok {
-		t.Fatal("profiles.default must not be generated")
-	}
-	assertProfileRoot(t, profiles, "opencode", "opencode")
 	assertBaldaOwnerTokenStored(t, workingDir, "owner-token-interactive")
 }
 
@@ -259,9 +242,7 @@ func TestInitCommand_InteractiveDefaultPrioritizesCopilotBeforeGemini(t *testing
 
 	doc := mustReadBaldaDoc(t, workingDir)
 	baldaSection := mustMap(t, doc, "balda")
-	if got := baldaSection["provider"]; got != testBaldaProviderCopilot {
-		t.Fatalf("balda.provider = %#v, want %s", got, testBaldaProviderCopilot)
-	}
+	assertStoredDefault(t, workingDir, testBaldaProviderCopilot)
 	telegramSection := mustMap(t, baldaSection, "telegram")
 	if got := telegramSection["token"]; got != "" {
 		t.Fatalf("balda.telegram.token = %#v, want empty string when stored in .env", got)
@@ -365,9 +346,7 @@ func TestInitCommand_GeneratedConfigLoadableByBaldaLoader(t *testing.T) {
 	if selectedProfile != "default" {
 		t.Fatalf("selected profile = %q, want default", selectedProfile)
 	}
-	if got := doc.Balda.Provider; got != testBaldaProviderCodex {
-		t.Fatalf("doc.Balda.Provider = %q, want %s", got, testBaldaProviderCodex)
-	}
+	assertStoredDefault(t, workingDir, testBaldaProviderCodex)
 	if got := doc.Balda.Sessions.Persistence; got != "sqlite" {
 		t.Fatalf("doc.Balda.Sessions.Persistence = %q, want sqlite", got)
 	}
@@ -589,12 +568,16 @@ func readPoolMembers(t *testing.T, providers map[string]any) []string {
 	return members
 }
 
-func assertProfileRoot(t *testing.T, profiles map[string]any, profileName, wantRoot string) {
+func assertStoredDefault(t *testing.T, wd, want string) {
 	t.Helper()
-	profile := mustMap(t, profiles, profileName)
-	baldaProfile := mustMap(t, profile, "balda")
-	if got := baldaProfile["provider"]; got != wantRoot {
-		t.Fatalf("profiles.%s.balda.provider = %#v, want %s", profileName, got, wantRoot)
+	db, err := baldastate.NewSQLiteProvider(t.Context(), paths.StateDBPath(filepath.Join(wd, baldaRuntimeStatePath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	state, err := db.ProviderManagement().Read(t.Context())
+	if err != nil || state.DefaultID != want || !state.DefaultImported {
+		t.Fatalf("default = %q, want %s, err=%v", state.DefaultID, want, err)
 	}
 }
 

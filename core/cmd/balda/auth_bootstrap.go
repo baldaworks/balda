@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/baldaworks/balda/core/internal/apps/balda/auth"
+	"github.com/baldaworks/balda/core/internal/apps/balda/providers"
 	baldastate "github.com/baldaworks/balda/core/internal/apps/balda/state"
 )
 
@@ -13,12 +14,17 @@ const baldaOwnerAuthTokenKV = "owner_auth_token"
 
 var baldaGenerateOwnerToken = auth.GenerateOwnerToken
 
-func loadOrCreateBaldaOwnerToken(ctx context.Context, database baldastate.DatabaseConfig) (string, error) {
+func initializeBaldaState(ctx context.Context, database baldastate.DatabaseConfig, selected string) (string, error) {
 	provider, err := baldastate.Open(ctx, database)
 	if err != nil {
 		return "", fmt.Errorf("open balda state provider: %w", err)
 	}
 	defer func() { _ = provider.Close() }()
+	if selected != "" {
+		if err := providers.New(nil, provider.ProviderManagement(), nil).ImportDefault(ctx, selected); err != nil {
+			return "", fmt.Errorf("initialize default provider: %w", err)
+		}
+	}
 	return loadOrCreateBaldaOwnerTokenFromProvider(ctx, provider)
 }
 

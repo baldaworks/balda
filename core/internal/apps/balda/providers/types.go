@@ -105,6 +105,7 @@ type RevisionRef struct {
 }
 
 type Mutation struct {
+	MarkImported bool
 	// DefaultID is empty to keep the current selection. A selection-only
 	// mutation leaves Record and Revision empty.
 	DefaultID       string
