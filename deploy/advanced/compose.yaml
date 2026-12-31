@@ -1,0 +1,248 @@
+services:
+  backoffice:
+    entrypoint:
+      - /usr/local/bin/backoffice-simple
+    environment:
+      BALDA_CORE_URL: http://127.0.0.1:8095/api/core/v1
+      BALDA_QUICKSTART: advanced
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+    image: ghcr.io/baldaworks/balda@sha256:543943182a27e82140e7b1a4eb17b4c838639b994821bba1ee69e1162d6d462e
+    network_mode: service:core
+    volumes:
+      - type: volume
+        source: web_secret
+        target: /private
+        read_only: true
+        volume: {}
+      - type: volume
+        source: backoffice
+        target: /app/storage
+        volume: {}
+      - type: volume
+        source: identity
+        target: /identity
+        volume: {}
+    depends_on:
+      core:
+        condition: service_healthy
+        restart: true
+        required: true
+  core:
+    command:
+      - start
+    environment:
+      BALDA_ADVANCED_SECRETS: /private
+      BALDA_DATABASE_POSTGRES_HOST: postgres
+      BALDA_DATABASE_TYPE: postgres
+      BALDA_GATEWAY_KEY_FILE: /private/key
+      BALDA_GATEWAY_NATS_URL_FILE: /private/nats
+      BALDA_HTTP_BASE_PATH: ""
+      BALDA_HTTP_BASE_URL: http://localhost:8098
+      BALDA_HTTP_LISTEN_ADDR: 127.0.0.1:8095
+      BALDA_QUICKSTART: advanced
+      BALDA_SIMPLE_IDENTITY_DIR: /identity
+      BALDA_STATE_DIR: /data/state
+      BALDA_WORKING_DIR: /data
+      HOME: /tmp
+    image: ghcr.io/baldaworks/balda@sha256:34acd595329512ed82003699efec08f76bae3960b366ff8041008277a6e2dcf9
+    networks:
+      broker: null
+      database: null
+      outbound: null
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: volume
+        source: core
+        target: /data
+        volume: {}
+      - type: volume
+        source: identity
+        target: /identity
+        volume: {}
+      - type: volume
+        source: core_secrets
+        target: /private
+        read_only: true
+        volume: {}
+    depends_on:
+      nats:
+        condition: service_healthy
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/balda
+        - simple-health
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 30s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8097
+        published: "8097"
+        protocol: tcp
+  gateway:
+    cap_drop:
+      - ALL
+    environment:
+      BALDA_GATEWAY_KEY_FILE: /private/key
+      BALDA_GATEWAY_NATS_URL_FILE: /private/nats
+    image: ghcr.io/baldaworks/balda@sha256:a8652ccdc67c3edad097655dc646c171502c96dbe9d4d063c69d24fa61b8d940
+    networks:
+      broker: null
+      edge: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: volume
+        source: gateway_secrets
+        target: /private
+        read_only: true
+        volume: {}
+    depends_on:
+      nats:
+        condition: service_healthy
+        required: true
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8098
+        published: "8098"
+        protocol: tcp
+  initialize:
+    entrypoint:
+      - /usr/local/bin/advanced-init
+    image: ghcr.io/baldaworks/balda@sha256:543943182a27e82140e7b1a4eb17b4c838639b994821bba1ee69e1162d6d462e
+    network_mode: none
+    read_only: true
+    user: '0:0'
+    volumes:
+      - type: volume
+        source: identity
+        target: /identity
+        volume: {}
+      - type: volume
+        source: web_secret
+        target: /web
+        volume: {}
+      - type: volume
+        source: core_secrets
+        target: /core
+        volume: {}
+      - type: volume
+        source: gateway_secrets
+        target: /gateway
+        volume: {}
+      - type: volume
+        source: broker_config
+        target: /broker
+        volume: {}
+      - type: volume
+        source: db_secret
+        target: /database
+        volume: {}
+      - type: volume
+        source: jetstream
+        target: /stream
+        volume: {}
+      - type: volume
+        source: postgres
+        target: /pgdata
+        read_only: true
+        volume: {}
+  nats:
+    command:
+      - -c
+      - /broker/server.conf
+    image: nats:2.11-alpine
+    networks:
+      broker: null
+    user: 65532:65532
+    volumes:
+      - type: volume
+        source: jetstream
+        target: /data
+        volume: {}
+      - type: volume
+        source: broker_config
+        target: /broker
+        read_only: true
+        volume: {}
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - http://127.0.0.1:8222/healthz?js-enabled-only=true
+      timeout: 2s
+      interval: 3s
+      retries: 30
+  postgres:
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /database/password
+      POSTGRES_USER: postgres
+    image: postgres:17-alpine
+    networks:
+      database: null
+    volumes:
+      - type: volume
+        source: postgres
+        target: /var/lib/postgresql/data
+        volume: {}
+      - type: volume
+        source: db_secret
+        target: /database
+        read_only: true
+        volume: {}
+      - type: volume
+        source: db_secret
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        volume: {}
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - -h
+        - 127.0.0.1
+        - -U
+        - balda
+        - -d
+        - balda
+      timeout: 2s
+      interval: 3s
+      retries: 30
+networks:
+  broker:
+    internal: true
+  database:
+    internal: true
+  edge: {}
+  outbound: {}
+volumes:
+  backoffice: {}
+  broker_config: {}
+  core: {}
+  core_secrets: {}
+  db_secret: {}
+  gateway_secrets: {}
+  identity: {}
+  jetstream: {}
+  postgres: {}
+  web_secret: {}

@@ -24,10 +24,10 @@ See [development setup](CONTRIBUTING.md) for module tasks.
 Choose a profile before creating volumes. Both start without an AI provider
 and use the same one-time administrator setup link.
 
-| Profile | Local build | Directory | Services |
+| Profile | Download | Local build | Services |
 |---|---|---|---|
-| Simple | `task simple:local` | `dist/simple` | Core with SQLite and embedded JetStream, Backoffice |
-| [Advanced](docs/reference/onboarding.md#advanced-with-docker-compose) | `task advanced:local` | `dist/advanced` | Core, Backoffice, Gateway, PostgreSQL and NATS JetStream |
+| Simple | [compose.yaml](https://raw.githubusercontent.com/baldaworks/balda/main/deploy/simple/compose.yaml) | `task simple:local` → `dist/simple` | Core with SQLite and embedded JetStream, Backoffice |
+| [Advanced](docs/reference/onboarding.md#advanced-with-docker-compose) | [compose.yaml](https://raw.githubusercontent.com/baldaworks/balda/main/deploy/advanced/compose.yaml) | `task advanced:local` → `dist/advanced` | Core, Backoffice, Gateway, PostgreSQL and NATS JetStream |
 
 ## Simple with Docker Compose
 
