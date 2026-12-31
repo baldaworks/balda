@@ -59,8 +59,12 @@ with `down -v` permanently deletes installation state.
 
 ## Advanced with Docker Compose
 
-Build with `task advanced:local` from the repository root. Change to
-`dist/advanced` and use a fresh Compose project. Keep its name stable.
+Download the [Advanced Compose file](https://raw.githubusercontent.com/baldaworks/balda/main/deploy/advanced/compose.yaml)
+as `compose.yaml` in an empty directory. Docker pulls Core, Backoffice and
+Gateway by digest. PostgreSQL and NATS use their upstream Alpine tags.
+No registry login or checkout is required. For a local build, run
+`task advanced:local` at the repository root and use `dist/advanced`.
+Start with a fresh Compose project and keep its name stable.
 Simple and Advanced bind the same browser port. Stop one before running
 the other. Switching templates does not migrate an installation.
 
@@ -77,6 +81,9 @@ PostgreSQL creates separate Core and Backoffice roles and databases.
 NATS stores JetStream on disk and grants Gateway access to the ingress
 and reply subjects. Neither infrastructure service publishes a host port.
 Backoffice uses database sessions and its own persistent application key.
+Polling, WebSocket connections and outbound delivery run in Core.
+An unavailable Gateway interrupts incoming HTTP requests. It does not
+move those routes to Core. Keep one polling client per bot.
 The browser address is [localhost:8097](http://localhost:8097).
 [Gateway](../../gateway/README.md) binds to loopback on port 8098.
 Its `/readyz` returns 204 after the administrator is created and the
